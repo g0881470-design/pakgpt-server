@@ -491,6 +491,14 @@ _DROP_WORDS = {
     "dawa", "medicine", "group", "kisam", "qism", "konsi", "konsa",
     "kro", "karo", "karna", "karta", "karti", "karte", "rha", "rhy",
     "raha", "rahe", "rahi", "kr", "hy", "h", "g", "ka", "bata",
+    # Round 2 continuation — generic-medicine subject fix: "Paracetamol
+    # kis liye use hoti hai?" extracted "paracetamol liye use hoti"
+    # (filler words kept), so Wikipedia search found nothing and the
+    # question died. "liye / use / hoti / hota" are function words in
+    # a question — dropping them leaves the real subject. Known edge:
+    # "fair use" as a subject loses "use" (leaves "fair"); the KB
+    # answers that topic directly, so the trade is worth it.
+    "liye", "use", "used", "hoti", "hota", "hotay", "hote", "hotey",
     # Urdu script function words
     "کیا", "ہے", "کا", "کی", "کس", "کون", "کہاں", "کب", "کیوں",
     "یہ", "وہ", "بھائی", "جان", "بتاؤ", "بتائیں", "سمجھاؤ",
