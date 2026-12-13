@@ -48,3 +48,13 @@ LEARN_QUEUE_PATH = os.path.join(BASE_DIR, "data", "learn_queue.jsonl")
 
 # News RSS (Google News — same source the Android app uses).
 NEWS_RSS_BASE = "https://news.google.com/rss"
+
+# S2 live research (Wikipedia REST + Wikidata) — design §7 Phase 4.
+# RESEARCH_TIMEOUT above is the app->second-brain budget; these are the
+# per-fetch and total budgets for the research pipeline itself.
+WIKI_REST_BASE = "https://en.wikipedia.org/api/rest_v1"
+WIKIDATA_API_BASE = "https://www.wikidata.org/w/api.php"
+RESEARCH_TIMEOUT_S = 4
+RESEARCH_DEADLINE_S = 10
+RESEARCH_USER_AGENT = ("PakGPT-Server/1.0 "
+                       "(https://github.com/g0881470-design/pakgpt-server)")
