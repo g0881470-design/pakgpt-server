@@ -505,6 +505,7 @@ _MEDICINE_CLASSES = [
     ("analgesic", "analgesic"),
     ("antipyretic", "antipyretic"),
     ("antidiabetic", "antidiabetic"),
+    ("biguanide", "biguanide"),
     ("beta blocker", "beta blocker"),
     ("calcium channel blocker", "calcium channel blocker"),
     ("statin", "statin"),
@@ -543,12 +544,28 @@ def extract_medicine_class(extract: str) -> list[str]:
     """Find drug-class words in a Wikipedia summary extract.
 
     Returns canonical class words, most specific first, e.g.
-    ['penicillin', 'antibiotic'] for Amoxicillin."""
-    low = extract.lower()
+    ['penicillin', 'antibiotic'] for Amoxicillin.
+
+    IMPORTANT — only the LEAD (first 2 sentences) defines what a drug
+    IS. The full extract mentions other drugs in passing ('...in
+    people who take antipsychotic medication' in the Metformin
+    article) — scanning the whole extract mislabels the drug. The
+    caller must pass the lead, not the full extract.
+
+    Use-based fallback: when no class word is found but the lead says
+    the drug treats type 2 diabetes, the therapeutic class IS
+    antidiabetic (Metformin: 'first-line medication for the treatment
+    of type 2 diabetes'). Wikipedia extracts use a non-breaking
+    space (U+00A0) in 'type 2 diabetes' — normalize it first, or the
+    fallback never matches (live bug 2026-12-13)."""
+    low = extract.lower().replace("\u00a0", " ")
     found: list[str] = []
     for phrase, canon in _MEDICINE_CLASSES:
         if phrase in low and canon not in found:
             found.append(canon)
+    if not found and ("treatment of type 2 diabetes" in low
+                      or "treatment of diabetes" in low):
+        found.append("antidiabetic")
     return found
 
 
@@ -657,7 +674,11 @@ def research_general(subject: str, client=None):
             "subject": subject,
             "title": page["title"],
             "summary": summary,
-            "medicine_class": extract_medicine_class(page["extract"]),
+            # Class from the LEAD (summary) only — the full extract
+            # mentions other drugs in passing and mislabels this one
+            # (Metformin: 'antipsychotic' from a later sentence about
+            # people who TAKE antipsychotics — live bug 2026-12-13).
+            "medicine_class": extract_medicine_class(summary),
             "sources": sources,
             "evidence": page["extract"][:400],
         }
