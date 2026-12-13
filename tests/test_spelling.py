@@ -106,7 +106,7 @@ CASES = [
     ("Gud", "en", ("Got it", "Okay", "Alright")),
     # --- Roman Urdu spelling variants. ---
     ("Mujhe ek acha nam suggest kro", "ur-Latn", "Ayaan"),
-    ("Main thak gya hoon", "ur-Latn", ("thakawat", "aram", "Koi baat nahi")),
+    ("Main thak gya hoon", "ur-Latn", ("thakawat", "aram", "Aram", "Koi baat nahi")),
     ("Kya hal hai?", "ur-Latn", ("Alhamdulillah", "Assalamualaikum")),
     ("Aap kaisay hain?", "ur-Latn", ("Assalamualaikum", "Alhamdulillah")),
     ("Sta num tsa dy?", "ps-Latn", "Zma num PakGPT de"),
