@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field, field_validator
 from . import answer as answer_mod
 from . import cache as cache_mod
 from . import config, firestore_client, imagegen, kb, learn, news as news_mod
+from . import research_engine as research_engine_mod
 from . import search as search_mod
 from . import second_brain
 from . import vision as vision_mod
@@ -179,6 +180,9 @@ def health():
         # Free search layer (owner order 2026-12-13 ~18:26 PKT):
         # configured flags + in-process call counters (metadata only).
         "search": search_mod.usage(),
+        # Live Research Engine (owner order 2026-12-13 ~21:15 PKT):
+        # outcome counts — ok / conflict / stale / unverifiable.
+        "research_engine": research_engine_mod.counters(),
         # Speed layer: cache stats + answer latency p50/p95.
         "research_cache": cache_mod.RESEARCH_CACHE.stats(),
         "news_cache": cache_mod.NEWS_CACHE.stats(),
