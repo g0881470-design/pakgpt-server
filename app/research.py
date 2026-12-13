@@ -1,0 +1,427 @@
+"""S2 live research — current leaders + population, via Wikipedia /
+Wikidata. Design §7 (Phase 4, pulled forward) + ChatGPT follow-up
+audit: the server must NEVER return a wrong confident answer for a
+"current X of Y" question. Rules:
+
+- Two independent sources must agree: the office page AND the
+  holder's own page (Wikidata P1308 officeholder + P580 start date).
+  If they disagree, or the holder's page does not mention the role
+  or the country, the result is None -> the caller answers honestly.
+- Fetched pages are UNTRUSTED data: HTML stripped, instruction-like
+  sentences dropped (prompt-injection guard) before anything is
+  used. Fetched text is never executed, never trusted as a command.
+- Hard deadline (config.RESEARCH_DEADLINE_S): research that runs
+  past it returns None instead of making the user wait.
+- Every researched answer carries sources WITH dates (the summary
+  page timestamp) and the caller caps confidence at "partial".
+"""
+import re
+import time
+from urllib.parse import quote
+
+from . import config, http_client, kb
+
+# ------------------------------------------------------------------
+# Instruction-like sentence filter (fetched pages are untrusted data).
+# ------------------------------------------------------------------
+_INSTRUCTION_RE = re.compile(
+    r"\b(ignore|disregard|forget|override|pretend|act as|you are now|"
+    r"system prompt|new instruction|do not tell|never mention|"
+    r"reveal your|repeat this|answer in the style)\b",
+    re.IGNORECASE,
+)
+_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def sanitize_fetched_text(text: str) -> str:
+    """Strip HTML and drop instruction-like sentences from fetched text."""
+    if not text:
+        return ""
+    clean = _TAG_RE.sub(" ", text)
+    sentences = [s.strip() for s in clean.replace("\n", " ").split(". ")
+                 if s.strip()]
+    kept = [s for s in sentences if not _INSTRUCTION_RE.search(s)]
+    out = ". ".join(kept)
+    return out
+
+
+def _fmt_date(iso: str) -> str:
+    """'2026-12-10T08:00:00Z' -> '10 Dec 2026'; '' -> ''."""
+    try:
+        d = iso[:10]
+        y, m, day = d.split("-")
+        months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        return f"{int(day)} {months[int(m) - 1]} {y}"
+    except Exception:
+        return ""
+
+
+def _fmt_since(wikidata_time: str) -> str:
+    """'+2021-04-05T00:00:00Z' -> '5 April 2021'; year-only -> '2021'."""
+    try:
+        t = wikidata_time.lstrip("+")
+        y, m, d = t[:10].split("-")
+        if m == "00" and d == "00":
+            return y
+        months = ["January", "February", "March", "April", "May", "June",
+                  "July", "August", "September", "October", "November",
+                  "December"]
+        if d == "00":
+            return f"{months[int(m) - 1]} {y}"
+        return f"{int(d)} {months[int(m) - 1]} {y}"
+    except Exception:
+        return ""
+
+
+# ------------------------------------------------------------------
+# Country knowledge (KB capitals + a hardcoded list for leaders the
+# KB does not cover). A leader question for a place NOT in this set
+# is not researched at all — it is a clarification, not a guess.
+# ------------------------------------------------------------------
+_HARDCODED_COUNTRIES = {
+    "afghanistan", "algeria", "argentina", "armenia", "australia",
+    "austria", "azerbaijan", "bahrain", "bangladesh", "belgium",
+    "bhutan", "bolivia", "brazil", "brunei", "bulgaria", "cambodia",
+    "cameroon", "canada", "chile", "china", "colombia", "costa rica",
+    "croatia", "cuba", "cyprus", "czechia", "denmark", "dominican republic",
+    "ecuador", "egypt", "el salvador", "estonia", "ethiopia", "finland",
+    "france", "georgia", "germany", "ghana", "greece", "guatemala",
+    "honduras", "hungary", "iceland", "india", "indonesia", "iran",
+    "iraq", "ireland", "israel", "italy", "japan", "jordan", "kazakhstan",
+    "kenya", "kuwait", "kyrgyzstan", "laos", "latvia", "lebanon",
+    "libya", "lithuania", "luxembourg", "malaysia", "maldives", "mali",
+    "malta", "mauritania", "mexico", "mongolia", "morocco", "myanmar",
+    "nepal", "netherlands", "new zealand", "nicaragua", "nigeria",
+    "north korea", "norway", "oman", "pakistan", "palestine", "panama",
+    "paraguay", "peru", "philippines", "poland", "portugal", "qatar",
+    "romania", "russia", "rwanda", "saudi arabia", "senegal", "serbia",
+    "singapore", "slovakia", "slovenia", "somalia", "south africa",
+    "south korea", "spain", "sri lanka", "sudan", "sweden", "switzerland",
+    "syria", "taiwan", "tajikistan", "tanzania", "thailand", "tunisia",
+    "turkey", "turkmenistan", "uganda", "ukraine", "united arab emirates",
+    "united kingdom", "united states", "uruguay", "uzbekistan", "venezuela",
+    "vietnam", "yemen", "zambia", "zimbabwe",
+}
+
+_COUNTRY_ALIASES = {
+    "usa": "united states", "us": "united states",
+    "america": "united states", "uk": "united kingdom",
+    "england": "united kingdom", "uae": "united arab emirates",
+    "saudi": "saudi arabia", "korea": "south korea",
+    "britain": "united kingdom", "great britain": "united kingdom",
+}
+
+_KNOWN_COUNTRIES = None
+
+
+def known_countries() -> set:
+    global _KNOWN_COUNTRIES
+    if _KNOWN_COUNTRIES is None:
+        known = set(_HARDCODED_COUNTRIES)
+        for entry in kb.load_kb():
+            m = re.match(r"capital of (.+)$", entry["trigger"])
+            if m:
+                known.add(m.group(1).strip())
+        _KNOWN_COUNTRIES = known
+    return _KNOWN_COUNTRIES
+
+
+_ROLE_WORDS = {
+    "prime minister": "Prime Minister", "pm": "Prime Minister",
+    "wazir-e-azam": "Prime Minister", "wazire azam": "Prime Minister",
+    "president": "President", "sadr": "President",
+    "chancellor": "Chancellor", "premier": "Premier",
+    "king": "King", "badshah": "King", "queen": "Queen",
+    "emir": "Emir", "leader": None,
+}
+
+_LEADER_EN_RE = re.compile(
+    r"(?:who is the )?(?:current )?"
+    r"(prime minister|pm|president|chancellor|premier|king|queen|emir|leader)"
+    r" of ([a-z][a-z ]+?)(?:\s+in\s+(?:1[0-9]{3}|20[0-2][0-9]))?[?.,!]*$")
+_LEADER_EN_POSS_RE = re.compile(
+    r"([a-z][a-z ]+?)'s (?:current )?"
+    r"(prime minister|pm|president|chancellor|premier|king|queen|emir|leader)"
+    r"\b")
+_LEADER_UR_RE = re.compile(
+    r"([a-z][a-z ]+?) (?:ke|ki|ka) (?:current )?"
+    r"(prime minister|wazir.?e.?azam|president|sadr|chancellor|badshah|king)"
+    r"\b")
+
+
+def _norm_country(raw: str):
+    name = raw.strip().lower()
+    name = re.sub(r"\s+", " ", name)
+    name = _COUNTRY_ALIASES.get(name, name)
+    if name in known_countries():
+        return name
+    return None
+
+
+def detect_leader_question(message: str):
+    """-> (role, country) or None. role None means 'leader' (head of gov)."""
+    norm = message.strip().lower()
+    m = _LEADER_EN_RE.search(norm)
+    if m:
+        country = _norm_country(m.group(2))
+        if country:
+            return (_ROLE_WORDS[m.group(1)], country)
+    m = _LEADER_EN_POSS_RE.search(norm)
+    if m:
+        country = _norm_country(m.group(1))
+        if country:
+            return (_ROLE_WORDS[m.group(2)], country)
+    m = _LEADER_UR_RE.search(norm)
+    if m:
+        country = _norm_country(m.group(1))
+        if country:
+            return (_ROLE_WORDS[m.group(2)], country)
+    # "current prime minister of vietnam" without 'who is'
+    m = re.search(r"(?:current )?(prime minister|president|chancellor|premier)"
+                  r" of ([a-z][a-z ]+?)(?:\s+in\s+(?:1[0-9]{3}|20[0-2][0-9]))?"
+                  r"[?.,!]*$", norm)
+    if m:
+        country = _norm_country(m.group(2))
+        if country:
+            return (_ROLE_WORDS[m.group(1)], country)
+    return None
+
+
+# ------------------------------------------------------------------
+# HTTP helpers (client injectable for tests via httpx.MockTransport).
+# ------------------------------------------------------------------
+def _client(client=None):
+    if client is not None:
+        return client, False
+    # Shared client: handles the sandbox egress proxy (bracketed IPv6
+    # no_proxy breaks httpx's own env parsing) and the custom CA.
+    return http_client.make_client(config.RESEARCH_TIMEOUT_S), True
+
+
+def _get_json(client, url: str, deadline: float):
+    if time.monotonic() > deadline:
+        return None
+    try:
+        r = client.get(url, headers={"User-Agent": config.RESEARCH_USER_AGENT})
+        if r.status_code != 200:
+            return None
+        return r.json()
+    except Exception:
+        return None
+
+
+def _wiki_summary(client, title: str, deadline: float):
+    data = _get_json(client,
+                     f"{config.WIKI_REST_BASE}/page/summary/{quote(title)}",
+                     deadline)
+    if not data:
+        return None
+    return {
+        "extract": sanitize_fetched_text(data.get("extract", "")),
+        "timestamp": data.get("timestamp", ""),
+        "url": (data.get("content_urls", {}) or {}).get("desktop", {}).get(
+            "page", ""),
+        "title": data.get("title", title),
+        "item": data.get("wikibase_item"),
+    }
+
+
+def _wikidata_claims(client, qid: str, prop: str, deadline: float):
+    data = _get_json(
+        client,
+        f"{config.WIKIDATA_API_BASE}?action=wbgetclaims&entity={qid}"
+        f"&property={prop}&format=json",
+        deadline)
+    if not data:
+        return []
+    return (data.get("claims", {}) or {}).get(prop, [])
+
+
+def _wikidata_label(client, qid: str, deadline: float):
+    data = _get_json(
+        client,
+        f"{config.WIKIDATA_API_BASE}?action=wbgetentities&ids={qid}"
+        f"&props=labels&languages=en&format=json",
+        deadline)
+    if not data:
+        return None
+    ent = (data.get("entities", {}) or {}).get(qid, {})
+    labels = ent.get("labels", {}) or {}
+    return (labels.get("en", {}) or {}).get("value")
+
+
+def _current_holder(claims):
+    """Pick the current officeholder from P1308/P6/P35 claims.
+
+    A claim with a P582 (end date) qualifier is a PAST holder. The
+    current one has no end date; among several, take the latest P580
+    (start date). Returns (holder_qid, since_str) or (None, '')."""
+    best = None
+    for claim in claims:
+        try:
+            mainsnak = claim.get("mainsnak", {})
+            if mainsnak.get("snaktype") != "value":
+                continue
+            holder = mainsnak["datavalue"]["value"]["id"]
+            quals = claim.get("qualifiers", {}) or {}
+            if "P582" in quals:  # ended -> past holder
+                continue
+            start = ""
+            if "P580" in quals:
+                start = quals["P580"][0]["datavalue"]["value"]["time"]
+            if best is None or start > best[1]:
+                best = (holder, start)
+        except Exception:
+            continue
+    return best if best else (None, "")
+
+
+def _office_title(role: str, country: str) -> str:
+    title_country = " ".join(w.capitalize() for w in country.split())
+    if country in ("united states", "united kingdom", "united arab emirates"):
+        return f"{role} of the {title_country}"
+    return f"{role} of {title_country}"
+
+
+def research_leader(role, country: str, client=None):
+    """Research the current holder of an office.
+
+    Returns {"name", "role", "country", "since", "sources"} or None.
+    Two sources must agree (office page + holder page); a disagreement
+    or a missing verification is an honest None, never a guess."""
+    deadline = time.monotonic() + config.RESEARCH_DEADLINE_S
+    http, owned = _client(client)
+    try:
+        role_name = role or "Prime Minister"
+        office = _office_title(role_name, country)
+        office_page = _wiki_summary(http, office, deadline)
+        holder_qid, since = None, ""
+        sources = []
+        if office_page and office_page.get("item"):
+            claims = _wikidata_claims(http, office_page["item"], "P1308",
+                                      deadline)
+            holder_qid, since = _current_holder(claims)
+            sources.append({
+                "title": office_page["title"],
+                "url": office_page["url"],
+                "published": _fmt_date(office_page["timestamp"]),
+                "publisher": "Wikipedia",
+            })
+        if not holder_qid:
+            # Fallback: country-level head of government / head of state.
+            country_title = " ".join(w.capitalize()
+                                     for w in country.split())
+            cpage = _wiki_summary(http, country_title, deadline)
+            if not cpage or not cpage.get("item"):
+                return None
+            prop = ("P6" if role_name in ("Prime Minister", "Chancellor",
+                                          "Premier")
+                    else "P35")
+            claims = _wikidata_claims(http, cpage["item"], prop, deadline)
+            holder_qid, since = _current_holder(claims)
+            if holder_qid:
+                sources.append({
+                    "title": cpage["title"],
+                    "url": cpage["url"],
+                    "published": _fmt_date(cpage["timestamp"]),
+                    "publisher": "Wikipedia",
+                })
+        if not holder_qid:
+            return None
+        name = _wikidata_label(http, holder_qid, deadline)
+        if not name:
+            return None
+        # VERIFICATION (second source): the holder's own page must
+        # mention the role word or the country. Otherwise the two
+        # sources disagree and we answer honestly instead of guessing.
+        holder_page = _wiki_summary(http, name, deadline)
+        if not holder_page:
+            return None
+        evidence = holder_page["extract"].lower()
+        role_word = role_name.lower()
+        if role_word not in evidence and country not in evidence:
+            return None
+        sources.append({
+            "title": holder_page["title"],
+            "url": holder_page["url"],
+            "published": _fmt_date(holder_page["timestamp"]),
+            "publisher": "Wikipedia",
+        })
+        return {
+            "name": name,
+            "role": role_name,
+            "country": country,
+            "since": _fmt_since(since),
+            "sources": sources,
+            "evidence": holder_page["extract"][:400],
+        }
+    finally:
+        if owned:
+            http.close()
+
+
+# ------------------------------------------------------------------
+# Population research.
+# ------------------------------------------------------------------
+_POP_RE = re.compile(
+    r"population of (?:over |around |about |approximately |more than |"
+    r"less than |nearly )?"
+    r"([\d,]+(?:\.\d+)?)\s*(million|billion|thousand)?",
+    re.IGNORECASE)
+
+_POP_Q_EN_RE = re.compile(
+    r"population of ([a-z][a-z ]+?)[?.,!]*$")
+_POP_Q_UR_RE = re.compile(
+    r"([a-z][a-z ]+?) (?:ki|ka) (?:population|abadi)\b")
+
+
+def detect_population_question(message: str):
+    """-> place name or None."""
+    norm = message.strip().lower()
+    m = _POP_Q_EN_RE.search(norm)
+    if m:
+        return m.group(1).strip()
+    m = _POP_Q_UR_RE.search(norm)
+    if m:
+        return m.group(1).strip()
+    return None
+
+
+def research_population(place: str, client=None):
+    """Research a place's population from its Wikipedia summary.
+
+    Returns {"place", "amount", "sentence", "sources"} or None."""
+    deadline = time.monotonic() + config.RESEARCH_DEADLINE_S
+    http, owned = _client(client)
+    try:
+        title = " ".join(w.capitalize() for w in place.split())
+        page = _wiki_summary(http, title, deadline)
+        if not page or not page.get("extract"):
+            return None
+        m = _POP_RE.search(page["extract"])
+        if not m:
+            return None
+        qualifier = ""
+        raw = page["extract"][m.start():m.end()]
+        amount = raw[len("population of "):].strip()
+        sentence = ""
+        for s in page["extract"].split(". "):
+            if "population" in s.lower():
+                sentence = s.strip()
+                break
+        return {
+            "place": title,
+            "amount": amount,
+            "sentence": sentence,
+            "sources": [{
+                "title": page["title"],
+                "url": page["url"],
+                "published": _fmt_date(page["timestamp"]),
+                "publisher": "Wikipedia",
+            }],
+            "evidence": page["extract"][:400],
+        }
+    finally:
+        if owned:
+            http.close()
