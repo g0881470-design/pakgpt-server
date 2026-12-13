@@ -16,11 +16,54 @@ the request itself was English.
 from .phrases_data import LANGS, PHRASES
 
 PAK_LANGS = LANGS  # pa, pa-Latn, sd, sd-Latn, ps, ps-Latn, bal, bal-Latn, skr, skr-Latn
-ALL_LANGS = ["en", "ur-Latn", "ur"] + PAK_LANGS
+# Bengali (owner order 2026-12-13 ~20:55 PKT) has no Android-app
+# PakLanguages table, so its phrases live here, hand-written from the
+# staging language pack's verified Bengali replies
+# (pakgpt-server-staging/languages/bengali.json) where they exist.
+BN_LANGS = ("bn", "bn-Latn")
+_BN_PHRASES = {
+    "GREET": {
+        "bn": "ওয়ালাইকুম আসসালাম। আপনি কেমন আছেন?",
+        "bn-Latn": "Walaikum assalam. Apni kemon achhen?",
+    },
+    "HOW_ARE_YOU": {
+        "bn": "আমি ভালো আছি, ধন্যবাদ। আপনি কেমন আছেন?",
+        "bn-Latn": "Ami bhalo achhi, dhonnobad. Apni kemon achhen?",
+    },
+    "THANKS": {
+        "bn": "আপনাকে স্বাগতম। আর কিছু জানতে চাইলে বলুন।",
+        "bn-Latn": "Apnake shagotom. Ar kichhu jante chaile bolun.",
+    },
+    "FAREWELL": {
+        "bn": "আল্লাহ হাফেজ। ভালো থাকবেন। আবার দেখা হবে।",
+        "bn-Latn": "Allah Hafez. Bhalo thakben. Abar dekha hobe.",
+    },
+    "JOKE": {
+        "bn": "শুনুন: তুমি এত মিষ্টি কেন? কারণ আমি চিনি! হা হা, আরেকটা শুনতে চান?",
+        "bn-Latn": "Shunun: tumi eto mishti keno? Karon ami chini! Ha ha, arekta shunte chan?",
+    },
+    "MOTIV": {
+        "bn": "পরিশ্রমই সাফল্যের চাবিকাঠি। প্রতিদিন একটু একটু করে এগিয়ে যান।",
+        "bn-Latn": "Porishromi shafoller chabikathi. Protidin ektu ektu kore egiye jan.",
+    },
+    "CAPABLE": {
+        "bn": "আমি আপনাকে অনেকভাবে সাহায্য করতে পারি — প্রশ্নের উত্তর, গল্প, রসিকতা, শেখা, আরও অনেক কিছু। শুধু জিজ্ঞেস করুন!",
+        "bn-Latn": "Ami apnake onekbhabe shahajjo korte pari — proshner uttor, golpo, roshikota, shekha, aro onek kichhu. Shudhu jiggesh korun!",
+    },
+    "DONT_KNOW": {
+        "bn": "দুঃখিত, এই বিষয়ে আমার কাছে তথ্য নেই। অন্য কিছু জিজ্ঞেস করুন।",
+        "bn-Latn": "Dukkhito, ei bishoye amar kachhe tottho nei. Onno kichhu jiggesh korun.",
+    },
+    "DONT_KNOW_2": {
+        "bn": "মাফ করবেন, এই ব্যাপারে আমি জানি না। আমি শিখছি, আবার জিজ্ঞেস করুন।",
+        "bn-Latn": "Maaf korben, ei byapare ami jani na. Ami shikhchhi, abar jiggesh korun.",
+    },
+}
+ALL_LANGS = ["en", "ur-Latn", "ur"] + PAK_LANGS + list(BN_LANGS)
 
 
 def is_pak_language(lang: str) -> bool:
-    return lang in PAK_LANGS
+    return lang in PAK_LANGS or lang in BN_LANGS
 
 
 def phrase(kind: str, lang: str):
@@ -30,6 +73,9 @@ def phrase(kind: str, lang: str):
     FAV_SPORT, FAV_FOOD, LIKES, BORED, JOKE, MOTIV, CAPABLE, FROM,
     DONT_KNOW.
     """
+    if lang in BN_LANGS:
+        table = _BN_PHRASES.get(kind)
+        return table.get(lang) if table else None
     table = PHRASES.get(kind)
     if table is None or lang not in LANGS:
         return None
@@ -91,6 +137,113 @@ _PRAISE = {
                 "Shukriya Bhai Jan! Aap ki tareef ne din bana diya — aur kya poochna hai?"],
     "ur": ["شکریہ! آپ کی تعریف کا بہت شکریہ — میں اور بہتر کرنے کی کوشش کروں گا۔ اور کیا پوچھنا ہے؟",
            "شکریہ! بہت خوشی ہوئی — میں اور اچھا کرنے کی کوشش کروں گا۔ اور کیا پوچھنا ہے؟"],
+}
+
+_FEELINGS = {
+    # Tired / sad / sleepy / worried. 100-question battery 2026-12-13:
+    # "Main thak gaya hoon" got the dead-end; "Main udaas hoon" got the
+    # honest limitation; "Mujhe neend nahi aa rahi" got a FILM article.
+    # A feeling is conversation — empathy first, then a question back.
+    # The pool is split by feeling (see _FEELINGS_SAD etc.): the old
+    # single pool answered sadness with a TIREDNESS reply ("thakawat
+    # door ho jayegi") — wrong feeling, battery #28, 2026-12-13.
+    "en": ["I'm sorry to hear that — rest a little, you'll feel better soon. Would you like to talk about something to lift your mood?",
+           "That happens sometimes — take a deep breath and rest. I'm here, tell me what's on your mind."],
+    "ur-Latn": ["Koi baat nahi Bhai Jan, thoda aram kar lein — thakawat door ho jayegi. Batao, kya baat karni hai?",
+                "Aram kar lein Bhai Jan, sab theek ho jayega. Main yahin hoon — batao, kya poochna hai?"],
+    "ur": ["کوئی بات نہیں، تھوڑا آرام کر لیں — تھکاوٹ دور ہو جائے گی۔ بتاؤ، کیا بات کرنی ہے؟",
+           "آرام کر لیں، سب ٹھیک ہو جائے گا۔ میں یہیں ہوں — بتاؤ، کیا پوچھنا ہے؟"],
+}
+
+_FEELINGS_SAD = {
+    # "Main udaas hoon" — sadness, not tiredness. Empathy + courage
+    # ("himmat", "sabr"), never a rest prescription.
+    "en": ["I'm sorry you're feeling sad — it will get better, stay strong. I'm here, tell me what's on your mind?",
+           "Don't lose heart — sad days pass. I'm here for you, tell me what happened?"],
+    "ur-Latn": ["Udaas mat ho Bhai Jan, sab theek ho jayega — himmat rakho, main yahin hoon. Batao, kya baat karni hai?",
+                "Koi baat nahi Bhai Jan, udaasi guzar jayegi — sabr rakho, sab theek ho jayega. Main sun raha hoon, batao kya hua?"],
+    "ur": ["اداس مت ہو، سب ٹھیک ہو جائے گا — ہمت رکھو، میں یہیں ہوں۔ بتاؤ، کیا بات کرنی ہے؟"],
+}
+
+_FEELINGS_SLEEPY = {
+    # "Mujhe neend nahi aa rahi" / "neend aa rahi hai".
+    "en": ["Try to rest a little — close your eyes and relax. Would you like me to tell you something calm?",
+           "Sleep will come — lie down and rest. I'm here if you want to talk."],
+    "ur-Latn": ["Thoda aram kar lein Bhai Jan, aankhein band kar ke lete raho — neend aa jayegi. Kya koi achhi baat sunao?",
+                "Neend aa jayegi Bhai Jan, aram se lete raho. Main yahin hoon, batao kya baat karni hai?"],
+    "ur": ["تھوڑا آرام کر لیں، آنکھیں بند کر کے لیٹے رہو — نیند آ جائے گی۔"],
+}
+
+_FEELINGS_WORRIED = {
+    # "Main pareshan hoon" / "tension hai".
+    "en": ["Don't worry — take a deep breath, everything will work out. Tell me what's worrying you?",
+           "I understand — worrying is natural, but it will pass. I'm here, tell me the whole thing."],
+    "ur-Latn": ["Pareshan mat ho Bhai Jan, sab theek ho jayega — gehri saans lo, himmat rakho. Batao, kya baat hai?",
+                "Fikar mat karo Bhai Jan, sabr rakho — sab theek ho jayega. Main yahin hoon, batao kya hua?"],
+    "ur": ["پریشان مت ہو، سب ٹھیک ہو جائے گا — گہری سانس لو، ہمت رکھو۔ بتاؤ، کیا بات ہے؟"],
+}
+
+_DONT_BORE = {
+    # "Mujhe bore mat karo" — a request, not a topic. 100-question
+    # battery 2026-12-13: answered with the LeMat revolver article.
+    "en": "Sorry about that — I won't bore you! Tell me what you'd like to talk about?",
+    "ur-Latn": "Theek hai Bhai Jan, main aap ko bore nahi karunga — batao, kya baat karni hai?",
+    "ur": "ٹھیک ہے، میں آپ کو بور نہیں کروں گا — بتاؤ، کیا بات کرنی ہے؟",
+}
+
+_SWITCH_CONFIRM = {
+    # Language-switch confirmations, IN the requested language.
+    # 100-question battery 2026-12-13: "Speak Urdu" got the dead-end;
+    # "Bhai Urdu mein baat karo" got "'brother' ka matlab 'bhai' hai".
+    "en": "Sure! From now on, I'll reply in English.",
+    "ur-Latn": "Theek hai Bhai Jan, ab se main Urdu mein baat karunga.",
+    "ur": "ٹھیک ہے، اب سے میں اردو میں بات کروں گا۔",
+}
+
+_HONEST_LIMITATION_2 = {
+    # Second honest-limitation variant — the no-repeat rule's fallback.
+    # The old fallback was the CLARIFY template ("Samajh nahi aaya"),
+    # which told the user the bot did not UNDERSTAND a question it
+    # understood perfectly — the 100-question battery (2026-12-13)
+    # proved it: every second consecutive unknown question came back
+    # as a dead-end deflection. A second unknown question gets a
+    # second HONEST answer, never a deflection.
+    "en": ("I don't have an answer for this one yet either — I'm still "
+           "learning. I've noted it too — please ask again later, or "
+           "ask me something else."),
+    "ur-Latn": ("Is ka jawab bhi mere paas abhi nahi hai — main is par "
+                "bhi seekh raha hoon, aap ka sawal note kar liya hai. "
+                "Aap dobara pooch sakte hain, ya koi aur sawal poochein."),
+    "ur": ("اس کا جواب بھی میرے پاس ابھی نہیں ہے — میں اس پر بھی سیکھ "
+           "رہا ہوں۔ آپ دوبارہ پوچھ سکتے ہیں۔"),
+}
+
+_ACKNOWLEDGE = {
+    # One-word / short acknowledgements ("acha", "ok", "theek hai",
+    # "haan", "ji", "hmm"). Owner's order 2026-12-13 ~19:51 PKT:
+    # EVERY input gets a reply, even one word — "acha" -> "Theek hai,
+    # koi baat nahi". Never "Samajh nahi aaya" for a casual word. A
+    # list, so a repeated acknowledgement rotates instead of
+    # repeating the same reply word for word.
+    "en": ["Got it — no problem at all! What else would you like to talk about?",
+           "Okay, sure! What would you like to do next?",
+           "Alright! I'm here — what else can I help with?"],
+    "ur-Latn": ["Theek hai Bhai Jan, koi baat nahi — aur kya poochna hai?",
+                "Acha, theek hai! Batao, aur kya baat karni hai?",
+                "Ji Bhai Jan, samajh gaya — aur kya poochna hai?"],
+    "ur": ["ٹھیک ہے، کوئی بات نہیں — اور کیا پوچھنا ہے؟",
+           "اچھا، ٹھیک ہے! بتاؤ، اور کیا بات کرنی ہے؟"],
+}
+
+_DOING = {
+    # "What are you doing?" — a chat question, never a fact lookup.
+    # (Spelling-tolerance work 2026-12-13: "Tum kya kar rahe ho?"
+    # came back as the garbled "kahan ho" — a dictionary artifact.)
+    "en": ["I'm chatting with you — happy to help! What would you like to talk about?",
+           "Just here talking with you. What's on your mind?"],
+    "ur-Latn": ["Main aap se baat kar raha hoon, Bhai Jan — aap sunao, kya ho raha hai?",
+                "Bas aap se baat kar raha hoon. Bataiye, kya poochna hai?"],
+    "ur": ["میں آپ سے بات کر رہا ہوں — آپ سناؤ، کیا ہو رہا ہے؟"],
 }
 
 _INTERJECTION = {
@@ -172,11 +325,19 @@ _POOLS = {
     "greeting": _GREETING,
     "compliment": _COMPLIMENT,
     "praise": _PRAISE,
+    "acknowledge": _ACKNOWLEDGE,
     "interjection": _INTERJECTION,
     "anger": _ANGER,
+    "feelings": _FEELINGS,
+    "feelings_sad": _FEELINGS_SAD,
+    "feelings_sleepy": _FEELINGS_SLEEPY,
+    "feelings_worried": _FEELINGS_WORRIED,
+    "dont_bore": _DONT_BORE,
+    "doing": _DOING,
     "negated_learn": _NEGATED_LEARN,
     "whats_up": _WHATS_UP,
     "honest_limitation": _HONEST_LIMITATION,
+    "honest_limitation_2": _HONEST_LIMITATION_2,
     "clarify": _CLARIFY,
     "unresolved_ref": _UNRESOLVED_REF,
     "joke": _JOKES,
@@ -192,13 +353,18 @@ def pool(kind: str, lang: str):
     PakLanguages tables; for en/ur-Latn/ur from the pools above.
     Returns None when the kind does not exist for that language.
     """
-    if lang in PAK_LANGS:
+    if is_pak_language(lang):
         mapping = {"greeting": "GREET", "compliment": "THANKS",
-                   "praise": "THANKS", "interjection": "HOW_ARE_YOU",
-                   "anger": "DONT_KNOW", "honest_limitation": "DONT_KNOW",
+                   "praise": "THANKS", "acknowledge": "HOW_ARE_YOU",
+                   "interjection": "HOW_ARE_YOU",
+                   "anger": "DONT_KNOW", "feelings": "HOW_ARE_YOU",
+                   "dont_bore": "HOW_ARE_YOU",
+                   "honest_limitation": "DONT_KNOW",
+                   "honest_limitation_2": "DONT_KNOW",
                    "clarify": "DONT_KNOW", "unresolved_ref": "DONT_KNOW",
                    "joke": "JOKE", "quote": "MOTIV",
-                   "whats_up": "HOW_ARE_YOU", "negated_learn": "DONT_KNOW"}
+                   "whats_up": "HOW_ARE_YOU", "doing": "HOW_ARE_YOU",
+                   "negated_learn": "DONT_KNOW"}
         key = mapping.get(kind)
         if key is None:
             return None
@@ -209,10 +375,34 @@ def pool(kind: str, lang: str):
     return table.get(lang)
 
 
+def switch_confirm(target_lang: str) -> str:
+    """The language-switch confirmation, IN the requested language.
+
+    en/ur-Latn/ur have an exact confirmation; the five Pak languages
+    get their verbatim GREET phrase (warm, in that language, and a
+    different text from any limitation). Never an invented
+    translation."""
+    if is_pak_language(target_lang):
+        return phrase("GREET", target_lang)
+    return _SWITCH_CONFIRM.get(target_lang, _SWITCH_CONFIRM["ur-Latn"])
+
+
+def dont_know_again(lang: str) -> str:
+    """Second honest-limitation variant (the no-repeat rule's fallback).
+
+    Must never be the same text as dont_know(lang) — the Quality
+    Check enforces that."""
+    if lang in BN_LANGS:
+        return phrase("DONT_KNOW_2", lang)
+    if is_pak_language(lang):
+        return phrase("DONT_KNOW", lang)
+    return _HONEST_LIMITATION_2.get(lang, _HONEST_LIMITATION_2["en"])
+
+
 def dont_know(lang: str) -> str:
     """Honest 'I don't know' in the user's language — never English
     unless the request itself was English."""
-    if lang in PAK_LANGS:
+    if is_pak_language(lang):
         return phrase("DONT_KNOW", lang)
     return _HONEST_LIMITATION.get(lang, _HONEST_LIMITATION["en"])
 
@@ -227,6 +417,6 @@ def clarify(lang: str) -> str:
     HOW_ARE_YOU pool is a warm re-engagement ('I'm here — what do
     you want to know?'), which is a different text from DONT_KNOW
     and a different path from repeating the limitation."""
-    if lang in PAK_LANGS:
+    if is_pak_language(lang):
         return phrase("HOW_ARE_YOU", lang)
     return _CLARIFY.get(lang, _CLARIFY["en"])
