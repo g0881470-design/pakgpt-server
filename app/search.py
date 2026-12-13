@@ -281,6 +281,15 @@ def _wikipedia_hit(query: str, client=None):
         "evidence": wiki["evidence"],
         "title": wiki["title"],
         "medicine_class": wiki["medicine_class"],
+        # Round 2: carry the curated-table detail + the 2-sentence
+        # summary through, so the pipeline can render the four-part
+        # medicine answer (verified use + who) instead of a bare
+        # class sentence. is_medicine is carried too, so a drug page
+        # with no class in its lead (ranitidine) still gets the
+        # doctor warning on its honest summary.
+        "medicine_detail": wiki.get("medicine_detail"),
+        "summary": wiki["summary"],
+        "is_medicine": wiki.get("is_medicine", bool(wiki["medicine_class"])),
     }
 
 
