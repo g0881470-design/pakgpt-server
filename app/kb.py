@@ -76,6 +76,19 @@ def load_kb() -> list:
             if entry["trigger"].lower() not in seen:
                 seen.add(entry["trigger"].lower())
                 _KB.append(entry)
+        # LIVE Firestore KB (Admin Panel + app share this collection):
+        # entries the owner adds in the Admin Panel become answerable
+        # by the server too. Firestore off => bundled KB only, and a
+        # Firestore error must never break the bundled KB.
+        try:
+            from . import firestore_client
+            if firestore_client.available():
+                for entry in firestore_client.fetch_kb_entries():
+                    if entry["trigger"].lower() not in seen:
+                        seen.add(entry["trigger"].lower())
+                        _KB.append(entry)
+        except Exception:  # noqa: BLE001 - bundled KB is the fallback.
+            pass
         for entry in _KB:
             entry["_tokens"] = _tokens(entry["trigger"])
         # Split off the dictionary: a single-word trigger whose answer is
