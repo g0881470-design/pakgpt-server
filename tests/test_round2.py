@@ -362,12 +362,15 @@ def test_kb_currency_national_superlative_first_date():
 def test_kb_single_sentence_guard_blocks_garbage():
     # The 27 multi-sentence capital/born answers the OLD code
     # rendered as garbage ('France. It is known for the Eiffel Tower
-    # ka capital Paris hai') must now return None (English fallback).
+    # ka capital Paris hai') must never render garbage again.
+    # Round 2b (100-question battery fix): the renderer now matches
+    # the FIRST sentence only, so a clean first sentence renders
+    # CORRECTLY ("Urdu is the national language of Pakistan." ->
+    # "Pakistan ka qomi zuban Urdu hai.") and a clause-swallowed
+    # first sentence still returns None.
     garbage_cases = [
         "Peshawar is the capital of Khyber Pakhtunkhwa and one of the oldest cities in South Asia. It is famous for Qissa Khwani Bazaar.",
         "Sundar Pichai is the CEO of Google and Alphabet. He was born in India and joined Google in 2004.",
-        "Urdu is the national language of Pakistan. English is the official language.",
-        "Field hockey is the national sport of Pakistan. Pakistan has won the Hockey World Cup 4 times.",
         # A clause as the 'thing' is not a clean template hit either.
         "Pakistan International Airlines was founded in 1955, and it is the national airline of Pakistan.",
     ]
@@ -375,24 +378,42 @@ def test_kb_single_sentence_guard_blocks_garbage():
         for lang in ("ur-Latn", "ur", "pa-Latn", "ps-Latn"):
             assert translator.render_kb_answer(answer, lang) is None, (
                 answer, lang, translator.render_kb_answer(answer, lang))
+    # Clean first sentences render correctly (not None, not garbage).
+    assert translator.render_kb_answer(
+        "Urdu is the national language of Pakistan. English is the official language.",
+        "ur-Latn") == "Pakistan ka qomi zuban Urdu hai."
+    assert translator.render_kb_answer(
+        "Field hockey is the national sport of Pakistan. Pakistan has won the Hockey World Cup 4 times.",
+        "ur-Latn") == "Pakistan ka qomi khel Field hockey hai."
+    assert translator.render_kb_answer(
+        "The capital of India is New Delhi. Mumbai is its largest city and financial centre.",
+        "ur-Latn") == "India ka capital New Delhi hai."
 
 
 def test_kb_coverage_measured_and_clean():
     """count_translatable is the measured number, never a claim.
     Round 2: 68 correct renders / 2,596 (2.6%) for ur-Latn/ur/
     pa-Latn — up from 44 correct before (the old 71 included 27
-    multi-sentence garbage renders, fixed by the guard). And NO
-    rendered answer anywhere in the KB may contain a swallowed
-    sentence or clause."""
+    multi-sentence garbage renders, fixed by the guard). Round 2b
+    (100-question battery fix): the renderer now matches the FIRST
+    sentence of a multi-sentence answer, so 97 / 2,596 (3.7%) render
+    — the extra 28 are multi-sentence capital/national answers whose
+    first sentence is a clean fact (e.g. "The capital of India is
+    New Delhi. Mumbai is its largest city..."). And NO rendered
+    answer anywhere in the KB may contain a swallowed sentence or
+    clause."""
     import json as _json
     kb = _json.load(open(os.path.join(ROOT, "data", "kb.json"),
                          encoding="utf-8"))
     counts = translator.count_translatable(kb)
     assert counts["_total"] == 2596
-    assert counts["ur-Latn"] == 69, counts
-    assert counts["ur"] == 69
-    assert counts["pa-Latn"] == 69
-    assert counts["sd-Latn"] == 68
+    assert counts["ur-Latn"] == 97, counts
+    assert counts["ur"] == 97, counts
+    assert counts["pa-Latn"] == 97, counts
+    assert counts["sd-Latn"] == 96, counts
+    assert counts["ps-Latn"] == 96, counts
+    assert counts["bal-Latn"] == 96, counts
+    assert counts["skr-Latn"] == 96, counts
     for entry in kb:
         for lang in ("ur-Latn", "ur", "pa-Latn", "sd-Latn", "ps-Latn",
                      "bal-Latn", "skr-Latn"):
@@ -493,6 +514,197 @@ def test_subject_match_is_word_boundary():
 
 
 # ---------------------------------------------------------------------------
+# Round 2b: one-word + casual inputs (owner's order 2026-12-13 ~19:51 PKT).
+# EVERY input gets a reply — even one word. "acha" -> "Theek hai, koi
+# baat nahi". No dead-end deflection ever for a casual word.
+# ---------------------------------------------------------------------------
+
+_ACK_BATTERY_UR_LATN = [
+    "acha", "achha", "accha", "acha ji", "acha theek hai",
+    "theek hai", "theek", "sahi hai", "sahi", "bilkul",
+    "ok", "okay", "okey", "ok ji",
+    "haan", "han", "han ji", "ji", "ji haan",
+    "hmm", "hmmm", "umm",
+    "wah", "zabardast", "shukriya", "thanks",
+    "chalo", "chalo theek hai", "koi baat nahi",
+    "samajh gaya", "na", "acha acha", "oh", "good", "yes", "yeah",
+    "haha", "hahaha",
+]
+
+_DEAD_ENDS = [
+    "samajh nahi aaya", "i didn't quite catch that",
+    "is ka jawab mere paas abhi nahi hai",
+    "mahaul theek hai", "research kar raha hoon",
+]
+
+# English words that must NEVER appear in a Roman Urdu reply.
+_ENGLISH_LEAK = [
+    "hello", "got it", "okay", "thank you", "i didn't", "could you",
+    "what else", "alright", "sure", "no problem", "i'm here",
+    "please", "sorry", "welcome", "great job",
+]
+
+# Any natural acknowledgement / praise / compliment / interjection
+# reply in Roman Urdu contains one of these.
+_ACK_MARKERS = [
+    "Theek hai", "Acha", "samajh gaya", "Ji Bhai Jan", "Shukriya",
+    "Bohat shukriya", "koi baat nahi",
+]
+
+
+def test_acknowledge_routes_casual():
+    """Every one-word / short casual input routes CASUAL_CONVERSATION
+    — never AMBIGUOUS. The router's acknowledge rule (<= 3 words)
+    is what stands between 'acha' and the 'Samajh nahi aaya'
+    dead end."""
+    from app import router as _router
+    for word in _ACK_BATTERY_UR_LATN:
+        decision = _router.route(word, "ur-Latn", [])
+        assert decision.category == "CASUAL_CONVERSATION", (
+            word, decision)
+        assert decision.intent in (
+            "acknowledge", "praise", "compliment", "interjection"), (
+            word, decision)
+    # "phir kya?" is small talk, not a dead end either.
+    decision = _router.route("phir kya", "ur-Latn", [])
+    assert decision.category == "CASUAL_CONVERSATION", decision
+    # A factual request with a casual opener still reaches the KB.
+    decision = _router.route(
+        "theek hai, Pakistan ka capital batao", "ur-Latn", [])
+    assert decision.category == "GENERAL_KNOWLEDGE", decision
+
+
+def test_one_word_casual_battery():
+    """The 30+ input one-word/casual battery: every input gets a
+    natural Roman Urdu reply — (a) no dead-end template, (b) no
+    English leakage, (c) an acknowledgement marker. The owner's
+    exact example: 'acha' -> 'Theek hai, koi baat nahi'."""
+    assert len(_ACK_BATTERY_UR_LATN) >= 30
+    for word in _ACK_BATTERY_UR_LATN:
+        out = run(word, "ur-Latn", [])
+        answer = out["answer"]
+        assert out["quality_check"] == "passed", (word, out)
+        lowered = answer.lower()
+        for dead in _DEAD_ENDS:
+            assert dead not in lowered, (word, answer)
+        for leak in _ENGLISH_LEAK:
+            assert leak not in lowered, (word, answer)
+        assert any(m in answer for m in _ACK_MARKERS), (word, answer)
+    # The owner's exact example, word for word (case-insensitive —
+    # the pool rotates, and one variant starts "Acha, theek hai!"
+    # while another says "Ji Bhai Jan, samajh gaya" — all three are
+    # the acknowledgement the owner asked for).
+    out = run("acha", "ur-Latn", [])
+    lowered = out["answer"].lower()
+    assert "theek hai" in lowered or "acha" in lowered \
+        or "samajh gaya" in lowered, out["answer"]
+    out = run("ok", "ur-Latn", [])
+    lowered = out["answer"].lower()
+    assert "theek hai" in lowered or "koi baat nahi" in out["answer"] \
+        or "samajh gaya" in lowered, out["answer"]
+    # "phir kya?" starts a topic — conversation, never a dead end.
+    out = run("phir kya", "ur-Latn", [])
+    assert out["quality_check"] == "passed", out
+    lowered = out["answer"].lower()
+    for dead in _DEAD_ENDS:
+        assert dead not in lowered, out["answer"]
+    assert any(t in out["answer"] for t in
+               ("Kahani", "Cricket", "Science", "quiz")), out["answer"]
+
+
+def test_acha_theek_hai_not_a_film():
+    """Regression: 'acha theek hai' once went to research and came
+    back as the film 'Mahaul Theek Hai'. A casual acknowledgement
+    must never become a research subject."""
+    out = run("acha theek hai", "ur-Latn", [])
+    assert "Mahaul" not in out["answer"], out["answer"]
+    assert "film" not in out["answer"].lower(), out["answer"]
+    assert out["quality_check"] == "passed", out
+
+
+def test_acknowledge_english_and_urdu_script():
+    """Language purity both ways: English in -> an English
+    acknowledgement (never a dead end, never Roman Urdu); Urdu
+    script in -> an Urdu-script reply (never Latin letters, never
+    a dead end)."""
+    for word in ("ok", "okay", "yes", "thanks"):
+        out = run(word, "en", [])
+        assert out["quality_check"] == "passed", (word, out)
+        lowered = out["answer"].lower()
+        for dead in _DEAD_ENDS:
+            assert dead not in lowered, (word, out["answer"])
+        assert any(m in out["answer"] for m in
+                   ("Got it", "Okay", "Alright", "Thank you")), (
+            word, out["answer"])
+    for word in ("اچھا", "ٹھیک ہے", "شکریہ"):
+        out = run(word, "ur", [])
+        assert out["quality_check"] == "passed", (word, out)
+        assert "سمجھ نہیں آیا" not in out["answer"], out["answer"]
+        assert not re.search(r"[a-zA-Z]", out["answer"]), out["answer"]
+
+
+def test_detect_language_inconclusive_returns_other():
+    """Round 2b: a message with no marker in ANY language is
+    inconclusive ('other'), not English. Before this fix the
+    fallthrough returned 'en' for every marker-less message, so a
+    Roman Urdu user typing 'ok' got an English reply even though
+    the app sent language='ur-Latn'."""
+    from app import language as _lang
+    for word in ("ok", "okay", "haan", "achha", "accha", "ji",
+                 "France", "bbbb"):
+        assert _lang.detect_language(word) == "other", word
+    # Positive signals still detect confidently.
+    assert _lang.detect_language("What is the capital of France?") == "en"
+    assert _lang.detect_language("Kaisy Hain aap") == "ur-Latn"
+    assert _lang.detect_language("theek hai") == "ur-Latn"
+    # The hint wins exactly when detection is inconclusive, or when
+    # detection is English (Roman Urdu speakers greet in English
+    # words; the app's chat language governs — battery #2).
+    assert _lang.reply_language("other", "ur-Latn") == "ur-Latn"
+    assert _lang.reply_language("other", "en") == "en"
+    assert _lang.reply_language("other", None) == "en"
+    assert _lang.reply_language("en", "ur-Latn") == "ur-Latn"
+    assert _lang.reply_language("en", "en") == "en"
+    assert _lang.reply_language("en", None) == "en"
+    # A confident NON-ENGLISH detection still beats the hint.
+    assert _lang.reply_language("ur-Latn", "en") == "ur-Latn"
+    assert _lang.reply_language("ur", "ur-Latn") == "ur"
+
+
+def test_endpoint_one_word_casual_language():
+    """End-to-end through /v1/answer (detection + hint): this is the
+    path the unit tests bypass and the live battery caught. The app
+    sends language='ur-Latn' for a Roman Urdu chat, so 'ok' and
+    'achha' must come back Roman Urdu — never English. With a
+    language='en' hint the same words come back English."""
+    import uuid as _uuid
+    from fastapi.testclient import TestClient
+    from app.main import app as _app
+    client = TestClient(_app)
+
+    def ask(message, lang):
+        token = str(_uuid.uuid4())
+        return client.post("/v1/answer", json={
+            "install_id": token, "message": message,
+            "history": [], "language": lang},
+            headers={"Authorization": "Bearer " + token})
+
+    for word in ("ok", "achha", "acha", "haan"):
+        r = ask(word, "ur-Latn")
+        assert r.status_code == 200, (word, r.status_code, r.text[:200])
+        answer = r.json()["answer"]
+        lowered = answer.lower()
+        assert "theek hai" in lowered or "acha" in lowered \
+            or "samajh gaya" in lowered, (word, answer)
+        assert "got it" not in lowered and "alright" not in lowered, (
+            word, answer)
+    r = ask("ok", "en")
+    assert r.status_code == 200
+    answer = r.json()["answer"]
+    assert any(m in answer for m in ("Got it", "Okay", "Alright")), answer
+
+
+# ---------------------------------------------------------------------------
 # 5b. Tavily / Serper dormant without keys (already covered in the
 # Round 1 suite; this pins the health-report view of it).
 # ---------------------------------------------------------------------------
@@ -506,3 +718,373 @@ def test_search_dormant_without_keys():
     usage = search.usage()
     assert usage["tavily"]["configured"] is False
     assert usage["serper"]["configured"] is False
+
+
+# ---------------------------------------------------------------------------
+# 6. 100-question battery fixes (2026-12-13 evening). The owner is
+# testing PakGPT on his phone with 100 questions; the first run was
+# 63/100. Every failure below is one of those 37, with the question
+# number in the comment.
+# ---------------------------------------------------------------------------
+
+def _run100(q, lang="ur-Latn", history=None):
+    out = run(q, lang, history or [])
+    assert out.get("quality_check") == "passed", (q, out)
+    return out["answer"]
+
+
+def test_roman_maths_battery():
+    # #58-62: the solver only knew English patterns.
+    assert "81" in _run100("9 squared kitna hota hai?")
+    assert "62.5" in _run100("125 ka half kitna hai?")
+    assert "50" in _run100("250 ka 20 percent kitna hai?")
+    assert "56" in _run100("7 multiply 8 kitna hota hai?")
+    assert "78.5" in _run100(
+        "Aik circle ka area kya hota hai agar radius 5 ho?")
+
+
+def test_greeting_kaise_hain_and_aur_sunao():
+    # #3: "Aap kaise hain?" came back as a Malayalam film article.
+    a = _run100("Aap kaise hain?")
+    assert "film" not in a.lower() and "maloomat mili" not in a
+    assert any(w in a for w in ("theek", "Alhamdulillah", "Assalamualaikum"))
+    # #9: "Aur sunao" got the dead-end.
+    a = _run100("Aur sunao")
+    assert "Samajh nahi aaya" not in a
+    # #5: "Aaj ka din kaisa guzra?" got the honest limitation.
+    a = _run100("Aaj ka din kaisa guzra?")
+    assert "Samajh nahi aaya" not in a
+    assert any(w in a for w in ("theek", "Alhamdulillah", "Assalamualaikum"))
+
+
+def test_compliment_pasand_and_awaz():
+    # #24: "Mujhe aap pasand hain" came back as a village in Iran.
+    a = _run100("Mujhe aap pasand hain")
+    assert "village" not in a.lower() and "Panj Hezareh" not in a
+    assert "shukriya" in a.lower() or "khushi" in a.lower()
+    # #25: "Aap ki awaz achi hai" got the honest limitation.
+    a = _run100("Aap ki awaz achi hai")
+    assert "Is ka jawab mere paas abhi nahi hai" not in a
+    assert "shukriya" in a.lower()
+
+
+def test_feelings_thak_udaas_neend():
+    # #26/#28/#7: tired / sad / sleepy got the dead-end, the honest
+    # limitation, and a FILM article ("Neend").
+    for q in ("Main thak gaya hoon", "Main udaas hoon",
+              "Mujhe neend nahi aa rahi"):
+        a = _run100(q)
+        assert "Samajh nahi aaya" not in a, (q, a)
+        assert "film" not in a.lower() and "maloomat mili" not in a, (q, a)
+        assert "Is ka jawab mere paas abhi nahi hai" not in a, (q, a)
+
+
+def test_dont_bore_not_a_revolver():
+    # #92: "Mujhe bore mat karo" came back as the LeMat revolver.
+    a = _run100("Mujhe bore mat karo")
+    assert "revolver" not in a.lower() and "LeMat" not in a
+    assert "bore nahi karunga" in a or "maaf" in a.lower()
+
+
+def test_language_switch_battery():
+    # #79-84: dead-ends, and "'brother' ka matlab 'bhai' hai".
+    assert "Urdu mein baat karunga" in _run100("Speak Urdu")
+    assert "Urdu mein baat karunga" in _run100("Bhai Urdu mein baat karo")
+    assert "English" in _run100("Speak English", "en")
+    # Sindhi / Punjabi: the reply is IN that language (verbatim GREET),
+    # never a research article about hip-hop / a singer.
+    a = _run100("Mujhe Sindhi mein jawab do")
+    assert "hip-hop" not in a.lower() and "maloomat mili" not in a
+    a = _run100("Punjabi mein baat karo")
+    assert "Hardavinder" not in a and "maloomat mili" not in a
+    # Urdu script: the reply is in Urdu script.
+    a = _run100("Urdu script mein jawab do")
+    assert "اردو" in a
+    assert "maloomat mili" not in a
+
+
+def test_followup_us_ki_and_president(monkeypatch):
+    # #48: "Us ki population kitni hai?" (after Delhi) got the honest
+    # limitation — "us ki" was not a pronoun the resolver knew.
+    # The live Wikipedia lookup is mocked here (the live battery
+    # proves it end to end); the resolution + render are what's
+    # under test.
+    from app import research as _research
+    monkeypatch.setattr(
+        _research, "research_population",
+        lambda place, client=None: {
+            "place": place, "amount": "1.45 billion",
+            "sentence": "India has a population of 1.45 billion.",
+            "sources": [{"title": "Wikipedia",
+                         "url": "https://en.wikipedia.org/wiki/India",
+                         "published": "2026-12-13",
+                         "publisher": "Wikipedia"}],
+            "evidence": "India population 1.45 billion"})
+    h = []
+    out = run("India ka capital kya hai?", "ur-Latn", h)
+    h.append({"role": "user", "text": "India ka capital kya hai?"})
+    h.append({"role": "assistant", "text": out["answer"]})
+    a = run("Us ki population kitni hai?", "ur-Latn", h)["answer"]
+    assert "billion" in a.lower(), a
+    # #50: "Wahan ka president kaun hai?" (after Ankara) must resolve
+    # to the COUNTRY (Turkey -> Erdogan), not the city (Ankara).
+    h = []
+    out = run("Turkey ka capital kya hai?", "ur-Latn", h)
+    h.append({"role": "user", "text": "Turkey ka capital kya hai?"})
+    h.append({"role": "assistant", "text": out["answer"]})
+    a = run("Wahan ka president kaun hai?", "ur-Latn", h)["answer"]
+    assert "erdogan" in a.lower() or "erdoğan" in a.lower() or \
+        "recep" in a.lower(), a
+
+
+def test_date_today():
+    # #98: "Aaj ki date kya hai?" came back as a stale news dump.
+    from datetime import datetime, timedelta, timezone as _tz
+    now = datetime.now(_tz(timedelta(hours=5)))
+    a = _run100("Aaj ki date kya hai?")
+    assert f"{now.day} " in a and str(now.year) in a, a
+    assert "khabrein" not in a
+
+
+def test_motivational_and_cricket():
+    # #29: "Aik motivational line sunao" got the dead-end.
+    a = _run100("Aik motivational line sunao")
+    assert "Samajh nahi aaya" not in a
+    assert "Is ka jawab mere paas abhi nahi hai" not in a
+    # #32: "Cricket ke baare mein kuch batao" got the dead-end.
+    a = _run100("Cricket ke baare mein kuch batao")
+    assert "Samajh nahi aaya" not in a
+    assert "1992" in a or "Cricket" in a
+
+
+def test_identity_kis_ne_banaya():
+    # #65: "PakGPT ko kis ne banaya?" matched the Pakistan-creation
+    # entry ("kis ne banaya" overlap) — Jinnah / Pakistan Movement.
+    a = _run100("PakGPT ko kis ne banaya?")
+    assert "Unknown Interactive" in a
+    assert "Muzamil" in a
+    assert "Jinnah" not in a and "Pakistan Movement" not in a
+
+
+def test_sunrise_and_mosque():
+    # #72: no entry at all for the sunrise direction.
+    a = _run100("Suraj kis taraf se nikalta hai?")
+    assert "mashriq" in a.lower() or "east" in a.lower()
+    # #70: "Pakistan ki sab se bari masjid" matched the largest CITY.
+    a = _run100("Pakistan ki sab se bari masjid kaun si hai?")
+    assert "Faisal" in a, a
+    assert "Karachi" not in a
+
+
+def test_advice_kb_roman():
+    # #75/#76/#77/#78/#96: advice questions got English answers or
+    # the honest limitation. Roman Urdu question -> Roman Urdu answer.
+    cases = [
+        ("Time manage kaise karun?", "waqt"),
+        ("Paisa kaise bachayein?", "bachat"),
+        ("Business kaise shuru karun?", "Business"),
+        ("CV kaise banayein?", "CV"),
+        ("Subah jaldi uthne ka tareeqa batao", "subah"),
+        ("Aaj khana kya banayein?", "daal"),
+        ("Mujhe aik acha naam suggest karo", "Ayaan"),
+        ("Kal kya karun?", "zaroori kaam"),
+    ]
+    for q, needle in cases:
+        a = _run100(q)
+        assert needle.lower() in a.lower(), (q, a)
+        assert "Is ka jawab mere paas abhi nahi hai" not in a, (q, a)
+
+
+def test_chai_biryani_roman():
+    # #94/#95: English recipe answers for Roman Urdu questions.
+    a = _run100("Chai kaise banate hain?")
+    assert "patti" in a, a
+    assert "boiling tea leaves" not in a
+    a = _run100("Biryani ki recipe batao")
+    assert "chawal" in a, a
+    assert "Fry onions" not in a
+
+
+def test_favourite_colour_roman():
+    # #66: the English favourite-colour answer for a Roman question.
+    a = _run100("Tumhara favourite colour kya hai?")
+    assert "Pakistan green" in a
+    assert "hai" in a
+
+
+def test_capitals_roman_not_english():
+    # #47/#49: two-sentence capital answers came back in English.
+    a = _run100("India ka capital kya hai?")
+    assert a.startswith("India ka capital"), a
+    a = _run100("Turkey ka capital kya hai?")
+    assert a.startswith("Turkey ka capital"), a
+
+
+def test_negation_nhii_spelling():
+    # #90: "Kuch bhii nhii hy seekhna" — "nhii" was not a negation
+    # word, so it got the honest limitation instead of the
+    # negated-learn acknowledgement.
+    a = _run100("Kuch bhii nhii hy seekhna")
+    assert "roadmap" not in a.lower() or "nahi dunga" in a
+    assert "Theek hai" in a or "nahi dunga" in a
+
+
+def test_learn_boost_python():
+    # #73: "Python seekhna hai" routed CODING (dead-end) — a
+    # learn-request must outrank a bare tech keyword.
+    from app import router as _router
+    d = _router.route("Python seekhna hai", "ur-Latn", [])
+    assert d.category == "EDUCATIONAL" and d.intent == "learn_request", d
+    # #74: "Mujhe English seekhni hai" — "seekhni" was not a learn word.
+    d = _router.route("Mujhe English seekhni hai", "ur-Latn", [])
+    assert d.category == "EDUCATIONAL" and d.intent == "learn_request", d
+
+
+def test_weather_roman_and_rain():
+    # #51: "Lahore ka weather kaisa hai?" asked which city (the
+    # "X ka weather" pattern was missing).
+    from app import weather as _w
+    assert _w.detect_weather_question("Lahore ka weather kaisa hai?") == "lahore"
+    assert _w.detect_weather_question("Lahore ka mausam kaisa hai?") == "lahore"
+    # #52: "Karachi mein aaj barish hogi?" — "barish" was not a trigger.
+    assert _w.detect_rain_question("Karachi mein aaj barish hogi?") == "karachi"
+    assert _w.detect_rain_question("Will it rain in Lahore today?") == "lahore"
+    # Rain render thresholds (verified numbers, never invented).
+    from app import translator as _t
+    assert "hogi" in _t.render_rain(
+        {"place": "Karachi", "prob": 80}, "ur-Latn")
+    assert "kam hai" in _t.render_rain(
+        {"place": "Karachi", "prob": 10}, "ur-Latn")
+
+
+def test_news_generic_topic():
+    # #53: "Aaj ki taza khabar kya hai?" searched Google News for the
+    # Roman Urdu question string and got nothing. Generic -> "".
+    from app.pipeline import _news_search_topic
+    assert _news_search_topic("Aaj ki taza khabar kya hai?") == ""
+    assert _news_search_topic("Aaj kya naya hai?") == ""
+    assert _news_search_topic("Pakistan mein aaj kya ho raha hai?") == "pakistan"
+
+
+def test_mosque_superlative_render():
+    a = translator.render_kb_answer(
+        "The Faisal Mosque in Islamabad is the largest mosque in Pakistan and one of the largest in the world. It was completed in 1986.",
+        "ur-Latn")
+    # Thing-first, like every other superlative render ("Mount Everest
+    # duniya ka sab se uncha pahar hai.").
+    assert a == "The Faisal Mosque in Islamabad Pakistan ka sab se bari masjid hai.", a
+
+
+def test_circle_area_render():
+    from app import math_solver as _m
+    assert _m.solve_structured("9 squared kitna hota hai?")[1]["result"] == "81"
+    assert _m.solve_structured("125 ka half kitna hai?")[1]["result"] == "62.5"
+    assert _m.solve_structured("250 ka 20 percent kitna hai?")[1]["result"] == "50"
+    assert _m.solve_structured("7 multiply 8 kitna hota hai?")[1]["result"] == "56"
+    kind, data = _m.solve_structured(
+        "Aik circle ka area kya hota hai agar radius 5 ho?")
+    assert kind == "circle_area" and data["result"] == "78.54"
+    assert translator.render_math("circle_area", data, "ur-Latn") == \
+        "Radius 5 wale circle ka area 78.54 hai."
+
+
+def test_greeting_english_words_ur_latn_chat():
+    """Battery #2: 'Hi, how are you?' typed into a ur-Latn chat must
+    come back Roman Urdu (the app's chat language governs — Roman
+    Urdu speakers greet in English words). The old reply_language
+    let 'en' detection beat the hint."""
+    import uuid as _uuid
+    from fastapi.testclient import TestClient
+    from app.main import app as _app
+    client = TestClient(_app)
+    token = "anon-" + str(_uuid.uuid4())
+    r = client.post("/v1/answer", json={
+        "install_id": token, "message": "Hi, how are you?",
+        "history": [], "language": "ur-Latn"},
+        headers={"Authorization": "Bearer " + token})
+    assert r.status_code == 200, r.text[:200]
+    a = r.json()["answer"].lower()
+    assert "alhamdulillah" in a or "theek" in a, r.json()["answer"]
+    assert "i'm great" not in a and "how's your day" not in a, \
+        r.json()["answer"]
+
+
+def test_feelings_match_the_feeling():
+    """Battery #28: 'Main udaas hoon' (sad) must not get the
+    tiredness reply ('thakawat door ho jayegi'). Sadness gets
+    himmat/sabr; tiredness keeps the rest reply."""
+    a = run("Main udaas hoon", "ur-Latn", [])["answer"].lower()
+    assert "udaas" in a or "himmat" in a or "sabr" in a, a
+    assert "thakawat" not in a, a
+    a = run("Main thak gaya hoon", "ur-Latn", [])["answer"].lower()
+    assert "aram" in a or "thakawat" in a, a
+    a = run("Mujhe neend nahi aa rahi", "ur-Latn", [])["answer"].lower()
+    assert "neend" in a or "aram" in a, a
+    a = run("Main pareshan hoon", "ur-Latn", [])["answer"].lower()
+    assert "pareshan" in a or "fikar" in a or "sabr" in a, a
+
+
+def test_population_evidence_contains_claim():
+    """Battery #48: the QC gate requires the claimed amount to appear
+    verbatim in the evidence. When the population figure sits deep
+    in the Wikipedia extract (past the old 400-char cut), the gate
+    rejected a correct answer. Evidence is now the sentence the
+    figure came from."""
+    from app import research as _research
+
+    class _FakeResp:
+        status_code = 200
+
+        def __init__(self, payload):
+            self._payload = payload
+        def json(self):
+            return self._payload
+
+    class _FakeClient:
+        def get(self, url, headers=None):
+            filler = ("Testland is a country in the north. " * 12)
+            extract = (filler + "Testland has a population of "
+                       "2.75 million people as of 2024. It is known "
+                       "for its lakes.")
+            return _FakeResp({
+                "extract": extract, "timestamp": "2026-12-13T00:00:00Z",
+                "content_urls": {"desktop": {"page":
+                    "https://en.wikipedia.org/wiki/Testland"}},
+                "title": "Testland", "wikibase_item": "Q1"})
+
+    found = _research.research_population("Testland",
+                                          client=_FakeClient())
+    assert found is not None
+    assert found["amount"] == "2.75 million", found
+    assert found["amount"] in found["evidence"], found
+
+
+def test_learn_request_roadmap():
+    """Battery #73-74: a positive learn request gets a curated
+    4-week roadmap in the user's language — never the honest
+    limitation. The negated form must still never get one."""
+    a = run("Python seekhna hai", "ur-Latn", [])["answer"]
+    assert "python" in a.lower() and "roadmap" in a.lower(), a
+    assert "hafta 1" in a.lower(), a
+    a = run("Mujhe English seekhni hai", "ur-Latn", [])["answer"]
+    assert "english" in a.lower() and "roadmap" in a.lower(), a
+    a = run("Mujhe English seekhni hai", "en", [])["answer"]
+    assert "week 1" in a.lower(), a
+    a = run("Guitar seekhna hai", "ur-Latn", [])["answer"]
+    assert "roadmap" in a.lower() and "guitar" in a.lower(), a
+    # Negated: no roadmap, ever.
+    a = run("Roadmap matt do", "ur-Latn", [])["answer"].lower()
+    assert "roadmap nahi" in a or "nahi dunga" in a, a
+    assert "hafta 1" not in a, a
+
+
+def test_rhetorical_denial_is_not_a_learn_request():
+    """Battery #87: 'Mainy roadmap kab manga aapsy' (when did I ask
+    you for a roadmap?) is a rhetorical denial — it must get the
+    negated acknowledgement, never a roadmap. 'kab' alone is NOT a
+    negation ('Roadmap kab milega?' is a real question)."""
+    a = run("Mainy roadmap kab manga aapsy", "ur-Latn", [])["answer"].lower()
+    assert "hafta 1" not in a, a
+    assert "roadmap nahi" in a or "nahi dunga" in a, a
+    a = run("Mainy ye kab bola", "ur-Latn", [])["answer"].lower()
+    assert "hafta 1" not in a, a
