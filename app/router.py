@@ -35,6 +35,12 @@ _GREETING = [
     "kaisay ho", "kaisa hai", "kaisy hain", "kya haal", "kia haal",
     "kya hall", "kia hall", "hall hain", "haal hain",
     "aap sunao", "how's it going",
+    # Islamic greetings / acknowledgements (phone-proven 2026-12-13:
+    # "Allhamdulliah" x2 was answered "samajh nahi aaya"). Spelling
+    # variants included — users type them many ways.
+    "alhamdulillah", "alhamdulliah", "allhamdulliah", "alhamdu lillah",
+    "mashallah", "mashaallah", "masha allah", "jazakallah",
+    "subhanallah", "inshallah", "inshaallah",
 ]
 _COMPLIMENT = [
     "beautiful", "amazing", "awesome", "great", "wonderful", "bohat acha",
@@ -50,6 +56,13 @@ _SMALL_TALK = ["just chat", "casual chat", "bore ho raha", "bore ho raha hoon",
                "baat karte hain", "baat karni hai", "time pass",
                "tu btao", "tum batao", "tu batao", "aap batao", "btao bhai",
                "you tell me", "tum hi batao", "aap hi batao"]
+# "What's up?" — a casual greeting of its own, never a KB question.
+# Phone-proven 2026-12-13: "Bhai q ab kia hogya hy" was misrouted to a
+# KB factual fallback. "q" is "kya" slang; the phrase must route casual.
+_WHATS_UP = ["kya hua", "kia hua", "kya hogya", "kia hogya",
+             "kya ho gaya", "kia ho gaya", "ab kia", "ab kya",
+             "what happened", "what's up", "whats up", "q ab kia",
+             "ab kia hogya", "ab kya hogya"]
 _NEWS = ["news", "khabar", "khabrein", "latest news", "aaj ki khabar",
          "today's news", "taaza khabar", "headlines", "surkhiyan"]
 _CURRENT = ["current", "aaj kal", "aaj", "abhi", "haal hi", "recent", "latest",
@@ -76,7 +89,13 @@ _ANALYTICAL = ["compare", "difference between", "farq", "pros and cons",
 _FOLLOWUP_WORDS = ["its", "his", "her", "their", "uska", "uski", "uska",
                    "iska", "iski", "yeh", "wo", "what about", "aur", "phir",
                    "aur batao", "us ka", "us ke", "aur us", "that", "this",
-                   "it", "tell me more", "more about"]
+                   "it", "tell me more", "more about", "wahan", "wahaan",
+                   "wahan ki", "wahan ka"]
+# Weather words — a weather question must never be a greeting.
+# Phone-proven 2026-12-13 (v1.16.14 live test): "Mausam kaisa hai?"
+# matched the "kaisa hai" greeting phrase.
+_WEATHER_WORDS = ["mausam", "mosam", "weather", "temperature", "barish",
+                  "garmi", "sardi", "hawa", "badal", "dhoop", "thand"]
 # Negation — checked BEFORE everything else (R4).
 _NEGATION = ["matt do", "mat do", "nahi chahiye", "don't", "do not", "not",
              "nahi", "nhi", "na do", "band karo", "matlab nahi", "no roadmap",
@@ -84,6 +103,14 @@ _NEGATION = ["matt do", "mat do", "nahi chahiye", "don't", "do not", "not",
 _LEARN_WORDS = ["seekhna", "sekhna", "learn", "roadmap", "sikhao", "course",
                 "seekhna hai", "parhna hai"]
 _GIBBERISH_RE = re.compile(r"^(.)\1{3,}$")  # e.g. "bbbb", "hahaha" excluded below
+
+# "Woh wala topic dobara samjhao" — repeat the last topic (engine #2,
+# Context & Memory). The pipeline resolves it from history; the router
+# only labels it FOLLOW_UP / repeat_topic.
+_REPEAT_TOPIC_RE = re.compile(
+    r"(dobara|phir se|again|repeat|dobara se)\s+(samjhao|batao|samjha|explain)"
+    r"|(woh wala|wo wala|us|same|that|woh)\s+(topic|mawzu|mozu|wala)"
+    r"|dobara samjhao|phir se samjhao|dobara batao", re.IGNORECASE)
 
 
 @dataclass
@@ -173,10 +200,22 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         return RouteDecision("CASUAL_CONVERSATION", "negated_learn_request",
                              0.95, language=language)
 
+    # 1b. Repeat-topic ("woh wala topic dobara samjhao") — a follow-up
+    # that re-asks the last topic. Needs history to resolve.
+    if history and _REPEAT_TOPIC_RE.search(lower):
+        return RouteDecision("FOLLOW_UP", "repeat_topic", 0.9,
+                             topic=_extract_topic(text), language=language)
+
     scores: dict = {c: 0.0 for c in CATEGORIES}
 
     # 2. Scored signals.
     scores["GREETING"] += 3.0 * _contains(norm, _GREETING)
+    # Weather guard: "Mausam kaisa hai?" is a weather question, not a
+    # greeting — cancel the "kaisa hai" greeting hit when a weather
+    # word is present.
+    if _contains(norm, _WEATHER_WORDS) > 0:
+        scores["GREETING"] = max(0.0, scores["GREETING"] - 3.0)
+    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _WHATS_UP)
     if lower.strip() in ("hi", "hello", "hey", "salam", "aoa") or \
             lower.strip().startswith(("hi ", "hello ", "salam ")):
         scores["GREETING"] += 3.0
@@ -278,6 +317,8 @@ def route(message: str, language: str, history: list) -> RouteDecision:
             intent = "compliment"
         elif _contains(norm, _ANGER) > 0:
             intent = "anger"
+        elif _contains(norm, _WHATS_UP) > 0:
+            intent = "whats_up"
 
     confidence = min(0.95, 0.55 + 0.1 * best_score)
     needs_research = best in ("CURRENT_AFFAIRS", "BREAKING_NEWS") or (
