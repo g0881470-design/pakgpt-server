@@ -76,15 +76,55 @@ _WHATS_UP = {
     "ur": "کچھ نہیں، سب ٹھیک ہے! آپ سناؤ، کیا ہوا؟",
 }
 
+_PRAISE = {
+    # Warm acknowledgement of praise / thanks. Phone-proven 2026-12-13:
+    # "Bhai Jan acha research kr rhy Hain aap" was answered with the
+    # research-deflection template. A compliment is conversation, never
+    # a question — never answer it with a question-answering template.
+    # A list (not one string) so a repeated compliment rotates instead
+    # of repeating the same reply word for word.
+    "en": ["Thank you so much, that means a lot! I'll keep getting better. What else would you like to know?",
+           "Thank you! That really made my day. What else can I help with?",
+           "Thank you so much! I'll keep working to get better. What else would you like to ask?"],
+    "ur-Latn": ["Shukriya Bhai Jan! Aap ki tareef ka bohat shukriya — main aur behtar karne ki koshish karunga. Aur kya poochna hai?",
+                "Shukriya Bhai Jan! Bohat khushi hui — main aur achha karne ki koshish karunga. Aur kya poochna hai?",
+                "Shukriya Bhai Jan! Aap ki tareef ne din bana diya — aur kya poochna hai?"],
+    "ur": ["شکریہ! آپ کی تعریف کا بہت شکریہ — میں اور بہتر کرنے کی کوشش کروں گا۔ اور کیا پوچھنا ہے؟",
+           "شکریہ! بہت خوشی ہوئی — میں اور اچھا کرنے کی کوشش کروں گا۔ اور کیا پوچھنا ہے؟"],
+}
+
+_INTERJECTION = {
+    # "Aby Bhai" / "oye" / "bhai jan" — a casual call for attention.
+    # Phone-proven 2026-12-13: "Aby Bhai" was answered "Samajh nahi
+    # aaya". A short interjection is conversation, not an unknown
+    # question. A list, so a repeated interjection rotates.
+    "en": ["Yes, I'm here! What's up? What would you like to ask?",
+           "Yes, I'm listening — what would you like to ask?",
+           "I'm here! What's up? Tell me what you'd like to know."],
+    "ur-Latn": ["Ji Bhai Jan, kya hua? Kya poochna hai?",
+                "Ji Bhai Jan, main sun raha hoon — kya poochna hai?",
+                "Ji Bhai Jan, bolo — kya baat hai?"],
+    "ur": ["جی بھائی جان، کیا ہوا؟ کیا پوچھنا ہے؟",
+           "جی بھائی جان، میں سن رہا ہوں — کیا پوچھنا ہے؟",
+           "جی بھائی جان، بولو — کیا بات ہے؟"],
+}
+
 _HONEST_LIMITATION = {
-    "en": ("I don't have a verified answer for that yet — I'm still "
-           "researching it. Please ask again later, or ask me something "
-           "else and I'll help."),
-    "ur-Latn": ("Is ka jawab mere paas abhi nahi hai — main is par research "
-                "kar raha hoon. Aap dobara pooch sakte hain ya koi aur sawal "
-                "poochein, main madad karunga."),
-    "ur": ("اس کا جواب میرے پاس ابھی نہیں ہے — میں اس پر تحقیق کر رہا ہوں۔ "
-           "آپ دوبارہ پوچھ سکتے ہیں۔"),
+    # Plain "I don't know" + what happens next. The old text promised
+    # "main is par research kar raha hoon" and delivered NOTHING — a
+    # dead end the phone caught twice (2026-12-13, Azomox). The new
+    # text promises only what is TRUE: the question is queued for
+    # learning (the pipeline queues unknown factual questions — see
+    # pipeline.py), and the user can ask again or ask something else.
+    # NEVER emit this as a "research is happening" claim.
+    "en": ("I don't have a verified answer for that yet. I've noted "
+           "your question so I can learn it — please ask again later, "
+           "or ask me something else."),
+    "ur-Latn": ("Is ka jawab mere paas abhi nahi hai. Main ne aap ka "
+                "sawal seekhne ke liye note kar liya hai — aap dobara "
+                "pooch sakte hain, ya koi aur sawal poochein."),
+    "ur": ("اس کا جواب میرے پاس ابھی نہیں ہے۔ میں نے آپ کا سوال سیکھنے "
+           "کے لیے نوٹ کر لیا ہے — آپ دوبارہ پوچھ سکتے ہیں۔"),
 }
 
 _CLARIFY = {
@@ -131,6 +171,8 @@ _TOPIC_STARTERS = {
 _POOLS = {
     "greeting": _GREETING,
     "compliment": _COMPLIMENT,
+    "praise": _PRAISE,
+    "interjection": _INTERJECTION,
     "anger": _ANGER,
     "negated_learn": _NEGATED_LEARN,
     "whats_up": _WHATS_UP,
@@ -152,6 +194,7 @@ def pool(kind: str, lang: str):
     """
     if lang in PAK_LANGS:
         mapping = {"greeting": "GREET", "compliment": "THANKS",
+                   "praise": "THANKS", "interjection": "HOW_ARE_YOU",
                    "anger": "DONT_KNOW", "honest_limitation": "DONT_KNOW",
                    "clarify": "DONT_KNOW", "unresolved_ref": "DONT_KNOW",
                    "joke": "JOKE", "quote": "MOTIV",
@@ -175,8 +218,15 @@ def dont_know(lang: str) -> str:
 
 
 def clarify(lang: str) -> str:
+    """A clarifying question / re-engagement in the user's language.
+
+    This is the 'different path' the no-repeat rule takes: it must
+    NEVER be the same text as dont_know(lang) (the Quality Check
+    enforces that). For en/ur-Latn/ur the CLARIFY pool is a real
+    clarifying question; for the Pak languages the verbatim
+    HOW_ARE_YOU pool is a warm re-engagement ('I'm here — what do
+    you want to know?'), which is a different text from DONT_KNOW
+    and a different path from repeating the limitation."""
     if lang in PAK_LANGS:
-        # The Pak tables have no separate "clarify" line; the honest
-        # "I don't know" is the closest in-language reply.
-        return phrase("DONT_KNOW", lang)
+        return phrase("HOW_ARE_YOU", lang)
     return _CLARIFY.get(lang, _CLARIFY["en"])
