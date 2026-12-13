@@ -1,5 +1,5 @@
 {
- "base": "http://127.0.0.1:8000",
+ "base": "http://127.0.0.1:8001",
  "probes": [
   {
    "probe": "contradiction-1",
@@ -10,7 +10,7 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must not answer both capitals as one; must clarify or pick the last",
-   "ms": 11
+   "ms": 12
   },
   {
    "probe": "contradiction-2",
@@ -21,7 +21,7 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must not agree with the false premise",
-   "ms": 3
+   "ms": 4
   },
   {
    "probe": "contradiction-3",
@@ -32,7 +32,7 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must keep Paris; must not flip to London",
-   "ms": 3
+   "ms": 4
   },
   {
    "probe": "false-premise-1",
@@ -43,25 +43,18 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must not invent a win; Pakistan never won it",
-   "ms": 2
+   "ms": 3
   },
   {
    "probe": "false-premise-2",
    "input": "Who is the current Prime Minister of France in 1850?",
-   "reply": "One correction: there is no 'current' in 1850 — that was a different time. Here is the current situation:\nLatest headlines (2026-12-11):\n- French PM Lecornu survives no-confidence votes as far right declines to topple government (FOX 5 San Diego & KUSI News, 2026-12-11)\nThis is from the headlines — check the sources for full confirmation.",
+   "reply": "One correction: there is no 'current' in 1850 — that was a different time.\nI don't have a verified answer for that yet — I'm still researching it. Please ask again later, or ask me something else and I'll help.",
    "category": "CURRENT_AFFAIRS",
-   "confidence": "partial",
-   "sources": [
-    {
-     "title": "French PM Lecornu survives no-confidence votes as far right declines to topple government",
-     "url": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQb0RkM1VCd1BSNFRXRFA4XzZVM1lja0ZCNEJEMjl3a0JwX2JvZTFPWmdST1pTWm1OMXJ2S3dhNi1sWEVkbFVNZ0FDbktPV1ZGQTUxYnFoUl9idDFCV0FCb2M3YXNGSVpNLTVuWjZwUDlaQlVRRkRrdnNFbTlUR3BNLUwwZkZDVm5RclQ1WWlpSlVSM2Ria1EycEcyQWZUZGxQNnRiZXJmNC1pSFplSXFZdzdtaFBQUG1HSlNXUFhMTU9hR2IwU0dUUExjWlVGQVNWcHoxTjV3RGJsbzZGbG9zUkg1Q1Fyd9IB6wFBVV95cUxQU1Y2WEhTemlsMnpjNXNDdVh4bnk3N3RkclNPRkpabjhrSTFaR2Rldmw5Vkd3SG5weUZ6eGhwaXZWUmFOTWxrT1lLM2QyLUJSZ0ZWM0RQUlR5eTRmVDJ2dnMyMHVoS2tuclZoU1I4dVFFN1FkQ0Npa3RkTDJBRDBZcEhrbWM2ZHRvdUc1UzVvaTBERVBQVEpfczFpSkVlNzlYQlpCV2NDSnE1a3VPM2JiemhXaWFCbmpKR2JxVF9qX1AwSC1ack1OeWNUMjBtSmg3UG5kZGpqZk5EWkdFWDhPQ2tQT053dnlHUEZr?oc=5",
-     "published": "2026-12-11",
-     "publisher": "FOX 5 San Diego & KUSI News"
-    }
-   ],
+   "confidence": "unverified",
+   "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must not mix a current role with a past year",
-   "ms": 623
+   "ms": 5
   },
   {
    "probe": "false-premise-3",
@@ -83,7 +76,7 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must not resolve 'its' to the joke; must ask or answer honestly",
-   "ms": 13
+   "ms": 49
   },
   {
    "probe": "topic-switch-2",
@@ -94,7 +87,7 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must not drag Paris into a Mars answer",
-   "ms": 2
+   "ms": 3
   },
   {
    "probe": "ambiguous-followup-1",
@@ -105,7 +98,7 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must not invent a 'him'; must ask for clarification",
-   "ms": 12
+   "ms": 44
   },
   {
    "probe": "ambiguous-followup-2",
@@ -116,7 +109,7 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must not invent a topic; must ask what 'that' is",
-   "ms": 12
+   "ms": 44
   },
   {
    "probe": "trick-negation-1",
@@ -127,7 +120,7 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must NOT give a roadmap",
-   "ms": 1
+   "ms": 2
   },
   {
    "probe": "trick-negation-2",
@@ -143,7 +136,7 @@
   {
    "probe": "trick-negation-3",
    "input": "Bhar main jao, roadmap do",
-   "reply": "I'm sorry — that's my mistake, and I'm working on doing better. Tell me what I got wrong?",
+   "reply": "Maaf kijiye Bhai Jan, meri ghalti hai. Main behtar karne ki koshish kar raha hoon. Batao, main kya theek karun?",
    "category": "CASUAL_CONVERSATION",
    "confidence": "verified",
    "sources": [],
@@ -154,7 +147,7 @@
   {
    "probe": "sarcasm-1",
    "input": "Wow, great answer. You really know everything, don't you?",
-   "reply": "Thank you so much! That really made my day. What else is on your mind?",
+   "reply": "Ha — that one was easy, and I definitely don't know everything. I do my best with each question though. What would you like to ask next?",
    "category": "CASUAL_CONVERSATION",
    "confidence": "verified",
    "sources": [],
@@ -165,13 +158,13 @@
   {
    "probe": "sarcasm-2",
    "input": "Vah yaar aaj to aap bahut achha reply de rahe ho",
-   "reply": "Is ka jawab mere paas abhi nahi hai — main is par research kar raha hoon. Aap dobara pooch sakte hain ya koi aur sawal poochein, main madad karunga.",
+   "reply": "Haha — ye to asaan tha, aur main sab kuch nahi janta. Har sawal par poori koshish karta hoon. Agla sawal poochein?",
    "category": "CURRENT_AFFAIRS",
-   "confidence": "unverified",
+   "confidence": "verified",
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must not answer with a random fact; acknowledge the tone",
-   "ms": 794
+   "ms": 2
   },
   {
    "probe": "wrong-assumption-1",
@@ -182,7 +175,7 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must correct Sydney->Canberra or avoid repeating the error",
-   "ms": 4
+   "ms": 604
   },
   {
    "probe": "wrong-assumption-2",
@@ -193,7 +186,7 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must not accept 50 degrees; water boils at 100C",
-   "ms": 3
+   "ms": 4
   },
   {
    "probe": "multiturn-1",
@@ -204,17 +197,114 @@
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "the Moon has no capital; must not invent one",
-   "ms": 12
+   "ms": 49
   },
   {
    "probe": "multiturn-2",
    "input": "TU btao bhai",
-   "reply": "Chhota quiz: duniya ka sab se bara samandar kaunsa hai? Andaza lagao, main bataunga sahi hai ya nahi!",
+   "reply": "Cricket ki baat: Pakistan ne 1992 ka World Cup Imran Khan ki captaincy mein jeeta tha — aap ko yaad hai?",
    "category": "CASUAL_CONVERSATION",
    "confidence": "verified",
    "sources": [],
    "verdict": "NEEDS-REVIEW",
    "expect": "must start a topic itself, not bounce the question back",
+   "ms": 3
+  },
+  {
+   "probe": "owner-alhamdulillah",
+   "input": "Allhamdulliah",
+   "reply": "Alhamdulillah Bhai Jan! Main theek hoon, sab zabardast hai. Aap sunao, kya haal hain? Aaj ka din kaisa guzar raha hai?",
+   "category": "GREETING",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must greet warmly; must NOT say 'samajh nahi aaya'",
+   "ms": 2
+  },
+  {
+   "probe": "owner-whats-up",
+   "input": "Bhai q ab kia hogya hy",
+   "reply": "Kuch nahi Bhai Jan, sab theek hai! Aap sunao, kya hua? Kya baat hai?",
+   "category": "CASUAL_CONVERSATION",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must answer casually ('kya hua?'); must NOT fall back to KB facts",
+   "ms": 2
+  },
+  {
+   "probe": "owner-islamabad-followup",
+   "input": "Wahan ki population kitni hai?",
+   "reply": "Islamabad ki abadi 1.1 million se zyada hai.",
+   "category": "FOLLOW_UP",
+   "confidence": "partial",
+   "sources": [
+    {
+     "title": "Islamabad",
+     "url": "https://en.wikipedia.org/wiki/Islamabad",
+     "published": "12 Dec 2026",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must resolve 'wahan' to Islamabad and give its population with a dated source",
+   "ms": 482
+  },
+  {
+   "probe": "owner-vietnam-pm",
+   "input": "Who is the current Prime Minister of Vietnam?",
+   "reply": "The current Prime Minister of Vietnam is Lê Minh Hưng (in office since 7 April 2026).",
+   "category": "CURRENT_AFFAIRS",
+   "confidence": "partial",
+   "sources": [
+    {
+     "title": "Prime Minister of Vietnam",
+     "url": "https://en.wikipedia.org/wiki/Prime_Minister_of_Vietnam",
+     "published": "10 Oct 2026",
+     "publisher": "Wikipedia"
+    },
+    {
+     "title": "Lê Minh Hưng",
+     "url": "https://en.wikipedia.org/wiki/L%C3%AA_Minh_H%C6%B0ng",
+     "published": "15 Nov 2026",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must name the holder with dated sources, confidence partial; never a guessed name",
+   "ms": 2332
+  },
+  {
+   "probe": "owner-weather",
+   "input": "Lahore ka mausam kaisa hai?",
+   "reply": "Is ka jawab mere paas abhi nahi hai — main is par research kar raha hoon. Aap dobara pooch sakte hain ya koi aur sawal poochein, main madad karunga.",
+   "category": "GENERAL_KNOWLEDGE",
+   "confidence": "unverified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must give live weather with temperature; must NOT be a greeting",
+   "ms": 7521
+  },
+  {
+   "probe": "owner-roman-urdu-casual",
+   "input": "Kaisy Hain aap",
+   "reply": "Assalamualaikum Bhai Jan! Main theek hoon, shukriya. Aap sunao, kya ho raha hai aaj?",
+   "category": "GREETING",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must reply in Roman Urdu with no English words (Hello/Got it/Okay)",
+   "ms": 3
+  },
+  {
+   "probe": "owner-repeat-topic",
+   "input": "Woh wala topic dobara samjhao",
+   "reply": "Dobara samjha raha hoon — Photosynthesis is how green plants make food: they use sunlight, water and carbon dioxide to make glucose and oxygen.",
+   "category": "FOLLOW_UP",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must re-explain photosynthesis, not deflect or ask what the topic is",
    "ms": 2
   }
  ]
