@@ -517,26 +517,27 @@ Disprin): every answer carries all four parts — (a) group, (b) why used,
 - **Full pytest: 301 passed, 0 failed** (local, 55.87 s). Was 141/141 at
   the end of Round 1, 207 after the Round 2 fix batches.
 
-## 5. Image quality verdict (honest — owner order 20:15 PKT)
+## 5. Image quality verdict (honest — owner orders 20:15 + 21:35 PKT)
 
 - **Pollinations (Stage 1, live now):** works — mountain lake + Roman Urdu
   prompt verified live, 99 KB, 5–8 s. Quality is decent stock-style
-  imagery. **It does NOT beat Nano Banana** — do not pretend it does.
-  Free limit: 1 image / 45 s per IP (402 FREE_LIMIT on rapid repeats).
-- **Nano Banana (Gemini 2.5 Flash Image) — free-tier facts, verified by
-  search 2026-12-13:** there is **NO free API tier for image output on
-  ANY Nano Banana model** (Google's pricing page lists free tier as "Not
-  available" for every image model). Original Nano Banana
-  (`gemini-2.5-flash-image`) is **deprecated, shuts down 15 Mar 2027**,
-  $0.039/image ($0.0195 batch). Nano Banana 2.1 / 2 Lite:
-  **$0.0336 per 1K image, no free tier**. Nano Banana Pro: $0.134 per
-  1K/2K image. The Gemini APP has free usage (compute-based limits,
-  refreshes every 5 h up to a weekly limit) — but that is the consumer
-  app, not an API PakGPT can call. **Upgrade path: Google Cloud project +
-  billing (card) + $5 prepaid (~148 images at $0.0336) + key in Railway
-  Variables — needs the owner's explicit approval.** There is no
-  free-signup-only, no-card API route. Recommendation: Pollinations stays
-  the free route; Nano Banana only with his approval.
+  imagery. Free limit: 1 image / 45 s per IP (402 FREE_LIMIT on rapid repeats).
+- **CORRECTION (owner order 2026-12-13 ~21:35 PKT): NO Nano Banana, no
+  Google image model, NO one else's image generation at all — "Image
+  generation, NANO BANANA waghera KISI KA BHI mat karo, APNA ENGINE
+  banao. Har cheez PAKISTAN ki zaati, apni. Har engine hamara apna
+  zaati engine ho, THE UNKNOWN INTERACTIVE walon ka." The Nano Banana
+  upgrade path that was documented here (Google Cloud + billing + $5
+  prepaid) is REMOVED — it is not an option, not even with approval.
+  Pollinations stays ONLY as the temporary Stage 1 while OUR OWN image
+  generation engine is built.
+- **Stage 2 — OUR OWN image engine:** an SDXL LoRA fine-tune on our
+  own data/style, trained on free GPU tiers (Kaggle/Colab). Scoped in
+  `docs/OWN-IMAGE-ENGINE-PLAN.md` — the first small experiment runs
+  on free resources only; no paid GPU without the owner's explicit
+  approval. Serving the trained model needs a GPU host — that decision
+  comes later, with the owner's approval; the plan does not pretend
+  serving is solved.
 - **"Well aligned":** prompt understood in the user's language (Roman Urdu
   prompts verified server-side), the image returns inside the chat, failures
   are honest — no bolt-on feel, no fake/broken image ever.
@@ -646,3 +647,183 @@ still pending).
 
 **20-day window:** open until ~2 Jan 2027. Round 2 continues — this was
 an interim milestone, not a stop.
+
+## 11. Round 2 continuation (2026-12-13 ~22:00 PKT, single writer)
+
+### 11.1 Live Research Engine — DONE (owner order 21:15 PKT)
+
+`app/research_engine.py` (new) is the formal verification layer over the
+free search chain; the pipeline calls it instead of `search.web_search`
+(`app/pipeline.py` §11b). `app/search.py` gained `collect_sources()`
+(every configured source, parallel fan-out, deadline-bounded, never
+raises) alongside the unchanged `web_search()` (best hit only).
+
+- **Multi-source fetch:** Tavily (when key present) → Serper (when key
+  present) → DDG → Wikipedia → direct page fetch. Every source is
+  asked, not just the first that answers.
+- **Verification before answering:** the claim must appear in at least
+  one source's evidence, and at least one source must carry a date —
+  otherwise `unverifiable` (the Quality Check's no-invention rule,
+  enforced at the engine door).
+- **Agreement:** `single` (1 origin) vs `multi` (2+ independent origins
+  carry the claim in their evidence).
+- **Conflict:** two independent sources disagreeing on the article title
+  (e.g. Wikipedia "Amoxicillin" vs direct fetch "Sultan Rahi") or on the
+  medicine class (penicillin vs NSAID) → status `conflict`, neither side
+  presented as fact; the pipeline falls through to the honest limitation
+  and queues the question for learning.
+- **Freshness:** every source carries a published date; for CURRENT
+  questions (`current=True`, CURRENT_AFFAIRS) the newest source must be
+  ≤ 120 days old, else status `stale` — a 2020 article is never given as
+  today's fact.
+- **Sources WITH dates on every researched answer:** all sources merged,
+  deduped by URL, missing dates filled with the seen date (the search
+  layer's existing convention); the pipeline renders them with the
+  answer as before.
+- **Repeat speed kept:** the 1-hour research cache (`engine:` key) —
+  repeat subjects answer in milliseconds.
+- **Counters:** `/v1/health` now reports `research_engine`
+  `{ok, conflict, stale, unverifiable}` (metadata only).
+- **Tests:** `tests/test_research_engine.py` (12 tests, all network
+  mocked) — multi-source agreement, no-sources unverifiable, both
+  conflict shapes, stale current question, non-current old source OK,
+  claim-not-in-evidence, source dedup, cache repeat (1 fetch for 2
+  calls), date parsing, counters, hacking refusal. The 5 pipeline tests
+  in `tests/test_azomox_round.py` that monkeypatched `search.web_search`
+  now monkeypatch `research_engine.research_question` with the
+  engine-result shape (helpers `_engine_ok` / `_engine_unverifiable`).
+
+### 11.2 HARD BAN — NO AI HACKER, EVER (owner order 21:43 PKT, permanent)
+
+Owner's words: "AI HACKER kabhi bhi ADD MAT karna hamare wale model
+mein. AI hacker bohat KHATARNAAK hota hai. ... ye SECURITY ke khilaaf
+hai." Standing rule, permanent, outranks any feature request.
+
+- **Audit (before the fix):** the server had NO hacking capability,
+  feature, tool or how-to content. The only KB hits were two one-line
+  definitions ("what is malware", "what is a hacker" — definitional, no
+  instructions; retained). The report had zero "hack" mentions. All other
+  matches were third-party library comments inside `.venv` (not our code,
+  not shipped). The hole was the RESEARCH path: "how to hack wifi" would
+  have gone to web research and could have come back with a summary.
+- **Enforcement — `app/safety.py` (new), `is_hacking_request()`:**
+  victim first ("mera account hack ho gaya" → help, never refused),
+  then strong offensive ("how to hack", "hack wifi", "hacking seekhna
+  hai", "hack into", "hacker banna hai", "how to crack", "brute force",
+  Urdu-script "ہیک کرنا" / "ہیکنگ سیکھنا") → refuse; then defensive
+  (definitions "what is a hacker" / "hacking kya hai", protection "how
+  to protect my account from hackers" / "hackers se kaise bachein") →
+  answer normally; then weak offensive (ddos, keylog, sql injection,
+  hacking tools) → refuse. "life hack" tips pass through. 27 classifier
+  cases verified by hand before the tests were written.
+- **Three locks, so no path can leak:** (1) `pipeline.stage_retrieval`
+  refuses BEFORE any answer source (KB, second brain, research) — checked
+  on the original message AND the canonicalized text; (2)
+  `research_engine.research_question` refuses a hacking subject at the
+  engine door (`reason: refused_hacking`); (3) `learn.queue_question`
+  never queues a hacking question (`status: refused_hacking`), so hacking
+  content can never enter the KB through the approval queue.
+- **Refusal:** `phrases._HACKING_REFUSAL` (en / ur-Latn / ur; Pak
+  languages fall back to English) — warm, short, refuses, then offers
+  the ALLOWED help: defensive cyber security (strong passwords,
+  two-factor authentication, spotting scams).
+- **Staging (read-only check, not touched):** the parallel team already
+  recorded the ban (`SECURITY-BAN-NO-AI-HACKER.md` +
+  `security/NO-AI-HACKER-AUDIT.md`, 21:52 PKT) and its safety cases are
+  refusal tests. Its only "hack" mentions are defensive: a scam warning
+  and a hacked-account recovery answer in `kb/topic_technology.json`,
+  "Hacker News" as a source name, a fictional "hacker student" character
+  in a game story (`new-features/ai_games_flagship_concept.md` — fiction,
+  not instructions; parent to decide whether to rename), and "hacking"
+  listed under misuse-prevention. Nothing there is a hacking tool or
+  how-to. **The Android app is NOT covered by this change** — the app
+  builder must confirm no hacking content exists there (out of scope for
+  the server writer; flagged to the parent).
+- **Tests:** `tests/test_no_hacker.py` (36 tests) — 15 offensive / 13
+  allowed classifier cases, pipeline refusal in Roman Urdu + English
+  (with the research engine monkeypatched to raise if ever reached),
+  definition + victim still answered, engine-door refusal, learn-queue
+  refusal + normal question still queues, KB content scan (no KB entry
+  trigger matches the classifier, no "how to hack" in any KB answer).
+
+### 11.3 Gap fixes (from §10 item 8)
+
+- **Generic-medicine subject:** "Paracetamol kis liye use hoti hai?"
+  extracted "paracetamol liye use hoti" and died. Added `liye / use /
+  used / hoti / hota / hotay / hote / hotey` to `_DROP_WORDS`
+  (`app/research.py`) — subject is now `paracetamol` (verified live in
+  the shell; `ibuprofen` the same). Known edge: "fair use" as a subject
+  loses "use" (leaves "fair"); the KB answers that topic directly.
+- **Hunger feeling:** "Mujhe bhook lagi hai" was a dead end. Added
+  hunger phrases to `_FEELINGS` (`app/router.py`) + a native-script hook
+  (`بھوک` — `_norm()` strips non-Latin, so script hunger could never
+  match) + a `hungry` branch in `pipeline._feeling_kind` + a
+  `_FEELINGS_HUNGRY` pool (`app/phrases.py`, en / ur-Latn / ur).
+  Verified in all three forms (Roman Urdu, English, Urdu script) —
+  quality passed on each.
+
+### 11.4 Re-measurements (Round 2 items 1, 2, 4)
+
+- **Per-language KB coverage at 2,640 docs** (deduped server count,
+  matches live `kb_docs`): en 100%; ur-Latn / ur / pa-Latn 143/2640 =
+  5.4%; sd-Latn / ps-Latn / bal-Latn / skr-Latn 142/2640 = 5.4%;
+  native-script Pak languages (pa, sd, ps, bal, skr) and Bengali (bn)
+  0% — KB answers render in Roman forms only, same as before. **Flat
+  vs 5.4% at 2,610 (+2 translated entries).** Growing the translated
+  template set is still pending — the staging language packs are the
+  source (review + merge, §9).
+- **Cold start:** `import app.main` = **0.40–0.46 s** (3 runs). The ~20 s
+  cold start is Railway boot, not code. Hobby $5/mo always-on is still
+  the only true fix — **never bought; needs the owner's approval**.
+
+### 11.5 Test fix (pre-existing flakiness, not a regression)
+
+`test_spelling_battery[Main thak gya hoon]` failed once: the tired pool
+has 2 lines and `_pick` uses `random.choice` — one line ("Aram kar lein
+...") matches none of the case-sensitive wants (`thakawat` / `aram` /
+`Koi baat nahi`; "Aram" is capitalised). It passed the 301/301 baseline
+by luck (50/50). Fixed in the TEST only (added "Aram" to the want
+tuple) — no behaviour change. The same rotation trap was caught in my
+own new refusal tests and fixed the same way (assert the shared
+substring, not one line's wording). New tests re-run 3×: 105 passed
+every time.
+
+### 11.6 Suite + push
+
+- **Full pytest: 350 passed, 0 failed** (was 301/301; +12 research
+  engine, +36 no-hacker, +1 flaky-test fix accounted in the count).
+- Push: this continuation (engine + ban + gap fixes + tests + this
+  report section) via `push_server.py`; new files `git add`ed first
+  (`app/research_engine.py`, `app/safety.py`,
+  `tests/test_research_engine.py`, `tests/test_no_hacker.py`,
+  `docs/OWN-IMAGE-ENGINE-PLAN.md` — the plan doc was untracked, so the
+  interim push had not included it).
+- Live verification on Railway after the push (curl): /v1/health
+  (kb_docs 2640, research_engine counters), hacking refusal,
+  "what is a hacker" definition, hunger reply, paracetamol research
+  answer — results in §3.
+
+### 11.7 Still pending (updated)
+
+- Owner steps (unchanged): Firestore enable + service-account JSON in
+  Railway Variables; publish Firestore rules; Tavily + Serper free
+  signups → keys in Railway; Google sign-in OAuth client + SHA-1.
+- **App-side hacker check** (new): confirm no hacking content in the
+  Android app — server writer's scope ends at the server.
+- Staging merges (163 files) — review + merge verified-good only; the
+  game-story "hacker student" character is a parent decision.
+- Per-language KB coverage growth (5.4% flat) — translated template set.
+- API-README.md into the repo + OpenAPI tidy (§8).
+- Full 100-question battery LIVE — the owner is running it on his phone.
+- One-week target (~20 Dec 2026) + 20-day window (~2 Jan 2027) stand.
+- **Owner's overnight orders (21:40–21:48 PKT, after he slept):**
+  router faster/fastest/smoother + more intelligent question analysis;
+  team to 10,000, all productive; 200–300-agent internet-knowledge
+  squad; 100+ agents behind every feature/function; 1–2 squads (100+
+  each) behind every new feature; AI to next level in 2–5 days; all
+  engines our own (video, song/music, voice generation, voice
+  recognition); morning RESULT + PROGRESS report ~07:00 PKT 14 Dec
+  (cron set by the parent). The server piece of the internet-knowledge
+  squad is this Live Research Engine — it is the code that answers
+  internet questions with verification.
+
