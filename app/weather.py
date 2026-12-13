@@ -50,10 +50,19 @@ _WEATHER_EN_RE = re.compile(
     r"|temperature (?:in|of) ([a-z][a-z ]+?)[?.,!]*$")
 _WEATHER_UR_RE = re.compile(
     r"([a-z][a-z ]+?) (?:ka|ki|ke) mausam\b"
+    r"|([a-z][a-z ]+?) (?:ka|ki|ke) weather\b"
     r"|mausam (?:kaisa|kesa|kaisa hai)\b")
 _WEATHER_BARE_RE = re.compile(
     r"^\s*(mausam kaisa hai|mausam kesa hai|how is the weather|"
     r"what is the weather|what's the weather)\s*[?.!]*\s*$")
+# Rain forecast — "Karachi mein aaj barish hogi?" (100-question
+# battery #52: the honest limitation — "barish" was not even a
+# weather trigger). Place + "will it rain" phrasing.
+_RAIN_RE = re.compile(
+    r"([a-z][a-z ]+?) (?:mein|main|me) (?:aaj |kal )?barish\b"
+    r"|barish (?:hogi|hoga|hogaa|ka imkan)\b"
+    r"|will it rain (?:in |at )?([a-z]+)(?: today| tomorrow)?[?.,!]*$"
+    r"|rain (?:in |at )?([a-z][a-z ]+?) (?:today|tomorrow)\b")
 
 
 def detect_weather_question(message: str):
@@ -71,7 +80,7 @@ def detect_weather_question(message: str):
                 return place.strip()
         m = _WEATHER_UR_RE.search(norm)
         if m:
-            place = m.group(1)
+            place = next((g for g in m.groups() if g), None)
             if place and place.strip() not in ("mausam", "mosam", "weather"):
                 return place.strip()
         if _WEATHER_BARE_RE.search(norm):
@@ -81,6 +90,26 @@ def detect_weather_question(message: str):
             return ""
         return ""
     return None
+
+
+def detect_rain_question(message: str):
+    """-> (place_or_None) or None when this is not a rain question.
+
+    place None means "rain, but no city given" — the caller asks
+    which city instead of guessing one.
+    """
+    norm = message.strip().lower()
+    if "barish" not in norm and "rain" not in norm:
+        return None
+    if not re.search(r"\b(hogi|hoga|hogaa|ka imkan|will it rain|"
+                     r"rain today|rain tomorrow)\b", norm):
+        return None
+    m = _RAIN_RE.search(norm)
+    if m:
+        place = next((g for g in m.groups() if g), None)
+        if place:
+            return place.strip()
+    return ""
 
 
 def _get_json(client, url: str, params: dict, deadline: float):
@@ -104,6 +133,48 @@ def _get_json(client, url: str, params: dict, deadline: float):
         return r.json()
     except Exception:
         return None
+
+
+def get_rain(place: str, client=None):
+    """Today's rain probability for a place (Open-Meteo daily
+    precipitation_probability_max). Returns a dict or None.
+
+    The probability comes only from the API response — never
+    invented. A failed lookup is an honest limitation."""
+    deadline = time.monotonic() + config.RESEARCH_DEADLINE_S
+    http, owned = (client, False) if client is not None else (
+        http_client.make_client(config.RESEARCH_TIMEOUT_S), True)
+    try:
+        geo = _get_json(http, _GEO_URL,
+                        {"name": place, "count": 1, "language": "en",
+                         "format": "json"}, deadline)
+        if not geo or not geo.get("results"):
+            return None
+        loc = geo["results"][0]
+        fc = _get_json(http, _FORECAST_URL,
+                       {"latitude": loc["latitude"],
+                        "longitude": loc["longitude"],
+                        "daily": "precipitation_probability_max",
+                        "forecast_days": 1,
+                        "timezone": "auto"}, deadline)
+        if not fc or not fc.get("daily"):
+            return None
+        probs = fc["daily"].get("precipitation_probability_max") or []
+        if not probs or probs[0] is None:
+            return None
+        today = time.strftime("%Y-%m-%d", time.gmtime())
+        return {
+            "place": loc.get("name", place),
+            "country": loc.get("country", ""),
+            "prob": int(probs[0]),
+            "sources": [{"title": "Open-Meteo",
+                         "url": "https://open-meteo.com/",
+                         "published": today,
+                         "publisher": "Open-Meteo"}],
+        }
+    finally:
+        if owned:
+            http.close()
 
 
 def get_weather(place: str, client=None):
