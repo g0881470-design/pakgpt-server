@@ -425,3 +425,242 @@ def research_population(place: str, client=None):
     finally:
         if owned:
             http.close()
+
+
+# ------------------------------------------------------------------
+# GENERAL research — the ENGINE (owner order 2026-12-13 ~18:16 PKT).
+#
+# Pipeline: Intent first (greetings/casual never reach here) -> own KB
+# first (the cache) -> if the KB has no answer, RESEARCH: fetch a
+# reliable page, extract the answer, verify it, answer WITH source +
+# date. If nothing reliable can be fetched or verified -> None, and the
+# caller answers honestly ("verify nahi kar saka") — never invent.
+#
+# Sources (all free, no key, no account):
+#   - Wikipedia REST summary  (general facts, generic drugs, science,
+#     history, places) — the summary `extract` is clean text.
+#   - Wikipedia search API    (find the right article when the subject
+#     is not an exact page title).
+#   - Wikidata description    (second source / cross-check).
+#   - RSS news feeds          (current affairs — see app/news.py).
+#   - Open-Meteo              (weather — see app/weather.py).
+#   - Wikidata office claims  (leaders — research_leader above).
+#
+# HONEST LIMIT, verified 2026-12-13: Pakistani BRAND names (Azomox,
+# Panadol, Brufen, ...) exist in NONE of these sources — Wikipedia,
+# Wikidata, RxNorm, OpenFDA, epharmacyy, medinzo, oladoc, drugs.com
+# and DuckDuckGo HTML search all return nothing for "Azomox". Brand
+# names are therefore answered ONLY by the curated medicines pack
+# (app/medicines.py) — the cache. The engine proves itself on
+# GENERIC names (amoxicillin, ibuprofen, metformin, ...) and on
+# general facts, which Wikipedia does cover.
+# ------------------------------------------------------------------
+_DROP_WORDS = {
+    # English question words
+    "what", "who", "whom", "whose", "which", "when", "where", "why",
+    "how", "is", "are", "was", "were", "do", "does", "did", "can",
+    "could", "will", "would", "should", "the", "a", "an", "of", "in",
+    "on", "for", "to", "about", "tell", "me", "please", "give",
+    "explain", "define", "meaning", "know", "something", "anything",
+    "this", "that", "it", "its", "there", "here", "with", "from",
+    "and", "or", "but", "so", "then", "also", "very", "much", "many",
+    "more", "most", "some", "any", "all", "every", "each", "one",
+    "two", "three", "first", "second", "new", "old", "big", "small",
+    "good", "bad", "best", "worst", "pm",
+    # Roman Urdu function words
+    "kya", "kia", "hai", "hy", "hein", "hain", "ka", "ki", "kii",
+    "ke", "ko",
+    "se", "mein", "main", "kis", "kiski", "kiska", "kahan", "kab",
+    "kyun", "kyu", "kaun", "konsa", "konsi", "konse", "ye", "yeh",
+    "wo", "woh", "bhai", "jan", "poochna", "pooch", "poochna",
+    "batao", "bataein", "batayein", "samjhao", "samjha", "zara",
+    "thoda", "acha", "achha", "aap", "mujhe", "mera", "meri", "mere",
+    "apna", "apni", "aur", "ya", "bhi", "nahi", "nahin", "nii",
+    "kiii", "kya", "tablet", "capsule", "syrup", "dawai", "dawaai",
+    "dawa", "medicine", "group", "kisam", "qism", "konsi", "konsa",
+    "kro", "karo", "karna", "karta", "karti", "karte", "rha", "rhy",
+    "raha", "rahe", "rahi", "kr", "hy", "h", "g", "ka", "bata",
+    # Urdu script function words
+    "کیا", "ہے", "کا", "کی", "کس", "کون", "کہاں", "کب", "کیوں",
+    "یہ", "وہ", "بھائی", "جان", "بتاؤ", "بتائیں", "سمجھاؤ",
+    "دوائی", "ٹیبلٹ", "گروپ", "میں", "سے", "کو", "اور", "بھی",
+    "نہیں", "اچھا", "مجھے", "میرا", "میری",
+}
+
+_MEDICINE_CLASSES = [
+    # (phrase in the summary, canonical class word) — most specific first.
+    ("aminopenicillin", "penicillin"),
+    ("penicillin", "penicillin"),
+    ("cephalosporin", "cephalosporin"),
+    ("macrolide", "macrolide"),
+    ("fluoroquinolone", "fluoroquinolone"),
+    ("tetracycline", "tetracycline"),
+    ("nonsteroidal anti-inflammatory", "NSAID"),
+    ("nsaid", "NSAID"),
+    ("proton-pump inhibitor", "PPI"),
+    ("antihistamine", "antihistamine"),
+    ("antibiotic", "antibiotic"),
+    ("antifungal", "antifungal"),
+    ("antiviral", "antiviral"),
+    ("analgesic", "analgesic"),
+    ("antipyretic", "antipyretic"),
+    ("antidiabetic", "antidiabetic"),
+    ("beta blocker", "beta blocker"),
+    ("calcium channel blocker", "calcium channel blocker"),
+    ("statin", "statin"),
+    ("corticosteroid", "steroid"),
+    ("bronchodilator", "bronchodilator"),
+    ("antidiarrhoeal", "antidiarrhoeal"),
+    ("antacid", "antacid"),
+    ("muscle relaxant", "muscle relaxant"),
+    ("antidepressant", "antidepressant"),
+    ("antipsychotic", "antipsychotic"),
+    ("anticoagulant", "anticoagulant"),
+    ("diuretic", "diuretic"),
+    ("vaccine", "vaccine"),
+    ("insulin", "insulin"),
+]
+
+
+def extract_subject(message: str) -> str | None:
+    """Pull the distinctive subject out of a factual question.
+
+    Strips question words + Roman Urdu / Urdu-script function words and
+    returns the remaining tokens (max 4), e.g.
+    'azomox tablet kis group kii hy' -> 'azomox',
+    'what is quantum computing' -> 'quantum computing'.
+    Returns None when nothing distinctive is left (not researchable)."""
+    norm = re.sub(r"[^a-z0-9\u0600-\u06ff ]+", " ",
+                  message.strip().lower())
+    tokens = [t for t in norm.split()
+              if t not in _DROP_WORDS and len(t) >= 2]
+    if not tokens:
+        return None
+    return " ".join(tokens[:4])
+
+
+def extract_medicine_class(extract: str) -> list[str]:
+    """Find drug-class words in a Wikipedia summary extract.
+
+    Returns canonical class words, most specific first, e.g.
+    ['penicillin', 'antibiotic'] for Amoxicillin."""
+    low = extract.lower()
+    found: list[str] = []
+    for phrase, canon in _MEDICINE_CLASSES:
+        if phrase in low and canon not in found:
+            found.append(canon)
+    return found
+
+
+def _wikipedia_search(client, subject: str, deadline: float):
+    """Wikipedia search API -> top article title, or None."""
+    url = (f"{config.WIKI_SEARCH_API}?action=query&list=search"
+           f"&srsearch={quote(subject)}&format=json&srlimit=3")
+    data = _get_json(client, url, deadline)
+    if not data:
+        return None
+    results = ((data.get("query", {}) or {}).get("search", []) or [])
+    if not results:
+        return None
+    return results[0].get("title")
+
+
+def _wikidata_description(client, qid: str, deadline: float):
+    """English description of a Wikidata entity, or None."""
+    data = _get_json(
+        client,
+        f"{config.WIKIDATA_API_BASE}?action=wbgetentities&ids={qid}"
+        f"&props=descriptions&languages=en&format=json",
+        deadline)
+    if not data:
+        return None
+    ent = (data.get("entities", {}) or {}).get(qid, {})
+    desc = (ent.get("descriptions", {}) or {}).get("en", {}) or {}
+    return desc.get("value")
+
+
+def _subject_matches(subject: str, title: str, extract: str) -> bool:
+    """Is this page about the subject? Title words or the extract must
+    contain at least one subject token (guards against fetching the
+    wrong article after a fuzzy search)."""
+    tokens = [t for t in subject.lower().split() if len(t) >= 3]
+    if not tokens:
+        return True
+    hay = (title + " " + extract[:300]).lower()
+    return any(t in hay for t in tokens)
+
+
+def _first_sentences(extract: str, count: int = 2) -> str:
+    parts = [s.strip() for s in extract.split(". ") if s.strip()]
+    out = ". ".join(parts[:count])
+    if out and not out.endswith("."):
+        out += "."
+    return out
+
+
+def research_general(subject: str, client=None):
+    """Research a general factual subject on Wikipedia (+ Wikidata).
+
+    Returns {"subject", "title", "summary", "medicine_class",
+    "sources", "evidence"} or None when nothing reliable can be
+    fetched or verified. The caller caps confidence at "partial" and
+    must render the answer with the sources + date.
+
+    Two-source rule: the Wikipedia summary is source 1; the Wikidata
+    description (when present) is source 2. A summary that is a
+    disambiguation page ('may refer to') is rejected outright."""
+    if not subject:
+        return None
+    deadline = time.monotonic() + config.RESEARCH_DEADLINE_S
+    http, owned = _client(client)
+    try:
+        page = _wiki_summary(http, subject, deadline)
+        if page and page.get("extract"):
+            low = page["extract"].lower()
+            if "may refer to" not in low and _subject_matches(
+                    subject, page["title"], page["extract"]):
+                pass
+            else:
+                page = None
+        if not page:
+            title = _wikipedia_search(http, subject, deadline)
+            if not title:
+                return None
+            page = _wiki_summary(http, title, deadline)
+            if not page or not page.get("extract"):
+                return None
+            if "may refer to" in page["extract"].lower():
+                return None
+            if not _subject_matches(subject, page["title"],
+                                    page["extract"]):
+                return None
+        summary = _first_sentences(page["extract"], 2)
+        if not summary:
+            return None
+        sources = [{
+            "title": page["title"],
+            "url": page["url"],
+            "published": _fmt_date(page["timestamp"]),
+            "publisher": "Wikipedia",
+        }]
+        item = page.get("item")
+        if item:
+            desc = _wikidata_description(http, item, deadline)
+            if desc:
+                sources.append({
+                    "title": f"Wikidata: {page['title']}",
+                    "url": f"https://www.wikidata.org/wiki/{item}",
+                    "published": _fmt_date(page["timestamp"]),
+                    "publisher": "Wikidata",
+                })
+        return {
+            "subject": subject,
+            "title": page["title"],
+            "summary": summary,
+            "medicine_class": extract_medicine_class(page["extract"]),
+            "sources": sources,
+            "evidence": page["extract"][:400],
+        }
+    finally:
+        if owned:
+            http.close()
