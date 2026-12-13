@@ -29,6 +29,7 @@ import os
 import time
 
 from . import config
+from . import safety as safety_mod
 
 # Round 2 durability: the queue used to live only at
 # config.LEARN_QUEUE_PATH (data/learn_queue.jsonl inside the repo) and
@@ -82,6 +83,14 @@ def read_queue() -> list[dict]:
 
 
 def queue_question(install_id: str, question: str, language: str) -> dict:
+    # HARD BAN — NO AI HACKER (owner's order 2026-12-13 ~21:43 PKT,
+    # permanent): a hacking question is NEVER queued — it must not
+    # reach the KB through the approval queue either. The caller
+    # ignores the return value, so a refusal record is safe.
+    if safety_mod.is_hacking_request(question):
+        return {"install_id": install_id, "question": question,
+                "language": language, "status": "refused_hacking",
+                "verified": False, "answer": None, "source": None}
     # Dedup: the same question (case/space-insensitive) is already
     # queued — return the existing record instead of appending a
     # second copy.
