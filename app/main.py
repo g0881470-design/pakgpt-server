@@ -60,7 +60,9 @@ async def lifespan(_app: FastAPI):
     kb.load_kb()  # AFTER Firestore init, so live KB entries merge in.
     meta_log("startup", "version=" + config.VERSION,
              "kb_docs=" + str(len(kb.load_kb())),
-             "firestore=" + ("connected" if fs else "disabled"))
+             "firestore=" + ("connected" if fs else "disabled"),
+             "learn_queue=" + str(learn.queue_count())
+             + " (" + learn.queue_mode() + ")")
     yield
 
 
@@ -140,6 +142,10 @@ def health():
         "firestore": "connected" if firestore_client.available() else "disabled",
         "second_brain": second_brain.available(),
         "learn_queued": learn.queue_count(),
+        # Round 2: the learn queue is durable on disk (LEARN_QUEUE_DIR
+        # env var -> persistent volume; default repo data/ dir). It
+        # becomes "firestore" once S3 lands (owner's Railway step).
+        "learn_queue_mode": learn.queue_mode(),
         # Free search layer (owner order 2026-12-13 ~18:26 PKT):
         # configured flags + in-process call counters (metadata only).
         "search": search_mod.usage(),
