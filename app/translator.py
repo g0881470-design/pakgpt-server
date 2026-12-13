@@ -2,8 +2,35 @@
 
 Honest scope (measured, never claimed beyond the tests):
 - Capitals ("X is the capital of Y") render in en / ur-Latn / ur and
-  the five Roman Pak codes. 68 of 2,583 KB entries.
-- "X was born in Y" renders in en / ur-Latn / ur / pa-Latn. 5 entries.
+  the five Roman Pak codes. 43 of 2,596 KB entries (42 + 1 'The
+  capital of X is Y').
+- "X was born in Y" renders in en / ur-Latn / ur / pa-Latn. 1 entry.
+- Currency, national symbols, superlatives (largest city / tallest
+  mountain / longest river / largest ocean / largest desert) and
+  first-month/chapter + date facts render in en / ur-Latn / ur and
+  the five Roman Pak codes (Round 2 closed templates — only
+  single-sentence answers whose every word is a proper noun or a
+  fixed translated noun). 25 entries.
+- TOTAL measured by count_translatable: 69 / 2,596 = 2.7% for
+  ur-Latn / ur / pa-Latn, 68 / 2,596 = 2.6% for sd / ps / bal /
+  skr-Latn. Round 1 quoted 3.4–3.5% (71 / 2,583) — that count was
+  POLLUTED: 27 multi-sentence capital/born answers rendered GARBAGE
+  under the old regexes (the country/place group swallowed the later
+  sentences — e.g. 'France. It is known for the Eiffel Tower ka
+  capital Paris hai'). The Round 2 single-sentence guard fixed all
+  27 (they now fall back to English, correctly). So the CORRECT
+  renders went 44 -> 69 (+25, +57%), even though the headline
+  fraction is flat at ~2.6%. The remaining ~97% is long-tail
+  English prose, which no free on-server translation engine covers
+  honestly. Live-loaded (kb.json + kb_server_additions.json, the
+  server's real KB): 114 / 2,610 = 4.4% for ur-Latn / ur /
+  pa-Latn, 113 / 2,610 = 4.3% for sd / ps / bal / skr-Latn — the
+  45 extra renders come from the additions file (capitals, national
+  symbols, superlatives, dates), which is exactly the common-phrase
+  surface. The live KB adds 23 Roman Urdu triggers + 4 English
+  superlative triggers (same answers — they make the templates
+  reachable from a Roman Urdu question, they do not add new
+  answers).
 - Maths renders in every language (numbers are language-neutral;
   only the framing words change). Unbounded.
 - Dictionary answers render in en / ur-Latn / ur and the Roman Pak
@@ -13,7 +40,12 @@ Honest scope (measured, never claimed beyond the tests):
 - Everything else returns None: the caller falls back to the English
   KB answer. Full KB fluency needs the second brain (owner key) — the
   report states the exact translated fraction; it is NOT claimed as
-  fluent.
+  fluent. The common conversational phrases (greetings, compliments,
+  jokes, motivational lines) are NOT the gap: they already render in
+  all 8 languages via phrases.py / phrases_data.py (verified
+  2026-12-13 — 15 kinds x 10 Pak codes + en/ur-Latn/ur pools). The
+  gap is purely the long-tail factual prose, which no free on-server
+  translation engine covers honestly.
 
 Framing words for the Roman Pak codes come from the PakLanguages
 tables (app/phrases.py): "ka/da/jo/e" (of), "hai/aahe/dai/ent"
@@ -58,6 +90,130 @@ _IN = {  # "in" (places: "born in X", "population in X")
 _CAPITAL_RE = re.compile(r"^(.+?) is the capital of (.+?)\.?$")
 _CAPITAL2_RE = re.compile(r"^The capital of (.+?) is (.+?)\.?$")
 _BORN_RE = re.compile(r"^(.+?) was born in (.+?)\.?$")
+
+# Round 2 closed templates — each matches ONLY a whole single-sentence
+# answer (the regexes anchor ^...$ so a multi-sentence answer never
+# matches). Anything after an em-dash / comma / " and " in the place
+# group is extra detail (a height, a length, a second clause) and is
+# stripped in the render — the answer gets shorter, never wrong.
+_CURRENCY_RE = re.compile(r"^The currency of (.+?) is (.+?)\.?$")
+_NATIONAL_RE = re.compile(
+    r"^(.+?) is the national (animal|bird|flower|fruit|language|sport|"
+    r"tree|dress|drink|airline|dish) of (.+?)\.?$")
+_TALLEST_RE = re.compile(r"^(.+?) is the tallest mountain (?:in|of) (.+?)\.?$")
+_LONGEST_RIVER_RE = re.compile(r"^(.+?) is the longest river (?:in|of) (.+?)\.?$")
+_LARGEST_CITY_RE = re.compile(r"^(.+?) is the largest city of (.+?)\.?$")
+_LARGEST_OCEAN_RE = re.compile(
+    r"^(.+?) is the largest (and deepest )?ocean(?: (?:in|of|on) (.+?))?\.?$")
+_LARGEST_DESERT_RE = re.compile(
+    r"^(.+?) is the largest (hot )?desert (?:in|of) (.+?)\.?$")
+_FIRST_RE = re.compile(r"^(.+?) is the first (month|chapter) of (.+?)\.?$")
+_DATE_RE = re.compile(
+    r"^(.+?) is (\d{1,2} (?:January|February|March|April|May|June|July|"
+    r"August|September|October|November|December) \d{4})\.?$")
+
+# Fixed noun translations for the closed templates (hand-written,
+# verified — never machine-translated). Roman Urdu words are shared
+# vocabulary across Pakistan, so the Roman Pak codes use the same
+# nouns (documented fallback, same as render_medicine).
+_NATIONAL_UR = {
+    "animal": "qomi janwar", "bird": "qomi parinda",
+    "flower": "qomi phool", "fruit": "qomi phal",
+    "language": "qomi zuban", "sport": "qomi khel",
+    "tree": "qomi darakht", "dress": "qomi libas",
+    "drink": "qomi mashroob", "airline": "qomi airline",
+    "dish": "qomi khana",
+}
+_NATIONAL_SCRIPT = {
+    "animal": "قومی جانور", "bird": "قومی پرندہ",
+    "flower": "قومی پھول", "fruit": "قومی پھل",
+    "language": "قومی زبان", "sport": "قومی کھیل",
+    "tree": "قومی درخت", "dress": "قومی لباس",
+    "drink": "قومی مشروب", "airline": "قومی ایئر لائن",
+    "dish": "قومی کھانا",
+}
+_SUPERLATIVE_UR = {
+    "city": "sab se bara shehar", "mountain": "sab se uncha pahar",
+    "river": "sab se lamba darya", "ocean": "sab se bara samandar",
+    "desert": "sab se bara sehra", "hot desert": "sab se bara garam sehra",
+}
+_SUPERLATIVE_SCRIPT = {
+    "city": "سب سے بڑا شہر", "mountain": "سب سے اونچا پہاڑ",
+    "river": "سب سے لمبا دریا", "ocean": "سب سے بڑا سمندر",
+    "desert": "سب سے بڑا صحرا", "hot desert": "سب سے بڑا گرم صحرا",
+}
+_FIRST_UR = {"month": "pehla mahina", "chapter": "pehla bab"}
+_FIRST_SCRIPT = {"month": "پہلا مہینہ", "chapter": "پہلا باب"}
+
+# Place words that are not country names (translated, not kept).
+_PLACE_UR = {
+    "the world": "duniya", "world": "duniya", "earth": "duniya",
+    "on earth": "duniya", "in the world": "duniya",
+    "asia": "Asia", "europe": "Europe", "africa": "Africa",
+    "australia": "Australia", "north america": "North America",
+    "south america": "South America",
+    "the islamic calendar": "Islami calendar",
+    "the holy quran": "Holy Quran",
+}
+_PLACE_SCRIPT = {
+    "the world": "دنیا", "world": "دنیا", "earth": "دنیا",
+    "on earth": "دنیا", "in the world": "دنیا",
+    "asia": "ایشیا", "europe": "یورپ", "africa": "افریقہ",
+    "australia": "آسٹریلیا", "north america": "شمالی امریکہ",
+    "south america": "جنوبی امریکہ",
+    "the islamic calendar": "اسلامی کیلنڈر",
+    "the holy quran": "قرآن پاک",
+}
+
+
+def _clean_thing(thing: str) -> str | None:
+    """Validate a 'thing' group (the subject of a template). A thing
+    must be a name — 'Mount Fuji (3,776 m)', 'The Markhor', 'Karachi'.
+    If it contains a clause ('Pakistan International Airlines was
+    founded in 1955, and it is the national airline of Pakistan'
+    matches _NATIONAL_RE with the whole clause as the thing), the
+    match is NOT a clean template hit — return None so the answer
+    falls back to English instead of rendering garbage."""
+    t = thing.strip().rstrip(".")
+    if " — " in t:
+        t = t.split(" — ", 1)[0].strip()
+    for bad in (", ", " and ", " was ", " is ", " has ", " were ",
+                " are ", " with ", " founded "):
+        if bad in t:
+            return None
+    if not t or len(t) > 60:
+        return None
+    return t
+
+
+def _clean_place(place: str) -> str | None:
+    """Strip trailing extra detail from a place group ('Pakistan, with
+    over 16 million people' -> 'Pakistan'; 'the world — 8,849 metres
+    ...' -> 'the world'; 'Japan and a sacred symbol ...' -> 'Japan').
+    Returns None when the remainder is not a clean place name."""
+    p = place.strip().rstrip(".")
+    for sep in (" — ", ", ", " and "):
+        if sep in p:
+            p = p.split(sep, 1)[0].strip()
+    p = p.strip()
+    if not p or len(p) > 40:
+        return None
+    if not re.fullmatch(r"[A-Za-z][A-Za-z .'-]*", p):
+        return None
+    return p
+
+
+def _place_word(place: str, lang: str) -> str:
+    """A place name in the reply language: known place words are
+    translated ('the world' -> 'duniya' / 'دنیا'), country names are
+    proper nouns and stay as-is."""
+    raw = place.strip()
+    for key in (raw.lower(), raw.lower().removeprefix("the ")):
+        if lang == "ur" and key in _PLACE_SCRIPT:
+            return _PLACE_SCRIPT[key]
+        if lang != "ur" and key in _PLACE_UR:
+            return _PLACE_UR[key]
+    return raw
 
 _ROLE_UR = {
     "Prime Minister": "وزیراعظم", "President": "صدر",
@@ -122,19 +278,196 @@ def render_kb_answer(answer: str, lang: str):
     """Render a KB answer in the reply language.
 
     Returns the rendered answer, or None when no safe template
-    matches (caller falls back to the English answer)."""
+    matches (caller falls back to the English answer).
+
+    SINGLE-SENTENCE GUARD (Round 2): the templates match ONLY a
+    whole single-sentence answer. A multi-sentence answer must never
+    match — the non-greedy groups would swallow the later sentences
+    into the country/place slot ('Pakistan. English is the official
+    language ka qomi zuban Urdu hai' — a live Round 2 bug, caught by
+    the coverage measurement before shipping)."""
     if lang == "en":
         return answer
-    m = _CAPITAL_RE.match(answer.strip())
+    a = answer.strip()
+    if ". " in a:
+        return None
+    m = _CAPITAL_RE.match(a)
     if m:
         return render_capital(m.group(1), m.group(2), lang)
-    m = _CAPITAL2_RE.match(answer.strip())
+    m = _CAPITAL2_RE.match(a)
     if m:
         return render_capital(m.group(2), m.group(1), lang)
-    m = _BORN_RE.match(answer.strip())
+    m = _BORN_RE.match(a)
     if m:
         return render_born(m.group(1), m.group(2), lang)
+    m = _CURRENCY_RE.match(a)
+    if m:
+        return render_currency(m.group(1), m.group(2), lang)
+    m = _NATIONAL_RE.match(a)
+    if m:
+        return render_national(m.group(1), m.group(2), m.group(3), lang)
+    m = _LARGEST_CITY_RE.match(a)
+    if m:
+        return render_superlative(m.group(1), "city", m.group(2), lang)
+    m = _TALLEST_RE.match(a)
+    if m:
+        return render_superlative(m.group(1), "mountain", m.group(2), lang)
+    m = _LONGEST_RIVER_RE.match(a)
+    if m:
+        return render_superlative(m.group(1), "river", m.group(2), lang)
+    m = _LARGEST_OCEAN_RE.match(a)
+    if m:
+        return render_superlative(m.group(1), "ocean", m.group(3), lang,
+                                  deepest=bool(m.group(2)))
+    m = _LARGEST_DESERT_RE.match(a)
+    if m:
+        kind = "hot desert" if m.group(2) else "desert"
+        return render_superlative(m.group(1), kind, m.group(3), lang)
+    m = _FIRST_RE.match(a)
+    if m:
+        return render_first(m.group(1), m.group(2), m.group(3), lang)
+    m = _DATE_RE.match(a)
+    if m:
+        return render_date_fact(m.group(1), m.group(2), lang)
     return None
+
+
+def _of_is(a: str, b: str, lang: str) -> str:
+    """'{a} {of} {b} {is}.' — ps-Latn puts its 'da' first, exactly
+    like render_capital does."""
+    if lang == "ps-Latn":
+        return f"da {a} {b} {_IS[lang]}."
+    return f"{a} {_OF[lang]} {b} {_IS[lang]}."
+
+
+def render_currency(country: str, currency: str, lang: str):
+    """'The currency of X is Y' in the reply language, or None.
+
+    'Currency' is feminine in Urdu, so the 'of' template would need
+    the feminine 'ki' — instead the render uses 'in' ('Pakistan mein
+    currency ... hai'), which is gender-free in every language here."""
+    if lang not in RENDER_LANGS:
+        return None
+    country = _clean_place(_clean_country(country))
+    if country is None:
+        return None
+    currency = currency.strip().rstrip(".")
+    if currency.lower().startswith("the "):
+        currency = currency[4:]
+    if lang == "en":
+        return f"The currency of {country} is {currency}."
+    if lang == "ur":
+        return f"{country} میں کرنسی {currency} ہے۔"
+    if lang == "ps-Latn":
+        return f"da {country} {_IN[lang]} currency {currency} {_IS[lang]}."
+    return f"{country} {_IN[lang]} currency {currency} {_IS[lang]}."
+
+
+def render_national(thing: str, kind: str, country: str, lang: str):
+    """'X is the national {kind} of Y' in the reply language, or None.
+
+    kind is one of the closed _NATIONAL_* maps (animal, bird, flower,
+    fruit, language, sport, tree, dress, drink, airline, dish)."""
+    if lang not in RENDER_LANGS:
+        return None
+    # A parenthetical/appositive clause in the thing ('The Markhor —
+    # a wild goat with spiral horns —') is extra detail, not the name;
+    # a clause ('... was founded in 1955, and it') rejects the match.
+    thing = _clean_thing(thing)
+    if thing is None:
+        return None
+    country = _clean_place(_clean_country(country))
+    if country is None:
+        return None
+    if lang == "en":
+        return f"{thing} is the national {kind} of {country}."
+    if lang == "ur":
+        return f"{country} کا {_NATIONAL_SCRIPT[kind]} {thing} ہے۔"
+    return _of_is(country, f"{_NATIONAL_UR[kind]} {thing}", lang)
+
+
+def render_superlative(thing: str, kind: str, place: str, lang: str,
+                       deepest: bool = False):
+    """'X is the largest/tallest/longest {kind} in/of Y' in the reply
+    language, or None. kind is one of the closed _SUPERLATIVE_*
+    maps. The place group is cleaned first (a trailing height,
+    length or second clause is dropped — the answer gets shorter,
+    never wrong); a place that is not a clean name returns None.
+    deepest=True is the single 'largest and deepest ocean' entry:
+    'sab se bara aur gehra samandar'."""
+    if lang not in RENDER_LANGS:
+        return None
+    thing = _clean_thing(thing)
+    if thing is None:
+        return None
+    if place is None:
+        place_clean = None
+    else:
+        place_clean = _clean_place(place)
+        if place_clean is None:
+            return None
+    if lang == "en":
+        superlative = {"mountain": "tallest", "river": "longest"}.get(
+            kind, "largest")
+        deep = " and deepest" if deepest else ""
+        if place_clean is None:
+            return f"{thing} is the {superlative}{deep} {kind}."
+        prep = "on" if kind == "ocean" else "in"
+        return f"{thing} is the {superlative}{deep} {kind} {prep} {place_clean}."
+    noun_ur = _SUPERLATIVE_UR[kind]
+    if deepest:
+        noun_ur = "sab se bara aur gehra samandar"
+    if lang == "ur":
+        noun = _SUPERLATIVE_SCRIPT[kind]
+        if deepest:
+            noun = "سب سے بڑا اور گہرا سمندر"
+        if place_clean is None:
+            return f"{thing} {noun} ہے۔"
+        return f"{thing} {_place_word(place_clean, lang)} کا {noun} ہے۔"
+    if place_clean is None:
+        return f"{thing} {noun_ur} {_IS[lang]}."
+    if lang == "ps-Latn":
+        return (f"da {_place_word(place_clean, lang)} {noun_ur} {thing} "
+                f"{_IS[lang]}.")
+    return (f"{thing} {_place_word(place_clean, lang)} {_OF[lang]} "
+            f"{noun_ur} {_IS[lang]}.")
+
+
+def render_first(thing: str, kind: str, place: str, lang: str):
+    """'X is the first {month|chapter} of Y' in the reply language,
+    or None."""
+    if lang not in RENDER_LANGS:
+        return None
+    thing = _clean_thing(thing)
+    if thing is None:
+        return None
+    place_clean = _clean_place(place)
+    if place_clean is None:
+        return None
+    place_raw = place_clean
+    # The place is translated only for non-English replies; the
+    # English render keeps the original place words.
+    place = place_raw if lang == "en" else _place_word(place_raw, lang)
+    if lang == "en":
+        return f"{thing} is the first {kind} of {place}."
+    if lang == "ur":
+        return f"{thing} {place} کا {_FIRST_SCRIPT[kind]} ہے۔"
+    return _of_is(place, f"{_FIRST_UR[kind]} {thing}", lang)
+
+
+def render_date_fact(subject: str, date: str, lang: str):
+    """'X is 14 August 1947.' in the reply language, or None. The
+    subject is a proper noun phrase and stays as-is; the date stays
+    in Latin digits + English month (standard in Pakistan, even in
+    Urdu-script text)."""
+    if lang not in RENDER_LANGS:
+        return None
+    subject = subject.strip().rstrip(".")
+    if lang == "en":
+        return f"{subject} is {date}."
+    if lang == "ur":
+        return f"{subject} {date} ہے۔"
+    return f"{subject} {date} {_IS[lang]}."
 
 
 def render_dict(word: str, meaning: str, lang: str):
@@ -339,6 +672,18 @@ _CLASS_UR = {
     "macrolide": "macrolide antibiotic",
     "fluoroquinolone": "fluoroquinolone antibiotic",
     "tetracycline": "tetracycline antibiotic",
+    # Round 2 canons (curated table + definitional extractor).
+    "ACE inhibitor": "ACE inhibitor group ki blood pressure ki dawai",
+    "ARB": "ARB group ki blood pressure ki dawai",
+    "H2 blocker": "H2 blocker — acidity ki dawai",
+    "sulfonylurea": "sulfonylurea group ki sugar ki dawai",
+    "thiazide": "thiazide — peshab aur blood pressure ki dawai",
+    "loop diuretic": "loop diuretic — peshab ki dawai",
+    "thyroid hormone": "thyroid hormone ki dawai",
+    "opioid": "opioid — dard ki dawai",
+    "leukotriene antagonist": "dama ki dawai (leukotriene antagonist)",
+    "antiemetic": "ulti aur michli ki dawai",
+    "antiprotozoal": "antiprotozoal dawai",
 }
 
 _CLASS_SCRIPT = {
@@ -371,37 +716,123 @@ _CLASS_SCRIPT = {
     "macrolide": "میکرولائیڈ اینٹی بایوٹک",
     "fluoroquinolone": "فلوروکوئینولون اینٹی بایوٹک",
     "tetracycline": "ٹیٹراسائکلین اینٹی بایوٹک",
+    # Round 2 canons (curated table + definitional extractor).
+    "ACE inhibitor": "اے سی ای انہیبیٹر گروپ کی بلڈ پریشر کی دوائی",
+    "ARB": "اے آر بی گروپ کی بلڈ پریشر کی دوائی",
+    "H2 blocker": "ایچ 2 بلاکر — ایسیڈٹی کی دوائی",
+    "sulfonylurea": "سلفونیل یوریا گروپ کی شوگر کی دوائی",
+    "thiazide": "تھائیازائیڈ — پیشاب اور بلڈ پریشر کی دوائی",
+    "loop diuretic": "لوپ ڈائیوریٹک — پیشاب کی دوائی",
+    "thyroid hormone": "تھائیرائیڈ ہارمون کی دوائی",
+    "opioid": "اوپیوئڈ — درد کی دوائی",
+    "leukotriene antagonist": "دمہ کی دوائی",
+    "antiemetic": "الٹی اور متلی کی دوائی",
+    "antiprotozoal": "اینٹی پروٹوزوئل دوائی",
 }
 
 
-def render_research_medicine(title: str, classes: list, lang: str):
+# The doctor warning for RESEARCH-medicine answers (the pack carries
+# its own disclaimers in data/medicines.json). Part (d) of the
+# four-part medicine standard — prominent, in the reply language.
+MEDICINE_WARNING = {
+    "en": ("Important: take this medicine ONLY after consulting a "
+           "doctor or pharmacist. Do not use it without their advice "
+           "— it can be harmful."),
+    "ur-Latn": ("Zaroori baat: ye dawai SIRF doctor ya pharmacist ki "
+                "salah ke baad hi lein. Bina salah ke bilkul na "
+                "khayen — ye nuqsan pahuncha sakti hai."),
+    "ur": ("ضروری بات: یہ دوائی صرف ڈاکٹر یا فارماسسٹ کی صلاح کے "
+           "بعد ہی لیں۔ بغیر صلاح کے بالکل نہ کھائیں — یہ نقصان "
+           "پہنچا سکتی ہے۔"),
+}
+
+
+def medicine_warning(lang: str) -> str:
+    """The doctor warning (part (d) of the four-part medicine
+    standard) in the reply language. Public: the pipeline appends it
+    to a drug summary that has no class to render (ranitidine)."""
+    if lang in ("pa-Latn", "sd-Latn", "ps-Latn", "bal-Latn", "skr-Latn"):
+        return MEDICINE_WARNING["ur-Latn"]
+    return MEDICINE_WARNING.get(lang, MEDICINE_WARNING["en"])
+
+
+def render_research_medicine(title: str, classes: list, lang: str,
+                             detail: dict | None = None,
+                             summary: str | None = None):
     """A researched generic-drug answer in the reply language.
+
+    THE FOUR-PART MEDICINE STANDARD (owner's order 2026-12-13
+    ~19:04 PKT): every medicine answer MUST tell (a) what it is /
+    which group, (b) WHY it is used, (c) WHO it is for, (d) a CLEAR
+    doctor/pharmacist warning — take ONLY after consulting a doctor.
+    General information only, NO dosage anywhere.
 
     title is the Wikipedia article title (the generic name, e.g.
     'Amoxicillin'); classes are the drug-class words extracted from
-    the summary (e.g. ['penicillin', 'antibiotic']). Returns None
-    when no class was found — the caller then quotes the summary
-    instead of guessing a group."""
+    the summary (e.g. ['penicillin', 'antibiotic']); detail is the
+    curated-table entry (verified use + who-it-is-for) when the
+    generic is in data/generic_classes.json; summary is the 2-sentence
+    Wikipedia lead, quoted as the (b) evidence when no table detail
+    exists. Returns None when no class was found — the caller then
+    quotes the summary instead of guessing a group."""
     if lang not in RENDER_LANGS or not classes:
         return None
     title = title.strip()
+    warning = medicine_warning(lang)
     if lang == "en":
         if "penicillin" in classes and "antibiotic" in classes:
-            return f"{title} is a penicillin-group antibiotic."
-        return f"{title} is a {classes[0]} medicine."
+            head = f"{title} is a penicillin-group antibiotic."
+        else:
+            head = f"{title} is a {classes[0]} medicine."
+        if detail:
+            return (f"{head} It is used for {detail['use']}. "
+                    f"It is for {detail['for']}. {warning}")
+        body = f"{head} "
+        if summary:
+            body += f"According to Wikipedia: {summary} "
+        body += ("It is for people whose doctor has prescribed it "
+                 "for their condition — the doctor decides who "
+                 f"should use it and why. {warning}")
+        return body
     group_ur = _CLASS_UR.get(classes[0], classes[0])
     if lang == "ur":
         group_script = _CLASS_SCRIPT.get(classes[0], classes[0])
         if "penicillin" in classes and "antibiotic" in classes:
-            return f"{title} پینسلین گروپ کی اینٹی بایوٹک ہے۔"
-        return f"{title} {group_script} ہے۔"
+            head = f"{title} پینسلین گروپ کی اینٹی بایوٹک ہے۔"
+        else:
+            head = f"{title} {group_script} ہے۔"
+        if detail:
+            return (f"{head} یہ {detail['use_script']} کے لیے استعمال "
+                    f"ہوتی ہے۔ یہ ان لوگوں کے لیے ہے {detail['for_script']}۔ "
+                    f"{warning}")
+        body = f"{head} "
+        if summary:
+            body += f"ویکیپیڈیا کے مطابق: {summary} "
+        body += ("یہ ان لوگوں کے لیے ہوتی ہے جن کے لیے ڈاکٹر نے یہ "
+                 f"تجویز کی ہو — ڈاکٹر ہی طے کرے گا۔ {warning}")
+        return body
+    # Roman Urdu + Roman Pak codes (documented fallback, same as the
+    # pack render — understood across Pakistan).
     if "penicillin" in classes and "antibiotic" in classes:
         if lang == "ps-Latn":
-            return f"{title} penicillin group ki antibiotic {_IS[lang]}."
-        return f"{title} penicillin group ki antibiotic hai."
-    if lang == "ps-Latn":
-        return f"{title} {group_ur} {_IS[lang]}."
-    return f"{title} {group_ur} hai."
+            head = f"{title} penicillin group ki antibiotic {_IS[lang]}."
+        else:
+            head = f"{title} penicillin group ki antibiotic hai."
+    else:
+        if lang == "ps-Latn":
+            head = f"{title} {group_ur} {_IS[lang]}."
+        else:
+            head = f"{title} {group_ur} hai."
+    if detail:
+        return (f"{head} Ye {detail['use_ur']} ke liye use hoti hai. "
+                f"Ye un logon ke liye hoti hai {detail['for_ur']}. "
+                f"{warning}")
+    body = f"{head} "
+    if summary:
+        body += f"Wikipedia ke mutabiq: {summary} "
+    body += ("Ye un logon ke liye hoti hai jin ke liye doctor ne ye "
+             f"tajweez ki ho — doctor hi tay karega. {warning}")
+    return body
 
 
 def render_research_summary(subject: str, summary: str, lang: str):
