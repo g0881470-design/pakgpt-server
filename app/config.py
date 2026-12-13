@@ -1,0 +1,48 @@
+"""PakGPT server — configuration from environment variables ONLY.
+
+No secrets are stored in code or in this repo. Keys live in the host's
+environment (Render/Cloud Run secret management) and are read here.
+Variable NAMES are documented in .env.example; values are never printed
+or logged anywhere in this service.
+"""
+import os
+
+VERSION = "1.0.0"
+
+# Firestore project (state lives here; no new database).
+FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "pakgpt-63669")
+# Set to "1" only when GOOGLE_APPLICATION_CREDENTIALS points at a
+# service-account file on the HOST (never in the repo). Local S1 runs
+# leave this unset and use the bundled KB.
+FIRESTORE_ENABLED = os.environ.get("FIRESTORE_ENABLED", "0") == "1"
+
+# Second-brain keys (owner's keys, server-side only). Absent = disabled.
+# Never log these, never return them in a response, never put them in code.
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+
+# Upstream model choices (free tiers, Dec 2026).
+GROQ_MODEL_PRIMARY = os.environ.get("GROQ_MODEL_PRIMARY", "openai/gpt-oss-120b")
+GROQ_MODEL_FALLBACK = os.environ.get("GROQ_MODEL_FALLBACK", "openai/gpt-oss-20b")
+
+# Timeouts (seconds) — contract: server answers <10s p95 cached.
+SECOND_BRAIN_TIMEOUT = float(os.environ.get("SECOND_BRAIN_TIMEOUT", "10"))
+NEWS_TIMEOUT = float(os.environ.get("NEWS_TIMEOUT", "8"))
+RESEARCH_TIMEOUT = float(os.environ.get("RESEARCH_TIMEOUT", "10"))
+
+# Rate limits (per hour) — 429 with Retry-After when exceeded.
+RATE_LIMIT_PER_TOKEN = int(os.environ.get("RATE_LIMIT_PER_TOKEN", "60"))
+RATE_LIMIT_PER_IP = int(os.environ.get("RATE_LIMIT_PER_IP", "120"))
+
+# Request caps (contract §7.4).
+MAX_MESSAGE_CHARS = 2000
+MAX_HISTORY_TURNS = 6
+
+# Paths.
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+KB_PATH = os.path.join(BASE_DIR, "data", "kb.json")
+LEARN_QUEUE_PATH = os.path.join(BASE_DIR, "data", "learn_queue.jsonl")
+
+# News RSS (Google News — same source the Android app uses).
+NEWS_RSS_BASE = "https://news.google.com/rss"
