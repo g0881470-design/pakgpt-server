@@ -502,6 +502,84 @@ def test_pipeline_unknown_question_is_queued(monkeypatch, tmp_path):
 # Fighter-jet latency bar (warm, local).
 # ---------------------------------------------------------------------------
 
+def test_medicine_class_from_lead_not_full_extract():
+    """LIVE BUG (Railway 2026-12-13): 'metformin kis group ki hai?'
+    answered 'dimaghi bimari ki dawai' — the full Metformin extract
+    mentions 'antipsychotic medication' in a LATER sentence (people
+    who TAKE antipsychotics). The class must come from the LEAD only,
+    and the lead's 'treatment of type 2 diabetes' maps to
+    antidiabetic."""
+    lead = ("Metformin, sold under the brand name Glucophage, among "
+            "others, is the main first-line medication for the "
+            "treatment of type 2 diabetes, particularly in people "
+            "who are overweight.")
+    full = lead + (" It is sometimes used as an off-label adjunct to "
+                   "lessen the risk of metabolic syndrome in people "
+                   "who take antipsychotic medication.")
+    assert research.extract_medicine_class(lead) == ["antidiabetic"]
+    # The old (buggy) call scanned the full extract and found
+    # 'antipsychotic' — the lead-only call must never do that.
+    assert "antipsychotic" not in research.extract_medicine_class(lead)
+    # Biguanide is Metformin's real class when the lead names it.
+    assert research.extract_medicine_class(
+        "Metformin is a biguanide antidiabetic drug.") == [
+            "antidiabetic", "biguanide"]
+    # Wikipedia's live extract uses a non-breaking space in
+    # 'type\u00a02 diabetes' — the fallback must still match.
+    assert research.extract_medicine_class(
+        "Metformin is the main first-line medication for the "
+        "treatment of type\u00a02 diabetes.") == ["antidiabetic"]
+
+
+def test_research_general_class_from_summary(monkeypatch):
+    """research_general must pass the 2-sentence summary (not the full
+    extract) to extract_medicine_class."""
+    fake_page = {
+        "extract": ("Metformin, sold under the brand name Glucophage, "
+                    "among others, is the main first-line medication "
+                    "for the treatment of type 2 diabetes. It is also "
+                    "used in the treatment of polycystic ovary "
+                    "syndrome. It is sometimes used as an off-label "
+                    "adjunct in people who take antipsychotic "
+                    "medication."),
+        "title": "Metformin", "url": "https://en.wikipedia.org/wiki/Metformin",
+        "timestamp": "2026-11-27T00:00:00Z", "item": None,
+    }
+    monkeypatch.setattr(research, "_wiki_summary", lambda c, s, d: fake_page)
+    out = research.research_general("metformin")
+    assert out is not None
+    assert out["medicine_class"] == ["antidiabetic"], out["medicine_class"]
+    assert "antipsychotic" not in out["medicine_class"]
+
+
+def test_metformin_pipeline_live_path(monkeypatch):
+    """End to end: the mocked Wikipedia chain must answer 'metformin
+    kis group ki hai?' as a sugar (diabetes) medicine in Roman Urdu,
+    never as a psychiatric drug."""
+    def fake_web_search(subject, client=None, parallel=True):
+        return {"origin": "wikipedia",
+                "answer": ("Metformin, sold under the brand name "
+                           "Glucophage, among others, is the main "
+                           "first-line medication for the treatment of "
+                           "type 2 diabetes."),
+                "results": [],
+                "sources": [{"title": "Metformin",
+                             "url": "https://en.wikipedia.org/wiki/Metformin",
+                             "published": "27 Nov 2026",
+                             "publisher": "Wikipedia"}],
+                "evidence": "Metformin is the main first-line "
+                            "medication for the treatment of type 2 "
+                            "diabetes. It is sometimes used in people "
+                            "who take antipsychotic medication.",
+                "title": "Metformin",
+                "medicine_class": ["antidiabetic"]}
+    monkeypatch.setattr(search, "web_search", fake_web_search)
+    out = run("metformin kis group ki hai?", "ur-Latn", [])
+    assert "sugar" in out["answer"], out["answer"]
+    assert "dimaghi" not in out["answer"]
+    assert out["quality_check"] == "passed"
+
+
 def test_islamabad_followup_resolves_to_city(monkeypatch):
     """Phone-proven follow-up (smoke test 2026-12-13 caught it):
     'Pakistan ka capital kya hai?' -> 'Wahan ki population kitni
