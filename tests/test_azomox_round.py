@@ -200,7 +200,12 @@ def test_no_repeat_quality_gate():
 
 def test_two_unknown_questions_no_repeat(monkeypatch):
     """Two consecutive unanswerable questions: the second reply is a
-    clarifying question, never the limitation template twice."""
+    SECOND honest limitation, never the limitation template twice —
+    and never the "Samajh nahi aaya" deflection. The old fallback
+    (clarify) told the user the bot did not UNDERSTAND a question it
+    understood perfectly — the 100-question battery (2026-12-13)
+    proved it: every second consecutive unknown question came back
+    as a dead-end. (Round 2.)"""
     monkeypatch.setattr(search, "web_search", lambda *a, **k: None)
     limitation = phrases.dont_know("ur-Latn")
     history = []
@@ -211,7 +216,8 @@ def test_two_unknown_questions_no_repeat(monkeypatch):
     history.append({"role": "assistant", "text": out1["answer"]})
     out2 = run("flibberty gibbet ka matlab kya hai?", "ur-Latn", history)
     assert out2["answer"] != limitation
-    assert out2["answer"] == phrases.clarify("ur-Latn")
+    assert out2["answer"] == phrases.dont_know_again("ur-Latn")
+    assert "Samajh nahi aaya" not in out2["answer"]
 
 
 def test_gate_failure_fallback_is_clarify_not_limitation():
