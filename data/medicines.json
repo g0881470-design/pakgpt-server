@@ -1,7 +1,7 @@
 {
- "disclaimer_en": "This is general information only — please ask your doctor or pharmacist before using any medicine.",
- "disclaimer_ur": "یہ صرف عام معلومات ہے — دوائی استعمال کرنے سے پہلے ڈاکٹر یا فارماسسٹ سے ضرور پوچھیں۔",
- "disclaimer_ur_latn": "Ye sirf aam maloomat hai — dawai istemal karne se pehle doctor ya pharmacist se zaroor poochein.",
+ "disclaimer_en": "Important: take this medicine ONLY after consulting a doctor or pharmacist. Do not use it without their advice — it can be harmful.",
+ "disclaimer_ur": "ضروری بات: یہ دوائی صرف ڈاکٹر یا فارماسسٹ کی صلاح کے بعد ہی لیں۔ بغیر صلاح کے بالکل نہ کھائیں — یہ نقصان پہنچا سکتی ہے۔",
+ "disclaimer_ur_latn": "Zaroori baat: ye dawai SIRF doctor ya pharmacist ki salah ke baad hi lein. Bina salah ke bilkul na khayen — ye nuqsan pahuncha sakti hai.",
  "medicines": [
   {
    "aliases": [
@@ -16,7 +16,10 @@
    "use": "bacterial infections",
    "use_script": "بیکٹیریل انفیکشن",
    "use_ur": "bacterial infection",
-   "script": "ایزوموکس"
+   "script": "ایزوموکس",
+   "for": "people with bacterial infections",
+   "for_ur": "jin ko bacterial infection ho",
+   "for_script": "جن کو بیکٹیریل انفیکشن ہو"
   },
   {
    "aliases": [],
@@ -29,7 +32,10 @@
    "use": "bacterial infections",
    "use_script": "بیکٹیریل انفیکشن",
    "use_ur": "bacterial infection",
-   "script": "ایموکسل"
+   "script": "ایموکسل",
+   "for": "people with bacterial infections",
+   "for_ur": "jin ko bacterial infection ho",
+   "for_script": "جن کو بیکٹیریل انفیکشن ہو"
   },
   {
    "aliases": [],
@@ -42,7 +48,10 @@
    "use": "bacterial infections",
    "use_script": "بیکٹیریل انفیکشن",
    "use_ur": "bacterial infection",
-   "script": "آگمنٹن"
+   "script": "آگمنٹن",
+   "for": "people with bacterial infections",
+   "for_ur": "jin ko bacterial infection ho",
+   "for_script": "جن کو بیکٹیریل انفیکشن ہو"
   },
   {
    "aliases": [
@@ -57,7 +66,10 @@
    "use": "pain and fever",
    "use_script": "درد اور بخار",
    "use_ur": "dard aur bukhar",
-   "script": "پیناڈول"
+   "script": "پیناڈول",
+   "for": "people with pain and fever",
+   "for_ur": "jin ko dard aur bukhar ho",
+   "for_script": "جن کو درد اور بخار ہو"
   },
   {
    "aliases": [],
@@ -70,7 +82,10 @@
    "use": "pain and fever",
    "use_script": "درد اور بخار",
    "use_ur": "dard aur bukhar",
-   "script": "کیلپول"
+   "script": "کیلپول",
+   "for": "people with pain and fever",
+   "for_ur": "jin ko dard aur bukhar ho",
+   "for_script": "جن کو درد اور بخار ہو"
   },
   {
    "aliases": [],
@@ -83,7 +98,10 @@
    "use": "pain, inflammation and fever",
    "use_script": "درد، سوزش اور بخار",
    "use_ur": "dard, sozish aur bukhar",
-   "script": "بروفن"
+   "script": "بروفن",
+   "for": "people with pain, inflammation and fever",
+   "for_ur": "jin ko dard, sozish aur bukhar ho",
+   "for_script": "جن کو درد، سوزش اور بخار ہو"
   },
   {
    "aliases": [],
@@ -96,7 +114,10 @@
    "use": "pain and inflammation",
    "use_script": "درد اور سوزش",
    "use_ur": "dard aur sozish",
-   "script": "پونسٹان"
+   "script": "پونسٹان",
+   "for": "people with pain and inflammation",
+   "for_ur": "jin ko dard aur sozish ho",
+   "for_script": "جن کو درد اور سوزش ہو"
   },
   {
    "aliases": [
@@ -111,7 +132,10 @@
    "use": "pain, inflammation and joint pain",
    "use_script": "درد، سوزش اور جوڑوں کا درد",
    "use_ur": "dard, sozish aur joron ka dard",
-   "script": "وولٹرال"
+   "script": "وولٹرال",
+   "for": "people with pain, inflammation and joint pain",
+   "for_ur": "jin ko dard, sozish aur joron ka dard ho",
+   "for_script": "جن کو درد، سوزش اور جوڑوں کا درد ہو"
   },
   {
    "aliases": [],
@@ -124,7 +148,10 @@
    "use": "pain and fever",
    "use_script": "درد اور بخار",
    "use_ur": "dard aur bukhar",
-   "script": "ڈسپرن"
+   "script": "ڈسپرن",
+   "for": "people with pain and fever",
+   "for_ur": "jin ko dard aur bukhar ho",
+   "for_script": "جن کو درد اور بخار ہو"
   },
   {
    "aliases": [],
@@ -137,7 +164,10 @@
    "use": "bacterial and stomach infections",
    "use_script": "بیکٹیریل اور پیٹ کے انفیکشن",
    "use_ur": "bacterial aur pait ke infection",
-   "script": "فلیجل"
+   "script": "فلیجل",
+   "for": "people with bacterial and stomach infections",
+   "for_ur": "jin ko bacterial aur pait ke infection ho",
+   "for_script": "جن کو بیکٹیریل اور پیٹ کے انفیکشن ہو"
   },
   {
    "aliases": [],
@@ -150,7 +180,10 @@
    "use": "bacterial infections",
    "use_script": "بیکٹیریل انفیکشن",
    "use_ur": "bacterial infection",
-   "script": "سیپٹرین"
+   "script": "سیپٹرین",
+   "for": "people with bacterial infections",
+   "for_ur": "jin ko bacterial infection ho",
+   "for_script": "جن کو بیکٹیریل انفیکشن ہو"
   },
   {
    "aliases": [
@@ -165,7 +198,10 @@
    "use": "bacterial infections",
    "use_script": "بیکٹیریل انفیکشن",
    "use_ur": "bacterial infection",
-   "script": "سپرو"
+   "script": "سپرو",
+   "for": "people with bacterial infections",
+   "for_ur": "jin ko bacterial infection ho",
+   "for_script": "جن کو بیکٹیریل انفیکشن ہو"
   },
   {
    "aliases": [],
@@ -178,7 +214,10 @@
    "use": "bacterial infections",
    "use_script": "بیکٹیریل انفیکشن",
    "use_ur": "bacterial infection",
-   "script": "زیتھرومیکس"
+   "script": "زیتھرومیکس",
+   "for": "people with bacterial infections",
+   "for_ur": "jin ko bacterial infection ho",
+   "for_script": "جن کو بیکٹیریل انفیکشن ہو"
   },
   {
    "aliases": [],
@@ -191,7 +230,10 @@
    "use": "acidity and stomach ulcers",
    "use_script": "ایسیڈٹی اور معدے کے زخم",
    "use_ur": "acidity aur maide ke zakham",
-   "script": "رائزک"
+   "script": "رائزک",
+   "for": "people with acidity and stomach ulcers",
+   "for_ur": "jin ko acidity aur maide ke zakham ho",
+   "for_script": "جن کو ایسیڈٹی اور معدے کے زخم ہو"
   },
   {
    "aliases": [],
@@ -204,7 +246,10 @@
    "use": "acidity and reflux",
    "use_script": "ایسیڈٹی اور ریفلکس",
    "use_ur": "acidity aur reflux",
-   "script": "ویلوز"
+   "script": "ویلوز",
+   "for": "people with acidity and reflux",
+   "for_ur": "jin ko acidity aur reflux ho",
+   "for_script": "جن کو ایسیڈٹی اور ریفلکس ہو"
   },
   {
    "aliases": [],
@@ -217,7 +262,10 @@
    "use": "heartburn and acidity",
    "use_script": "سینے کی جلن اور ایسیڈٹی",
    "use_ur": "seenay ki jalan aur acidity",
-   "script": "گیوسکون"
+   "script": "گیوسکون",
+   "for": "people with heartburn and acidity",
+   "for_ur": "jin ko seenay ki jalan aur acidity ho",
+   "for_script": "جن کو سینے کی جلن اور ایسیڈٹی ہو"
   },
   {
    "aliases": [],
@@ -230,7 +278,10 @@
    "use": "diarrhoea",
    "use_script": "دست",
    "use_ur": "dast",
-   "script": "اموڈیم"
+   "script": "اموڈیم",
+   "for": "people with diarrhoea",
+   "for_ur": "jin ko dast ho",
+   "for_script": "جن کو دست ہو"
   },
   {
    "aliases": [],
@@ -243,7 +294,10 @@
    "use": "nausea and vomiting",
    "use_script": "الٹی اور متلی",
    "use_ur": "ulti aur matli",
-   "script": "موٹیلیم"
+   "script": "موٹیلیم",
+   "for": "people with nausea and vomiting",
+   "for_ur": "jin ko ulti aur matli ho",
+   "for_script": "جن کو الٹی اور متلی ہو"
   },
   {
    "aliases": [],
@@ -256,7 +310,10 @@
    "use": "allergies",
    "use_script": "الرجی",
    "use_ur": "allergy",
-   "script": "فیکسٹ"
+   "script": "فیکسٹ",
+   "for": "people with allergies",
+   "for_ur": "jin ko allergy ho",
+   "for_script": "جن کو الرجی ہو"
   },
   {
    "aliases": [],
@@ -269,7 +326,10 @@
    "use": "allergies",
    "use_script": "الرجی",
    "use_ur": "allergy",
-   "script": "الیگرا"
+   "script": "الیگرا",
+   "for": "people with allergies",
+   "for_ur": "jin ko allergy ho",
+   "for_script": "جن کو الرجی ہو"
   },
   {
    "aliases": [],
@@ -282,7 +342,10 @@
    "use": "allergies, itching and sneezing",
    "use_script": "الرجی، خارش اور چھینک",
    "use_ur": "allergy, kharish aur chheenk",
-   "script": "ریجکس"
+   "script": "ریجکس",
+   "for": "people with allergies, itching and sneezing",
+   "for_ur": "jin ko allergy, kharish aur chheenk ho",
+   "for_script": "جن کو الرجی، خارش اور چھینک ہو"
   },
   {
    "aliases": [],
@@ -295,7 +358,10 @@
    "use": "allergies",
    "use_script": "الرجی",
    "use_ur": "allergy",
-   "script": "زائرٹیک"
+   "script": "زائرٹیک",
+   "for": "people with allergies",
+   "for_ur": "jin ko allergy ho",
+   "for_script": "جن کو الرجی ہو"
   },
   {
    "aliases": [],
@@ -308,7 +374,10 @@
    "use": "asthma and breathing difficulty",
    "use_script": "دمہ اور سانس کی تکلیف",
    "use_ur": "dama aur saans ki takleef",
-   "script": "وینٹولن"
+   "script": "وینٹولن",
+   "for": "people with asthma and breathing difficulty",
+   "for_ur": "jin ko dama aur saans ki takleef ho",
+   "for_script": "جن کو دمہ اور سانس کی تکلیف ہو"
   },
   {
    "aliases": [],
@@ -321,7 +390,10 @@
    "use": "type 2 diabetes",
    "use_script": "شوگر",
    "use_ur": "sugar (diabetes)",
-   "script": "گلوکوفیج"
+   "script": "گلوکوفیج",
+   "for": "people with type 2 diabetes",
+   "for_ur": "jin ko sugar (diabetes) ho",
+   "for_script": "جن کو شوگر ہو"
   },
   {
    "aliases": [],
@@ -334,7 +406,10 @@
    "use": "high blood pressure",
    "use_script": "ہائی بلڈ پریشر",
    "use_ur": "high blood pressure",
-   "script": "کونکور"
+   "script": "کونکور",
+   "for": "people with high blood pressure",
+   "for_ur": "jin ko high blood pressure ho",
+   "for_script": "جن کو ہائی بلڈ پریشر ہو"
   },
   {
    "aliases": [],
@@ -347,7 +422,10 @@
    "use": "high blood pressure",
    "use_script": "ہائی بلڈ پریشر",
    "use_ur": "high blood pressure",
-   "script": "نورواسک"
+   "script": "نورواسک",
+   "for": "people with high blood pressure",
+   "for_ur": "jin ko high blood pressure ho",
+   "for_script": "جن کو ہائی بلڈ پریشر ہو"
   },
   {
    "aliases": [],
@@ -360,7 +438,10 @@
    "use": "high cholesterol",
    "use_script": "ہائی کولیسٹرول",
    "use_ur": "high cholesterol",
-   "script": "لپٹور"
+   "script": "لپٹور",
+   "for": "people with high cholesterol",
+   "for_ur": "jin ko high cholesterol ho",
+   "for_script": "جن کو ہائی کولیسٹرول ہو"
   },
   {
    "aliases": [],
@@ -373,7 +454,10 @@
    "use": "low thyroid (hypothyroidism)",
    "use_script": "تھائیرائیڈ کی کمی",
    "use_ur": "thyroid ki kami",
-   "script": "تھائروکسین"
+   "script": "تھائروکسین",
+   "for": "people with low thyroid (hypothyroidism)",
+   "for_ur": "jin ko thyroid ki kami ho",
+   "for_script": "جن کو تھائیرائیڈ کی کمی ہو"
   },
   {
    "aliases": [],
@@ -386,7 +470,10 @@
    "use": "inflammation and allergies",
    "use_script": "سوزش اور الرجی",
    "use_ur": "sozish aur allergy",
-   "script": "ڈیلٹا کورٹرل"
+   "script": "ڈیلٹا کورٹرل",
+   "for": "people with inflammation and allergies",
+   "for_ur": "jin ko sozish aur allergy ho",
+   "for_script": "جن کو سوزش اور الرجی ہو"
   },
   {
    "aliases": [],
@@ -399,7 +486,10 @@
    "use": "skin inflammation and eczema",
    "use_script": "جلد کی سوزش اور ایگزیما",
    "use_ur": "jild ki sozish aur eczema",
-   "script": "بیٹنوویٹ"
+   "script": "بیٹنوویٹ",
+   "for": "people with skin inflammation and eczema",
+   "for_ur": "jin ko jild ki sozish aur eczema ho",
+   "for_script": "جن کو جلد کی سوزش اور ایگزیما ہو"
   },
   {
    "aliases": [],
@@ -412,7 +502,10 @@
    "use": "skin infections and cuts",
    "use_script": "جلد کے انفیکشن اور زخم",
    "use_ur": "jild ke infection aur zakham",
-   "script": "پولی فیکس"
+   "script": "پولی فیکس",
+   "for": "people with skin infections and cuts",
+   "for_ur": "jin ko jild ke infection aur zakham ho",
+   "for_script": "جن کو جلد کے انفیکشن اور زخم ہو"
   },
   {
    "aliases": [],
@@ -425,7 +518,10 @@
    "use": "sore throat",
    "use_script": "گلے کی خراش",
    "use_ur": "gale ki kharash",
-   "script": "سٹرپسلز"
+   "script": "سٹرپسلز",
+   "for": "people with sore throat",
+   "for_ur": "jin ko gale ki kharash ho",
+   "for_script": "جن کو گلے کی خراش ہو"
   },
   {
    "aliases": [
@@ -440,7 +536,10 @@
    "use": "dehydration from diarrhoea",
    "use_script": "دست سے پانی کی کمی",
    "use_ur": "dast se pani ki kami",
-   "script": "او آر ایس"
+   "script": "او آر ایس",
+   "for": "people with dehydration from diarrhoea",
+   "for_ur": "jin ko dast se pani ki kami ho",
+   "for_script": "جن کو دست سے پانی کی کمی ہو"
   },
   {
    "aliases": [],
@@ -453,7 +552,10 @@
    "use": "anaemia and pregnancy health",
    "use_script": "خون کی کمی اور حمل کی صحت",
    "use_ur": "khoon ki kami aur hamal ki sehat",
-   "script": "فولک ایسڈ"
+   "script": "فولک ایسڈ",
+   "for": "people with anaemia, and women before or during pregnancy (as advised by a doctor)",
+   "for_ur": "jin ko khoon ki kami ho, ya hamal ke doran (doctor ki salah se)",
+   "for_script": "جن کو خون کی کمی ہو، یا حمل کے دوران (ڈاکٹر کی صلاح سے)"
   },
   {
    "aliases": [
@@ -468,7 +570,10 @@
    "use": "cold, flu and blocked nose",
    "use_script": "زکام، فلو اور بند ناک",
    "use_ur": "zukam, flu aur band naak",
-   "script": "ایرینک"
+   "script": "ایرینک",
+   "for": "people with a cold or flu, or a blocked nose",
+   "for_ur": "jin ko zukam ya flu ho, ya naak band ho",
+   "for_script": "جن کو زکام یا فلو ہو، یا ناک بند ہو"
   },
   {
    "aliases": [
@@ -483,10 +588,13 @@
    "use": "muscle pain and spasm",
    "use_script": "پٹھوں کا درد اور اکڑاؤ",
    "use_ur": "pathon ka dard aur akrao",
-   "script": "نیوبرول فورٹ"
+   "script": "نیوبرول فورٹ",
+   "for": "people with muscle pain and spasm",
+   "for_ur": "jin ko pathon ka dard aur akrao ho",
+   "for_script": "جن کو پٹھوں کا درد اور اکڑاؤ ہو"
   }
  ],
- "note": "Curated medicines pack for PakGPT server. Brand names (Pakistani market) -> generic + drug group + general use. GENERAL INFORMATION ONLY: no dosage instructions anywhere. Every answer advises doctor/pharmacist before use. Generic names are deliberately NOT keys here: a generic-name question is answered by the live research engine (Wikipedia) instead, so the engine stays proven independently of this cache.",
+ "note": "Curated medicines pack for PakGPT server. Brand names (Pakistani market) -> generic + drug group + general use + who it is for. GENERAL INFORMATION ONLY: no dosage instructions anywhere. Every answer carries the four-part medicine standard (what/group, why, who, doctor warning) and advises doctor/pharmacist before use. Generic names are deliberately NOT keys here: a generic-name question is answered by the live research engine (Wikipedia) instead, so the engine stays proven independently of this cache.",
  "updated": "2026-12-13",
  "version": "1.0.0"
 }
