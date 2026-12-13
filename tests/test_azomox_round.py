@@ -27,9 +27,30 @@ import httpx
 import pytest
 
 from app import cache, config, language, medicines, phrases, quality
-from app import research, search, translator
+from app import research, research_engine, search, translator
 from app.pipeline import run
 from app.router import route
+
+
+def _engine_unverifiable():
+    """The Live Research Engine result for 'no answer' — the shape
+    the pipeline checks (status != "ok" -> honest limitation)."""
+    return {"status": "unverifiable", "reason": "no_sources",
+            "hit": None, "sources": [], "evidence": "", "claim": None,
+            "agreement": "single", "conflict": None,
+            "freshness": {"newest": None, "stale": False}}
+
+
+def _engine_ok(hit):
+    """Wrap a search-layer hit in the engine's "ok" result shape."""
+    sources = hit.get("sources") or []
+    return {"status": "ok", "reason": None, "hit": hit,
+            "sources": sources, "evidence": hit.get("evidence") or "",
+            "claim": hit.get("title"), "agreement": "single",
+            "conflict": None,
+            "freshness": {"newest": (sources[0].get("published")
+                                     if sources else None),
+                          "stale": False}}
 
 
 # ---------------------------------------------------------------------------
@@ -206,7 +227,9 @@ def test_two_unknown_questions_no_repeat(monkeypatch):
     understood perfectly — the 100-question battery (2026-12-13)
     proved it: every second consecutive unknown question came back
     as a dead-end. (Round 2.)"""
-    monkeypatch.setattr(search, "web_search", lambda *a, **k: None)
+    # The pipeline now asks the Live Research Engine, not web_search.
+    monkeypatch.setattr(research_engine, "research_question",
+                        lambda *a, **k: _engine_unverifiable())
     limitation = phrases.dont_know("ur-Latn")
     history = []
     out1 = run("blorptron zanzibar kis group ki hai?", "ur-Latn", history)
@@ -463,7 +486,7 @@ def test_direct_page_fetch_mocked():
 
 
 # ---------------------------------------------------------------------------
-# Pipeline research end-to-end (mocked web_search) + no-invention.
+# Pipeline research end-to-end (mocked research engine) + no-invention.
 # ---------------------------------------------------------------------------
 
 def test_pipeline_research_generic_drug_mocked(monkeypatch):
@@ -483,7 +506,9 @@ def test_pipeline_research_generic_drug_mocked(monkeypatch):
             "title": "Ibuprofen",
             "medicine_class": ["NSAID"],
         }
-    monkeypatch.setattr(search, "web_search", fake_search)
+    monkeypatch.setattr(
+        research_engine, "research_question",
+        lambda subject, **k: _engine_ok(fake_search(subject)))
     out = run("ibuprofen tablet kis group ki hai?", "ur-Latn", [])
     assert "NSAID" in out["answer"]
     assert "Zariya" in out["answer"] and "Wikipedia" in out["answer"]
@@ -496,7 +521,8 @@ def test_pipeline_brand_without_cache_does_not_invent(monkeypatch):
     must say it cannot verify — never invent a group. (The pack is
     what makes brand names answerable; no free source bridges them.)"""
     monkeypatch.setattr(medicines, "detect_medicine", lambda *a: None)
-    monkeypatch.setattr(search, "web_search", lambda *a, **k: None)
+    monkeypatch.setattr(research_engine, "research_question",
+                        lambda *a, **k: _engine_unverifiable())
     out = run("Bhai Jan poochna ye hy kii azomox tablet kis group kii hy",
               "ur-Latn", [])
     assert "amoxicillin" not in out["answer"].lower()
@@ -507,7 +533,8 @@ def test_pipeline_brand_without_cache_does_not_invent(monkeypatch):
 def test_pipeline_unknown_question_is_queued(monkeypatch, tmp_path):
     """An unanswerable factual question enters the learn queue (the
     'research' the old template promised, made real)."""
-    monkeypatch.setattr(search, "web_search", lambda *a, **k: None)
+    monkeypatch.setattr(research_engine, "research_question",
+                        lambda *a, **k: _engine_unverifiable())
     monkeypatch.setattr(config, "LEARN_QUEUE_PATH",
                         str(tmp_path / "learn_queue.jsonl"))
     out = run("blorptron zanzibar kis group ki hai?", "ur-Latn", [],
@@ -593,7 +620,9 @@ def test_metformin_pipeline_live_path(monkeypatch):
                             "who take antipsychotic medication.",
                 "title": "Metformin",
                 "medicine_class": ["antidiabetic"]}
-    monkeypatch.setattr(search, "web_search", fake_web_search)
+    monkeypatch.setattr(
+        research_engine, "research_question",
+        lambda subject, **k: _engine_ok(fake_web_search(subject)))
     out = run("metformin kis group ki hai?", "ur-Latn", [])
     assert "sugar" in out["answer"], out["answer"]
     assert "dimaghi" not in out["answer"]
