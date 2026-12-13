@@ -26,6 +26,15 @@ _STOPWORDS = {
     "ka", "ki", "ke", "kis", "ko", "se", "aur", "yeh", "ye", "wo",
     "is", "it", "its", "does", "do", "did", "can", "you", "your",
     "mujhe", "bata", "do", "zara", "karo",
+    "kaun", "sa", "si", "konsa", "kaunsa", "kaunsi",
+    "kahan", "kab", "kaise", "kitna", "kitne",
+    # Round 2: Roman Urdu question words are stopwords too — "kaun
+    # sa" IS "which", "kab" IS "when", "kahan" IS "where", "kaise"
+    # IS "how", "kitna/kitne" IS "how much/many". Without them a
+    # translated Roman question carries junk tokens ('kaun', 'sa')
+    # that break the 0.4 coverage guard, so a 2-token trigger like
+    # 'tallest mountain' could never win ('duniya ka sab se uncha
+    # pahar' -> 2/6 = 0.33 < 0.4 -> no match -> 'I don't know').
     # Added after confusion probes: "and" was a content token, so the
     # translation entry "and" -> "aur" won as a "verified" answer for
     # "And what about Mars?". These must never be content words.
