@@ -34,7 +34,9 @@ from dataclasses import dataclass, field
 
 from . import config, kb, language, learn, math_solver, medicines
 from . import news as news_mod
-from . import phrases, quality, research, search, second_brain, tone
+from . import phrases, quality, research, roadmap, search, second_brain, tone
+from . import fuzzy as fuzzy_mod
+from . import identity as identity_mod
 from . import translator
 from . import weather as weather_mod
 from .router import route
@@ -62,10 +64,18 @@ TRANSLATE = {
     "duniya": "world", "pehla": "first", "mahina": "month",
     "bab": "chapter", "youm": "day", "azadi": "independence",
     "islami": "islamic",
+    # Round 2 (100-question battery): places of worship + news words.
+    "masjid": "mosque", "mandir": "temple", "girja": "church",
+    "kal": "yesterday", "kaun": "who", "jeeta": "won", "haara": "lost",
     "kaunsa": "which", "konsa": "which", "kaunsi": "which",
     "kitne": "how many", "kitna": "how much", "kahan": "where",
     "kab": "when", "kaise": "how", "kya": "what", "hai": "is",
     "batao": "", "btao": "", "mujhe": "", "meri": "", "mera": "",
+    # NOTE: "naam"/"tumhara"/"tera" are deliberately NOT translated:
+    # Roman Urdu KB entries use them in their triggers ("tumhara
+    # favourite colour kya hai"), and translating them made the
+    # English entry win instead (2026-12-13). Identity questions are
+    # answered verbatim by app/identity.py, not via this translation.
     "ke": "of", "ki": "of", "ka": "of", "bare": "about", "baare": "about",
     "mein": "in", "main": "in", "aur": "and", "kaisa": "how",
     "ai": "artificial intelligence",
@@ -73,7 +83,38 @@ TRANSLATE = {
 
 _REFERENCE_RE = re.compile(
     r"\b(its|his|her|their|him|them|uska|uski|iska|iski|us ka|us ke|"
+    r"us ki|is ki|is ka|is ke|"
     r"yeh|wo|that|this|it|wahan|wahaan)\b", re.IGNORECASE)
+
+# Words that carry no news-topic meaning: a news request whose
+# translated topic is ONLY these words is a GENERIC news request
+# ("Aaj ki taza khabar kya hai?") and gets the general feed, not a
+# search for the Roman Urdu question string (which returns nothing).
+_NEWS_STOP = {"news", "khabar", "khabrein", "taza", "taaza", "latest",
+              "today", "aaj", "what", "is", "kya", "hai", "ki", "ka",
+              "ke", "mein", "in", "ho", "raha", "rahi", "batao", "tell",
+              "me", "about", "some", "any", "the", "of", "and", "se",
+              "kaisa", "kesi", "new", "naya", "nayi", "naye", "happening",
+              "going", "on", "there", "here", "kaun", "who", "won", "lost"}
+
+
+# How-to markers: a how-to question is never news (see step 10).
+_HOWTO_RE = re.compile(
+    r"\b(kaise|kaisa|kesi|tareeqa|tariqa|recipe|banayein|banayen|"
+    r"banate|seekhna|seekhni|banaun|banau|banayega)\b")
+
+
+def _news_search_topic(effective: str) -> str:
+    """The Google News search topic for a news request.
+
+    The translated question, stripped of news/question words. Empty
+    for a generic request ("Aaj ki taza khabar kya hai?" -> the
+    general feed). Capped at 4 words — a Roman Urdu question string
+    as the search query returns nothing (the #53 failure).
+    """
+    translated = _to_english_topic(effective)
+    words = [w for w in translated.split() if w not in _NEWS_STOP]
+    return " ".join(words[:4])
 
 _REPEAT_PREFIX = {
     "en": "Explaining again — ",
@@ -131,6 +172,33 @@ def _last_user_topic(history: list):
     return None
 
 
+def _sub_pronoun(pronouns, message, word):
+    """Replace the pronoun with the entity, preserving a trailing
+    case marker: 'Us ki population...' -> 'India ki population...',
+    not 'India population...' (the marker is what the population /
+    leader detectors look for). A two-word pronoun ('us ki', 'us ka',
+    'is ke') keeps its marker; a one-word pronoun ('wahan') does not
+    have one. 100-question battery #48: the old substitution ate
+    'ki' and the population question then matched nothing."""
+    m = pronouns.search(message)
+    if not m:
+        return message
+    parts = m.group(1).lower().split()
+    if len(parts) == 2 and parts[1] in ("ki", "ka", "ke"):
+        return pronouns.sub(word + " " + parts[1], message, count=1)
+    return pronouns.sub(word, message, count=1)
+
+
+def _norm_country(raw: str) -> str:
+    """'Turkey (Türkiye)' -> 'turkey': strip parentheticals (the
+    'capital of turkey' entry names the country that way) and a
+    leading 'the'. Without this, Phase 0's country preference never
+    matches 'turkey' and 'Wahan ka president kaun hai?' resolves to
+    the city (Ankara) instead of the country (100-question #50)."""
+    return re.sub(r"\s*\(.*?\)\s*", "",
+                  re.sub(r"^the ", "", raw.strip().lower())).strip()
+
+
 def _resolve_followup(message: str, history: list) -> str:
     """Resolve pronouns (its/his/uska/iska/wahan) from history.
 
@@ -146,6 +214,7 @@ def _resolve_followup(message: str, history: list) -> str:
         return message
     pronouns = re.compile(
         r"\b(its|his|her|their|him|them|uska|uski|iska|iski|us ka|us ke|"
+        r"us ki|is ki|is ka|is ke|"
         r"yeh|wo|that|this|it|wahan|wahaan)\b", re.IGNORECASE)
     if not pronouns.search(message):
         return message
@@ -174,9 +243,21 @@ def _resolve_followup(message: str, history: list) -> str:
         m = re.match(r"^(.+?) is the capital of (.+?)\.?$",
                      entry["answer"].strip())
         if m:
-            city_tokens.add(m.group(1).strip().lower())
-            place_tokens.add(m.group(1).strip().lower())
-            place_tokens.add(re.sub(r"^the ", "", m.group(2).strip().lower()))
+            city = m.group(1).strip().lower()
+            country = _norm_country(m.group(2))
+        else:
+            # "The capital of Turkey is Ankara." — same fact, other
+            # word order (the 'what is the capital of turkey' entry).
+            m = re.match(r"^the capital of (.+?) is (.+?)\.?$",
+                         entry["answer"].strip())
+            if m:
+                city = m.group(2).strip().lower()
+                country = _norm_country(m.group(1))
+            else:
+                continue
+        city_tokens.add(city)
+        place_tokens.add(city)
+        place_tokens.add(country)
     thing_tokens = set()
     for entry in entries:
         if entry["trigger"].lower().startswith(
@@ -190,7 +271,19 @@ def _resolve_followup(message: str, history: list) -> str:
     ref = matched.group(1).lower() if matched else ""
     is_person = ref in ("his", "her", "him", "their", "them", "uska",
                         "uski", "us ka", "us ke")
+    # "us ki" / "is ki" / "is ka" / "is ke" are NEUTRAL (its) — they
+    # can refer to a place ("Us ki population kitni hai?" after Delhi)
+    # or a person, so they are deliberately NOT in is_person: the
+    # person-only check would reject a city and the follow-up would
+    # fail (100-question battery #48, 2026-12-13).
     is_place = ref in ("wahan", "wahaan")
+    # A leader question about "wahan" wants the COUNTRY, not the city:
+    # "Turkey ka capital kya hai? -> Wahan ka president kaun hai?"
+    # must resolve to Turkey (Erdoğan), not Ankara (no president).
+    # 100-question battery #50, 2026-12-13.
+    leader_q = bool(re.search(
+        r"\b(president|prime minister|sadr|wazeer|wazir|leader|king|"
+        r"queen|badshah)\b", message, re.IGNORECASE))
     _NOT_ENTITIES = {"tell", "what", "when", "where", "which", "how", "why",
                      "this", "that", "there", "here", "give", "show", "about",
                      "with", "because", "hello", "hi", "hey", "salam",
@@ -204,6 +297,18 @@ def _resolve_followup(message: str, history: list) -> str:
     # the user-first order (the user defines the topic).
     if is_place:
         ordered = list(reversed(ordered))
+
+    # Phase 0 for "wahan" + a leader question: prefer the COUNTRY.
+    if is_place and leader_q:
+        country_tokens = place_tokens - city_tokens
+        for turn in ordered:
+            text = turn.get("text", "")
+            for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
+                if word.lower() in country_tokens:
+                    return _sub_pronoun(pronouns, message, word)
+            for word in re.findall(r"\b([a-z]{4,})\b", text.lower()):
+                if word in country_tokens:
+                    return _sub_pronoun(pronouns, message, word.capitalize())
 
     def _ok(word: str) -> bool:
         w = word.lower()
@@ -226,16 +331,16 @@ def _resolve_followup(message: str, history: list) -> str:
         if is_place:
             for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
                 if _ok_city(word):
-                    return pronouns.sub(word, message, count=1)
+                    return _sub_pronoun(pronouns, message, word)
             for word in re.findall(r"\b([a-z]{4,})\b", text.lower()):
                 if _ok_city(word):
-                    return pronouns.sub(word.capitalize(), message, count=1)
+                    return _sub_pronoun(pronouns, message, word.capitalize())
         for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
             if _ok(word):
-                return pronouns.sub(word, message, count=1)
+                return _sub_pronoun(pronouns, message, word)
         for word in re.findall(r"\b([a-z]{4,})\b", text.lower()):
             if _ok(word):
-                return pronouns.sub(word.capitalize(), message, count=1)
+                return _sub_pronoun(pronouns, message, word.capitalize())
     # "wahan" with no place found: fall back to any entity (a city is
     # usually the topic even when the KB has no capital entry for it).
     if is_place:
@@ -244,7 +349,7 @@ def _resolve_followup(message: str, history: list) -> str:
             for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
                 if word.lower() in kb_tokens \
                         and word.lower() not in _NOT_ENTITIES:
-                    return pronouns.sub(word, message, count=1)
+                    return _sub_pronoun(pronouns, message, word)
     return message
 
 
@@ -280,6 +385,22 @@ def _pick(pool, history):
     return random.choice(fresh if fresh else pool)
 
 
+def _feeling_kind(message: str) -> str:
+    """Which feeling a feelings message expresses: sad / sleepy /
+    worried / tired (default). The reply pool must match the feeling
+    — "Main udaas hoon" is sadness, not tiredness (battery #28)."""
+    low = message.lower()
+    if re.search(r"\b(udaas|udaasi|sad|dukhi|dil toot|dil toota|"
+                 r"rona|ro raha|ro rahi|gham|ghamgeen)\b", low):
+        return "sad"
+    if re.search(r"\b(neend|neend nahi|so nahi|sona|sleepy|sleep)\b", low):
+        return "sleepy"
+    if re.search(r"\b(pareshan|tension|fikar|fikr|worried|worry|"
+                 r"ghabra|dar lag|dar lagta)\b", low):
+        return "worried"
+    return "tired"
+
+
 def _pool_text(kind: str, lang: str, history):
     """A conversational reply of `kind` in `lang` (rotated)."""
     text = phrases.pool(kind, lang)
@@ -291,7 +412,10 @@ def _pool_text(kind: str, lang: str, history):
 
 
 def _to_english_topic(text: str) -> str:
-    words = re.findall(r"[a-z]+", text.lower())
+    # Spelling tolerance (owner order 2026-12-13 ~20:58 PKT): a
+    # misspelled word is canonicalized BEFORE translation, so
+    # "Tumhra nam kya hai?" still reaches the "naam" KB entries.
+    words = re.findall(r"[a-z]+", fuzzy_mod.canonicalize(text))
     out = [TRANSLATE.get(w, w) for w in words]
     return " ".join(w for w in out if w)
 
@@ -320,8 +444,10 @@ def _research_first(effective: str, lang: str):
     Returns a Retrieval or None. An era conflict (past year + current)
     returns an honest limitation, never a researched guess."""
     era = _era_note(effective, lang)
-    leader = research.detect_leader_question(effective)
-    pop = research.detect_population_question(effective)
+    # Spelling tolerance: the detectors are exact-regex.
+    eff = fuzzy_mod.canonicalize(effective)
+    leader = research.detect_leader_question(eff)
+    pop = research.detect_population_question(eff)
     if leader is None and pop is None:
         return None
     if era is not None:
@@ -357,6 +483,12 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     an honest limitation (origin 'honest')."""
     category = decision.category
     intent = decision.intent
+    # Spelling tolerance: the detection regexes below are exact, so
+    # run them on the canonicalized message ("Lahore ki populaton
+    # kitni hai?" -> population; "Lahore ka mosam kaisa hai?" ->
+    # weather). The ORIGINAL effective text still goes to the KB /
+    # learn queue, so nothing the user wrote is lost.
+    eff = fuzzy_mod.canonicalize(effective)
 
     # 1. Ambiguous / gibberish -> one short clarification, never a fact.
     if decision.needs_clarification:
@@ -372,6 +504,30 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                          origin="conversational", render="raw",
                          conversational=True)
 
+    # 2b. Positive learn-request -> a curated 4-week roadmap.
+    # "Python seekhna hai" / "Mujhe English seekhni hai" got the
+    # honest limitation before this (100-question battery #73-74):
+    # the router already yielded intent=learn_request, but no
+    # handler existed. The roadmap is curated advice, not a fact.
+    if intent == "learn_request":
+        text = roadmap.roadmap(message, lang)
+        if text is not None:
+            return Retrieval(text=text, confidence="verified",
+                             origin="learn", render="raw",
+                             conversational=True)
+
+    # 2c. Identity — verbatim in the user's own language and script
+    # (app/identity.py). Never KB, never research: the KB entry does
+    # not render into Pak languages and research hijacked the
+    # Roman Urdu name question with a film article (2026-12-13).
+    if category == "IDENTITY":
+        topic = decision.topic or "name"
+        text = identity_mod.answer(topic, lang)
+        if text is not None:
+            return Retrieval(text=text, confidence="verified",
+                             origin="identity", render="raw",
+                             conversational=True)
+
     # 3. Sarcasm BEFORE everything else conversational: a sarcastic jab
     # must never get a tone-deaf thank-you (the S1 failure) — and it
     # must be caught whatever the router scored, because a sarcastic
@@ -381,6 +537,19 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         if reply is None:  # native-script Pak code: no sarcasm line
             reply = phrases.dont_know(lang)
         return Retrieval(text=reply, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
+    # 3b. Language switch — "Speak Urdu" / "Urdu mein baat karo".
+    # Answered IN the requested language. The app holds the
+    # preference; the server reply just needs to be in that language.
+    # 100-question battery 2026-12-13: #79-84 all failed before this.
+    if intent == "language_switch":
+        target = decision.topic or "ur-Latn"
+        text = phrases.switch_confirm(target)
+        if text is None:
+            text = phrases.dont_know(lang)
+        return Retrieval(text=text, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
 
@@ -404,10 +573,31 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             # "Aby Bhai" / "oye" — a call for attention, never
             # "Samajh nahi aaya". (Phone failure 2026-12-13.)
             text = _pool_text("interjection", lang, history) or phrases.dont_know(lang)
+        elif intent == "acknowledge":
+            # "acha" / "ok" / "theek hai" — a one-word acknowledgement
+            # is conversation, never a dead end. (Owner's order
+            # 2026-12-13 ~19:51 PKT: EVERY input gets a reply.)
+            text = _pool_text("acknowledge", lang, history) or phrases.dont_know(lang)
+        elif intent == "feelings":
+            # "Main thak gaya hoon" / "Main udaas hoon" — empathy,
+            # never a research topic or a dead end. The reply must
+            # match the FEELING: sadness got the tiredness reply
+            # before ("thakawat door ho jayegi", battery #28).
+            kind = _feeling_kind(message)
+            text = _pool_text(f"feelings_{kind}", lang, history) \
+                or _pool_text("feelings", lang, history) \
+                or phrases.dont_know(lang)
+        elif intent == "dont_bore":
+            # "Mujhe bore mat karo" — a request, never the LeMat
+            # revolver article (100-question battery #92).
+            text = _pool_text("dont_bore", lang, history) or phrases.dont_know(lang)
         elif intent == "joke_request":
             text = _pool_text("joke", lang, history) or phrases.dont_know(lang)
         elif intent == "anger":
             text = _pool_text("anger", lang, history) or phrases.dont_know(lang)
+        elif intent == "doing":
+            # "Tum kya kar rahe ho?" — chat, never a fact lookup.
+            text = _pool_text("doing", lang, history) or phrases.dont_know(lang)
         elif intent == "whats_up":
             text = _pool_text("whats_up", lang, history) or phrases.dont_know(lang)
         else:
@@ -421,7 +611,7 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
 
     # 6. Maths -> the verified solver (structured, for rendering).
     if category == "MATHEMATICAL":
-        solved = math_solver.solve_structured(message)
+        solved = math_solver.solve_structured(fuzzy_mod.canonicalize(message))
         if solved:
             kind, data = solved
             return Retrieval(text="", confidence="verified", origin="math",
@@ -474,7 +664,29 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         return researched
 
     # 9b. Live weather (Open-Meteo, free, no key) — any category.
-    weather_place = weather_mod.detect_weather_question(effective)
+    # Rain first: "Karachi mein aaj barish hogi?" is a forecast
+    # question, not a current-weather one.
+    rain_place = weather_mod.detect_rain_question(eff)
+    if rain_place is not None:
+        if rain_place == "":
+            if lang == "ur-Latn":
+                text = "Kis sheher mein barish poochna hai? Sheher ka naam batayein."
+            elif lang == "ur":
+                text = "کس شہر میں بارش پوچھنا ہے؟ شہر کا نام بتائیں۔"
+            else:
+                text = "Which city's rain forecast would you like to know? Please tell me the city name."
+            return Retrieval(text=text, confidence="verified",
+                             origin="conversational", render="raw",
+                             conversational=True)
+        found = weather_mod.get_rain(rain_place)
+        if found:
+            return Retrieval(text="", confidence="partial",
+                             sources=found["sources"], origin="weather",
+                             render="rain", render_data=found)
+        return Retrieval(text=phrases.dont_know(lang),
+                         confidence="unverified", origin="honest",
+                         render="raw")
+    weather_place = weather_mod.detect_weather_question(eff)
     if weather_place is not None:
         if weather_place == "":
             # No city given: ask which city, never guess one.
@@ -496,9 +708,39 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                          confidence="unverified", origin="honest",
                          render="raw")
 
+    # 9c. Today's date (PKT) — "Aaj ki date kya hai?". A computed
+    # fact, never a news dump: the news branch (step 10) answered it
+    # with stale headlines (100-question battery #98, 2026-12-13).
+    if re.search(r"\b(aaj ki date|aaj ki tareekh|today'?s date|"
+                 r"what is the date|date kya hai|aaj date)\b",
+                 eff.lower()):
+        from datetime import datetime, timedelta, timezone as _tz
+        now = datetime.now(_tz(timedelta(hours=5)))  # PKT
+        months_ur = ["", "جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون",
+                     "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"]
+        months_en = ["", "January", "February", "March", "April", "May",
+                     "June", "July", "August", "September", "October",
+                     "November", "December"]
+        if lang == "ur":
+            text = (f"آج {now.day} {months_ur[now.month]} {now.year} ہے۔")
+        elif lang == "en":
+            text = (f"Today is {now.day} {months_en[now.month]} "
+                    f"{now.year}.")
+        else:
+            text = (f"Aaj {now.day} {months_en[now.month]} {now.year} "
+                    f"hai.")
+        return Retrieval(text=text, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
     # 10. Current affairs / breaking news -> fresh RSS, dated, partial.
-    if category in ("CURRENT_AFFAIRS", "BREAKING_NEWS"):
-        topic = decision.topic or _to_english_topic(effective)
+    # How-to questions are NEVER news: "Aaj khana kya banayein?" was
+    # routed CURRENT_AFFAIRS by "aaj" alone and the news branch ate it
+    # before the KB could answer (100-question battery #93). Fall
+    # through to the KB for those.
+    if category in ("CURRENT_AFFAIRS", "BREAKING_NEWS") and not \
+            _HOWTO_RE.search(effective.lower()):
+        topic = _news_search_topic(effective)
         items, err = news_mod.fetch_news(topic=topic, lang=lang, limit=5)
         if err or not items:
             return Retrieval(text=phrases.dont_know(lang),
@@ -740,6 +982,17 @@ def stage_language(retrieval: Retrieval, lang: str):
             cond = f" with {d.get('condition_en')}" if d.get("condition_en") else ""
             text = (f"The weather in {d['place']} is {d.get('temp_c')}°C"
                     f"{cond}.")
+    elif retrieval.render == "rain":
+        rendered = translator.render_rain(retrieval.render_data, lang)
+        if rendered is not None:
+            text = rendered
+        elif phrases.is_pak_language(lang):
+            return (phrases.dont_know(lang),
+                    Retrieval(text="", confidence="unverified",
+                              origin="honest", render="raw"), True)
+        else:
+            d = retrieval.render_data
+            text = (f"{d['place']}: {d['prob']}% chance of rain today.")
             gap = True
     elif retrieval.render == "medicine":
         # Curated pack (the CACHE): fully rendered in the reply
@@ -865,14 +1118,23 @@ def run(message: str, lang: str, history: list, category_hint=None,
     text, retrieval, gap = stage_language(retrieval, lang)
     # No-repeat rule (Azomox fix B): if the previous assistant reply
     # was the limitation template AND this reply is the SAME template,
-    # take a different path — a clarifying question, never the
-    # template twice.
+    # take a different path — a SECOND honest limitation, never the
+    # "Samajh nahi aaya" deflection. The old fallback (clarify) told
+    # the user the bot did not understand a question it understood
+    # perfectly — the 100-question battery (2026-12-13) proved it:
+    # every second consecutive unknown question came back as a
+    # dead-end. Only replace when the replacement text actually
+    # differs (for Pak languages there is no second verbatim phrase,
+    # so the template stays — repeating an honest answer is better
+    # than deflecting).
     limitation = phrases.dont_know(lang)
     if text.strip() == limitation.strip():
         for turn in reversed(history):
             if turn.get("role") == "assistant":
                 if turn.get("text", "").strip() == limitation.strip():
-                    text = phrases.clarify(lang)
+                    again = phrases.dont_know_again(lang)
+                    if again.strip() != limitation.strip():
+                        text = again
                 break
     # Stage 6 — Response Generator (provisional; stage 7 may replace it).
     out = stage_response(text, retrieval, decision, "passed", gap)
