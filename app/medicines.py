@@ -85,6 +85,12 @@ def detect_medicine(message: str) -> dict | None:
 def render_medicine(entry: dict, lang: str) -> str | None:
     """Render the medicine answer in the reply language.
 
+    THE FOUR-PART MEDICINE STANDARD (owner's order 2026-12-13
+    ~19:04 PKT): every medicine answer MUST tell (a) what it is /
+    which group, (b) WHY it is used, (c) WHO it is for, (d) a CLEAR
+    doctor/pharmacist warning — take ONLY after consulting a doctor.
+    General information only, NO dosage anywhere.
+
     en / ur-Latn / ur: fully rendered. Roman-script Pakistani codes
     (pa-Latn, sd-Latn, ps-Latn, bal-Latn, skr-Latn): Roman Urdu template
     (understood across Pakistan; documented fallback, not claimed as
@@ -97,17 +103,21 @@ def render_medicine(entry: dict, lang: str) -> str | None:
     if lang == "en":
         return (
             f"{name} is {generic} — a {entry['group']} medicine. "
-            f"It is used for {entry['use']}. {pack['disclaimer_en']}"
+            f"It is used for {entry['use']}. "
+            f"It is for {entry['for']}. {pack['disclaimer_en']}"
         )
     if lang in ("ur-Latn", "pa-Latn", "sd-Latn", "ps-Latn", "bal-Latn", "skr-Latn"):
         return (
             f"{name} {generic} hai — {entry['group_ur']} hai. "
-            f"Ye {entry['use_ur']} ke liye use hoti hai. {pack['disclaimer_ur_latn']}"
+            f"Ye {entry['use_ur']} ke liye use hoti hai. "
+            f"Ye un logon ke liye hoti hai {entry['for_ur']}. "
+            f"{pack['disclaimer_ur_latn']}"
         )
     if lang == "ur":
         script = entry.get("script") or name
         return (
             f"{script} {generic} ہے — {entry['group_script']} ہے۔ "
-            f"یہ {entry['use_script']} کے لیے استعمال ہوتی ہے۔ {pack['disclaimer_ur']}"
+            f"یہ {entry['use_script']} کے لیے استعمال ہوتی ہے۔ "
+            f"یہ ان لوگوں کے لیے ہے {entry['for_script']}۔ {pack['disclaimer_ur']}"
         )
     return None
