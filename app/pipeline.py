@@ -45,7 +45,23 @@ from .router import route
 # ---------------------------------------------------------------------------
 TRANSLATE = {
     "tareekh": "history", "samundar": "ocean", "samandar": "ocean",
-    "bara": "large", "bari": "large", "sab": "most", "se": "",
+    # Round 2: superlatives + national symbols. "sab se bara" is the
+    # superlative construction, so "bara"/"bari" map to "largest"
+    # (not "large" — "most large ocean" never matched the KB's
+    # "largest ocean" trigger; "most largest ocean" does, because the
+    # match is on trigger tokens). A bare "bara" (big, not largest)
+    # still lands on the largest-X entry, which is the same answer a
+    # Roman Urdu speaker means by "bara shehar / bara samandar".
+    "bara": "largest", "bari": "largest", "sab": "most", "se": "",
+    "uncha": "tallest", "pahar": "mountain",
+    "lambi": "longest", "darya": "river",
+    "shehar": "city", "garam": "hot", "sehra": "desert",
+    "qomi": "national", "janwar": "animal", "parinda": "bird",
+    "phool": "flower", "phal": "fruit", "zuban": "language",
+    "darakht": "tree", "mashroob": "drink", "libas": "dress",
+    "duniya": "world", "pehla": "first", "mahina": "month",
+    "bab": "chapter", "youm": "day", "azadi": "independence",
+    "islami": "islamic",
     "kaunsa": "which", "konsa": "which", "kaunsi": "which",
     "kitne": "how many", "kitna": "how much", "kahan": "where",
     "kab": "when", "kaise": "how", "kya": "what", "hai": "is",
@@ -597,7 +613,8 @@ def _research_retrieval(hit: dict, subject: str, effective: str) -> Retrieval:
             if len(tok) >= 3 and tok in evidence.lower():
                 claim = tok
                 break
-    is_medicine = bool(hit.get("medicine_class")) or any(
+    is_medicine = bool(hit.get("medicine_class")) or bool(
+        hit.get("is_medicine")) or any(
         w in effective.lower() for w in _MEDICINE_WORDS)
     return Retrieval(text="", confidence="partial", sources=hit["sources"],
                      origin=origin, evidence=evidence, claim=claim,
@@ -745,13 +762,29 @@ def stage_language(retrieval: Retrieval, lang: str):
         if is_medicine and hit.get("medicine_class"):
             title = (hit.get("title") or "").strip()
             if title:
+                # Four-part medicine standard (Round 2): the curated
+                # table detail (verified use + who) when the generic
+                # is in it, else the Wikipedia lead as the (b)
+                # evidence — never a bare class sentence. The lead
+                # quote comes from hit["summary"] on the Wikipedia
+                # path, or from the hit's answer text on the other
+                # search paths.
                 rendered = translator.render_research_medicine(
-                    title, hit["medicine_class"], lang)
+                    title, hit["medicine_class"], lang,
+                    detail=hit.get("medicine_detail"),
+                    summary=hit.get("summary")
+                    or _research_answer_text(hit) or None)
         if rendered is None:
             answer_text = _research_answer_text(hit)
             if answer_text:
                 rendered = translator.render_research_summary(
                     subject, answer_text, lang)
+                # A drug page with no class in its lead (ranitidine)
+                # renders as an honest summary — the four-part
+                # standard still requires part (d): the doctor
+                # warning, appended here (Round 2).
+                if is_medicine:
+                    rendered += " " + translator.medicine_warning(lang)
         if rendered is not None:
             # Researched answers carry their source + date IN the
             # reply (the owner asked for answers WITH source + date).
