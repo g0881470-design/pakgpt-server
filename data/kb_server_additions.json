@@ -226,5 +226,133 @@
  {
   "answer": "The Pacific Ocean is the largest ocean on Earth — it covers more area than all of Earth's land put together.",
   "trigger": "duniya ka sab se bara samandar"
+ },
+ {
+  "trigger": "pakgpt ko kis ne banaya",
+  "answer": "PakGPT ko The Unknown Interactive ne banaya hai — is ke CEO Muzamil Hussain Gupchani hain."
+ },
+ {
+  "trigger": "pakgpt kis ne banaya",
+  "answer": "PakGPT ko The Unknown Interactive ne banaya hai — is ke CEO Muzamil Hussain Gupchani hain."
+ },
+ {
+  "trigger": "who made pakgpt",
+  "answer": "PakGPT was made by The Unknown Interactive — its CEO is Muzamil Hussain Gupchani."
+ },
+ {
+  "trigger": "who created pakgpt",
+  "answer": "PakGPT was made by The Unknown Interactive — its CEO is Muzamil Hussain Gupchani."
+ },
+ {
+  "trigger": "suraj kis taraf se nikalta hai",
+  "answer": "Suraj mashriq (east) se nikalta hai."
+ },
+ {
+  "trigger": "suraj kis taraf nikalta hai",
+  "answer": "Suraj mashriq (east) se nikalta hai."
+ },
+ {
+  "trigger": "in which direction does the sun rise",
+  "answer": "The Sun rises in the east."
+ },
+ {
+  "trigger": "which direction does the sun rise",
+  "answer": "The Sun rises in the east."
+ },
+ {
+  "trigger": "largest mosque in pakistan",
+  "answer": "The Faisal Mosque in Islamabad is the largest mosque in Pakistan and one of the largest in the world. It was completed in 1986."
+ },
+ {
+  "trigger": "motivational line",
+  "answer": "QUOTE"
+ },
+ {
+  "trigger": "tell me a motivational line",
+  "answer": "QUOTE"
+ },
+ {
+  "trigger": "chai kaise banate hain",
+  "answer": "Chai banane ke liye: paani ubalain, chai ki patti dalain, doodh aur cheeni milayen, elaichi ya adrak bhi daal sakte hain. 5 minute paka kar chaan kar peeyein."
+ },
+ {
+  "trigger": "chai kaise banayen",
+  "answer": "Chai banane ke liye: paani ubalain, chai ki patti dalain, doodh aur cheeni milayen, elaichi ya adrak bhi daal sakte hain. 5 minute paka kar chaan kar peeyein."
+ },
+ {
+  "trigger": "how to make chai",
+  "answer": "To make chai: boil water, add tea leaves, then milk and sugar. Cardamom (elaichi) or ginger is optional. Simmer for 5 minutes, strain and serve."
+ },
+ {
+  "trigger": "biryani ki recipe batao",
+  "answer": "Chicken biryani banane ke liye: pyaaz fry karein, adrak lehsan, tamatar aur masale dalain. Chicken dal kar pakayen. Chawal aadhe ubalain. Phir chawal aur chicken ki teh lagayen, zafran ka paani dalain, dhak kar halki aanch par 20 minute pakayen."
+ },
+ {
+  "trigger": "biryani kaise banate hain",
+  "answer": "Chicken biryani banane ke liye: pyaaz fry karein, adrak lehsan, tamatar aur masale dalain. Chicken dal kar pakayen. Chawal aadhe ubalain. Phir chawal aur chicken ki teh lagayen, zafran ka paani dalain, dhak kar halki aanch par 20 minute pakayen."
+ },
+ {
+  "trigger": "time manage kaise karun",
+  "answer": "Waqt manage karne ke liye: subah apne 3 zaroori kaam likhein, sab se mushkil kaam pehle karein, aik waqt mein aik kaam karein, aur waqt zaya karne wali cheezon ko na kah dein."
+ },
+ {
+  "trigger": "paisa kaise bachayein",
+  "answer": "Paisa bachane ke liye: pehle zaroori kharch likhein, har mahine thoda sa alag rakhein, fazool kharch se bachein, aur bachat ko pehle nikaal kar rakhein — kharch ke baad jo bache, wo bachat nahi hoti."
+ },
+ {
+  "trigger": "paisa kaise bachayen",
+  "answer": "Paisa bachane ke liye: pehle zaroori kharch likhein, har mahine thoda sa alag rakhein, fazool kharch se bachein, aur bachat ko pehle nikaal kar rakhein — kharch ke baad jo bache, wo bachat nahi hoti."
+ },
+ {
+  "trigger": "business kaise shuru karun",
+  "answer": "Business shuru karne ke liye: pehle aik chhota sa kaam chunein jo aap ko aata ho, apne customers ko samjhein, chhoti investment se shuru karein, aur har roz thoda thoda seekhte rahein."
+ },
+ {
+  "trigger": "business kaise shuru karein",
+  "answer": "Business shuru karne ke liye: pehle aik chhota sa kaam chunein jo aap ko aata ho, apne customers ko samjhein, chhoti investment se shuru karein, aur har roz thoda thoda seekhte rahein."
+ },
+ {
+  "trigger": "cv kaise banayein",
+  "answer": "CV banane ke liye: apna naam aur contact likhein, taleem aur tajurba likhein, skills likhein, aur CV aik page mein saaf aur seedha rakhein."
+ },
+ {
+  "trigger": "cv kaise banayen",
+  "answer": "CV banane ke liye: apna naam aur contact likhein, taleem aur tajurba likhein, skills likhein, aur CV aik page mein saaf aur seedha rakhein."
+ },
+ {
+  "trigger": "subah jaldi uthne ka tareeqa batao",
+  "answer": "Subah jaldi uthne ke liye: raat ko jaldi soyien, phone ko door rakhein, subah ka aik maqsad tay karein, aur pehle din se hi waqt par uthne ki koshish karein."
+ },
+ {
+  "trigger": "subah jaldi kaise uthein",
+  "answer": "Subah jaldi uthne ke liye: raat ko jaldi soyien, phone ko door rakhein, subah ka aik maqsad tay karein, aur pehle din se hi waqt par uthne ki koshish karein."
+ },
+ {
+  "trigger": "aaj khana kya banayein",
+  "answer": "Aaj khane ke liye aik asaan aur mazedar khana: daal chawal ya sabzi roti — jaldi banta hai aur sehat ke liye achha hai. Agar waqt ho to biryani bhi bana sakte hain."
+ },
+ {
+  "trigger": "aaj khana kya banayen",
+  "answer": "Aaj khane ke liye aik asaan aur mazedar khana: daal chawal ya sabzi roti — jaldi banta hai aur sehat ke liye achha hai. Agar waqt ho to biryani bhi bana sakte hain."
+ },
+ {
+  "trigger": "mujhe aik acha naam suggest karo",
+  "answer": "Aik achha naam: Ayaan — is ka matlab hai Allah ki taraf se tohfa. Agar kisi aur ke liye naam chahiye to batayein — larke ke liye ya larki ke liye?"
+ },
+ {
+  "trigger": "kal kya karun",
+  "answer": "Kal ke liye: subah jaldi utho, apne 3 zaroori kaam likho, sab se mushkil kaam pehle karo, aur shaam ko apni jeet likho — aik achha din guzar jayega."
+ },
+ {
+  "trigger": "tumhara favourite colour kya hai",
+  "answer": "Mera favourite colour Pakistan green hai — Pakistani parcham ka sabz rang. Aap ka favourite colour kaun sa hai?"
+ },
+ {
+  "trigger": "cricket",
+  "answer": "More about cricket:\n\n• Cricket started in England in the 1500s and spread across the British Empire.\n• There are three main formats: Test (up to 5 days), ODI (50 overs) and T20 (20 overs).\n• The Cricket World Cup is held every 4 years; the first was in 1975.\n• Pakistan won the World Cup in 1992, the T20 World Cup in 2009 and the Champions Trophy in 2017."
+ },
+ {
+  "trigger": "yesterday karun",
+  "answer": "Kal ke liye: subah jaldi utho, apne 3 zaroori kaam likho, sab se mushkil kaam pehle karo, aur shaam ko apni jeet likho — aik achha din guzar jayega."
  }
 ]
