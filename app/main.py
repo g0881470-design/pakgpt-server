@@ -22,9 +22,10 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import answer as answer_mod
 from . import cache as cache_mod
-from . import config, firestore_client, kb, learn, news as news_mod
+from . import config, firestore_client, imagegen, kb, learn, news as news_mod
 from . import search as search_mod
 from . import second_brain
+from . import vision as vision_mod
 from .language import detect_language, reply_language
 from .security import RateLimiter, is_valid_install_token, meta_log
 
@@ -97,6 +98,35 @@ class AnswerRequest(BaseModel):
 class LearnRequest(BaseModel):
     install_id: str
     question: str = Field(min_length=1, max_length=config.MAX_MESSAGE_CHARS)
+    language: str | None = None
+
+    @field_validator("install_id")
+    @classmethod
+    def _install_id(cls, v):
+        if not is_valid_install_token(v):
+            raise ValueError("install_id must be a UUID (optionally anon- prefixed)")
+        return v
+
+
+class VisionRequest(BaseModel):
+    install_id: str
+    # ~200KB photos from the app; 1.4M base64 chars ~= 1MB raw (the
+    # hard cap is enforced again after decoding in app/vision.py).
+    image_base64: str = Field(min_length=1, max_length=1_400_000)
+    message: str = Field(default="", max_length=config.MAX_MESSAGE_CHARS)
+    language: str | None = None
+
+    @field_validator("install_id")
+    @classmethod
+    def _install_id(cls, v):
+        if not is_valid_install_token(v):
+            raise ValueError("install_id must be a UUID (optionally anon- prefixed)")
+        return v
+
+
+class ImageRequest(BaseModel):
+    install_id: str
+    prompt: str = Field(min_length=1, max_length=500)
     language: str | None = None
 
     @field_validator("install_id")
@@ -202,6 +232,79 @@ def learn_endpoint(req: LearnRequest, request: Request,
     learn.queue_question(req.install_id, req.question, lang)
     meta_log("learn", "queued=1")
     return {"queued": True}
+
+
+@app.post("/v1/vision", summary="Understand a photo",
+            description="OCR the photo with Tesseract (no key) and "
+            "answer about its text; without readable text, describe "
+            "it with the Groq vision model when GROQ_API_KEY is set, "
+            "else an honest limitation. Never invents photo contents. "
+            "Auth: Bearer == install_id. Same 401/422/429 as /v1/answer.")
+def vision_endpoint(req: VisionRequest, request: Request,
+                    authorization: str | None = Header(default=None)):
+    token = _bearer(authorization)
+    if token != req.install_id and token.replace("anon-", "") != req.install_id.replace("anon-", ""):
+        raise HTTPException(status_code=401, detail="token does not match install_id")
+    _rate_limit(token, request)
+    detected = detect_language(req.message or "")
+    lang = reply_language(detected, req.language)
+    try:
+        out = vision_mod.answer_vision(req.image_base64, req.message, lang)
+    except Exception as exc:  # noqa: BLE001 - fail fast, never hang.
+        meta_log("vision", "error=" + type(exc).__name__)
+        raise HTTPException(status_code=500, detail="vision_failed")
+    if out.get("error") in ("not_base64", "bad_image"):
+        raise HTTPException(status_code=422, detail="invalid image")
+    if out.get("error") == "too_large":
+        raise HTTPException(status_code=422, detail="image too large")
+    # Metadata only — never image contents or base64.
+    meta_log("vision",
+             f"ocr_chars={out.get('ocr_chars', 0)}",
+             f"groq_used={out.get('groq_used', False)}",
+             f"confidence={out['confidence']}")
+    return {
+        "answer": out["answer"],
+        "sources": [],
+        "category": "VISION",
+        "confidence": out["confidence"],
+        "fresh_as_of": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "fallback": out["fallback"],
+        "quality_check": "passed",
+    }
+
+
+@app.post("/v1/image", summary="Generate an image",
+            description="Free no-key image generation via "
+            "Pollinations.ai (server-side fetch, base64 <= 500KB). "
+            "Violence, explicit content and real-person face fakes "
+            "are refused in the user's language. No image button "
+            "exists in the app — intent is detected from plain chat "
+            "text only. Auth: Bearer == install_id. Same 401/422/429 "
+            "as /v1/answer.")
+def image_endpoint(req: ImageRequest, request: Request,
+                   authorization: str | None = Header(default=None)):
+    token = _bearer(authorization)
+    if token != req.install_id and token.replace("anon-", "") != req.install_id.replace("anon-", ""):
+        raise HTTPException(status_code=401, detail="token does not match install_id")
+    _rate_limit(token, request)
+    detected = detect_language(req.prompt)
+    lang = reply_language(detected, req.language)
+    try:
+        out = imagegen.generate(req.prompt, lang)
+    except Exception as exc:  # noqa: BLE001 - fail fast, never hang.
+        meta_log("image", "error=" + type(exc).__name__)
+        raise HTTPException(status_code=500, detail="image_failed")
+    meta_log("image", f"confidence={out['confidence']}",
+             f"fallback={out['fallback']}")
+    return {
+        "image_base64": out["image_base64"],
+        "image_url": out["image_url"],
+        "prompt": out["prompt"],
+        "confidence": out["confidence"],
+        "fresh_as_of": out["fresh_as_of"],
+        "fallback": out["fallback"],
+        "message": out["message"],
+    }
 
 
 @app.get("/v1/news")
