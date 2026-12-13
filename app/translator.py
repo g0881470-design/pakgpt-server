@@ -199,15 +199,18 @@ def render_leader(name: str, role: str, country: str, since: str,
     if lang not in RENDER_LANGS:
         return None
     country_display = " ".join(w.capitalize() for w in country.split())
-    since_part = f" ({_FROM[lang]} {since})" if since else ""
     if lang == "en":
+        since_part = f" (in office since {since})" if since else ""
         return (f"The current {role} of {country_display} is {name}"
-                f"{' (in office since ' + since + ')' if since else ''}.")
+                f"{since_part}.")
     if lang == "ur":
         role_ur = _ROLE_UR.get(role, role)
         return (f"{country_display} کے موجودہ {role_ur} {name} ہیں"
                 f"{' (' + since + ' سے)' if since else ''}۔")
-    # Roman: "{country} {of} current {role} {name} {is}{since}."
+    # Roman: "{country} {of} current {role} {name} {is} ({since} {from})."
+    # (The date comes FIRST in Roman Urdu: "(7 April 2026 se)", never
+    # "(se 7 April 2026)" — that ordering was a bug, fixed 2026-12-13.)
+    since_part = f" ({since} {_FROM[lang]})" if since else ""
     if lang == "ps-Latn":
         return (f"da {country_display} current {role} {name} {_IS[lang]}"
                 f"{since_part}.")
@@ -304,3 +307,115 @@ def render_weather(data: dict, lang: str):
     if lang == "ps-Latn":
         return f"da {place} mausam {temp_part}{cond} {_IS[lang]}.{extra}"
     return f"{place} ka mausam {temp_part} hai{cond}.{extra}"
+
+
+_CLASS_UR = {
+    "penicillin": "penicillin group ki antibiotic",
+    "antibiotic": "antibiotic",
+    "NSAID": "NSAID — dard aur sozish ki dawai",
+    "antihistamine": "allergy ki dawai (antihistamine)",
+    "PPI": "PPI — acidity ki dawai",
+    "antidiabetic": "sugar ki dawai",
+    "beta blocker": "blood pressure ki dawai",
+    "calcium channel blocker": "blood pressure ki dawai",
+    "statin": "cholesterol ki dawai",
+    "steroid": "steroid dawai",
+    "bronchodilator": "dama ki dawai",
+    "analgesic": "dard ki dawai",
+    "antipyretic": "bukhar ki dawai",
+    "antifungal": "antifungal dawai",
+    "antiviral": "antiviral dawai",
+    "antidiarrhoeal": "dast ki dawai",
+    "antacid": "antacid dawai",
+    "muscle relaxant": "pathon ko dheela karne wali dawai",
+    "antidepressant": "depression ki dawai",
+    "antipsychotic": "dimaghi bimari ki dawai",
+    "anticoagulant": "khoon patla karne wali dawai",
+    "diuretic": "peshab ki dawai",
+    "vaccine": "vaccine",
+    "insulin": "insulin",
+    "cephalosporin": "cephalosporin antibiotic",
+    "macrolide": "macrolide antibiotic",
+    "fluoroquinolone": "fluoroquinolone antibiotic",
+    "tetracycline": "tetracycline antibiotic",
+}
+
+_CLASS_SCRIPT = {
+    "penicillin": "پینسلین گروپ کی اینٹی بایوٹک",
+    "antibiotic": "اینٹی بایوٹک",
+    "NSAID": "این ایس اے آئی ڈی — درد اور سوزش کی دوائی",
+    "antihistamine": "الرجی کی دوائی",
+    "PPI": "پی پی آئی — ایسیڈٹی کی دوائی",
+    "antidiabetic": "شوگر کی دوائی",
+    "beta blocker": "بلڈ پریشر کی دوائی",
+    "calcium channel blocker": "بلڈ پریشر کی دوائی",
+    "statin": "کولیسٹرول کی دوائی",
+    "steroid": "سٹیرائیڈ دوائی",
+    "bronchodilator": "دمہ کی دوائی",
+    "analgesic": "درد کی دوائی",
+    "antipyretic": "بخار کی دوائی",
+    "antifungal": "اینٹی فنگل دوائی",
+    "antiviral": "اینٹی وائرل دوائی",
+    "antidiarrhoeal": "دست کی دوائی",
+    "antacid": "اینٹ ایسڈ دوائی",
+    "muscle relaxant": "پٹھوں کو ڈھیلا کرنے والی دوائی",
+    "antidepressant": "ڈپریشن کی دوائی",
+    "antipsychotic": "دماغی بیماری کی دوائی",
+    "anticoagulant": "خون پتلا کرنے والی دوائی",
+    "diuretic": "پیشاب کی دوائی",
+    "vaccine": "ویکسین",
+    "insulin": "انسولین",
+    "cephalosporin": "سیفالوسپورن اینٹی بایوٹک",
+    "macrolide": "میکرولائیڈ اینٹی بایوٹک",
+    "fluoroquinolone": "فلوروکوئینولون اینٹی بایوٹک",
+    "tetracycline": "ٹیٹراسائکلین اینٹی بایوٹک",
+}
+
+
+def render_research_medicine(title: str, classes: list, lang: str):
+    """A researched generic-drug answer in the reply language.
+
+    title is the Wikipedia article title (the generic name, e.g.
+    'Amoxicillin'); classes are the drug-class words extracted from
+    the summary (e.g. ['penicillin', 'antibiotic']). Returns None
+    when no class was found — the caller then quotes the summary
+    instead of guessing a group."""
+    if lang not in RENDER_LANGS or not classes:
+        return None
+    title = title.strip()
+    if lang == "en":
+        if "penicillin" in classes and "antibiotic" in classes:
+            return f"{title} is a penicillin-group antibiotic."
+        return f"{title} is a {classes[0]} medicine."
+    group_ur = _CLASS_UR.get(classes[0], classes[0])
+    if lang == "ur":
+        group_script = _CLASS_SCRIPT.get(classes[0], classes[0])
+        if "penicillin" in classes and "antibiotic" in classes:
+            return f"{title} پینسلین گروپ کی اینٹی بایوٹک ہے۔"
+        return f"{title} {group_script} ہے۔"
+    if "penicillin" in classes and "antibiotic" in classes:
+        if lang == "ps-Latn":
+            return f"{title} penicillin group ki antibiotic {_IS[lang]}."
+        return f"{title} penicillin group ki antibiotic hai."
+    if lang == "ps-Latn":
+        return f"{title} {group_ur} {_IS[lang]}."
+    return f"{title} {group_ur} hai."
+
+
+def render_research_summary(subject: str, summary: str, lang: str):
+    """A researched general-fact answer in the reply language.
+
+    The summary itself is quoted English from Wikipedia (the source
+    text is not translated — the server has no translation engine for
+    arbitrary prose, and inventing one would be a lie). What IS in
+    the user's language is the lead-in, so a Roman Urdu question
+    never gets a bare English dump. Native-script Pak codes return
+    None (honest limitation instead of an English answer)."""
+    if lang not in RENDER_LANGS:
+        return None
+    if lang == "en":
+        return summary
+    subject_disp = " ".join(w.capitalize() for w in subject.split())
+    if lang == "ur":
+        return f"{subject_disp} کے بارے میں معلومات: {summary}"
+    return f"{subject_disp} ke bare mein ye maloomat mili: {summary}"
