@@ -36,6 +36,9 @@ SERPER_API_KEY = os.environ.get("SERPER_API_KEY", "")
 # Upstream model choices (free tiers, Dec 2026).
 GROQ_MODEL_PRIMARY = os.environ.get("GROQ_MODEL_PRIMARY", "openai/gpt-oss-120b")
 GROQ_MODEL_FALLBACK = os.environ.get("GROQ_MODEL_FALLBACK", "openai/gpt-oss-20b")
+# Groq vision model for /v1/vision (free tier, Dec 2026).
+GROQ_VISION_MODEL = os.environ.get(
+    "GROQ_VISION_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
 
 # Timeouts (seconds) — contract: server answers <10s p95 cached.
 SECOND_BRAIN_TIMEOUT = float(os.environ.get("SECOND_BRAIN_TIMEOUT", "10"))
