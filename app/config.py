@@ -24,6 +24,15 @@ GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
+# Free search layer (owner order 2026-12-13 ~18:23 PKT). Keys ONLY from
+# the host env (Railway Variables) — never hardcoded, never in chat,
+# never logged. Absent = that source is skipped silently; the server
+# still works on the remaining free sources.
+#   TAVILY_API_KEY — Tavily, 1,000 free credits/month, no card.
+#   SERPER_API_KEY — Serper, 2,500 free Google queries, one-time.
+TAVILY_API_KEY = os.environ.get("TAVILY_API_KEY", "")
+SERPER_API_KEY = os.environ.get("SERPER_API_KEY", "")
+
 # Upstream model choices (free tiers, Dec 2026).
 GROQ_MODEL_PRIMARY = os.environ.get("GROQ_MODEL_PRIMARY", "openai/gpt-oss-120b")
 GROQ_MODEL_FALLBACK = os.environ.get("GROQ_MODEL_FALLBACK", "openai/gpt-oss-20b")
@@ -53,6 +62,7 @@ NEWS_RSS_BASE = "https://news.google.com/rss"
 # RESEARCH_TIMEOUT above is the app->second-brain budget; these are the
 # per-fetch and total budgets for the research pipeline itself.
 WIKI_REST_BASE = "https://en.wikipedia.org/api/rest_v1"
+WIKI_SEARCH_API = "https://en.wikipedia.org/w/api.php"
 WIKIDATA_API_BASE = "https://www.wikidata.org/w/api.php"
 RESEARCH_TIMEOUT_S = 4
 RESEARCH_DEADLINE_S = 10
