@@ -14,7 +14,10 @@ honestly in the user's language.
 from .pipeline import run
 
 
-def answer(message: str, language: str, history: list, category_hint=None):
+def answer(message: str, language: str, history: list, category_hint=None,
+           install_id=None):
     """Run the pipeline. Returns a dict matching the /v1/answer contract
-    (minus transport fields)."""
-    return run(message, language, history or [], category_hint)
+    (minus transport fields). install_id threads through so unknown
+    factual questions can be queued for learning (the /v1/learn
+    approval queue) without the pipeline knowing about HTTP."""
+    return run(message, language, history or [], category_hint, install_id)
