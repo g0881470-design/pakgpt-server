@@ -107,6 +107,11 @@ _LARGEST_OCEAN_RE = re.compile(
     r"^(.+?) is the largest (and deepest )?ocean(?: (?:in|of|on) (.+?))?\.?$")
 _LARGEST_DESERT_RE = re.compile(
     r"^(.+?) is the largest (hot )?desert (?:in|of) (.+?)\.?$")
+# "The Faisal Mosque in Islamabad is the largest mosque in Pakistan
+# and one of the largest in the world." (100-question battery #70.)
+_LARGEST_MOSQUE_RE = re.compile(
+    r"^(.+?) is the largest mosque in (.+?)"
+    r"(?: and one of the largest in .*)?\.?$")
 _FIRST_RE = re.compile(r"^(.+?) is the first (month|chapter) of (.+?)\.?$")
 _DATE_RE = re.compile(
     r"^(.+?) is (\d{1,2} (?:January|February|March|April|May|June|July|"
@@ -136,11 +141,13 @@ _SUPERLATIVE_UR = {
     "city": "sab se bara shehar", "mountain": "sab se uncha pahar",
     "river": "sab se lamba darya", "ocean": "sab se bara samandar",
     "desert": "sab se bara sehra", "hot desert": "sab se bara garam sehra",
+    "mosque": "sab se bari masjid",
 }
 _SUPERLATIVE_SCRIPT = {
     "city": "سب سے بڑا شہر", "mountain": "سب سے اونچا پہاڑ",
     "river": "سب سے لمبا دریا", "ocean": "سب سے بڑا سمندر",
     "desert": "سب سے بڑا صحرا", "hot desert": "سب سے بڑا گرم صحرا",
+    "mosque": "سب سے بڑی مسجد",
 }
 _FIRST_UR = {"month": "pehla mahina", "chapter": "pehla bab"}
 _FIRST_SCRIPT = {"month": "پہلا مہینہ", "chapter": "پہلا باب"}
@@ -241,6 +248,20 @@ def render_capital(city: str, country: str, lang: str):
     if lang not in RENDER_LANGS:
         return None
     country = _clean_country(country)
+    # Strip a trailing appositive clause FIRST ("France, which is
+    # known for..." -> "France") — only then check for a clause
+    # INSIDE the name ("Khyber Pakhtunkhwa and one of the oldest
+    # cities in South Asia" must NOT render — the first-sentence fix
+    # would otherwise re-open the swallowing bug inside sentence 1).
+    # " and " is NOT stripped here: "England and Wales" is a real
+    # place and is joined with "aur" below.
+    for _sep in (" — ", ", "):
+        if _sep in country:
+            country = country.split(_sep, 1)[0].strip()
+    _cl = country.lower()
+    if any(p in _cl for p in (" one of ", " is ", " was ", " has ",
+                              " with ", " known for ", " famous for ")):
+        return None
     # "England and of the United Kingdom" -> "England aur United Kingdom"
     if " and of the " in country:
         a, b = country.split(" and of the ", 1)
@@ -281,16 +302,24 @@ def render_kb_answer(answer: str, lang: str):
     matches (caller falls back to the English answer).
 
     SINGLE-SENTENCE GUARD (Round 2): the templates match ONLY a
-    whole single-sentence answer. A multi-sentence answer must never
-    match — the non-greedy groups would swallow the later sentences
-    into the country/place slot ('Pakistan. English is the official
-    language ka qomi zuban Urdu hai' — a live Round 2 bug, caught by
-    the coverage measurement before shipping)."""
+    whole single-sentence answer. A multi-sentence answer is matched
+    against its FIRST sentence only — the non-greedy groups can never
+    swallow later sentences into the country/place slot ('Pakistan.
+    English is the official language ka qomi zuban Urdu hai' — a live
+    Round 2 bug, caught by the coverage measurement before shipping).
+    Matching the first sentence fixes the 100-question battery #47/#49
+    failures ("The capital of India is New Delhi. Mumbai is its
+    largest city..." came back in English for a Roman Urdu question)
+    without re-opening the swallowing bug: the regexes are anchored
+    to the first sentence, so the place slot can only hold that
+    sentence's own words."""
     if lang == "en":
         return answer
     a = answer.strip()
-    if ". " in a:
-        return None
+    # First sentence only — a period followed by a space starts a new
+    # sentence; a trailing period does not.
+    first = a.split(". ", 1)[0]
+    a = first
     m = _CAPITAL_RE.match(a)
     if m:
         return render_capital(m.group(1), m.group(2), lang)
@@ -323,6 +352,9 @@ def render_kb_answer(answer: str, lang: str):
     if m:
         kind = "hot desert" if m.group(2) else "desert"
         return render_superlative(m.group(1), kind, m.group(3), lang)
+    m = _LARGEST_MOSQUE_RE.match(a)
+    if m:
+        return render_superlative(m.group(1), "mosque", m.group(2), lang)
     m = _FIRST_RE.match(a)
     if m:
         return render_first(m.group(1), m.group(2), m.group(3), lang)
@@ -514,6 +546,15 @@ def render_math(kind: str, data: dict, lang: str) -> str:
         if lang == "ur":
             return f"x = {data['x']} ہے۔"
         return f"x = {data['x']} {is_word}."
+    if kind == "circle_area":
+        r, res = data["radius"], data["result"]
+        if lang == "en":
+            return f"The area of a circle with radius {r} is {res}."
+        if lang == "ur":
+            return f"رداس {r} والے دائرے کا رقبہ {res} ہے۔"
+        if lang == "ps-Latn":
+            return f"da radius {r} circle area {res} {is_word}."
+        return f"Radius {r} wale circle ka area {res} {is_word}."
     # arithmetic
     if lang == "en":
         return f"{data['expr']} = {data['result']}."
@@ -640,6 +681,42 @@ def render_weather(data: dict, lang: str):
     if lang == "ps-Latn":
         return f"da {place} mausam {temp_part}{cond} {_IS[lang]}.{extra}"
     return f"{place} ka mausam {temp_part} hai{cond}.{extra}"
+
+
+def render_rain(data: dict, lang: str):
+    """A rain-forecast answer in the reply language.
+
+    The probability comes only from the API (Open-Meteo daily
+    precipitation_probability_max). The plain reading is a threshold,
+    never a guess: >= 60% "barish hogi", 30-59% "ho sakti hai",
+    < 30% "imkan kam hai". Native-script Pak codes return None.
+    """
+    if lang not in RENDER_LANGS:
+        return None
+    place = data["place"]
+    prob = data["prob"]
+    if prob >= 60:
+        reading = {"en": "Rain is likely today.",
+                   "ur": "آج بارش ہوگی۔"}.get(lang)
+        if reading is None:
+            reading = "Aaj barish hogi."
+    elif prob >= 30:
+        reading = {"en": "Rain is possible today.",
+                   "ur": "آج بارش ہو سکتی ہے۔"}.get(lang)
+        if reading is None:
+            reading = "Aaj barish ho sakti hai."
+    else:
+        reading = {"en": "Rain is unlikely today.",
+                   "ur": "آج بارش کا امکان کم ہے۔"}.get(lang)
+        if reading is None:
+            reading = "Aaj barish ka imkan kam hai."
+    if lang == "en":
+        return (f"{place}: {prob}% chance of rain today. {reading}")
+    if lang == "ur":
+        return f"{place} میں آج بارش کا امکان {prob}% ہے۔ {reading}"
+    if lang == "ps-Latn":
+        return f"da {place} barish imkan {prob}% {reading}"
+    return f"{place} mein aaj barish ka imkan {prob}% hai. {reading}"
 
 
 _CLASS_UR = {
