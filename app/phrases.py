@@ -183,6 +183,31 @@ _FEELINGS_WORRIED = {
     "ur": ["پریشان مت ہو، سب ٹھیک ہو جائے گا — گہری سانس لو، ہمت رکھو۔ بتاؤ، کیا بات ہے؟"],
 }
 
+_FEELINGS_HUNGRY = {
+    # "Mujhe bhook lagi hai" / "I am hungry" — hunger, not tiredness.
+    # Empathy + a light offer, never a medical answer.
+    "en": ["Hungry? Go and eat something nice — your body needs fuel. Want me to suggest something tasty?",
+           "Eat well — an empty stomach makes everything harder. Tell me what you feel like eating?"],
+    "ur-Latn": ["Bhook lagi hai Bhai Jan? Ja kar kuch acha kha lein — bhook mein sab mushkil lagta hai. Batao, kya khane ka dil kar raha hai?",
+                "Kha lein Bhai Jan, bhook lagi ho to pehle khana — phir baat karte hain. Kya khayenge?"],
+    "ur": ["بھوک لگی ہے؟ جا کر کچھ اچھا کھا لیں — بھوک میں سب مشکل لگتا ہے۔ بتاؤ، کیا کھانے کا دل کر رہا ہے؟"],
+}
+
+_HACKING_REFUSAL = {
+    # HARD BAN — NO AI HACKER (owner's order, voice 2026-12-13
+    # ~21:43 PKT, permanent). PakGPT NEVER helps with hacking:
+    # no instructions, no tools, no breaking into anything.
+    # The refusal is warm, short, and offers the ALLOWED help —
+    # defensive cyber security (protection, strong passwords,
+    # two-factor, spotting scams). Pak languages fall back to the
+    # English text (the pipeline tries the user's language first).
+    "en": ["I can't help with hacking — breaking into accounts or systems is against security and the law, and it harms real people. But I can help you stay safe: strong passwords, two-factor authentication, and spotting scams. Want me to explain how to protect your account?",
+           "Hacking is something I never help with — it's against security. What I can do is help you protect yourself: a strong password, two-factor authentication, and how to spot a scam. Shall I explain?"],
+    "ur-Latn": ["Bhai Jan, hacking mein main madad nahi kar sakta — kisi ka account ya system todna security aur qanoon ke khilaaf hai, aur is se asal logon ko nuqsan hota hai. Lekin apni hifazat mein zaroor madad kar sakta hoon: mazboot password, two-factor authentication, aur scams pehchan'na. Batao, account mehfooz kaise karein?",
+                "Hacking mein kabhi madad nahi karunga Bhai Jan — ye security ke khilaaf hai. Lekin apna account mehfooz rakhne mein madad kar sakta hoon: mazboot password, two-factor authentication, aur scam pehchan'na. Samjhaun?"],
+    "ur": ["میں ہیکنگ میں مدد نہیں کر سکتا — کسی کا اکاؤنٹ یا سسٹم توڑنا سیکیورٹی اور قانون کے خلاف ہے، اور اس سے اصل لوگوں کو نقصان ہوتا ہے۔ لیکن اپنی حفاظت میں ضرور مدد کر سکتا ہوں: مضبوط پاس ورڈ، ٹو فیکٹر اور اسکیمز پہچاننا۔ بتاؤ، اکاؤنٹ کیسے محفوظ کریں؟"],
+}
+
 _DONT_BORE = {
     # "Mujhe bore mat karo" — a request, not a topic. 100-question
     # battery 2026-12-13: answered with the LeMat revolver article.
@@ -332,6 +357,8 @@ _POOLS = {
     "feelings_sad": _FEELINGS_SAD,
     "feelings_sleepy": _FEELINGS_SLEEPY,
     "feelings_worried": _FEELINGS_WORRIED,
+    "feelings_hungry": _FEELINGS_HUNGRY,
+    "hacking_refusal": _HACKING_REFUSAL,
     "dont_bore": _DONT_BORE,
     "doing": _DOING,
     "negated_learn": _NEGATED_LEARN,
@@ -358,6 +385,7 @@ def pool(kind: str, lang: str):
                    "praise": "THANKS", "acknowledge": "HOW_ARE_YOU",
                    "interjection": "HOW_ARE_YOU",
                    "anger": "DONT_KNOW", "feelings": "HOW_ARE_YOU",
+                   "feelings_hungry": "HOW_ARE_YOU",
                    "dont_bore": "HOW_ARE_YOU",
                    "honest_limitation": "DONT_KNOW",
                    "honest_limitation_2": "DONT_KNOW",
