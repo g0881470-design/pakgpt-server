@@ -14,6 +14,19 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ ./app/
 COPY data/ ./data/
 
+# Round 2 cold-start cheap win (measured 2026-12-13): importing
+# app.main costs ~0.92s with cold bytecode, ~0.43s with it (the
+# uvicorn time-to-first-health-response drops from ~1.09s to
+# ~0.5s). Pre-compile so the container does not pay the compile cost
+# on every cold start. Honest note: this is ~0.5s of a ~20s Railway
+# free-tier cold start — the other ~19s is Railway container boot /
+# scheduling, which no code change on the free tier can remove. The
+# only true fix is an always-on tier (Railway Hobby $5/month,
+# includes $5 usage — NEVER buy without the owner's explicit
+# approval). PYTHONDONTWRITEBYTECODE only stops WRITES at runtime;
+# pre-compiled .pyc files are still READ.
+RUN python -m compileall -q app
+
 # No secrets are copied into the image. Keys come from the host's
 # environment at runtime (Render/Cloud Run secret management).
 # The service-account file (if Firestore is enabled) is mounted by the
