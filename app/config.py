@@ -54,6 +54,10 @@ MAX_HISTORY_TURNS = 6
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KB_PATH = os.path.join(BASE_DIR, "data", "kb.json")
 LEARN_QUEUE_PATH = os.path.join(BASE_DIR, "data", "learn_queue.jsonl")
+# Round 2: LEARN_QUEUE_DIR (env) points the learn queue at a
+# PERSISTENT directory (Railway Volume mounted at /data) so verified
+# learning survives redeploys. Without it the repo default above is
+# used. See app/learn.py queue_path().
 
 # News RSS (Google News — same source the Android app uses).
 NEWS_RSS_BASE = "https://news.google.com/rss"
