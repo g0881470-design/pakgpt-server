@@ -22,10 +22,13 @@ Roman Urdu prompt is word-translated server-side (the pipeline's
 TRANSLATE table) when most words map; otherwise the original
 prompt is sent as-is.
 
-QUALITY (owner order 2026-12-13 ~20:15 PKT): Pollinations is the
-STARTING point, honestly evaluated in SERVER-STRENGTHENING-REPORT.md
-— it does not beat Nano Banana. The upgrade path (Gemini 2.5 Flash
-Image free tier) is documented there too.
+QUALITY (owner orders 2026-12-13 ~20:15 + ~21:35 PKT): Pollinations
+is the STARTING point only — a temporary Stage 1 while OUR OWN image
+generation engine is built. NO other company's image model is used:
+no Nano Banana, no Google image model, nothing else's. Every engine
+is Pakistan's own — The Unknown Interactive's. Stage 2 (our own
+engine: an SDXL LoRA fine-tune on our own data/style, free GPU
+tiers) is scoped in docs/OWN-IMAGE-ENGINE-PLAN.md.
 """
 
 import base64
