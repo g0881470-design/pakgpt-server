@@ -11,6 +11,12 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Vision (Round 2): Tesseract OCR for /v1/vision — no key, no paid
+# service. eng is the default; urd reads Urdu-script text in photos.
+RUN apt-get update -qq && apt-get install -y --no-install-recommends \
+        tesseract-ocr tesseract-ocr-urd \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY app/ ./app/
 COPY data/ ./data/
 
