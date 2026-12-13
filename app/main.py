@@ -21,13 +21,37 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from . import answer as answer_mod
+from . import cache as cache_mod
 from . import config, firestore_client, kb, learn, news as news_mod
+from . import search as search_mod
 from . import second_brain
 from .language import detect_language, reply_language
 from .security import RateLimiter, is_valid_install_token, meta_log
 
 app = FastAPI(title="PakGPT Server", version=config.VERSION)
 _limiter = RateLimiter(config.RATE_LIMIT_PER_TOKEN, config.RATE_LIMIT_PER_IP)
+
+# In-process latency tracker (metadata only — never message text).
+# Last 200 /v1/answer latencies; p50/p95 are reported on /v1/health.
+_LATENCIES: list[int] = []
+
+
+def _record_latency(ms: int):
+    _LATENCIES.append(ms)
+    if len(_LATENCIES) > 200:
+        _LATENCIES.pop(0)
+
+
+def _latency_stats() -> dict:
+    if not _LATENCIES:
+        return {"n": 0, "p50_ms": None, "p95_ms": None}
+    ordered = sorted(_LATENCIES)
+    n = len(ordered)
+    return {
+        "n": n,
+        "p50_ms": ordered[min(n - 1, int(0.5 * n))],
+        "p95_ms": ordered[min(n - 1, int(0.95 * n))],
+    }
 
 
 @asynccontextmanager
@@ -116,6 +140,13 @@ def health():
         "firestore": "connected" if firestore_client.available() else "disabled",
         "second_brain": second_brain.available(),
         "learn_queued": learn.queue_count(),
+        # Free search layer (owner order 2026-12-13 ~18:26 PKT):
+        # configured flags + in-process call counters (metadata only).
+        "search": search_mod.usage(),
+        # Speed layer: cache stats + answer latency p50/p95.
+        "research_cache": cache_mod.RESEARCH_CACHE.stats(),
+        "news_cache": cache_mod.NEWS_CACHE.stats(),
+        "latency_ms": {"answer": _latency_stats()},
     }
 
 
@@ -131,11 +162,13 @@ def answer(req: AnswerRequest, request: Request,
     lang = reply_language(detected, req.language)
     history = [{"role": t.role, "text": t.text} for t in req.history]
     try:
-        out = answer_mod.answer(req.message, lang, history)
+        out = answer_mod.answer(req.message, lang, history,
+                                install_id=req.install_id)
     except Exception as exc:  # noqa: BLE001 - fail fast, never hang.
         meta_log("answer", "error=" + type(exc).__name__)
         raise HTTPException(status_code=500, detail="answer_failed")
     latency_ms = int((time.time() - started) * 1000)
+    _record_latency(latency_ms)
     meta_log("answer", f"category={out['category']}",
              f"confidence={out['confidence']}",
              f"quality={out.get('quality_check', '?')}",
