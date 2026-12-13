@@ -1,0 +1,180 @@
+"""PakGPT server — FastAPI app (design §7.3 contract).
+
+Endpoints (contract):
+  GET  /v1/health   -> status, version, kb_docs, firestore, second_brain
+  POST /v1/answer   -> router category + answer + sources + confidence
+  POST /v1/learn    -> queue an unknown question (admin approval later)
+  GET  /v1/news     -> fresh headlines (48h filter)
+
+Auth: per-install anonymous token (Bearer). No passwords, no accounts.
+Rate limiting: per token + per IP, 429 with Retry-After.
+Logging: metadata only — never message text, never keys, never tokens.
+Timeouts: the app gives up after 15s; this service answers KB questions
+in milliseconds and fails fast on upstream errors (no hangs).
+"""
+import time
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, field_validator
+
+from . import answer as answer_mod
+from . import config, firestore_client, kb, learn, news as news_mod
+from . import second_brain
+from .language import detect_language, reply_language
+from .security import RateLimiter, is_valid_install_token, meta_log
+
+app = FastAPI(title="PakGPT Server", version=config.VERSION)
+_limiter = RateLimiter(config.RATE_LIMIT_PER_TOKEN, config.RATE_LIMIT_PER_IP)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    kb.load_kb()
+    fs = firestore_client.init()
+    meta_log("startup", "version=" + config.VERSION,
+             "kb_docs=" + str(len(kb.load_kb())),
+             "firestore=" + ("connected" if fs else "disabled"))
+    yield
+
+
+app.router.lifespan_context = lifespan
+
+
+# ---------------------------------------------------------------------------
+# Request models (contract §7.3 + §7.4 validation).
+# ---------------------------------------------------------------------------
+
+class Turn(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    text: str = Field(max_length=config.MAX_MESSAGE_CHARS)
+
+
+class AnswerRequest(BaseModel):
+    install_id: str
+    message: str = Field(min_length=1, max_length=config.MAX_MESSAGE_CHARS)
+    history: list[Turn] = Field(default_factory=list, max_length=config.MAX_HISTORY_TURNS)
+    language: str | None = None
+    category: str | None = None  # router hint from the client; server re-routes
+    client_version: str | None = None
+
+    @field_validator("install_id")
+    @classmethod
+    def _install_id(cls, v):
+        if not is_valid_install_token(v):
+            raise ValueError("install_id must be a UUID (optionally anon- prefixed)")
+        return v
+
+
+class LearnRequest(BaseModel):
+    install_id: str
+    question: str = Field(min_length=1, max_length=config.MAX_MESSAGE_CHARS)
+    language: str | None = None
+
+    @field_validator("install_id")
+    @classmethod
+    def _install_id(cls, v):
+        if not is_valid_install_token(v):
+            raise ValueError("install_id must be a UUID (optionally anon- prefixed)")
+        return v
+
+
+# ---------------------------------------------------------------------------
+# Helpers.
+# ---------------------------------------------------------------------------
+
+def _bearer(authorization: str | None) -> str:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="missing bearer token")
+    token = authorization[7:].strip()
+    if not is_valid_install_token(token):
+        raise HTTPException(status_code=401, detail="invalid install token")
+    return token
+
+
+def _rate_limit(token: str, request: Request):
+    ip = request.client.host if request.client else "unknown"
+    allowed, retry_after = _limiter.check(token, ip)
+    if not allowed:
+        raise HTTPException(status_code=429, detail="rate limit exceeded",
+                            headers={"Retry-After": str(retry_after)})
+
+
+# ---------------------------------------------------------------------------
+# Endpoints.
+# ---------------------------------------------------------------------------
+
+@app.get("/v1/health")
+def health():
+    return {
+        "status": "ok",
+        "version": config.VERSION,
+        "kb_docs": len(kb.load_kb()),
+        "dict_pairs": len(kb.load_dict()),
+        "firestore": "connected" if firestore_client.available() else "disabled",
+        "second_brain": second_brain.available(),
+        "learn_queued": learn.queue_count(),
+    }
+
+
+@app.post("/v1/answer")
+def answer(req: AnswerRequest, request: Request,
+           authorization: str | None = Header(default=None)):
+    token = _bearer(authorization)
+    if token != req.install_id and token.replace("anon-", "") != req.install_id.replace("anon-", ""):
+        raise HTTPException(status_code=401, detail="token does not match install_id")
+    _rate_limit(token, request)
+    started = time.time()
+    detected = detect_language(req.message)
+    lang = reply_language(detected, req.language)
+    history = [{"role": t.role, "text": t.text} for t in req.history]
+    try:
+        out = answer_mod.answer(req.message, lang, history)
+    except Exception as exc:  # noqa: BLE001 - fail fast, never hang.
+        meta_log("answer", "error=" + type(exc).__name__)
+        raise HTTPException(status_code=500, detail="answer_failed")
+    latency_ms = int((time.time() - started) * 1000)
+    meta_log("answer", f"category={out['category']}",
+             f"confidence={out['confidence']}", f"latency_ms={latency_ms}")
+    return {
+        "answer": out["answer"],
+        "sources": out["sources"],
+        "category": out["category"],
+        "confidence": out["confidence"],
+        "fresh_as_of": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "fallback": out["fallback"],
+    }
+
+
+@app.post("/v1/learn")
+def learn_endpoint(req: LearnRequest, request: Request,
+                   authorization: str | None = Header(default=None)):
+    token = _bearer(authorization)
+    _rate_limit(token, request)
+    detected = detect_language(req.question)
+    lang = reply_language(detected, req.language)
+    learn.queue_question(req.install_id, req.question, lang)
+    meta_log("learn", "queued=1")
+    return {"queued": True}
+
+
+@app.get("/v1/news")
+def news_endpoint(request: Request, topic: str = "", lang: str = "en",
+                  authorization: str | None = Header(default=None)):
+    token = _bearer(authorization)
+    _rate_limit(token, request)
+    if len(topic) > 200:
+        raise HTTPException(status_code=400, detail="topic too long")
+    items, err = news_mod.fetch_news(topic=topic, lang=lang, limit=10)
+    if err:
+        raise HTTPException(status_code=502, detail=err)
+    return {"items": items, "as_of": news_mod.as_of_now()}
+
+
+@app.exception_handler(HTTPException)
+async def _http_handler(request: Request, exc: HTTPException):
+    return JSONResponse(status_code=exc.status_code,
+                        content={"detail": exc.detail},
+                        headers=getattr(exc, "headers", None))
