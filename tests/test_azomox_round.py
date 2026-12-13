@@ -260,14 +260,28 @@ def test_render_leader_roman_date_order_fixed():
 
 
 def test_render_research_medicine():
+    # Four-part medicine standard (Round 2): head + why + who +
+    # doctor warning. No table detail and no summary here, so the
+    # (b)/(c) fall back to the generic doctor-decides formulation.
     text = translator.render_research_medicine(
         "Amoxicillin", ["penicillin", "antibiotic"], "ur-Latn")
-    assert text == "Amoxicillin penicillin group ki antibiotic hai."
+    assert text.startswith("Amoxicillin penicillin group ki antibiotic hai.")
+    assert "SIRF doctor" in text
+    assert "tajweez" in text
     text = translator.render_research_medicine(
         "Ibuprofen", ["NSAID"], "ur-Latn")
     assert "NSAID" in text and "dard" in text
+    assert "SIRF doctor" in text
     assert translator.render_research_medicine(
         "Amoxicillin", [], "ur-Latn") is None
+    # With curated-table detail: all four parts from the table.
+    detail = research.lookup_generic_class("omeprazole")
+    assert detail is not None and detail["class"] == "PPI"
+    text = translator.render_research_medicine(
+        "Omeprazole", ["PPI"], "ur-Latn", detail=detail)
+    assert "PPI" in text
+    assert detail["use_ur"] in text and "un logon ke liye" in text
+    assert "SIRF doctor" in text
 
 
 def test_research_general_live_amoxicillin():
