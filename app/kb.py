@@ -17,7 +17,8 @@ import json
 import os
 import re
 
-from . import config
+from . import config, fuzzy
+
 
 _STOPWORDS = {
     "what", "who", "which", "when", "where", "how", "why", "is", "are",
@@ -43,10 +44,12 @@ _STOPWORDS = {
     "will", "would", "should", "could", "may", "might", "shall",
     "not", "no", "there", "here", "i", "we", "he", "she", "they",
     "his", "her", "their", "our", "my", "this", "that", "vs", "more",
+    "most",  # quantifier, never a content word ("sab se bara" -> "most largest")
 }
 
 _KB = None
 _DICT = None  # single-word translation pairs, kept OUT of general QA
+_VOCAB_INDEX = None  # (first letter, length) -> trigger tokens, for fuzzy match
 
 
 def load_dict() -> dict:
@@ -100,6 +103,14 @@ def load_kb() -> list:
             pass
         for entry in _KB:
             entry["_tokens"] = _tokens(entry["trigger"])
+        # Spelling tolerance (owner order 2026-12-13 ~20:58 PKT):
+        # index trigger tokens by (first letter, length) so a typo'd
+        # query token finds its vocab word in O(bucket), not O(KB).
+        global _VOCAB_INDEX
+        _VOCAB_INDEX = {}
+        for entry in _KB:
+            for tok in entry["_tokens"]:
+                _VOCAB_INDEX.setdefault((tok[0], len(tok)), set()).add(tok)
         # Split off the dictionary: a single-word trigger whose answer is
         # one or two words ("and" -> "aur", "food" -> "Khana") is a word
         # translation, not a question anyone can ask. It must never win
@@ -134,14 +145,29 @@ def search(question: str, top_n: int = 1):
     kb = load_kb()
     q_tokens = _tokens(question)
     q_norm = " " + re.sub(r"[^a-z0-9 ]", " ", question.lower()) + " "
+    # Spelling tolerance: a typo'd query token ("captal") also counts
+    # as its vocab word ("capital"). Fuzzy-only matches are capped at
+    # 0.85 below, so they can never claim "verified".
+    fuzzy_tokens = set()
+    for qw in q_tokens:
+        d = fuzzy.max_fuzzy_dist(qw)
+        if d == 0:
+            continue
+        for length in range(len(qw) - d, len(qw) + d + 1):
+            for vw in _VOCAB_INDEX.get((qw[0], length), ()):  # noqa: B905
+                if vw not in q_tokens and fuzzy.close_enough(qw, vw):
+                    fuzzy_tokens.add(vw)
+    q_eff = q_tokens | fuzzy_tokens
     results = []
     for entry in kb:
         t_tokens = entry["_tokens"]
         if not t_tokens:
             continue
-        overlap = len(t_tokens & q_tokens)
+        overlap = len(t_tokens & q_eff)
         if overlap == 0:
             continue
+        # Did this entry match ONLY through a fuzzy token?
+        fuzzy_used = bool((t_tokens & fuzzy_tokens) - q_tokens)
         score = overlap / len(t_tokens)
         # Full trigger phrase present in the question: strong signal.
         if (" " + entry["trigger"].lower() + " ") in q_norm:
@@ -165,6 +191,11 @@ def search(question: str, top_n: int = 1):
             continue
         if len(q_tokens) > 0 and overlap / len(q_tokens) < 0.4:
             continue
+        # A match that only exists because of a typo is honest about
+        # it: capped below "verified" (0.95), so the answer is
+        # "partial" and the pipeline can say so.
+        if fuzzy_used:
+            score = min(score, 0.85)
         confidence = "verified" if score >= 0.95 else "partial"
         results.append((entry, round(score, 2), confidence))
     # Best score first; on a tie the LONGER (more specific) trigger wins —
