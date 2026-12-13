@@ -47,6 +47,29 @@ _COMPLIMENT = [
     "bahut acha", "bohat achay", "zabardast", "khoobsurat", "pyara",
     "love you", "you are looking", "looking so",
 ]
+# Praise / acknowledgement — a compliment is conversation, never a
+# question. Phone-proven 2026-12-13: "Bhai Jan acha research kr rhy
+# Hain aap" was answered with the research-deflection template.
+# Sarcasm is checked FIRST (tone.py, pipeline stage 1) so "aaj to aap
+# bahut achha reply de rahe ho" stays sarcasm, not praise.
+_PRAISE = ["acha research", "achha research", "acha jawab", "achha jawab",
+           "sahi jawab", "bilkul sahi", "good job", "well done",
+           "great work", "acha kaam", "achha kaam", "shabash",
+           "bohat khoob", "bahut khoob", "aap bohat achay",
+           "tum bohat achay", "aap bohat achay ho", "wah", "wah yaar",
+           "kya baat", "kya baat hai", "maza aaya", "pasand aaya",
+           "shukriya", "shukran", "thank you", "thanks", "bohat acha kaam",
+           "aap ne acha", "aap ne achha", "acha reply", "achha reply",
+           "behtareen", "umda", "lajawab"]
+# Casual interjections — short messages that are conversation, not
+# questions. Phone-proven 2026-12-13: "Aby Bhai" was answered
+# "Samajh nahi aaya". Only matches SHORT messages (<= 3 words) so
+# "Bhai Jan poochna ye hy..." never matches. Greetings ("salam bhai",
+# "hello bhai") are NOT here — they route as GREETING.
+_INTERJECTION = ["aby bhai", "aby", "oye", "oye bhai", "are bhai",
+                 "aray bhai", "bhai jan", "ji bhai", "han bhai",
+                 "haan bhai", "bhai", "jan", "sun", "suno", "batao",
+                 "bolo"]
 _JOKE = ["joke", "latifa", "funny", "hasao", "mazahiya", "make me laugh"]
 _ANGER = ["bhar main jao", "bhaar mein jao", "shut up", "bakwas", "ghatiya",
           "stupid", "idiot", "naraz", "gussa", "kab sudhrogy", "sudhro"]
@@ -206,6 +229,16 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         return RouteDecision("FOLLOW_UP", "repeat_topic", 0.9,
                              topic=_extract_topic(text), language=language)
 
+    # 1c. Casual interjection — a short message (<= 3 words) that is
+    # only a call for attention ("Aby Bhai", "oye", "bhai jan").
+    # Conversation, never a question, never "Samajh nahi aaya".
+    # Praise wins over interjection: "Shukriya Bhai Jan" is a thanks,
+    # not a call for attention (it contains "bhai jan" too).
+    if len(text.split()) <= 3 and _contains(norm, _INTERJECTION) > 0 \
+            and _contains(norm, _PRAISE) == 0:
+        return RouteDecision("CASUAL_CONVERSATION", "interjection", 0.9,
+                             language=language)
+
     scores: dict = {c: 0.0 for c in CATEGORIES}
 
     # 2. Scored signals.
@@ -221,6 +254,7 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         scores["GREETING"] += 3.0
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _SMALL_TALK)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _COMPLIMENT)
+    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _PRAISE)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _JOKE)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _ANGER)
     scores["BREAKING_NEWS"] += 3.0 * _contains(norm, ["breaking", "just happened", "abhi hua"])
@@ -313,6 +347,8 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     if best == "CASUAL_CONVERSATION":
         if _contains(norm, _JOKE) > 0:
             intent = "joke_request"
+        elif _contains(norm, _PRAISE) > 0:
+            intent = "praise"
         elif _contains(norm, _COMPLIMENT) > 0:
             intent = "compliment"
         elif _contains(norm, _ANGER) > 0:
