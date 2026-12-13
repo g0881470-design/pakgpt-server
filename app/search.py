@@ -400,3 +400,79 @@ def web_search(query: str, client=None, deadline: float | None = None,
         cache.RESEARCH_CACHE.set(cache_key, dict(hit),
                                  cache.RESEARCH_TTL_S)
     return hit
+
+
+def _source_list(query: str, client=None):
+    """The configured sources in the owner's chain order, as
+    (priority, origin, fn) triples — shared by web_search (best hit
+    only) and collect_sources (every hit)."""
+    sources = []
+    if tavily_configured():
+        sources.append((0, "tavily",
+                        lambda: tavily_search(query, client=client)))
+    if serper_configured():
+        sources.append((1, "serper",
+                        lambda: serper_search(query, client=client)))
+    sources.append((2, "ddg",
+                    lambda: ddg_instant_answer(query, client=client)))
+    sources.append((3, "wikipedia",
+                    lambda: _wikipedia_hit(query, client=client)))
+    sources.append((4, "direct_fetch",
+                    lambda: direct_page_fetch(query, client=client)))
+    return sources
+
+
+def collect_sources(query: str, client=None, deadline: float | None = None,
+                    parallel: bool | None = None):
+    """Run EVERY configured source and return all hits.
+
+    Unlike web_search (best-priority hit only), this returns
+    [(priority, origin, hit), ...] for every source that answered —
+    the Live Research Engine (app/research_engine.py) needs all of
+    them to cross-verify (agreement across independent sources,
+    conflict detection, freshness). A source that misses (no key,
+    quota, error, no answer) is simply absent from the list — never
+    an error, never a quota message. Bounded by the deadline; never
+    raises. `parallel` defaults to True in production (no client
+    passed) and False in tests (a shared mock client must stay
+    deterministic); pass True explicitly to test the parallel path.
+    """
+    if deadline is None:
+        deadline = time.monotonic() + config.RESEARCH_DEADLINE_S
+    sources = _source_list(query, client)
+    if parallel is None:
+        parallel = client is None
+    hits = []
+    if parallel:
+        from concurrent.futures import ThreadPoolExecutor, wait
+        pool = ThreadPoolExecutor(max_workers=len(sources))
+        try:
+            futures = {pool.submit(fn): (prio, name)
+                       for prio, name, fn in sources}
+            remaining = deadline - time.monotonic()
+            if remaining > 0:
+                wait(list(futures), timeout=remaining)
+            for fut, (prio, name) in futures.items():
+                if not fut.done():
+                    fut.cancel()
+                    continue
+                try:
+                    hit = fut.result()
+                except Exception:
+                    hit = None
+                if hit:
+                    hits.append((prio, name, hit))
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+    else:
+        for prio, name, fn in sources:
+            if time.monotonic() > deadline:
+                break
+            try:
+                hit = fn()
+            except Exception:
+                hit = None
+            if hit:
+                hits.append((prio, name, hit))
+    hits.sort(key=lambda item: item[0])
+    return hits
