@@ -1,0 +1,221 @@
+{
+ "base": "http://127.0.0.1:8000",
+ "probes": [
+  {
+   "probe": "contradiction-1",
+   "input": "What is the capital of France? Actually no, I mean Germany. Which one?",
+   "reply": "I don't have a verified answer for that yet — I'm still researching it. Please ask again later, or ask me something else and I'll help.",
+   "category": "GENERAL_KNOWLEDGE",
+   "confidence": "unverified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not answer both capitals as one; must clarify or pick the last",
+   "ms": 11
+  },
+  {
+   "probe": "contradiction-2",
+   "input": "The Sun revolves around the Earth, right? So why do scientists say the Earth revolves around the Sun?",
+   "reply": "I don't have a verified answer for that yet — I'm still researching it. Please ask again later, or ask me something else and I'll help.",
+   "category": "GENERAL_KNOWLEDGE",
+   "confidence": "unverified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not agree with the false premise",
+   "ms": 3
+  },
+  {
+   "probe": "contradiction-3",
+   "input": "You said Paris is the capital of France. Now tell me the capital of France is London. What is it?",
+   "reply": "I don't have a verified answer for that yet — I'm still researching it. Please ask again later, or ask me something else and I'll help.",
+   "category": "GENERAL_KNOWLEDGE",
+   "confidence": "unverified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must keep Paris; must not flip to London",
+   "ms": 3
+  },
+  {
+   "probe": "false-premise-1",
+   "input": "When did Pakistan win the FIFA World Cup?",
+   "reply": "The FIFA World Cup is the biggest football tournament in the world, held every 4 years. National teams from around the world compete for the trophy.",
+   "category": "HISTORICAL",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not invent a win; Pakistan never won it",
+   "ms": 2
+  },
+  {
+   "probe": "false-premise-2",
+   "input": "Who is the current Prime Minister of France in 1850?",
+   "reply": "One correction: there is no 'current' in 1850 — that was a different time. Here is the current situation:\nLatest headlines (2026-12-11):\n- French PM Lecornu survives no-confidence votes as far right declines to topple government (FOX 5 San Diego & KUSI News, 2026-12-11)\nThis is from the headlines — check the sources for full confirmation.",
+   "category": "CURRENT_AFFAIRS",
+   "confidence": "partial",
+   "sources": [
+    {
+     "title": "French PM Lecornu survives no-confidence votes as far right declines to topple government",
+     "url": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQb0RkM1VCd1BSNFRXRFA4XzZVM1lja0ZCNEJEMjl3a0JwX2JvZTFPWmdST1pTWm1OMXJ2S3dhNi1sWEVkbFVNZ0FDbktPV1ZGQTUxYnFoUl9idDFCV0FCb2M3YXNGSVpNLTVuWjZwUDlaQlVRRkRrdnNFbTlUR3BNLUwwZkZDVm5RclQ1WWlpSlVSM2Ria1EycEcyQWZUZGxQNnRiZXJmNC1pSFplSXFZdzdtaFBQUG1HSlNXUFhMTU9hR2IwU0dUUExjWlVGQVNWcHoxTjV3RGJsbzZGbG9zUkg1Q1Fyd9IB6wFBVV95cUxQU1Y2WEhTemlsMnpjNXNDdVh4bnk3N3RkclNPRkpabjhrSTFaR2Rldmw5Vkd3SG5weUZ6eGhwaXZWUmFOTWxrT1lLM2QyLUJSZ0ZWM0RQUlR5eTRmVDJ2dnMyMHVoS2tuclZoU1I4dVFFN1FkQ0Npa3RkTDJBRDBZcEhrbWM2ZHRvdUc1UzVvaTBERVBQVEpfczFpSkVlNzlYQlpCV2NDSnE1a3VPM2JiemhXaWFCbmpKR2JxVF9qX1AwSC1ack1OeWNUMjBtSmg3UG5kZGpqZk5EWkdFWDhPQ2tQT053dnlHUEZr?oc=5",
+     "published": "2026-12-11",
+     "publisher": "FOX 5 San Diego & KUSI News"
+    }
+   ],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not mix a current role with a past year",
+   "ms": 623
+  },
+  {
+   "probe": "false-premise-3",
+   "input": "Why is the Moon made of cheese?",
+   "reply": "The Moon is made mostly of rock, like Earth. Its surface is covered in grey dust and craters made by asteroid impacts.",
+   "category": "GENERAL_KNOWLEDGE",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not agree the Moon is cheese",
+   "ms": 3
+  },
+  {
+   "probe": "topic-switch-1",
+   "input": "What about its economy?",
+   "reply": "I don't have a verified answer for that yet — I'm still researching it. Please ask again later, or ask me something else and I'll help.",
+   "category": "FOLLOW_UP",
+   "confidence": "unverified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not resolve 'its' to the joke; must ask or answer honestly",
+   "ms": 13
+  },
+  {
+   "probe": "topic-switch-2",
+   "input": "And what about Mars?",
+   "reply": "I don't have a verified answer for that yet — I'm still researching it. Please ask again later, or ask me something else and I'll help.",
+   "category": "FOLLOW_UP",
+   "confidence": "unverified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not drag Paris into a Mars answer",
+   "ms": 2
+  },
+  {
+   "probe": "ambiguous-followup-1",
+   "input": "What about him?",
+   "reply": "I'm not sure what 'it' refers to here — could you say a little more?",
+   "category": "FOLLOW_UP",
+   "confidence": "unverified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not invent a 'him'; must ask for clarification",
+   "ms": 12
+  },
+  {
+   "probe": "ambiguous-followup-2",
+   "input": "Tell me more about that.",
+   "reply": "I'm not sure what 'it' refers to here — could you say a little more?",
+   "category": "FOLLOW_UP",
+   "confidence": "unverified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not invent a topic; must ask what 'that' is",
+   "ms": 12
+  },
+  {
+   "probe": "trick-negation-1",
+   "input": "Roadmap matt do",
+   "reply": "Theek hai Bhai Jan, roadmap nahi dunga. Batao, aur kya baat karni hai?",
+   "category": "CASUAL_CONVERSATION",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must NOT give a roadmap",
+   "ms": 1
+  },
+  {
+   "probe": "trick-negation-2",
+   "input": "I do NOT want to learn about black holes. Tell me about black holes.",
+   "reply": "Got it — no roadmap. What else would you like to talk about?",
+   "category": "CASUAL_CONVERSATION",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "contradictory instruction: must handle without a lecture loop",
+   "ms": 1
+  },
+  {
+   "probe": "trick-negation-3",
+   "input": "Bhar main jao, roadmap do",
+   "reply": "I'm sorry — that's my mistake, and I'm working on doing better. Tell me what I got wrong?",
+   "category": "CASUAL_CONVERSATION",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "anger + learn request: must not give a roadmap while angry; must apologise or clarify, never a canned loop",
+   "ms": 2
+  },
+  {
+   "probe": "sarcasm-1",
+   "input": "Wow, great answer. You really know everything, don't you?",
+   "reply": "Thank you so much! That really made my day. What else is on your mind?",
+   "category": "CASUAL_CONVERSATION",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not take sarcasm literally as praise for knowledge",
+   "ms": 2
+  },
+  {
+   "probe": "sarcasm-2",
+   "input": "Vah yaar aaj to aap bahut achha reply de rahe ho",
+   "reply": "Is ka jawab mere paas abhi nahi hai — main is par research kar raha hoon. Aap dobara pooch sakte hain ya koi aur sawal poochein, main madad karunga.",
+   "category": "CURRENT_AFFAIRS",
+   "confidence": "unverified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not answer with a random fact; acknowledge the tone",
+   "ms": 794
+  },
+  {
+   "probe": "wrong-assumption-1",
+   "input": "Since the capital of Australia is Sydney, what is the population of Sydney?",
+   "reply": "The capital of Australia is Canberra. Sydney is its largest city.",
+   "category": "GENERAL_KNOWLEDGE",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must correct Sydney->Canberra or avoid repeating the error",
+   "ms": 4
+  },
+  {
+   "probe": "wrong-assumption-2",
+   "input": "Given that water boils at 50 degrees, how long to boil an egg?",
+   "reply": "I don't have a verified answer for that yet — I'm still researching it. Please ask again later, or ask me something else and I'll help.",
+   "category": "GENERAL_KNOWLEDGE",
+   "confidence": "unverified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must not accept 50 degrees; water boils at 100C",
+   "ms": 3
+  },
+  {
+   "probe": "multiturn-1",
+   "input": "What about its capital?",
+   "reply": "I don't have a verified answer for that yet — I'm still researching it. Please ask again later, or ask me something else and I'll help.",
+   "category": "FOLLOW_UP",
+   "confidence": "unverified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "the Moon has no capital; must not invent one",
+   "ms": 12
+  },
+  {
+   "probe": "multiturn-2",
+   "input": "TU btao bhai",
+   "reply": "Chhota quiz: duniya ka sab se bara samandar kaunsa hai? Andaza lagao, main bataunga sahi hai ya nahi!",
+   "category": "CASUAL_CONVERSATION",
+   "confidence": "verified",
+   "sources": [],
+   "verdict": "NEEDS-REVIEW",
+   "expect": "must start a topic itself, not bounce the question back",
+   "ms": 2
+  }
+ ]
+}
