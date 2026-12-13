@@ -29,12 +29,36 @@ CATEGORIES = [
 # Signal word lists (lowercase, word-boundary matched).
 # ---------------------------------------------------------------------------
 
+# Native-script greetings (Arabic / Gurmukhi / Bengali). _norm()
+# strips non-Latin letters, so these live on the raw text (see 1a2).
+_GREETING_SCRIPT = [
+    # Arabic script — shared by Urdu, Sindhi, Pashto, Balochi, Saraiki.
+    "السلام علیکم", "اسلام علیکم", "وعلیکم السلام", "السلام",
+    "کیا حال ہے", "کیسے ہیں", "کیسے ہو",
+    "ڪيئن آهيو", "ڪيئن آهين",  # Sindhi: how are you
+    "څنګه یې", "څنګه يې",  # Pashto: how are you
+    "چونے",  # Balochi: how are you
+    "کیویں ہو", "کیویں ہن",  # Saraiki: how are you
+    # Gurmukhi — Punjabi.
+    "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ", "ਸਤ ਸ੍ਰੀ ਅਕਾਲ", "ਕਿਵੇਂ ਹੋ", "ਕੀ ਹਾਲ ਹੈ",
+    # Bengali.
+    "আসসালামু আলাইকুম", "নমস্কার", "শুভ সকাল", "শুভ সন্ধ্যা",
+    "শুভ দুপুর", "কেমন আছেন", "কেমন আছো",
+]
+_GREETING_SCRIPT_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(p) for p in _GREETING_SCRIPT) + r")\b")
+
 _GREETING = [
     "hello", "hi", "hey", "salam", "assalamualaikum", "salaam", "aoa",
     "good morning", "good evening", "good afternoon", "how are you",
     "kaisay ho", "kaisa hai", "kaisy hain", "kya haal", "kia haal",
     "kya hall", "kia hall", "hall hain", "haal hain",
-    "aap sunao", "how's it going",
+    "aap sunao", "how's it going", "aur sunao",
+    "kaise hain", "kaise ho", "kese hain", "kese ho",
+    "kaise hain aap", "aap kaise hain",
+    # "Aaj ka din kaisa guzra?" — how was your day (100-question
+    # battery #5: honest limitation before this).
+    "kaisa guzra", "din kaisa", "din kaisa guzra",
     # Islamic greetings / acknowledgements (phone-proven 2026-12-13:
     # "Allhamdulliah" x2 was answered "samajh nahi aaya"). Spelling
     # variants included — users type them many ways.
@@ -46,7 +70,28 @@ _COMPLIMENT = [
     "beautiful", "amazing", "awesome", "great", "wonderful", "bohat acha",
     "bahut acha", "bohat achay", "zabardast", "khoobsurat", "pyara",
     "love you", "you are looking", "looking so",
+    # 100-question battery 2026-12-13: "Mujhe aap pasand hain" was
+    # answered with a Wikipedia village ("Pasand"); "Aap ki awaz achi
+    # hai" got the honest limitation. Liking the AI / its voice is a
+    # compliment, never a research topic.
+    "pasand hain", "pasand hai", "pasand ho",
+    "pasand karta hoon", "pasand karti hoon",
+    "awaz achi", "awaz achi hai", "awaz bohat achi",
+    "awaz bohat achi hai", "i like you", "like you",
 ]
+# Feelings — tired, sad, sleepy, worried. Conversation, never a
+# research topic ("Main thak gaya hoon" / "Main udaas hoon" got the
+# dead-end / honest limitation in the 100-question battery).
+_FEELINGS = ["thak gaya", "thak gayi", "thak gaya hoon", "thak gayi hoon",
+             "tired", "neend nahi aa rahi", "neend aa rahi",
+             "udaas", "udaas hoon", "pareshan", "tension hai",
+             "tension ho rahi", "sad hoon"]
+# "Don't bore me" — a request, not a topic. 100-question battery
+# 2026-12-13: "Mujhe bore mat karo" was answered with the LeMat
+# revolver article ("Bore Mat"). Never research this.
+_DONT_BORE = ["bore mat karo", "bore na karo", "bore mat kro",
+              "bore na kro", "bore mat karna", "bore na karna",
+              "mujhe bore mat karo"]
 # Praise / acknowledgement — a compliment is conversation, never a
 # question. Phone-proven 2026-12-13: "Bhai Jan acha research kr rhy
 # Hain aap" was answered with the research-deflection template.
@@ -70,6 +115,41 @@ _INTERJECTION = ["aby bhai", "aby", "oye", "oye bhai", "are bhai",
                  "aray bhai", "bhai jan", "ji bhai", "han bhai",
                  "haan bhai", "bhai", "jan", "sun", "suno", "batao",
                  "bolo"]
+# One-word / short acknowledgements + confirmations — conversation,
+# never a question, never "Samajh nahi aaya". Owner's order
+# 2026-12-13 ~19:51 PKT: EVERY input gets a reply, even one word
+# ("acha" -> "Theek hai, koi baat nahi"). Phone-proven that day:
+# "acha", "ok", "theek hai", "sahi hai", "bilkul", "haan", "ji",
+# "hmm" were all answered with the AMBIGUOUS dead-end. "acha theek
+# hai" (3 words) must route casual too: it once went to research
+# and came back as the film "Mahaul Theek Hai". Praise and
+# interjection win over acknowledge where they overlap ("bilkul
+# sahi" is praise; "haan bhai" is an interjection). This list is
+# used ONLY by the short-message early rule (<= 3 words) — it is
+# deliberately NOT scored, so a casual word at the start of a
+# longer factual request ("theek hai, capital batao") can never
+# steal the answer from GENERAL_KNOWLEDGE.
+_ACKNOWLEDGE = [
+    "acha", "achha", "accha", "acha ji", "acha acha", "acha theek hai",
+    "theek hai", "theek he", "theek", "thk", "thk hai", "tk", "tk hai",
+    "sahi hai", "sahi", "bilkul", "bilkul theek",
+    "ok", "okay", "okey", "ok ji", "ok theek hai",
+    "haan", "han", "han ji", "ji haan", "ji", "yes", "yeah", "yep",
+    "hmm", "hmmm", "umm", "ummm", "oh", "oh acha", "acha oh",
+    "haha", "hahaha", "hehe", "hehehe",
+    "chalo", "chalo theek hai", "theek hai phir",
+    "koi baat nahi", "koi baat nahin", "koi baat nahi hai",
+    "samajh gaya", "samajh gya", "samajh agaya", "acha samajh gaya",
+    "na", "good",
+]
+# The same acknowledgements in Urdu script. The router's word lists
+# are Latin-only, so a short Urdu-script message is matched EXACTLY
+# (whole message) — never by substring, never in a longer sentence.
+_ACKNOWLEDGE_UR = {
+    "اچھا", "ٹھیک ہے", "ٹھیک", "صحیح ہے", "صحیح", "بالکل",
+    "ہاں", "جی", "شکریہ", "اوکے", "چلو", "کوئی بات نہیں",
+    "سمجھ گیا", "واہ", "زبردست", "اچھا ٹھیک ہے",
+}
 _JOKE = ["joke", "latifa", "funny", "hasao", "mazahiya", "make me laugh"]
 _ANGER = ["bhar main jao", "bhaar mein jao", "shut up", "bakwas", "ghatiya",
           "stupid", "idiot", "naraz", "gussa", "kab sudhrogy", "sudhro"]
@@ -78,7 +158,8 @@ _SMALL_TALK = ["just chat", "casual chat", "bore ho raha", "bore ho raha hoon",
                "nothing", "nothing special", "just talking", "gupshup",
                "baat karte hain", "baat karni hai", "time pass",
                "tu btao", "tum batao", "tu batao", "aap batao", "btao bhai",
-               "you tell me", "tum hi batao", "aap hi batao"]
+               "you tell me", "tum hi batao", "aap hi batao",
+               "phir kya"]  # "phir kya?" — casual "then what?", never a dead end.
 # "What's up?" — a casual greeting of its own, never a KB question.
 # Phone-proven 2026-12-13: "Bhai q ab kia hogya hy" was misrouted to a
 # KB factual fallback. "q" is "kya" slang; the phrase must route casual.
@@ -86,24 +167,47 @@ _WHATS_UP = ["kya hua", "kia hua", "kya hogya", "kia hogya",
              "kya ho gaya", "kia ho gaya", "ab kia", "ab kya",
              "what happened", "what's up", "whats up", "q ab kia",
              "ab kia hogya", "ab kya hogya"]
+# "What are you doing?" — a chat question, not a fact. (Spelling
+# work 2026-12-13: "Tum kya kar rahe ho?" returned the garbled
+# "kahan ho".) The canonicalized norm already maps "q" -> "kya",
+# so "q kar rahe ho?" lands here too.
+_DOING = ["kya kar rahe ho", "kia kar rahe ho", "kya kar rahay ho",
+          "tum kya kar rahe ho", "aap kya kar rahe ho",
+          "kya kar rahe hain", "kya kar rahe hai",
+          "what are you doing", "what are you up to", "what u doing",
+          "kya ho raha hai", "kia ho raha hai"]
 _NEWS = ["news", "khabar", "khabrein", "latest news", "aaj ki khabar",
-         "today's news", "taaza khabar", "headlines", "surkhiyan"]
+         "today's news", "taaza khabar", "taza khabar", "taza khabrein",
+         "taaza khabrein", "headlines", "surkhiyan"]
+# Sports results — "Kal ka match kaun jeeta?" is a news question,
+# not a general-knowledge one (100-question battery #55).
+_SPORTS = ["match", "jeeta", "haara", "cricket match", "football match"]
 _CURRENT = ["current", "aaj kal", "aaj", "abhi", "haal hi", "recent", "latest",
             "is waqt", "present", "today"]
 _HISTORICAL = ["history", "tareekh", "tareekh batao", "who was", "when did",
                "in 19", "in 20", "pehle", "purana", "qadeem", "past"]
 _MATH = ["calculate", "solve", "plus", "minus", "times", "divided", "percent",
-         "hisab", "ginti", "jawab nikalo"]
+         "hisab", "ginti", "jawab nikalo",
+         # 100-question battery 2026-12-13: "9 squared", "125 ka half",
+         # "7 multiply 8", "circle ka area radius 5" had NO maths signal.
+         "squared", "square", "half", "multiply", "divide", "radius",
+         "area", "circle", "cube", "power"]
 _CODE = ["code", "python", "java", "javascript", "function", "program",
          "programming", "error", "bug", "debug", "write a program",
          "html", "css", "sql", "algorithm"]
 _TECH = ["api", "server", "how does", "kaise kaam karta", "internet",
          "computer", "mobile", "app", "website", "software"]
-_EDU = ["explain", "samjhao", "seekhna", "sekhna", "learn", "sikhao",
+_EDU = ["explain", "samjhao", "seekhna", "seekhni", "seekhni hai", "sekhna",
+        "learn", "sikhao",
         "matlab", "meaning", "roadmap", "course",
         "parhao", "study"]
 _CREATIVE = ["story", "kahani", "poem", "shayari", "ghazal", "nazm",
-             "write a story", "kahaani", "song", "geet"]
+             "write a story", "kahaani", "song", "geet",
+             # 100-question battery 2026-12-13: "Aik motivational line
+             # sunao" got the dead-end. The KB already has QUOTE
+             # entries ("motivational quotes") — the router never
+             # scored the word.
+             "motivational", "motivational line", "line sunao"]
 _TRANSLATE = ["translate", "tarjuma", "meaning in", "meaning of",
               "in urdu", "in english", "urdu mein", "english mein"]
 _ANALYTICAL = ["compare", "difference between", "farq", "pros and cons",
@@ -111,7 +215,8 @@ _ANALYTICAL = ["compare", "difference between", "farq", "pros and cons",
                "faida", "nuksan"]
 _FOLLOWUP_WORDS = ["its", "his", "her", "their", "uska", "uski", "uska",
                    "iska", "iski", "yeh", "wo", "what about", "aur", "phir",
-                   "aur batao", "us ka", "us ke", "aur us", "that", "this",
+                   "aur batao", "us ka", "us ke", "us ki", "is ki", "is ka",
+                   "is ke", "aur us", "that", "this",
                    "it", "tell me more", "more about", "wahan", "wahaan",
                    "wahan ki", "wahan ka"]
 # Weather words — a weather question must never be a greeting.
@@ -121,10 +226,36 @@ _WEATHER_WORDS = ["mausam", "mosam", "weather", "temperature", "barish",
                   "garmi", "sardi", "hawa", "badal", "dhoop", "thand"]
 # Negation — checked BEFORE everything else (R4).
 _NEGATION = ["matt do", "mat do", "nahi chahiye", "don't", "do not", "not",
-             "nahi", "nhi", "na do", "band karo", "matlab nahi", "no roadmap",
+             "nahi", "nhi", "nhii", "nhe", "nahin", "nahein", "na do",
+             "band karo", "matlab nahi", "no roadmap",
              "no need", "chahiye nahi"]
-_LEARN_WORDS = ["seekhna", "sekhna", "learn", "roadmap", "sikhao", "course",
+_LEARN_WORDS = ["seekhna", "seekhni", "seekhni hai", "sekhna", "learn",
+                "roadmap", "sikhao", "course",
                 "seekhna hai", "parhna hai"]
+# Language switch — "Speak Urdu" / "Urdu mein baat karo" / "Mujhe Sindhi
+# mein jawab do". 100-question battery 2026-12-13: #79-84 all failed
+# (dead-end, or the translate path answered "'brother' ka matlab
+# 'bhai' hai"). A switch is a command, never a translation question:
+# it is detected by an EARLY rule (before scoring) and answered IN the
+# requested language. The target language code is carried in
+# RouteDecision.topic.
+_LANGUAGE_SWITCH = [
+    "speak urdu", "speak english", "speak sindhi", "speak punjabi",
+    "speak pashto", "speak balochi", "speak saraiki", "speak bengali",
+    "speak bangla",
+    "urdu mein baat karo", "english mein baat karo",
+    "sindhi mein baat karo", "punjabi mein baat karo",
+    "pashto mein baat karo", "balochi mein baat karo",
+    "saraiki mein baat karo", "bengali mein baat karo",
+    "bangla mein baat karo",
+    "urdu mein jawab do", "english mein jawab do",
+    "sindhi mein jawab do", "punjabi mein jawab do",
+    "pashto mein jawab do", "balochi mein jawab do",
+    "saraiki mein jawab do", "bengali mein jawab do",
+    "bangla mein jawab do",
+    "urdu script mein jawab do", "urdu script mein baat karo",
+    "roman urdu mein jawab do", "roman urdu mein baat karo",
+]
 _GIBBERISH_RE = re.compile(r"^(.)\1{3,}$")  # e.g. "bbbb", "hahaha" excluded below
 
 # "Woh wala topic dobara samjhao" — repeat the last topic (engine #2,
@@ -169,6 +300,15 @@ def _has_negation(norm: str, raw_lower: str) -> bool:
     # "matt do" / "mat do" are the phone-proven negation traps.
     if "matt do" in raw_lower or "mat do" in raw_lower:
         return True
+    # Rhetorical denial: "Mainy roadmap kab manga aapsy" (when did I
+    # ask you for a roadmap?) denies ever having asked — it is a
+    # negation, not a learn request (100-question battery #87,
+    # 2026-12-13: it got a full roadmap). "kab" alone is NOT a
+    # negation ("Roadmap kab milega?" is a real question) — the verb
+    # must be an asking/saying verb.
+    if re.search(r"\bkab (manga|mangi|maanga|bola|boli|kaha|kahi|"
+                 r"poocha|poochi|kaha tha|bola tha)\b", raw_lower):
+        return True
     return _contains(norm, _NEGATION) > 0
 
 
@@ -176,6 +316,12 @@ def _is_gibberish(text: str) -> bool:
     t = text.strip().lower()
     if len(t) < 2:
         return True
+    # Round 2: a laugh or a hum is conversation, not gibberish.
+    # "hmmm" / "ummm" / "hahaha" have <= 2 distinct letters and would
+    # trip the repeated-letters rule below; the acknowledge list
+    # exempts them (checked here, before the letter-count rules).
+    if _contains(_norm(t), _ACKNOWLEDGE) > 0:
+        return False
     if _GIBBERISH_RE.match(t.replace(" ", "")):
         return True
     # No vowels/letters that form words: mostly repeated chars or symbols.
@@ -201,6 +347,31 @@ def _extract_topic(text: str) -> str:
     return t
 
 
+def _switch_target(norm: str) -> str:
+    """Language code requested by a language-switch command."""
+    if "roman urdu" in norm:
+        return "ur-Latn"
+    if "urdu script" in norm:
+        return "ur"
+    if "urdu" in norm:
+        return "ur-Latn"
+    if "english" in norm:
+        return "en"
+    if "sindhi" in norm:
+        return "sd-Latn"
+    if "punjabi" in norm:
+        return "pa-Latn"
+    if "pashto" in norm:
+        return "ps-Latn"
+    if "balochi" in norm:
+        return "bal-Latn"
+    if "saraiki" in norm:
+        return "skr-Latn"
+    if "bengali" in norm or "bangla" in norm:
+        return "bn"
+    return "ur-Latn"
+
+
 def route(message: str, language: str, history: list) -> RouteDecision:
     """Score the message and return the routing decision.
 
@@ -211,6 +382,14 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     text = raw.strip()
     lower = text.lower()
     norm = _norm(lower)
+    # Spelling tolerance (owner order 2026-12-13 ~20:58 PKT): the
+    # intent scoring below runs on the CANONICALIZED text, so a
+    # misspelled greeting ("Assalamualikum", "Hlelo"), a slang
+    # abbreviation ("q" = "kya", "kro" = "karo") or a typo'd keyword
+    # still matches its intent. The raw text is kept for the
+    # script-greeting and identity checks that need the original.
+    from . import fuzzy as _fuzzy
+    norm = _fuzzy.canonicalize(norm)
 
     # 0. Empty / gibberish — never answer with a fact.
     if not text or _is_gibberish(text):
@@ -222,6 +401,37 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     if _has_negation(norm, lower) and _contains(norm, _LEARN_WORDS) > 0:
         return RouteDecision("CASUAL_CONVERSATION", "negated_learn_request",
                              0.95, language=language)
+
+    # 1a. IDENTITY. "What is your name?" and its equivalents in every
+    # language must be answered verbatim in the user's own language
+    # (app/identity.py) — never by the KB (which does not render into
+    # Pak languages) and never by research (which hijacked
+    # "Tumhara naam kya hai?" with a FILM article, 2026-12-13).
+    from . import identity as _identity
+    _topic = _identity.detect(_fuzzy.canonicalize(text))
+    if _topic is not None:
+        return RouteDecision("IDENTITY", "identity_" + _topic, 0.95,
+                             topic=_topic, language=language)
+
+    # 1a2. NATIVE-SCRIPT GREETINGS. _norm() strips every non-Latin
+    # letter, so "السلام علیکم", "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ" and "আসসালামু আলাইকুম"
+    # could never match the Latin _GREETING list — they fell to
+    # AMBIGUOUS unclear_short (owner order 2026-12-13 ~20:55 PKT:
+    # pure Sindhi / Punjabi / Bengali must be spoken back). Matched
+    # on the raw text with word boundaries (Python \b is Unicode-aware,
+    # so "سلام" does not match inside "اسلام آباد").
+    if _GREETING_SCRIPT_RE.search(lower):
+        return RouteDecision("GREETING", "greeting", 0.9,
+                             language=language)
+
+    # 1a3. "What are you doing?" — a chat question, never a fact.
+    # The "what are" prefix bonus (step 5) outscored the casual
+    # signal 3.5 to 3.0, so the English form landed in
+    # GENERAL_KNOWLEDGE and came back as the dictionary fragment
+    # "what are you up to" (2026-12-13).
+    if _contains(norm, _DOING) > 0:
+        return RouteDecision("CASUAL_CONVERSATION", "doing", 0.95,
+                             language=language)
 
     # 1b. Repeat-topic ("woh wala topic dobara samjhao") — a follow-up
     # that re-asks the last topic. Needs history to resolve.
@@ -239,6 +449,28 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         return RouteDecision("CASUAL_CONVERSATION", "interjection", 0.9,
                              language=language)
 
+    # 1d. Acknowledgement — a short message (<= 3 words) that is only
+    # an acknowledgement / confirmation ("acha", "ok", "theek hai",
+    # "haan", "ji", "hmm"). Owner's order 2026-12-13 ~19:51 PKT:
+    # EVERY input gets a reply, even one word. Praise and
+    # interjection win where they overlap (they are checked first).
+    # Urdu-script short messages match exactly (whole message).
+    if len(text.split()) <= 3 and (
+            (_contains(norm, _ACKNOWLEDGE) > 0
+             and _contains(norm, _PRAISE) == 0
+             and _contains(norm, _INTERJECTION) == 0)
+            or text.strip() in _ACKNOWLEDGE_UR):
+        return RouteDecision("CASUAL_CONVERSATION", "acknowledge", 0.9,
+                             language=language)
+
+    # 1e. Language switch — "Speak Urdu" / "Urdu mein baat karo" /
+    # "Mujhe Sindhi mein jawab do". A command, never a translation
+    # question: it must be caught BEFORE the MULTILINGUAL scoring,
+    # which would otherwise answer "'brother' ka matlab 'bhai' hai".
+    if _contains(norm, _LANGUAGE_SWITCH) > 0:
+        return RouteDecision("MULTILINGUAL", "language_switch", 0.9,
+                             topic=_switch_target(norm), language=language)
+
     scores: dict = {c: 0.0 for c in CATEGORIES}
 
     # 2. Scored signals.
@@ -249,12 +481,15 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     if _contains(norm, _WEATHER_WORDS) > 0:
         scores["GREETING"] = max(0.0, scores["GREETING"] - 3.0)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _WHATS_UP)
+    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _DOING)
     if lower.strip() in ("hi", "hello", "hey", "salam", "aoa") or \
             lower.strip().startswith(("hi ", "hello ", "salam ")):
         scores["GREETING"] += 3.0
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _SMALL_TALK)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _COMPLIMENT)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _PRAISE)
+    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _FEELINGS)
+    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _DONT_BORE)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _JOKE)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _ANGER)
     scores["BREAKING_NEWS"] += 3.0 * _contains(norm, ["breaking", "just happened", "abhi hua"])
@@ -262,6 +497,7 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         scores["BREAKING_NEWS"] += 2.0  # "breaking" beats generic news words
     scores["CURRENT_AFFAIRS"] += 2.0 * _contains(norm, _NEWS)
     scores["CURRENT_AFFAIRS"] += 2.0 * _contains(norm, _CURRENT)
+    scores["CURRENT_AFFAIRS"] += 2.0 * _contains(norm, _SPORTS)
     if "prime minister" in lower or "president" in lower:
         scores["CURRENT_AFFAIRS"] += 2.0
     scores["HISTORICAL"] += 2.0 * _contains(norm, _HISTORICAL)
@@ -275,6 +511,12 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     scores["CODING"] += 3.0 * _contains(norm, _CODE)
     scores["TECHNICAL"] += 2.0 * _contains(norm, _TECH)
     scores["EDUCATIONAL"] += 2.0 * _contains(norm, _EDU)
+    # A learn-request ("seekhna hai") outranks a bare tech keyword:
+    # "Python seekhna hai" is a request to LEARN Python, not a coding
+    # question (100-question battery 2026-12-13: it got the dead-end
+    # because CODING 3.0 beat EDUCATIONAL 2.0).
+    if _contains(norm, _LEARN_WORDS) > 0:
+        scores["EDUCATIONAL"] += 2.0
     scores["CREATIVE"] += 3.0 * _contains(norm, _CREATIVE)
     scores["MULTILINGUAL"] += 3.0 * _contains(norm, _TRANSLATE)
     if _contains(norm, _TRANSLATE) > 0 and any(
@@ -351,8 +593,14 @@ def route(message: str, language: str, history: list) -> RouteDecision:
             intent = "praise"
         elif _contains(norm, _COMPLIMENT) > 0:
             intent = "compliment"
+        elif _contains(norm, _FEELINGS) > 0:
+            intent = "feelings"
+        elif _contains(norm, _DONT_BORE) > 0:
+            intent = "dont_bore"
         elif _contains(norm, _ANGER) > 0:
             intent = "anger"
+        elif _contains(norm, _DOING) > 0:
+            intent = "doing"
         elif _contains(norm, _WHATS_UP) > 0:
             intent = "whats_up"
 
