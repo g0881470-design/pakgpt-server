@@ -40,15 +40,25 @@ def _fmt(n):
     return str(n)
 
 
-def solve(message: str):
-    """Return the answer string for a maths question, or None."""
+def solve_structured(message: str):
+    """Structured solve for the Reasoning stage (engine #4).
+
+    Returns (kind, data) or None:
+      ("percent", {"pct": str, "base": str, "result": str})
+      ("equation", {"x": str})
+      ("arithmetic", {"expr": str, "result": str})
+    The strings are exactly what solve() used to return, so existing
+    tests keep passing; the structure lets the Language stage render
+    the result in the user's language instead of English only.
+    """
     text = message.lower().strip()
 
     # "25% of 200" / "15 percent of 240"
     m = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent)\s*of\s*(\d+(?:\.\d+)?)", text)
     if m:
         pct, base = float(m.group(1)), float(m.group(2))
-        return f"{_fmt(pct)}% of {_fmt(base)} is {_fmt(pct * base / 100)}."
+        return ("percent", {"pct": _fmt(pct), "base": _fmt(base),
+                            "result": _fmt(pct * base / 100)})
 
     # Linear equation: 2x + 3 = 7 / 3x - 5 = 10
     m = re.search(r"(-?\d*\.?\d*)\s*x\s*([\+\-])\s*(\d+(?:\.\d+)?)\s*=\s*(-?\d+(?:\.\d+)?)", text)
@@ -60,7 +70,7 @@ def solve(message: str):
         if a == 0:
             return None
         x = (c - b) / a
-        return f"x = {_fmt(x)}."
+        return ("equation", {"x": _fmt(x)})
 
     # Word operators -> symbols.
     expr = text
@@ -79,4 +89,18 @@ def solve(message: str):
     result = _safe_eval(candidate)
     if result is None:
         return None
-    return f"{candidate.strip()} = {_fmt(result)}."
+    return ("arithmetic", {"expr": candidate.strip(),
+                           "result": _fmt(result)})
+
+
+def solve(message: str):
+    """Return the answer string for a maths question, or None."""
+    solved = solve_structured(message)
+    if not solved:
+        return None
+    kind, data = solved
+    if kind == "percent":
+        return f"{data['pct']}% of {data['base']} is {data['result']}."
+    if kind == "equation":
+        return f"x = {data['x']}."
+    return f"{data['expr']} = {data['result']}."
