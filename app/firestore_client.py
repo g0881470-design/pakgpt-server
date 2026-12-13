@@ -2,15 +2,23 @@
 
 State lives in Firestore project `pakgpt-63669`; no new database.
 S1 STATUS: implemented, DISABLED by default. It activates only when
-  FIRESTORE_ENABLED=1 AND GOOGLE_APPLICATION_CREDENTIALS points at a
-  service-account file on the HOST (never in the repo, never printed).
+  FIRESTORE_ENABLED=1 AND credentials are available on the HOST:
+  - a service-account FILE via GOOGLE_APPLICATION_CREDENTIALS
+    (ApplicationDefault), OR
+  - the service-account JSON itself in FIREBASE_SERVICE_ACCOUNT_JSON
+    (Railway/Render variable — the JSON is a secret, never in the
+    repo, never printed, never logged).
 Local S1 runs use the bundled KB (data/kb.json) instead; the Firestore
 read path is verified at deploy time (S0 account step), not here.
 
-Collections used (same as the app): `kb` (server knowledge entries),
-`config/app` (announcements), `config/news` (daily news). Writes
+Collections used (same as the app and the Admin Panel): `kb` (server
+knowledge entries — the Admin Panel writes here), `config/app`
+(announcements), `config/news` (daily news). Writes
 (auto_learn_queue approvals) are S3, not S1.
 """
+import json
+import os
+
 from . import config
 
 _client = None
@@ -27,14 +35,21 @@ def init_error():
 
 def init():
     """Initialise the Admin SDK from host credentials. Safe to call when
-    disabled — it simply does nothing."""
+    disabled — it simply does nothing. Never logs credential material."""
     global _client, _init_error
     if not config.FIRESTORE_ENABLED:
         return False
     try:
         import firebase_admin
         from firebase_admin import credentials, firestore
-        cred = credentials.ApplicationDefault()
+        sa_json = os.environ.get(
+            "FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+        if sa_json:
+            # Railway/Render: no service-account FILE on the host, so the
+            # JSON itself comes in as a variable (set in the dashboard).
+            cred = credentials.Certificate(json.loads(sa_json))
+        else:
+            cred = credentials.ApplicationDefault()
         firebase_admin.initialize_app(
             cred, {"projectId": config.FIREBASE_PROJECT_ID})
         _client = firestore.client()
