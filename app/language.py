@@ -2,8 +2,9 @@
 
 Detects the user's language from the message text so the reply matches it.
 Supported: English ("en"), Roman Urdu ("ur-Latn"), Urdu script ("ur"),
-Arabic ("ar"), Hindi script ("hi"), and Pakistan's five other languages
-in both scripts — Punjabi ("pa" Gurmukhi / "pa-Latn"), Sindhi ("sd" /
+Arabic ("ar"), Hindi script ("hi"), Bengali script ("bn") and Roman
+Bengali ("bn-Latn"), and Pakistan's five other languages in both
+scripts — Punjabi ("pa" Gurmukhi / "pa-Latn"), Sindhi ("sd" /
 "sd-Latn"), Pashto ("ps" / "ps-Latn"), Balochi ("bal" / "bal-Latn"),
 Saraiki ("skr" / "skr-Latn"). Everything else returns "other" and the
 answer pipeline replies in English unless the client hint says otherwise.
@@ -57,9 +58,30 @@ ROMAN_URDU_WORDS = {
 ENGLISH_GREETINGS = {"hi", "hello", "hey", "good morning", "good evening",
                      "good afternoon", "how are you", "how's it going"}
 
+# English FUNCTION words (not greetings, not content words). A message
+# is confidently English only when one of these hits. "ok", "thanks",
+# "hi" and "hello" are deliberately NOT here: a Roman Urdu user types
+# them too, so they are neutral — the client's language hint decides.
+# (Round 2b, 2026-12-13: the old fallthrough returned "en" for EVERY
+# marker-less message, so a Roman Urdu user typing "ok" got an
+# English reply even though the app sent language="ur-Latn".)
+ENGLISH_WORDS = {
+    "what", "who", "when", "where", "why", "how", "which", "whose",
+    "is", "are", "was", "were", "am", "be", "been", "being",
+    "the", "a", "an", "of", "in", "on", "to", "for", "and", "or",
+    "with", "by", "from", "as", "at", "do", "does", "did", "can",
+    "could", "will", "would", "should", "may", "might", "shall",
+    "you", "your", "yours", "i", "we", "he", "she", "they", "it",
+    "his", "her", "their", "our", "my", "this", "that", "these",
+    "those", "its", "tell", "me", "about", "please", "not", "no",
+    "there", "here", "then", "than", "so", "if", "but", "more",
+    "most", "very", "just", "have", "has", "had",
+}
+
 ARABIC_BLOCK = re.compile(r"[\u0600-\u06FF]")
 DEVANAGARI_BLOCK = re.compile(r"[\u0900-\u097F]")
 GURMUKHI_BLOCK = re.compile(r"[\u0A00-\u0A7F]")
+BENGALI_BLOCK = re.compile(r"[\u0980-\u09FF]")
 
 # Distinctive Roman-script markers per Pak language, taken from the
 # app's PakLanguages marker tables (HOW_ARE_YOU / THANKS / BORED /
@@ -69,16 +91,30 @@ ROMAN_PAK_MARKERS = {
     "pa-Latn": {"kiddan", "tusi", "tuhada", "tuhadi", "mainu", "changa",
                 "kiddan ho", "tusi kiddan", "gal", "gallan", "dasda",
                 "karange", "rakha", "dhannvad", "sat", "akal"},
-    "sd-Latn": {"tawhin", "kiyen", "aahiyo", "aahiyan", "mukhe", "beeo",
-                "galh", "galhiyoon", "khabe", "khape", "khush", "meharbani",
-                "kayoon", "tawhin khe", "wadhi"},
+    # Roman Sindhi: "Tuhinjo nalo chha ahe?" detected as "other"
+    # before these markers (identity failure, owner test 2026-12-13).
+    "sd-Latn": {"tawhin", "tuhinjo", "tuhinji", "tawhan", "kiyen",
+                "chha", "chho", "ahe", "nalo", "kair", "aahiyo",
+                "aahiyan", "mukhe", "beeo", "galh", "galhiyoon",
+                "khabe", "khape", "khush", "meharbani", "kayoon",
+                "tawhin khe", "wadhi"},
+    # Roman Pashto: "Sta num tsa de?" was "other".
     "ps-Latn": {"sanga", "za kha", "kha yam", "manana", "nor sa",
                 "khwakha", "loba", "kawaly", "tapus", "larh", "sari",
-                "ghwarhe", "pakhar"},
+                "ghwarhe", "pakhar", "sta", "num", "tsa", "zma"},
+    # Roman Balochi: "Taw naam chi ent?" was "other".
     "bal-Latn": {"chone", "tara chone", "wash", "bekan", "man wash",
-                 "goshan", "gap", "beeth", "kanage", "laote"},
+                 "goshan", "gap", "beeth", "kanage", "laote",
+                 "taw", "chi", "ent", "mani", "shomay"},
+    # Roman Saraiki: "naa ke" is the differentiator from Punjabi
+    # ("Tuhada naa ke hai?" — "ke" alone also means "of" in Roman
+    # Urdu, so only the phrase counts).
     "skr-Latn": {"tusan", "kivein", "meda", "karsaan", "karsoon",
-                 "galhein", "sunawaniyaan", "hoi", "tuhadi"},
+                 "galhein", "sunawaniyaan", "hoi", "tuhadi", "tuhada",
+                 "naa ke"},
+    # Roman Bengali (new, owner order 2026-12-13 ~20:55 PKT).
+    "bn-Latn": {"kemon", "achhen", "aachhen", "apni", "tumi", "tomar",
+                "amar", "apnar", "bhalo", "dhonnobad", "kemon achhen"},
 }
 
 # Distinctive Arabic-script letters per language (Unicode code points).
@@ -150,13 +186,15 @@ def _detect_arabic_script(text: str) -> str:
 def detect_language(text: str) -> str:
     """Return 'en', 'ur-Latn', 'ur', 'ar', 'hi', 'pa', 'pa-Latn', 'sd',
     'sd-Latn', 'ps', 'ps-Latn', 'bal', 'bal-Latn', 'skr', 'skr-Latn',
-    or 'other'."""
+    'bn', 'bn-Latn', or 'other'."""
     if not text or not text.strip():
         return "en"
     if "roman urdu" in text.lower():
         return "ur-Latn"  # explicit "answer in Roman Urdu"
     if GURMUKHI_BLOCK.search(text):
         return "pa"
+    if BENGALI_BLOCK.search(text):
+        return "bn"  # Bengali script (owner order 2026-12-13 ~20:55 PKT)
     if ARABIC_BLOCK.search(text):
         # Urdu and Arabic share the script. Urdu-specific letters decide.
         if any(ch in text for ch in "ٹڈڑھےھوںںۃ"):
@@ -183,7 +221,16 @@ def detect_language(text: str) -> str:
     # 2+ Roman Urdu markers, or 1 marker + short message, => Roman Urdu.
     if roman_hits >= 2 or (roman_hits == 1 and len(words) <= 4):
         return "ur-Latn"
-    return "en"
+    # Round 2b: English needs a POSITIVE signal too. A message with
+    # no marker in any language ("ok", "haan", "achha", "France") is
+    # inconclusive — it returns "other" so the client's language hint
+    # wins (reply_language). Before this, the fallthrough returned
+    # "en" for every marker-less message, so a Roman Urdu user typing
+    # "ok" got an English reply even though the app sent
+    # language="ur-Latn".
+    if any(w in ENGLISH_WORDS for w in words):
+        return "en"
+    return "other"
 
 
 def is_roman_urdu(text: str) -> bool:
@@ -191,13 +238,41 @@ def is_roman_urdu(text: str) -> bool:
 
 
 def reply_language(detected: str, hint: str | None) -> str:
-    """The reply language is the user's language. A client hint is only
-    used when detection is inconclusive (empty/emoji-only message)."""
+    """The reply language is the user's language.
+
+    A non-English detection always wins: a Roman Urdu marker, or a
+    different script, is strong evidence the user is speaking that
+    language. An English detection does NOT win over a non-English
+    hint: Roman Urdu speakers greet and chat in English words all
+    the time ("Hi, how are you?", "good morning"), and the app's
+    language setting (the hint) is the chat's language. 100-question
+    battery #2 (2026-12-13): "Hi, how are you?" in a ur-Latn chat
+    got an English reply because 'en' detection beat the hint. The
+    hint is also used when detection is inconclusive ("other")."""
     supported = ("en", "ur-Latn", "ur", "ar", "hi",
                  "pa", "pa-Latn", "sd", "sd-Latn", "ps", "ps-Latn",
-                 "bal", "bal-Latn", "skr", "skr-Latn")
-    if detected in supported:
+                 "bal", "bal-Latn", "skr", "skr-Latn",
+                 "bn", "bn-Latn")
+    # Arabic-script tie-break (2026-12-13): the detector returns "ur"
+    # on a tie or no signal — "ur" is the DEFAULT for Arabic script,
+    # not a positive identification. Sindhi / Pashto / Balochi /
+    # Saraiki share Urdu's function words, so a Saraiki question like
+    # "تیڈا ناں کی ہے؟" detects as "ur" on the shared words "کی" /
+    # "ہے". When the client's hint names one of those languages, the
+    # hint breaks the tie: the app knows the user's language setting.
+    # A POSITIVE detection (distinctive letters/words) still wins.
+    if detected == "ur" and hint in ("sd", "ps", "bal", "skr"):
+        return hint
+    # "ar" is the same kind of inconclusive: Arabic script with no
+    # Urdu markers is genuine Arabic OR a Pak language with no
+    # distinctive marker ("تئی نام چی انت؟" — Balochi). The hint
+    # disambiguates; a hint of "ar" returns "ar" anyway.
+    if detected == "ar" and hint in supported:
+        return hint
+    if detected in supported and detected != "en":
         return detected
     if hint in supported:
         return hint
+    if detected in supported:
+        return detected
     return "en"
