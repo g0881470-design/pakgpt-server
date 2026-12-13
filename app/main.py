@@ -32,8 +32,8 @@ _limiter = RateLimiter(config.RATE_LIMIT_PER_TOKEN, config.RATE_LIMIT_PER_IP)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    kb.load_kb()
     fs = firestore_client.init()
+    kb.load_kb()  # AFTER Firestore init, so live KB entries merge in.
     meta_log("startup", "version=" + config.VERSION,
              "kb_docs=" + str(len(kb.load_kb())),
              "firestore=" + ("connected" if fs else "disabled"))
