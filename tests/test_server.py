@@ -216,7 +216,9 @@ CATEGORY_CASES = [
     ("What is the meaning of dost in English?", "MULTILINGUAL"),
     ("Bhai Pakistan ka current economic situation kya hai?", "CURRENT_AFFAIRS"),
     ("Explain AI in Roman Urdu", "MULTILINGUAL"),
-    ("hmm", "AMBIGUOUS"),
+    ("hmm", "CASUAL_CONVERSATION"),  # Round 2b (owner 2026-12-13):
+    # a hum is an acknowledgement, never a dead end. ("bbbb" stays
+    # AMBIGUOUS — repeated letters with no meaning.)
     ("bbbb", "AMBIGUOUS"),
 ]
 
