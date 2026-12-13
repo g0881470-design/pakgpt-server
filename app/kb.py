@@ -1,0 +1,157 @@
+"""Knowledge retrieval — PakGPT server (design §3.6).
+
+The bundled KB is the on-device KB extracted from PakGptApi.java
+(2,596 unique entries; tools/extract_kb.py reproduces it). Retrieval
+here fixes the on-device bug (design R2): NO single-keyword matching.
+An entry only wins when its WHOLE trigger overlaps the question —
+token-overlap scoring with stopword removal and a minimum threshold.
+One best entry wins; the answer is that entry's text, verbatim — never
+an echo-heading, never stitched unrelated facts.
+
+Confidence: "verified" only for an exact/near-exact trigger match;
+"partial" for a strong overlap; below threshold => no entry at all
+(the pipeline then tries the second brain, then answers honestly that
+it cannot verify).
+"""
+import json
+import os
+import re
+
+from . import config
+
+_STOPWORDS = {
+    "what", "who", "which", "when", "where", "how", "why", "is", "are",
+    "was", "were", "the", "a", "an", "of", "in", "on", "to", "for",
+    "tell", "me", "about", "please", "batao", "kya", "hai", "hain",
+    "ka", "ki", "ke", "kis", "ko", "se", "aur", "yeh", "ye", "wo",
+    "is", "it", "its", "does", "do", "did", "can", "you", "your",
+    "mujhe", "bata", "do", "zara", "karo",
+    # Added after confusion probes: "and" was a content token, so the
+    # translation entry "and" -> "aur" won as a "verified" answer for
+    # "And what about Mars?". These must never be content words.
+    "and", "or", "with", "by", "from", "as", "at", "but", "so", "if",
+    "then", "than", "am", "be", "been", "being", "have", "has", "had",
+    "will", "would", "should", "could", "may", "might", "shall",
+    "not", "no", "there", "here", "i", "we", "he", "she", "they",
+    "his", "her", "their", "our", "my", "this", "that", "vs", "more",
+}
+
+_KB = None
+_DICT = None  # single-word translation pairs, kept OUT of general QA
+
+
+def load_dict() -> dict:
+    """English <-> Urdu word pairs ("food" -> "Khana").
+
+    These come from the same extracted KB, but they are a dictionary,
+    not answers. They are used ONLY for explicit translation questions
+    (category MULTILINGUAL) — never for general QA.
+    """
+    load_kb()
+    return _DICT or {}
+
+
+def _tokens(text: str) -> set:
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    return {w for w in words if w not in _STOPWORDS and len(w) > 1}
+
+
+def load_kb() -> list:
+    global _KB
+    if _KB is None:
+        with open(config.KB_PATH, encoding="utf-8") as f:
+            _KB = json.load(f)
+        # Server additions: a small set of verified general-knowledge
+        # facts the on-device KB lacks (world capitals, Pakistan basics).
+        # Kept in a separate file so the extracted KB stays verbatim.
+        additions_path = os.path.join(os.path.dirname(config.KB_PATH),
+                                      "kb_server_additions.json")
+        try:
+            with open(additions_path, encoding="utf-8") as f:
+                additions = json.load(f)
+        except FileNotFoundError:
+            additions = []
+        seen = {e["trigger"].lower() for e in _KB}
+        for entry in additions:
+            if entry["trigger"].lower() not in seen:
+                seen.add(entry["trigger"].lower())
+                _KB.append(entry)
+        for entry in _KB:
+            entry["_tokens"] = _tokens(entry["trigger"])
+        # Split off the dictionary: a single-word trigger whose answer is
+        # one or two words ("and" -> "aur", "food" -> "Khana") is a word
+        # translation, not a question anyone can ask. It must never win
+        # as a "verified" answer (it did: "And what about Mars?" -> "aur").
+        # data/kb.json stays verbatim; the split lives here, at load time.
+        global _DICT
+        _DICT = {}
+        qa = []
+        for entry in _KB:
+            if len(entry["trigger"].split()) == 1 \
+                    and len(entry["answer"].split()) <= 2:
+                _DICT[entry["trigger"].lower()] = entry["answer"]
+            else:
+                qa.append(entry)
+        _KB = qa
+    return _KB
+
+
+def search(question: str, top_n: int = 1):
+    """Return [(entry, score, confidence)] sorted by score, or [].
+
+    Score = overlap(trigger tokens, question tokens) / trigger tokens,
+    plus a bonus for the full trigger phrase appearing in the question.
+    Two guards stop hijacks (design R2):
+    - Single-token triggers: the question must be ABOUT that one thing
+      (<= 4 content words), otherwise a nonsense question steals a
+      "verified" answer from one stray word.
+    - Multi-token triggers: the match must also cover a fair share of
+      the QUESTION (overlap / question tokens >= 0.4), otherwise one
+      shared word ("velocity", "quantum") in a nonsense question wins.
+    """
+    kb = load_kb()
+    q_tokens = _tokens(question)
+    q_norm = " " + re.sub(r"[^a-z0-9 ]", " ", question.lower()) + " "
+    results = []
+    for entry in kb:
+        t_tokens = entry["_tokens"]
+        if not t_tokens:
+            continue
+        overlap = len(t_tokens & q_tokens)
+        if overlap == 0:
+            continue
+        score = overlap / len(t_tokens)
+        # Full trigger phrase present in the question: strong signal.
+        if (" " + entry["trigger"].lower() + " ") in q_norm:
+            score = min(1.0, score + 0.3)
+        # Collapsed multi-word trigger: stopwords stripped the trigger
+        # down to one token ("tell me a joke" -> {"joke"}), so a single
+        # shared word scored a perfect 1.0 and the literal sentinel
+        # answer "JOKE" was returned for "What about Joke economy?".
+        # A one-token trigger that came from a multi-word phrase only
+        # counts when the whole phrase is actually in the question.
+        if len(t_tokens) == 1 and len(entry["trigger"].split()) > 1:
+            if (" " + entry["trigger"].lower() + " ") not in q_norm:
+                continue
+        if len(t_tokens) == 1 and len(q_tokens) > 4:
+            continue
+        # Two-token triggers need BOTH words: one shared word ("economy"
+        # in "Tell economy?") must not steal a "verified" answer.
+        if len(t_tokens) == 2 and score < 1.0:
+            continue
+        if score < 0.5:
+            continue
+        if len(q_tokens) > 0 and overlap / len(q_tokens) < 0.4:
+            continue
+        confidence = "verified" if score >= 0.95 else "partial"
+        results.append((entry, round(score, 2), confidence))
+    # Best score first; on a tie the LONGER (more specific) trigger wins —
+    # "pakistan economy" must beat bare "pakistan" for "Pakistan economy?".
+    results.sort(key=lambda r: (r[1], len(r[0]["_tokens"])), reverse=True)
+    return results[:top_n]
+
+
+def lookup(question: str):
+    """Best entry for the question, or None."""
+    hits = search(question, top_n=1)
+    return hits[0] if hits else None
