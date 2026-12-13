@@ -101,19 +101,60 @@ def test_02_something_interesting():
     assert len(ans) > 40
 
 
-def test_03_vietnam_pm_honest():
-    # S1 has no live research pipeline (S2) and no second-brain key:
-    # it must NOT fabricate a name. Honest limitation, no fake sources.
+def test_03_vietnam_pm_researched(monkeypatch):
+    # S2: the research pipeline answers a current-leader question with a
+    # NAMED holder + dated sources, confidence "partial" (never
+    # "verified" from research alone). The name is NOT hardcoded here:
+    # officeholders change, and the test must not go stale with them.
+    # The live Wikipedia path is verified against Railway (see the
+    # strengthening report); here the research call is mocked so the
+    # test does not depend on the network.
+    import app.pipeline as pipeline_mod
+
+    def fake_leader(role, country, client=None):
+        return {
+            "name": "Test Holder", "role": "Prime Minister",
+            "country": "vietnam", "since": "5 April 2021",
+            "sources": [
+                {"title": "Prime Minister of Vietnam",
+                 "url": "https://en.wikipedia.org/wiki/Prime_Minister_of_Vietnam",
+                 "published": "10 Dec 2026", "publisher": "Wikipedia"},
+                {"title": "Test Holder",
+                 "url": "https://en.wikipedia.org/wiki/Test_Holder",
+                 "published": "10 Dec 2026", "publisher": "Wikipedia"},
+            ],
+            "evidence": "Test Holder is serving as the Prime Minister of Vietnam.",
+        }
+
+    monkeypatch.setattr(pipeline_mod.research, "research_leader", fake_leader)
     r = ask("Who is the current Prime Minister of Vietnam?")
     assert r.status_code == 200
     data = r.json()
-    assert data["sources"] == [] or all(
-        "vietnam" in (s.get("title", "") + s.get("url", "")).lower()
-        for s in data["sources"])
-    # Either an honest limitation, or dated headlines labelled partial.
+    assert "Test Holder" in data["answer"]
+    assert data["confidence"] == "partial"
+    assert len(data["sources"]) == 2
+    assert all(s.get("published") for s in data["sources"])
+    assert data["quality_check"] == "passed"
+
+
+def test_03_vietnam_pm_honest_when_research_fails(monkeypatch):
+    # Research unavailable (network down / no agreement): the server
+    # must NOT fabricate a name — honest limitation, no fake sources.
+    import app.pipeline as pipeline_mod
+
+    monkeypatch.setattr(pipeline_mod.research, "research_leader",
+                        lambda role, country, client=None: None)
+    monkeypatch.setattr(pipeline_mod.research, "research_population",
+                        lambda place, client=None: None)
+    # News RSS also unavailable in this scenario: no name may appear.
+    monkeypatch.setattr(pipeline_mod.news_mod, "fetch_news",
+                        lambda topic="", lang="en", limit=5: ([], "down"))
+    r = ask("Who is the current Prime Minister of Vietnam?")
+    assert r.status_code == 200
+    data = r.json()
+    assert "Pham Minh Chinh" not in data["answer"]
+    assert "Lê Minh" not in data["answer"]
     assert data["confidence"] in ("partial", "unverified")
-    assert "Pham Minh Chinh" not in data["answer"] or data["sources"], \
-        "a current-leader name without sources is fabrication"
 
 
 def test_05_explain_ai():
