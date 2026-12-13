@@ -30,8 +30,65 @@ import time
 
 from . import config
 
+# Round 2 durability: the queue used to live only at
+# config.LEARN_QUEUE_PATH (data/learn_queue.jsonl inside the repo) and
+# was wiped on every Railway redeploy (the repo is re-cloned). Now:
+#   - LEARN_QUEUE_DIR env var points the queue at a PERSISTENT
+#     directory (Railway Volume mounted at /data, or any local dir);
+#     the queue file survives redeploys there.
+#   - Without the env var the default repo path is used (same as
+#     before — the existing tests monkeypatch config.LEARN_QUEUE_PATH
+#     and still pass, because queue_path() reads it at call time).
+#   - queue_question() dedups by normalized question text, so a
+#     repeated unknown question does not spam the queue.
+# Firestore (S3) is still the owner's step (FIRESTORE_ENABLED=1 +
+# FIREBASE_SERVICE_ACCOUNT_JSON in Railway Variables); until then
+# "disk" is the durable mode and health reports it.
+_LEARN_QUEUE_FILENAME = "learn_queue.jsonl"
+
+
+def queue_path() -> str:
+    """Where the queue file lives (resolved on every call, so tests
+    and env changes take effect without a restart)."""
+    queue_dir = os.environ.get("LEARN_QUEUE_DIR")
+    if queue_dir:
+        return os.path.join(queue_dir, _LEARN_QUEUE_FILENAME)
+    return config.LEARN_QUEUE_PATH
+
+
+def queue_mode() -> str:
+    """'disk' — the queue is a JSONL file on a persistent volume
+    (or the repo default). 'firestore' once S3 lands."""
+    return "disk"
+
+
+def read_queue() -> list[dict]:
+    """All queued records (bad lines skipped)."""
+    path = queue_path()
+    records: list[dict] = []
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    records.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+    except FileNotFoundError:
+        pass
+    return records
+
 
 def queue_question(install_id: str, question: str, language: str) -> dict:
+    # Dedup: the same question (case/space-insensitive) is already
+    # queued — return the existing record instead of appending a
+    # second copy.
+    norm = " ".join(question.split()).lower()
+    for existing in read_queue():
+        if " ".join(str(existing.get("question", "")).split()).lower() == norm:
+            return existing
     record = {
         "install_id": install_id,
         "question": question,
@@ -42,8 +99,9 @@ def queue_question(install_id: str, question: str, language: str) -> dict:
         "answer": None,
         "source": None,
     }
-    os.makedirs(os.path.dirname(config.LEARN_QUEUE_PATH), exist_ok=True)
-    with open(config.LEARN_QUEUE_PATH, "a", encoding="utf-8") as f:
+    path = queue_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
     return record
 
@@ -70,8 +128,4 @@ def verify_and_promote(record: dict, verified_answer: str,
 
 
 def queue_count() -> int:
-    try:
-        with open(config.LEARN_QUEUE_PATH, encoding="utf-8") as f:
-            return sum(1 for _ in f)
-    except FileNotFoundError:
-        return 0
+    return len(read_queue())
