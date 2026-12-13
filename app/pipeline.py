@@ -32,8 +32,10 @@ import random
 import re
 from dataclasses import dataclass, field
 
-from . import config, kb, language, math_solver, news as news_mod
-from . import phrases, quality, research, second_brain, tone, translator
+from . import config, kb, language, learn, math_solver, medicines
+from . import news as news_mod
+from . import phrases, quality, research, search, second_brain, tone
+from . import translator
 from . import weather as weather_mod
 from .router import route
 
@@ -71,11 +73,14 @@ class Retrieval:
     confidence: str = "unverified"
     sources: list = field(default_factory=list)
     origin: str = "honest"  # kb | research_leader | research_population |
-    # news | math | dictionary | second_brain | conversational | honest
+    # research_tavily | research_serper | research_ddg | research_wikipedia
+    # | research_direct_fetch | medicine | news | math | dictionary |
+    # second_brain | conversational | honest
     evidence: str = ""      # source snippet (contradiction check)
     claim: str = ""         # the fact asserted (name / amount)
     score: float | None = None  # KB whole-topic overlap, if any
     render: str = "raw"     # raw | kb | math | leader | population | dict
+    # | medicine | research
     render_data: dict = field(default_factory=dict)
     conversational: bool = False
     repeat: bool = False
@@ -132,6 +137,7 @@ def _resolve_followup(message: str, history: list) -> str:
     kb_tokens = set()
     person_tokens = set()
     place_tokens = set()
+    city_tokens = set()
     for entry in entries:
         trig = entry["trigger"].lower()
         toks = {w for w in re.findall(r"[a-z]+", trig) if len(w) >= 4}
@@ -142,10 +148,17 @@ def _resolve_followup(message: str, history: list) -> str:
             if len(w) >= 4)
         if trig.startswith(("who is", "who was")):
             person_tokens.update(toks)
-        # Places: capital cities + countries.
+        # Places: capital cities + countries. Kept SEPARATE: "wahan"
+        # (there) must prefer the CITY just named ("Islamabad") over
+        # the country ("Pakistan") — the phone-proven follow-up
+        # "Pakistan ka capital kya hai? -> Wahan ki population?" was
+        # resolving to Pakistan (241.5m) instead of Islamabad (1.1m)
+        # because "Pakistan" is the first capitalised word in the
+        # assistant's Roman Urdu reply.
         m = re.match(r"^(.+?) is the capital of (.+?)\.?$",
                      entry["answer"].strip())
         if m:
+            city_tokens.add(m.group(1).strip().lower())
             place_tokens.add(m.group(1).strip().lower())
             place_tokens.add(re.sub(r"^the ", "", m.group(2).strip().lower()))
     thing_tokens = set()
@@ -186,8 +199,21 @@ def _resolve_followup(message: str, history: list) -> str:
             return False
         return True
 
+    def _ok_city(word: str) -> bool:
+        """'wahan' phase 1: only a capital CITY counts."""
+        w = word.lower()
+        return w not in _NOT_ENTITIES and w in city_tokens
+
     for turn in ordered:
         text = turn.get("text", "")
+        # Phase 1 for "wahan": prefer the capital city just named.
+        if is_place:
+            for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
+                if _ok_city(word):
+                    return pronouns.sub(word, message, count=1)
+            for word in re.findall(r"\b([a-z]{4,})\b", text.lower()):
+                if _ok_city(word):
+                    return pronouns.sub(word.capitalize(), message, count=1)
         for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
             if _ok(word):
                 return pronouns.sub(word, message, count=1)
@@ -310,7 +336,7 @@ def _research_first(effective: str, lang: str):
 
 
 def stage_retrieval(message: str, effective: str, decision, lang: str,
-                    history: list, repeat_topic):
+                    history: list, repeat_topic, install_id=None):
     """Find the answer's raw material. Never invents: a miss returns
     an honest limitation (origin 'honest')."""
     category = decision.category
@@ -351,8 +377,17 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
 
     # 5. Casual conversation.
     if category == "CASUAL_CONVERSATION":
-        if intent == "compliment":
+        if intent == "praise":
+            # "acha research kar rahe hain aap" — warm acknowledgement,
+            # never a question-answering template. (Phone failure
+            # 2026-12-13: the compliment got the research template.)
+            text = _pool_text("praise", lang, history) or phrases.dont_know(lang)
+        elif intent == "compliment":
             text = _pool_text("compliment", lang, history) or phrases.dont_know(lang)
+        elif intent == "interjection":
+            # "Aby Bhai" / "oye" — a call for attention, never
+            # "Samajh nahi aaya". (Phone failure 2026-12-13.)
+            text = _pool_text("interjection", lang, history) or phrases.dont_know(lang)
         elif intent == "joke_request":
             text = _pool_text("joke", lang, history) or phrases.dont_know(lang)
         elif intent == "anger":
@@ -397,8 +432,25 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             return Retrieval(text=entry["answer"], confidence=conf,
                              origin="kb", score=score, render="kb",
                              repeat=True)
+        # The last topic may have been a medicine (answered from the
+        # pack, not the KB) — re-answer it from the pack.
+        med = medicines.detect_medicine(repeat_topic)
+        if med is not None:
+            return Retrieval(text="", confidence="verified",
+                             origin="medicine", render="medicine",
+                             render_data={"entry": med}, repeat=True)
         return Retrieval(text=phrases.dont_know(lang), confidence="unverified",
                          origin="honest", render="raw")
+
+    # 8b. Medicines pack (the CACHE for brand-name drug questions).
+    # "Azomox tablet kis group ki hy" — a brand name no free public
+    # source can bridge to its generic (verified 2026-12-13), so the
+    # curated pack answers it. Generic names are NOT in the pack:
+    # they are the research engine's job (step 11b).
+    med = medicines.detect_medicine(effective)
+    if med is not None:
+        return Retrieval(text="", confidence="verified", origin="medicine",
+                         render="medicine", render_data={"entry": med})
 
     # 9. S2 research first (leader / population), any category.
     researched = _research_first(effective, lang)
@@ -494,8 +546,64 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         if status == "ok" and answer_text:
             return Retrieval(text=answer_text, confidence="partial",
                              origin="second_brain", render="raw")
+
+    # 11b. General research (the ENGINE) — the KB is the cache;
+    # research answers what the KB does not. Only for factual
+    # questions. The free search layer runs the owner's chain:
+    # Tavily -> Serper -> DuckDuckGo -> Wikipedia -> direct page fetch.
+    if category in ("GENERAL_KNOWLEDGE", "EDUCATIONAL", "TECHNICAL",
+                    "HISTORICAL", "CURRENT_AFFAIRS", "ANALYTICAL") \
+            or intent == "question":
+        subject = research.extract_subject(effective)
+        if subject:
+            hit = search.web_search(subject)
+            if hit:
+                return _research_retrieval(hit, subject, effective)
+
+    # 12. Honest limitation — and the question is QUEUED for learning
+    # (the "research" the old template promised, made real: the
+    # question enters the /v1/learn approval queue and is only added
+    # to the KB after verification). Queueing never breaks the answer.
+    if category in ("GENERAL_KNOWLEDGE", "EDUCATIONAL", "TECHNICAL",
+                    "HISTORICAL", "CURRENT_AFFAIRS", "ANALYTICAL") \
+            and len(effective.split()) >= 3:
+        try:
+            learn.queue_question(install_id or "server", effective, lang)
+        except Exception:
+            pass
     return Retrieval(text=phrases.dont_know(lang), confidence="unverified",
                      origin="honest", render="raw")
+
+
+_MEDICINE_WORDS = ("tablet", "capsule", "syrup", "dawai", "dawaai", "dawa",
+                   "medicine", "injection", "cream", "drops", "tablet")
+
+
+def _research_retrieval(hit: dict, subject: str, effective: str) -> Retrieval:
+    """Build a Retrieval from a web_search hit.
+
+    The claim the Quality Check verifies must actually appear in the
+    evidence: prefer the article title, else a subject token that is
+    in the evidence. When no verifiable claim exists, stage_reasoning
+    downgrades this to the honest limitation instead of trusting it."""
+    origin = "research_" + hit["origin"]
+    evidence = hit.get("evidence") or ""
+    title = (hit.get("title") or "").strip()
+    claim = ""
+    if title and title.lower() in evidence.lower():
+        claim = title
+    else:
+        for tok in subject.lower().split():
+            if len(tok) >= 3 and tok in evidence.lower():
+                claim = tok
+                break
+    is_medicine = bool(hit.get("medicine_class")) or any(
+        w in effective.lower() for w in _MEDICINE_WORDS)
+    return Retrieval(text="", confidence="partial", sources=hit["sources"],
+                     origin=origin, evidence=evidence, claim=claim,
+                     render="research",
+                     render_data={"hit": hit, "subject": subject,
+                                  "is_medicine": is_medicine})
 
 
 # ---------------------------------------------------------------------------
@@ -505,9 +613,16 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
 def stage_reasoning(retrieval: Retrieval, decision, lang: str):
     """Verify what retrieval found. Maths is computed, not guessed;
     research is capped at 'partial' (one pipeline, one source, is not
-    certainty); a KB hit keeps the score the lookup measured."""
-    if retrieval.origin in ("research_leader", "research_population"):
+    certainty); a KB hit keeps the score the lookup measured. A
+    research hit with NO verifiable claim in its evidence cannot be
+    trusted — it is downgraded to the honest limitation here, before
+    the Quality Check ever sees it."""
+    if retrieval.origin.startswith("research_"):
         retrieval.confidence = "partial"  # never "verified" from research
+        if not retrieval.claim:
+            return Retrieval(text=phrases.dont_know(lang),
+                             confidence="unverified", origin="honest",
+                             render="raw")
     return retrieval
 
 
@@ -609,9 +724,77 @@ def stage_language(retrieval: Retrieval, lang: str):
             text = (f"The weather in {d['place']} is {d.get('temp_c')}°C"
                     f"{cond}.")
             gap = True
+    elif retrieval.render == "medicine":
+        # Curated pack (the CACHE): fully rendered in the reply
+        # language, with the doctor/pharmacist disclaimer built in.
+        entry = retrieval.render_data["entry"]
+        rendered = medicines.render_medicine(entry, lang)
+        if rendered is not None:
+            text = rendered
+        else:
+            # Native-script Pak code: no rendering exists — honest
+            # limitation, and the confidence drops with it.
+            return (phrases.dont_know(lang),
+                    Retrieval(text="", confidence="unverified",
+                              origin="honest", render="raw"), True)
+    elif retrieval.render == "research":
+        hit = retrieval.render_data["hit"]
+        subject = retrieval.render_data["subject"]
+        is_medicine = retrieval.render_data.get("is_medicine", False)
+        rendered = None
+        if is_medicine and hit.get("medicine_class"):
+            title = (hit.get("title") or "").strip()
+            if title:
+                rendered = translator.render_research_medicine(
+                    title, hit["medicine_class"], lang)
+        if rendered is None:
+            answer_text = _research_answer_text(hit)
+            if answer_text:
+                rendered = translator.render_research_summary(
+                    subject, answer_text, lang)
+        if rendered is not None:
+            # Researched answers carry their source + date IN the
+            # reply (the owner asked for answers WITH source + date).
+            text = rendered + _source_line(hit, lang)
+        elif phrases.is_pak_language(lang):
+            return (phrases.dont_know(lang),
+                    Retrieval(text="", confidence="unverified",
+                              origin="honest", render="raw"), True)
+        else:
+            text = _research_answer_text(hit) or phrases.dont_know(lang)
+            gap = True
     if retrieval.repeat and _REPEAT_PREFIX.get(lang):
         text = _REPEAT_PREFIX[lang] + text
     return text, retrieval, gap
+
+
+def _research_answer_text(hit: dict) -> str:
+    """The quotable answer text from a web_search hit, sanitized
+    (fetched text is untrusted data — strip HTML, drop instruction-
+    like sentences) and capped at 600 chars."""
+    if hit.get("answer"):
+        return research.sanitize_fetched_text(hit["answer"])[:600]
+    for res in hit.get("results") or []:
+        content = res.get("content") or res.get("snippet") or ""
+        if content:
+            return research.sanitize_fetched_text(content)[:600]
+    return ""
+
+
+def _source_line(hit: dict, lang: str) -> str:
+    """' (Source: Wikipedia — 10 Dec 2026)' in the reply language."""
+    sources = hit.get("sources") or []
+    if not sources:
+        return ""
+    src = sources[0]
+    publisher = src.get("publisher") or src.get("title") or "Wikipedia"
+    date = src.get("published") or ""
+    suffix = f" — {date}" if date else ""
+    if lang == "ur":
+        return f" (ذریعہ: {publisher}{suffix})"
+    if lang == "en":
+        return f" (Source: {publisher}{suffix})"
+    return f" (Zariya: {publisher}{suffix})"
 
 
 # ---------------------------------------------------------------------------
@@ -631,7 +814,8 @@ def stage_response(text: str, retrieval: Retrieval, decision,
     }
 
 
-def run(message: str, lang: str, history: list, category_hint=None):
+def run(message: str, lang: str, history: list, category_hint=None,
+        install_id=None):
     """Run the full pipeline. Returns the /v1/answer contract dict
     (minus transport fields)."""
     history = history or []
@@ -641,11 +825,22 @@ def run(message: str, lang: str, history: list, category_hint=None):
     effective, repeat_topic = stage_context(message, decision, history)
     # Stage 3 — Retrieval.
     retrieval = stage_retrieval(message, effective, decision, lang,
-                                history, repeat_topic)
+                                history, repeat_topic, install_id)
     # Stage 4 — Reasoning.
     retrieval = stage_reasoning(retrieval, decision, lang)
     # Stage 5 — Language.
     text, retrieval, gap = stage_language(retrieval, lang)
+    # No-repeat rule (Azomox fix B): if the previous assistant reply
+    # was the limitation template AND this reply is the SAME template,
+    # take a different path — a clarifying question, never the
+    # template twice.
+    limitation = phrases.dont_know(lang)
+    if text.strip() == limitation.strip():
+        for turn in reversed(history):
+            if turn.get("role") == "assistant":
+                if turn.get("text", "").strip() == limitation.strip():
+                    text = phrases.clarify(lang)
+                break
     # Stage 6 — Response Generator (provisional; stage 7 may replace it).
     out = stage_response(text, retrieval, decision, "passed", gap)
     # Stage 7 — Quality Check (the gate).
@@ -655,14 +850,15 @@ def run(message: str, lang: str, history: list, category_hint=None):
         origin=retrieval.origin,
         conversational=retrieval.conversational,
         score=retrieval.score, evidence=retrieval.evidence,
-        claim=retrieval.claim)
+        claim=retrieval.claim, history=history)
     if gate_gap:
         out["language_gap"] = True
     if not passed:
-        # Never emit the bad answer: the honest limitation instead,
-        # in the user's language, with the check name for observability.
+        # Never emit the bad answer — and never the limitation
+        # template as the fallback either (it could be the repeat):
+        # a clarifying question instead, in the user's language.
         return {
-            "answer": phrases.dont_know(lang),
+            "answer": phrases.clarify(lang),
             "sources": [],
             "category": decision.category,
             "confidence": "unverified",
