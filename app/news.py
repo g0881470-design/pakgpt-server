@@ -16,10 +16,12 @@ from email.utils import parsedate_to_datetime
 
 import httpx
 
+from . import cache as cache_mod
 from . import config
 from .http_client import make_client
 
 _FRESHNESS_SECONDS = 48 * 3600  # 48 hours, same as the app.
+_NEWS_TTL_S = 900.0  # 15 minutes — headlines are re-fetched, not stale.
 
 
 def _parse_date(s: str):
@@ -50,7 +52,14 @@ def fetch_news(topic: str = "", lang: str = "en", limit: int = 10):
 
     items: [{"title", "url", "source", "published"}] — published is an
     ISO date string. Only items younger than 48h are returned.
-    """
+
+    Cached 15 minutes per (topic, lang, limit): repeat news questions
+    answer from memory in milliseconds. The 48h filter ran at fetch
+    time, so a 15-minute-old cache is still fresh."""
+    cache_key = f"news:{topic.lower().strip()}:{lang}:{limit}"
+    cached = cache_mod.NEWS_CACHE.get(cache_key)
+    if cached is not None:
+        return list(cached), None
     params = {"hl": "en-PK" if lang.startswith("ur") else "en-US",
               "gl": "PK" if lang.startswith("ur") else "US",
               "ceid": "PK:en" if lang.startswith("ur") else "US:en"}
@@ -89,6 +98,7 @@ def fetch_news(topic: str = "", lang: str = "en", limit: int = 10):
         })
         if len(items) >= limit:
             break
+    cache_mod.NEWS_CACHE.set(cache_key, list(items), _NEWS_TTL_S)
     return items, None
 
 
