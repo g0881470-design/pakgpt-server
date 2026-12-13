@@ -12,7 +12,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app/ ./app/
-COPY data/kb.json ./data/kb.json
+COPY data/ ./data/
 
 # No secrets are copied into the image. Keys come from the host's
 # environment at runtime (Render/Cloud Run secret management).
