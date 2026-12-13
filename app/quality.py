@@ -27,6 +27,12 @@ Every answer passes through this gate BEFORE it is sent. It checks:
      echo-hijack bug).
   5. no_contradiction — for researched answers, the claimed fact
      must appear in at least one source's evidence text.
+  6. no_repeat — the honest-limitation template must NEVER be
+     repeated twice in a row (the Azomox phone failure 2026-12-13:
+     the same "research kar raha hoon" template came back word for
+     word on the user's compliment). A repeated identical template
+     is a failed answer: the caller must take a different path
+     (a clarifying question), never emit the template again.
 
 Returns (passed: bool, failed_check: str | None, gap: str | None).
 The caller logs the failed check name (metadata only) and falls back
@@ -34,6 +40,8 @@ to the honest limitation when passed is False. Nothing about the
 user's message is logged — only the check name.
 """
 import re
+
+from . import phrases
 
 _BANNED_ENGLISH = ("Hello", "Got it", "Okay", "Hope that helps",
                    "I don't have", "I don't know", "Sorry, I",
@@ -72,7 +80,7 @@ def check_relevance(answer: str, question: str, score: float | None,
     """The answer must be about the question asked."""
     if origin == "conversational":
         return True  # pools are keyed by intent, not by topic
-    if origin in ("research_leader", "research_population"):
+    if origin.startswith("research_"):
         # The claimed name/amount must appear in a source snippet.
         if not evidence:
             return False
@@ -81,7 +89,8 @@ def check_relevance(answer: str, question: str, score: float | None,
         if score is None:
             return False
         return score >= 0.4
-    if origin in ("math", "dictionary", "news", "honest", "weather"):
+    if origin in ("math", "dictionary", "news", "honest", "weather",
+                  "medicine"):
         return True
     if origin == "second_brain":
         return True
@@ -91,7 +100,7 @@ def check_relevance(answer: str, question: str, score: float | None,
 def check_no_invention(confidence: str, sources: list, origin: str) -> bool:
     """'verified' needs a KB match or 2-source research; researched
     answers need >= 1 dated source."""
-    if origin in ("research_leader", "research_population"):
+    if origin.startswith("research_"):
         if not sources:
             return False
         if confidence == "verified":
@@ -107,7 +116,7 @@ def check_no_invention(confidence: str, sources: list, origin: str) -> bool:
             return False
         return confidence in ("partial", "unverified")
     if confidence == "verified" and origin not in (
-            "kb", "math", "dictionary", "conversational"):
+            "kb", "math", "dictionary", "conversational", "medicine"):
         return False
     return True
 
@@ -135,21 +144,41 @@ def check_no_contradiction(answer: str, evidence: str | None,
     """For researched answers, the claimed fact must appear in at
     least one source's evidence text. claim is the name/amount the
     answer asserts (e.g. 'Pham Minh Chinh', 'over 1.1 million')."""
-    if origin not in ("research_leader", "research_population"):
+    if not origin.startswith("research_"):
         return True
     if not evidence or not claim:
         return False
     return claim.lower() in evidence.lower()
 
 
+def check_no_repeat(answer: str, language: str, history: list) -> bool:
+    """The honest-limitation template must never be repeated twice
+    in a row. If the previous assistant turn was the limitation
+    template and this answer IS the same template, the check fails
+    and the caller must take a different path (a clarifying
+    question). The Azomox phone failure: the same template came back
+    word for word on the user's compliment."""
+    if not history:
+        return True
+    limitation = phrases.dont_know(language)
+    if answer.strip() != limitation.strip():
+        return True
+    for turn in reversed(history):
+        if turn.get("role") == "assistant":
+            return turn.get("text", "").strip() != limitation.strip()
+    return True
+
+
 def check(answer: str, *, question: str, language: str, category: str,
           confidence: str, sources: list, origin: str,
           conversational: bool = False, score: float | None = None,
-          evidence: str | None = None, claim: str | None = None):
+          evidence: str | None = None, claim: str | None = None,
+          history: list | None = None):
     """Run all checks. Returns (passed, failed_check, gap).
 
     failed_check is one of: language_purity, relevance,
-    no_invention, no_echo, no_contradiction — or None when passed.
+    no_invention, no_echo, no_contradiction, no_repeat — or None
+    when passed.
     gap is "language_gap" when a factual answer stayed English for a
     non-English request (measured, not a failure)."""
     ok, gap = check_language_purity(answer, language, conversational)
@@ -163,4 +192,6 @@ def check(answer: str, *, question: str, language: str, category: str,
         return False, "no_invention", None
     if not check_no_contradiction(answer, evidence, origin, claim):
         return False, "no_contradiction", None
+    if not check_no_repeat(answer, language, history or []):
+        return False, "no_repeat", None
     return True, None, gap
