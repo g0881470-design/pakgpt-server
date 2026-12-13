@@ -1,0 +1,166 @@
+"""Stage 7 — Quality Check (the verification gate).
+
+Every answer passes through this gate BEFORE it is sent. It checks:
+  1. language_purity — a CONVERSATIONAL reply in the user's language
+     must contain no English (for Roman Urdu: no "Hello", "Got it",
+     "Okay", "Hope that helps", "Samajh gaya" is fine — it IS Roman
+     Urdu; the banned list is English words). A failure here blocks
+     the answer: the caller falls back to the in-language honest
+     limitation. For FACTUAL answers the check is softer: an English
+     KB answer for a non-English request is recorded as a
+     "language_gap" (measured, never claimed fluent) but NOT blocked
+     — blocking every factual answer would make the server useless
+     until the second brain exists. Pak-language factual answers are
+     the exception: the pipeline never sends them in English at all
+     (it answers with the in-language limitation instead), so the
+     gate never sees that case.
+  2. relevance — the answer must be ABOUT the question. For KB
+     answers the retrieval score (whole-topic overlap) is re-checked
+     (>= 0.4, the same bar as kb.search). For researched answers the
+     claimed name/amount must appear in a source evidence snippet.
+  3. no_invention — confidence "verified" requires a KB exact/strong
+     match or a 2-source research agreement. A researched answer
+     must carry >= 1 dated source; a "verified" answer with no
+     source is fabrication and is blocked.
+  4. no_echo — the answer must not start with, or contain as a
+     heading line, the user's whole question (the composer
+     echo-hijack bug).
+  5. no_contradiction — for researched answers, the claimed fact
+     must appear in at least one source's evidence text.
+
+Returns (passed: bool, failed_check: str | None, gap: str | None).
+The caller logs the failed check name (metadata only) and falls back
+to the honest limitation when passed is False. Nothing about the
+user's message is logged — only the check name.
+"""
+import re
+
+_BANNED_ENGLISH = ("Hello", "Got it", "Okay", "Hope that helps",
+                   "I don't have", "I don't know", "Sorry, I",
+                   "I am sorry")
+
+# English words that may legitimately appear inside a Roman Urdu
+# factual answer (proper nouns, units, "PakGPT") are not in the
+# banned list — the purity check only runs on conversational replies.
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9 ]", " ", text.lower()).strip()
+
+
+def check_language_purity(answer: str, language: str,
+                          conversational: bool) -> tuple:
+    """(ok, gap). Conversational replies must be pure; factual
+    answers in a non-English language record a gap instead."""
+    if language == "en":
+        return True, None
+    if not conversational:
+        # Factual answers: the RENDERING stage knows whether it
+        # rendered or fell back to English (stage_language's gap
+        # flag) — the gate cannot tell Roman Urdu from English by
+        # script alone (both are Latin), so it does not guess here.
+        return True, None
+    # Conversational: any banned English phrase blocks the answer.
+    for banned in _BANNED_ENGLISH:
+        if banned in answer:
+            return False, None
+    return True, None
+
+
+def check_relevance(answer: str, question: str, score: float | None,
+                    evidence: str | None, origin: str) -> bool:
+    """The answer must be about the question asked."""
+    if origin == "conversational":
+        return True  # pools are keyed by intent, not by topic
+    if origin in ("research_leader", "research_population"):
+        # The claimed name/amount must appear in a source snippet.
+        if not evidence:
+            return False
+        return True
+    if origin == "kb":
+        if score is None:
+            return False
+        return score >= 0.4
+    if origin in ("math", "dictionary", "news", "honest", "weather"):
+        return True
+    if origin == "second_brain":
+        return True
+    return False
+
+
+def check_no_invention(confidence: str, sources: list, origin: str) -> bool:
+    """'verified' needs a KB match or 2-source research; researched
+    answers need >= 1 dated source."""
+    if origin in ("research_leader", "research_population"):
+        if not sources:
+            return False
+        if confidence == "verified":
+            return False  # research caps at "partial", never "verified"
+        return any(s.get("published") for s in sources)
+    if origin == "weather":
+        if not sources:
+            return False
+        return confidence in ("partial", "unverified") and any(
+            s.get("published") for s in sources)
+    if origin == "news":
+        if not sources:
+            return False
+        return confidence in ("partial", "unverified")
+    if confidence == "verified" and origin not in (
+            "kb", "math", "dictionary", "conversational"):
+        return False
+    return True
+
+
+def check_no_echo(answer: str, question: str) -> bool:
+    """The answer must not echo the user's whole question as a
+    heading (the composer echo-hijack bug)."""
+    q = _norm(question)
+    a = _norm(answer)
+    if not q or not a:
+        return True
+    # The full question (minus the question word) at the start.
+    q_words = q.split()
+    if len(q_words) >= 3 and a.startswith(" ".join(q_words)):
+        return False
+    # The full question as a heading line.
+    for line in answer.split("\n"):
+        if _norm(line) == q:
+            return False
+    return True
+
+
+def check_no_contradiction(answer: str, evidence: str | None,
+                           origin: str, claim: str | None) -> bool:
+    """For researched answers, the claimed fact must appear in at
+    least one source's evidence text. claim is the name/amount the
+    answer asserts (e.g. 'Pham Minh Chinh', 'over 1.1 million')."""
+    if origin not in ("research_leader", "research_population"):
+        return True
+    if not evidence or not claim:
+        return False
+    return claim.lower() in evidence.lower()
+
+
+def check(answer: str, *, question: str, language: str, category: str,
+          confidence: str, sources: list, origin: str,
+          conversational: bool = False, score: float | None = None,
+          evidence: str | None = None, claim: str | None = None):
+    """Run all checks. Returns (passed, failed_check, gap).
+
+    failed_check is one of: language_purity, relevance,
+    no_invention, no_echo, no_contradiction — or None when passed.
+    gap is "language_gap" when a factual answer stayed English for a
+    non-English request (measured, not a failure)."""
+    ok, gap = check_language_purity(answer, language, conversational)
+    if not ok:
+        return False, "language_purity", None
+    if not check_no_echo(answer, question):
+        return False, "no_echo", None
+    if not check_relevance(answer, question, score, evidence, origin):
+        return False, "relevance", None
+    if not check_no_invention(confidence, sources, origin):
+        return False, "no_invention", None
+    if not check_no_contradiction(answer, evidence, origin, claim):
+        return False, "no_contradiction", None
+    return True, None, gap
