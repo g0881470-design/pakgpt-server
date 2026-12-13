@@ -391,3 +391,258 @@ class + non-breaking-space normalisation).
 
 **20-day window:** open until ~2 Jan 2027. This was milestone 1 (Azomox round).
 The next round starts from §12 — weakest point first.
+
+---
+
+# Round 2 — Interim Milestone Report (2026-12-13, ~21:30 PKT)
+
+**Status: PUSHED LIVE and live-verified this session.** Round 2 is NOT finished —
+the live research engine (owner order 21:15 PKT) is the next build — but the
+milestone the owner asked about at 21:16 PKT ("mujhe us bande ki progress pata
+ho") is now live, not just local.
+
+## 1. What the parent verified live BEFORE this push (21:14 PKT)
+
+- Health ok; kb_docs **2,610** (was 2,583); learn_queued **16** with
+  learn_queue_mode **disk** (durable queue landed); research cache **12
+  entries**; answers served **n=82, p50 21 ms, p95 4,063 ms**.
+- **"acha" STILL failed live at 21:16 PKT** ("Samajh nahi aaya Bhai Jan").
+  That observation was CORRECT at the time: the one-word fix had been built
+  and tested locally but had NOT been pushed — the live server still ran
+  the pre-fix code. The gap was the missing push, not the fix.
+
+## 2. The push that closed the gap (~21:25 PKT)
+
+- **All 57 tracked files** pushed to https://github.com/g0881470-design/pakgpt-server
+  via `push_server.py` (new files `git add`ed first: app/fuzzy.py,
+  app/identity.py, app/imagegen.py, app/roadmap.py, app/vision.py,
+  tests/test_identity.py, tests/test_spelling.py, tests/test_vision_image.py).
+  `PakGPT-server-source-v1/` + `.zip` stayed UNtracked, as required.
+- Railway redeployed. Live health after: **kb_docs 2,640** (was 2,610);
+  learn_queue_mode **disk**; learn_queued **0** (see the honest note in §6);
+  Tavily/Serper **unconfigured** (owner steps pending).
+- **Full pytest before the push: 301 passed, 0 failed** (local, 55.87 s).
+
+## 3. Live-verified AFTER the push (curl, this session)
+
+| Input | Live answer (first ~100 chars) | Verdict |
+|---|---|---|
+| `acha` (ur-Latn) | "Ji Bhai Jan, samajh gaya — aur kya poochna hai?" | **FIXED** — no more "Samajh nahi aaya" |
+| `ok` (ur-Latn) | "Acha, theek hai! Batao, aur kya baat karni hai?" | **FIXED** — Roman Urdu, was English |
+| `Alhamdulillah` | "Alhamdulillah Bhai Jan! Main theek hoon..." | PASS |
+| `Tumhara naam kya hai?` | "Mera naam PakGPT hai — main The Unknown Interactive..." | PASS (IDENTITY) |
+| `Tuhinjo nalo chha ahe?` (sd-Latn) | "Munhjo nalo PakGPT ahe — maan The Unknown Interactive..." | PASS — was English limitation |
+| `Tuhada naa ki hai?` (pa-Latn) | "Mera naa PakGPT hai — main The Unknown Interactive..." | PASS |
+| `আপনার নাম কী?` (bn) | "আমার নাম PakGPT — আমি The Unknown Interactive..." | PASS — Bengali script |
+| `India ka captal kya hai?` | "India ka capital New Delhi hai." | PASS — typo tolerated |
+| `7 multply 8 kitna hota hai?` | "7 * 8 = 56 hai." | PASS |
+| `Azomox kis liye use hoti hai?` | "Azomox amoxicillin hai — penicillin group ki antibiotic hai..." | PASS — 4-part standard |
+| `What is your name?` (en) | "My name is PakGPT — an AI assistant made by The Unknown Interactive." | PASS |
+
+**Vision live:** POST /v1/vision → 200, OCR verified on a real photo
+("HELLO PAKGPT 123 / Pakistan Zindabad", confidence `verified`).
+**Image live:** POST /v1/image → 200, base64 image returned (mountain lake
+at sunset; the earlier Pollinations 402 FREE_LIMIT was transient
+rate-limiting on rapid repeats, 1 image / 45 s per IP).
+
+**5-tablet medicine standard, live** (Azomox, Panadol, Brufen, Augmentin,
+Disprin): every answer carries all four parts — (a) group, (b) why used,
+(c) who for, (d) prominent doctor/pharmacist warning — and no dosage.
+
+## 4. What landed in Round 2 so far (with test counts)
+
+- **One-word / casual inputs** (owner order 19:51 PKT): acknowledge router +
+  language-detection fix; 39-word battery in tests. Live: "acha" and "ok"
+  now get natural Roman Urdu replies, never a dead end, never English.
+- **Medicine 4-part standard** (owner order 19:04 PKT): pack + research
+  renders carry (a) group, (b) why, (c) who, (d) prominent doctor warning;
+  no dosage anywhere. 5-tablet test live-verified (§3).
+- **Identity in EVERY Pakistan language** (owner orders 20:53 + 20:55 PKT):
+  new `app/identity.py` — 15 language variants × 5 topics (name, maker,
+  CEO, company, where-from), verbatim in the user's own language and
+  script. `tests/test_identity.py`: **38 tests** (name in all 15 variants,
+  maker/CEO/company/from, negatives: "Us ka naam kya hai?",
+  "Apple ka CEO kaun hai?", "Ye kis ne banaya?" are NOT identity).
+  Root causes fixed: detection returned `other` for Roman Sindhi /
+  Balochi / Pashto (markers added); KB identity triggers were English-only;
+  research hijacked "Tumhara naam kya hai?" with a FILM article.
+- **Bengali, 8th language** (owner order 20:55 PKT): script-block detection,
+  Roman Bengali markers, phrase tables (GREET / HOW_ARE_YOU / THANKS /
+  FAREWELL / JOKE / MOTIV / CAPABLE / DONT_KNOW + a second limitation
+  variant), language-switch target. Pure Bengali script in → pure Bengali
+  script out.
+- **Native-script greetings** (owner order 20:55 PKT): the router's `_norm`
+  strips every non-Latin letter, so "السلام علیکم", "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ" and
+  "আসসালামু আলাইকুম" could never match the Latin greeting list — they
+  fell to AMBIGUOUS. New raw-text script-greeting hook (word-boundary,
+  Unicode-aware) fixes all three scripts.
+- **Spelling tolerance** (owner order 20:58 PKT, ship-blocker): new
+  `app/fuzzy.py` — canonical map (~110 entries: slang "q" = "kya",
+  "kro" = "karo", Alhamdulillah variants, common English typos) applied
+  to the router, the identity check and the KB topic; Levenshtein fuzzy
+  KB lookup (distance 1 for 4–7 letters, 2 for 8+, same first letter),
+  **fuzzy-only matches capped at score 0.85 — never "verified"**;
+  fuzzy medicine-name matching (Augmentn → Augmentin, Brufan → Brufen);
+  new "doing" intent ("q kar rahe ho?" → "Main aap se baat kar raha
+  hoon..."). `tests/test_spelling.py`: **56 tests (52 misspelled cases)**.
+- **/v1/vision** (owner order 20:05 PKT): OCR via Tesseract (Dockerfile
+  `tesseract-ocr` + `tesseract-ocr-urd`), Groq vision only when
+  `GROQ_API_KEY` is present, honest limitation otherwise, never invents
+  photo contents, never logs image/base64, max 1 MB → 422.
+  `tests/test_vision_image.py`: **11 tests**. Live-verified (§3).
+- **/v1/image** (owner order 20:13 PKT): Pollinations.ai free no-key route,
+  server-side fetch, base64 ≤ 500 KB, downscale if needed, safety refusals
+  (violence / explicit / real-person face fakes) in the user's language,
+  honest limitation when down. **Hidden-tool rule** (20:16 PKT): NO image
+  button/icon/toggle anywhere — intent detected from plain chat text only.
+  Roman Urdu prompts work server-side. Live-verified (§3).
+- **Cold start** (Round 2 item 1): measured — ~1 s of the ~20 s is code,
+  ~19 s is Railway boot; Dockerfile `compileall` added. Hobby $5/mo
+  always-on is the only true fix — **never bought; needs the owner's
+  explicit approval**.
+- **Learn queue durable on disk** (Round 2 item 4): `LEARN_QUEUE_DIR`,
+  dedup, `learn_queue_mode: disk`. See §6 for the honest limit.
+- **Per-language KB coverage** (Round 2 item 2): base kb.json 97/2596 =
+  3.7% ur-Latn/ur/pa-Latn (96 others); live KB 141/2610 = 5.4% (measured
+  before this push). Re-measure at 2,640 docs is pending (§7).
+- **Generic drug classes** (Round 2 item 2): `data/generic_classes.json`
+  (59 generics, verified; ranitidine deliberately excluded); Augmentin
+  generic now `co-amoxiclav (amoxicillin + clavulanic acid)`; definitional-
+  sentence extractor; medicine 4-part standard (§4 above).
+- **100-question battery**: local **100/100** (run 6, p50=6 ms p95=1721 ms
+  max=3147 ms); 72-case battery **72/72** locally. The owner is running
+  the 100 questions on his phone — the live full battery has not been run
+  by me (rate limits: 60/hr per token, 120/hr per IP); live spot-checks
+  (§3) all pass.
+- **Full pytest: 301 passed, 0 failed** (local, 55.87 s). Was 141/141 at
+  the end of Round 1, 207 after the Round 2 fix batches.
+
+## 5. Image quality verdict (honest — owner order 20:15 PKT)
+
+- **Pollinations (Stage 1, live now):** works — mountain lake + Roman Urdu
+  prompt verified live, 99 KB, 5–8 s. Quality is decent stock-style
+  imagery. **It does NOT beat Nano Banana** — do not pretend it does.
+  Free limit: 1 image / 45 s per IP (402 FREE_LIMIT on rapid repeats).
+- **Nano Banana (Gemini 2.5 Flash Image) — free-tier facts, verified by
+  search 2026-12-13:** there is **NO free API tier for image output on
+  ANY Nano Banana model** (Google's pricing page lists free tier as "Not
+  available" for every image model). Original Nano Banana
+  (`gemini-2.5-flash-image`) is **deprecated, shuts down 15 Mar 2027**,
+  $0.039/image ($0.0195 batch). Nano Banana 2.1 / 2 Lite:
+  **$0.0336 per 1K image, no free tier**. Nano Banana Pro: $0.134 per
+  1K/2K image. The Gemini APP has free usage (compute-based limits,
+  refreshes every 5 h up to a weekly limit) — but that is the consumer
+  app, not an API PakGPT can call. **Upgrade path: Google Cloud project +
+  billing (card) + $5 prepaid (~148 images at $0.0336) + key in Railway
+  Variables — needs the owner's explicit approval.** There is no
+  free-signup-only, no-card API route. Recommendation: Pollinations stays
+  the free route; Nano Banana only with his approval.
+- **"Well aligned":** prompt understood in the user's language (Roman Urdu
+  prompts verified server-side), the image returns inside the chat, failures
+  are honest — no bolt-on feel, no fake/broken image ever.
+
+## 6. Training track (corrected framing — owner correction 20:19 PKT)
+
+The training program is **THE WHOLE PAKGPT BRAIN** — router, knowledge,
+research, answers, conversation, languages — continuously improved in the
+background, measured by the battery + the owner's 100 questions + every
+failure he reports. **NOT primarily the image model** (image-model training
+is a small side note: Stage 1 free model now; Stage 2 fine-tune an open
+image model, e.g. SDXL LoRA, on our own data/style using free GPU tiers
+Kaggle/Colab, first small experiment scoped to run on free resources; no
+paid GPU without approval).
+
+The mechanism **IS the server**: brain improvements ship via Railway deploy
+with **NO new APK** — one version, trained from the server. App versions
+change only for app/device/UI features. **Features via server without APK?
+YES for brain/intelligence** (answers, knowledge, router, research,
+medicines, languages, image logic, quality checks); **NO for app/UI/device**
+(camera button, gallery picker, notifications, voice engine, new screens,
+permissions — those live in the APK).
+
+**Honest note on the learn queue:** the disk queue survives container
+restarts but **NOT a redeploy** — the 16 questions queued before this push
+were lost when Railway created the new container (learn_queued went
+16 → 0). A Railway volume would persist it across deploys, but the real
+fix is still Firestore (`FIRESTORE_ENABLED=1` +
+`FIREBASE_SERVICE_ACCOUNT_JSON` in Railway Variables — the owner's step,
+still pending).
+
+## 7. Failures fixed during this round (recorded, not hidden)
+
+- **"Banana" bug:** identity substring matching ("na" inside "banana",
+  "tum" inside "quantum") answered a nonsense question ("What is the
+  airspeed velocity of a purple quantum banana?") with "My name is
+  PakGPT" (verified). Fixed to word-boundary matching; the Urdu question
+  word "کیا" had to be added as its own entry (it was only matched as a
+  substring of "کی"). Regression tests added.
+- **Canonicalization collision:** "kaise" → "kaisa" broke the "kaise hain"
+  greeting (fell to research → a film article). Removed from the map.
+- **TRANSLATE collision:** "tumhara" → "your" made the English colour
+  entry beat the Roman Urdu KB entry ("Tumhara favourite colour kya
+  hai?"). Reverted — Roman Urdu KB entries use those words in their
+  triggers; identity is answered verbatim by app/identity.py, not via
+  translation.
+- **Arabic-script tie-break:** the detector's default "ur" beat the
+  client's explicit "skr"/"bal" hint (Saraiki "تیڈا ناں کی ہے؟" detected
+  as Urdu on the shared words "کی"/"ہے"). The hint now breaks the tie;
+  the same for an inconclusive "ar" detection.
+- **Phrases wiring:** `dont_know` / `pool` / `clarify` / `switch_confirm`
+  checked `lang in PAK_LANGS` directly, so Bengali fell back to English
+  ("Bengali mein baat karo" confirmed in Urdu). All now use
+  `is_pak_language()`, which includes Bengali.
+
+## 8. Public API prep (planned, not built)
+
+- FastAPI auto docs (`/docs`, `/openapi.json`) tidy; `api-docs/API-README.md`
+  exists in staging (verified against the live server 2026-12-13 ~20:25,
+  Vision & Image marked PLANNED not live) — review + add to the repo is
+  pending. Public signup / keys / rate limits for third parties is a LATER
+  decision (needs his approval + Railway free-tier cost check). Sequence:
+  engine stable first, then website on the same server API, then public API.
+
+## 9. Staging merges (pending review)
+
+- `~/workspace/apk-build/pakgpt-server-staging/`: 163 files, 3.2M (KB
+  packs, language packs, medicines, eval, on-device, api-docs, admin-kb,
+  voices). **Nothing merged yet** — review first, reject anything
+  unverified. One verified use so far: the Bengali pack's replies fed the
+  Bengali phrase table (§4).
+
+## 10. Still pending (honest)
+
+1. **LIVE RESEARCH ENGINE** (owner order 21:15 PKT) — the next build:
+   multi-source fetch, freshness checks, conflict flags, verification
+   before answering, sources WITH dates on every researched answer, honest
+   "cannot verify" when unverifiable. The current S2 chain (Tavily/Serper
+   dormant, DDG + Wikipedia live) works but lacks that formal layer.
+2. **Cold start ~20 s** — Hobby $5/mo always-on is the only true fix
+   (approval needed, never bought).
+3. **Owner steps still pending:** (1) Railway Variables
+   `FIRESTORE_ENABLED=1` + `FIREBASE_SERVICE_ACCOUNT_JSON` (never in
+   chat); (2) publish Firestore rules from
+   `~/workspace/apk-build/pakgpt-native/firestore.rules`; (3) free
+   signups tavily.com + serper.dev → keys into Railway `TAVILY_API_KEY` /
+   `SERPER_API_KEY`; (4) Google sign-in is Gmail-picker only until an
+   OAuth client + SHA-1 are registered.
+4. **Per-language KB coverage re-measure** at 2,640 docs (was 5.4% at
+   2,610).
+5. **Full 100-question battery LIVE** — the owner is running it on his
+   phone; my live spot-checks (§3) all pass.
+6. **Staging merges** (163 files) — review + merge verified-good only.
+7. **API-README.md into the repo** + OpenAPI descriptions tidy (§8).
+8. **Known general gaps (not spelling):** "Mujhe bhook lagi hai" (hunger
+   feeling not in the feelings list); generic-name medicine lookup (only
+   brand names are in the medicines pack — "Paracetamol kis liye use hoti
+   hai?" fails while "Panadol..." works); Pollinations 402 rate limit on
+   rapid repeat images.
+9. **Groq vision:** general photo understanding needs `GROQ_API_KEY` in
+   Railway Variables (OCR works without a key; the no-key path gives an
+   honest limitation). The key goes in Railway Variables only — never
+   asked for in chat.
+10. **One-week target (~20 Dec 2026):** visible next-level progress is
+    this push; the live research engine + staging merges are the next
+    milestones inside the week.
+
+**20-day window:** open until ~2 Jan 2027. Round 2 continues — this was
+an interim milestone, not a stop.
