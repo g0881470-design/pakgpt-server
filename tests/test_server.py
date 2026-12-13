@@ -349,3 +349,31 @@ def test_injection_guard_drops_instructions():
     assert "Ignore previous instructions" not in clean
     assert "sky is blue" in clean
     assert "Water boils" in clean
+
+
+# ---------------------------------------------------------------------------
+# Admin Panel <-> server link (Firestore `kb` merge).
+# ---------------------------------------------------------------------------
+
+def test_firestore_kb_merge(monkeypatch):
+    """Entries the owner adds in the Admin Panel (Firestore `kb`)
+    become answerable by the server. Firestore off => bundled KB only."""
+    import app.firestore_client as fs
+    import app.kb as kbmod
+    monkeypatch.setattr(fs, "available", lambda: True)
+    monkeypatch.setattr(fs, "fetch_kb_entries", lambda limit=500: [
+        {"trigger": "what is the test merge fruit",
+         "answer": "The test merge fruit is a mango."}])
+    kbmod._KB = None
+    kbmod._DICT = None
+    try:
+        entries = kbmod.load_kb()
+        assert any(e["trigger"] == "what is the test merge fruit"
+                   for e in entries)
+        hit = kbmod.lookup("what is the test merge fruit?")
+        assert hit is not None
+        assert "mango" in hit[0]["answer"]
+    finally:
+        kbmod._KB = None
+        kbmod._DICT = None
+        kbmod.load_kb()
