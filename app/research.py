@@ -412,6 +412,15 @@ def research_population(place: str, client=None):
             if "population" in s.lower():
                 sentence = s.strip()
                 break
+        # EVIDENCE must contain the claim: the QC gate
+        # (check_no_contradiction) requires the claimed amount to
+        # appear verbatim in the evidence. The old evidence was the
+        # extract's first 400 chars — the population figure often sits
+        # deeper, so the gate rejected a correct answer and the user
+        # got the dead-end instead (100-question battery #48,
+        # 2026-12-13). The sentence the figure came from contains it
+        # by construction; the raw matched phrase is the fallback.
+        evidence = sentence if amount in sentence else raw
         return {
             "place": title,
             "amount": amount,
@@ -422,7 +431,7 @@ def research_population(place: str, client=None):
                 "published": _fmt_date(page["timestamp"]),
                 "publisher": "Wikipedia",
             }],
-            "evidence": page["extract"][:400],
+            "evidence": evidence,
         }
     finally:
         if owned:
