@@ -79,13 +79,18 @@ _COMPLIMENT = [
     "awaz achi", "awaz achi hai", "awaz bohat achi",
     "awaz bohat achi hai", "i like you", "like you",
 ]
-# Feelings — tired, sad, sleepy, worried. Conversation, never a
+# Feelings — tired, sad, sleepy, worried, hungry. Conversation, never a
 # research topic ("Main thak gaya hoon" / "Main udaas hoon" got the
 # dead-end / honest limitation in the 100-question battery).
 _FEELINGS = ["thak gaya", "thak gayi", "thak gaya hoon", "thak gayi hoon",
              "tired", "neend nahi aa rahi", "neend aa rahi",
              "udaas", "udaas hoon", "pareshan", "tension hai",
-             "tension ho rahi", "sad hoon"]
+             "tension ho rahi", "sad hoon",
+             # Hunger (Round 2 continuation): "Mujhe bhook lagi hai"
+             # got the dead-end — hunger is a feeling, not a fact.
+             "bhook", "bhook lagi", "bhook lagi hai", "mujhe bhook",
+             "bhuk", "bhookh", "bhook lag rahi", "bhook lag rahi hai",
+             "hungry", "i am hungry", "i'm hungry"]
 # "Don't bore me" — a request, not a topic. 100-question battery
 # 2026-12-13: "Mujhe bore mat karo" was answered with the LeMat
 # revolver article ("Bore Mat"). Never research this.
@@ -422,6 +427,15 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     # so "سلام" does not match inside "اسلام آباد").
     if _GREETING_SCRIPT_RE.search(lower):
         return RouteDecision("GREETING", "greeting", 0.9,
+                             language=language)
+
+    # 1a2b. NATIVE-SCRIPT HUNGER. _norm() strips non-Latin letters, so
+    # "مجھے بھوک لگی ہے" could never match the Latin _FEELINGS list —
+    # it fell to AMBIGUOUS (Round 2 continuation: "Mujhe bhook lagi
+    # hai" is a feeling, not a fact). Matched on the raw text with
+    # word boundaries (Python \b is Unicode-aware).
+    if re.search(r"\bبھوک\b", lower):
+        return RouteDecision("CASUAL_CONVERSATION", "feelings", 0.9,
                              language=language)
 
     # 1a3. "What are you doing?" — a chat question, never a fact.
