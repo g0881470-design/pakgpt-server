@@ -1,0 +1,14 @@
+# PakGPT server — Render Blueprint (one-click deploy).
+# Free plan, Docker runtime. No secrets in this file.
+services:
+  - type: web
+    name: pakgpt-server
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /v1/health
+    envVars:
+      - key: FIREBASE_PROJECT_ID
+        value: pakgpt-63669
+      - key: FIRESTORE_ENABLED
+        value: "0"
