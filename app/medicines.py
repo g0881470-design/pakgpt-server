@@ -19,6 +19,7 @@ import json
 import os
 import re
 
+from . import fuzzy
 _DATA_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "medicines.json")
 
 _cache: dict | None = None
@@ -72,6 +73,24 @@ def detect_medicine(message: str) -> dict | None:
             if needle in norm and len(needle) > best_len:
                 best = entry
                 best_len = len(needle)
+    if best is not None:
+        return best
+    # Spelling tolerance (owner order 2026-12-13 ~20:58 PKT): a typo'd
+    # brand name ("Augmentn", "Brufan") still matches its pack entry.
+    # Runs ONLY when no exact name matched, so exact behaviour never
+    # changes. Single-word names need one fuzzy word match; multi-word
+    # names need every word fuzzy-matched. Short names (< 4 letters,
+    # e.g. "ORS") never fuzzy-match — a 1-letter typo there is a
+    # different word.
+    words = _norm(message).split()
+    for entry in entries():
+        names = [entry["key"]] + list(entry.get("aliases") or [])
+        for name in names:
+            parts = _norm(name).split()
+            if all(any(fuzzy.close_enough(w, p) for w in words)
+                   for p in parts) and len(name) > best_len:
+                best = entry
+                best_len = len(name)
     if best is not None:
         return best
     script_norm = " " + _norm_script(message) + " "
