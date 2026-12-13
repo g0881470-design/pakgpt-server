@@ -47,11 +47,42 @@ def solve_structured(message: str):
       ("percent", {"pct": str, "base": str, "result": str})
       ("equation", {"x": str})
       ("arithmetic", {"expr": str, "result": str})
+      ("circle_area", {"radius": str, "result": str})
     The strings are exactly what solve() used to return, so existing
     tests keep passing; the structure lets the Language stage render
     the result in the user's language instead of English only.
     """
     text = message.lower().strip()
+
+    # Roman Urdu maths (100-question battery 2026-12-13: #58-62 all
+    # failed — the solver only knew English patterns).
+    # "9 squared kitna hota hai?" -> 9^2 = 81
+    m = re.search(r"(\d+(?:\.\d+)?)\s*squared\b", text)
+    if m:
+        n = float(m.group(1))
+        return ("arithmetic", {"expr": f"{_fmt(n)} squared",
+                               "result": _fmt(n * n)})
+    # "125 ka half kitna hai?" -> 125 / 2 = 62.5
+    m = re.search(r"(\d+(?:\.\d+)?)\s*ka\s*half\b", text)
+    if m:
+        n = float(m.group(1))
+        return ("arithmetic", {"expr": f"{_fmt(n)} / 2",
+                               "result": _fmt(n / 2)})
+    # "250 ka 20 percent kitna hai?" -> 20% of 250 = 50
+    m = re.search(r"(\d+(?:\.\d+)?)\s*ka\s*(\d+(?:\.\d+)?)\s*(?:%|percent)\b",
+                  text)
+    if m:
+        base, pct = float(m.group(1)), float(m.group(2))
+        return ("percent", {"pct": _fmt(pct), "base": _fmt(base),
+                            "result": _fmt(pct * base / 100)})
+    # Circle area: "Aik circle ka area kya hota hai agar radius 5 ho?"
+    m = re.search(r"circle.*\barea\b.*\bradius\s*(\d+(?:\.\d+)?)", text) or \
+        re.search(r"\bradius\s*(\d+(?:\.\d+)?).*circle.*\barea\b", text)
+    if m:
+        r = float(m.group(1))
+        import math as _math
+        return ("circle_area", {"radius": _fmt(r),
+                                "result": _fmt(_math.pi * r * r)})
 
     # "25% of 200" / "15 percent of 240"
     m = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent)\s*of\s*(\d+(?:\.\d+)?)", text)
@@ -76,9 +107,19 @@ def solve_structured(message: str):
     expr = text
     expr = re.sub(r"\bplus\b", "+", expr)
     expr = re.sub(r"\bminus\b", "-", expr)
-    expr = re.sub(r"\btimes\b|\bmultiplied by\b", "*", expr)
-    expr = re.sub(r"\bdivided by\b", "/", expr)
+    expr = re.sub(r"\btimes\b|\bmultiplied by\b|\bmultiply\b", "*", expr)
+    expr = re.sub(r"\bdivided by\b|\bdivide\b", "/", expr)
     expr = re.sub(r"\bwhat is\b|\bcalculate\b|\bsolve\b|\bequals?\b|\?", " ", expr)
+    # An expression in the MIDDLE of a Roman Urdu question: "7 multiply
+    # 8 kitna hota hai?" (100-question battery #61). The trailing-only
+    # match below cannot see it — the question words follow it.
+    m = re.search(r"(\d+(?:\.\d+)?\s*[\+\-\*/\%\^]\s*\d+(?:\.\d+)?)", expr)
+    if m:
+        candidate = m.group(1).strip()
+        result = _safe_eval(candidate)
+        if result is not None:
+            return ("arithmetic", {"expr": candidate,
+                                   "result": _fmt(result)})
     # Keep only a trailing arithmetic expression.
     m = re.search(r"([-0-9\.\+\*/\%\(\)\^ ]{3,})$", expr)
     if not m:
