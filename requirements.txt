@@ -2,6 +2,11 @@ fastapi==0.115.6
 uvicorn[standard]==0.34.0
 httpx==0.28.1
 beautifulsoup4==4.12.3
+# Vision + image generation (Round 2): Pillow decodes/resizes photos
+# and generated images; pytesseract drives the Tesseract OCR binary
+# (installed in the Dockerfile — tesseract-ocr + tesseract-ocr-urd).
+Pillow==11.0.0
+pytesseract==0.3.13
 # firebase-admin is OPTIONAL at runtime (guarded import in app/firestore_client.py).
 # It is only needed when FIRESTORE_ENABLED=1 and GOOGLE_APPLICATION_CREDENTIALS is set.
 # Local S1 runs use the bundled KB and do not need it.
