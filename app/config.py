@@ -11,9 +11,11 @@ VERSION = "1.0.0"
 
 # Firestore project (state lives here; no new database).
 FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "pakgpt-63669")
-# Set to "1" only when GOOGLE_APPLICATION_CREDENTIALS points at a
-# service-account file on the HOST (never in the repo). Local S1 runs
-# leave this unset and use the bundled KB.
+# Set to "1" only when credentials are available on the HOST: a
+# service-account FILE via GOOGLE_APPLICATION_CREDENTIALS, or the
+# service-account JSON itself in FIREBASE_SERVICE_ACCOUNT_JSON
+# (Railway/Render variable). Local S1 runs leave this unset and use
+# the bundled KB.
 FIRESTORE_ENABLED = os.environ.get("FIRESTORE_ENABLED", "0") == "1"
 
 # Second-brain keys (owner's keys, server-side only). Absent = disabled.
