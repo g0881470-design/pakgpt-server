@@ -1,0 +1,10 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/learn_queue.jsonl
+*.jsonl
+.DS_Store
+Dockerfile.bak
