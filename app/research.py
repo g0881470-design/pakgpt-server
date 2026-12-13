@@ -15,6 +15,8 @@ audit: the server must NEVER return a wrong confident answer for a
 - Every researched answer carries sources WITH dates (the summary
   page timestamp) and the caller caps confidence at "partial".
 """
+import json
+import os
 import re
 import time
 from urllib.parse import quote
@@ -488,7 +490,8 @@ _DROP_WORDS = {
 }
 
 _MEDICINE_CLASSES = [
-    # (phrase in the summary, canonical class word) — most specific first.
+    # (phrase in the summary, canonical class word) — most specific
+    # first (a longer phrase wins over the generic word it contains).
     ("aminopenicillin", "penicillin"),
     ("penicillin", "penicillin"),
     ("cephalosporin", "cephalosporin"),
@@ -498,6 +501,7 @@ _MEDICINE_CLASSES = [
     ("nonsteroidal anti-inflammatory", "NSAID"),
     ("nsaid", "NSAID"),
     ("proton-pump inhibitor", "PPI"),
+    ("proton pump inhibitor", "PPI"),
     ("antihistamine", "antihistamine"),
     ("antibiotic", "antibiotic"),
     ("antifungal", "antifungal"),
@@ -505,22 +509,106 @@ _MEDICINE_CLASSES = [
     ("analgesic", "analgesic"),
     ("antipyretic", "antipyretic"),
     ("antidiabetic", "antidiabetic"),
+    ("anti-diabetic", "antidiabetic"),
+    ("sulfonylurea", "sulfonylurea"),
     ("biguanide", "biguanide"),
     ("beta blocker", "beta blocker"),
     ("calcium channel blocker", "calcium channel blocker"),
+    ("angiotensin receptor blocker", "ARB"),
+    ("angiotensin-converting enzyme", "ACE inhibitor"),
+    ("ace inhibitors", "ACE inhibitor"),
+    ("ace inhibitor", "ACE inhibitor"),
+    ("h2 receptor antagonist", "H2 blocker"),
     ("statin", "statin"),
     ("corticosteroid", "steroid"),
+    ("glucocorticoid", "steroid"),
     ("bronchodilator", "bronchodilator"),
+    ("leukotriene receptor antagonist", "leukotriene antagonist"),
+    ("leukotriene antagonist", "leukotriene antagonist"),
+    ("serotonin 5-ht3 receptor antagonist", "antiemetic"),
     ("antidiarrhoeal", "antidiarrhoeal"),
     ("antacid", "antacid"),
     ("muscle relaxant", "muscle relaxant"),
     ("antidepressant", "antidepressant"),
     ("antipsychotic", "antipsychotic"),
     ("anticoagulant", "anticoagulant"),
+    ("loop diuretic", "loop diuretic"),
+    ("thiazide", "thiazide"),
     ("diuretic", "diuretic"),
+    ("thyroid hormone", "thyroid hormone"),
+    ("opioid", "opioid"),
+    ("opiate", "opioid"),
+    ("antiprotozoal", "antiprotozoal"),
     ("vaccine", "vaccine"),
     ("insulin", "insulin"),
 ]
+
+# A class phrase counts ONLY in a sentence that DEFINES the drug
+# ("is a", "is in the", "belonging to", ...). Round 2 verification
+# (2026-12-13, 62 generics, live Wikipedia): the old substring scan
+# mislabelled 3 drugs from co-medication mentions in sentence 2 —
+# enalapril "is generally used WITH a diuretic" -> "diuretic" (WRONG,
+# it is an ACE inhibitor); montelukast "less preferred than inhaled
+# corticosteroids" -> "steroid" (WRONG, leukotriene antagonist);
+# dexamethasone "along with antibiotics in tuberculosis" -> "antibiotic"
+# (WRONG, steroid). None of those sentences carries a definitional
+# marker, so this rule rejects all three; the definitional sentences
+# that DO pass: omeprazole S3 "is a proton-pump inhibitor", losartan
+# S2 "is in the angiotensin receptor blocker family", lisinopril S1
+# "belonging to the drug class of angiotensin-converting enzyme (ACE)
+# inhibitors", warfarin S1 "is used as an anticoagulant".
+_DEFINITIONAL_MARKERS = (
+    " is a ", " is an ", " is the ", " is used as a ",
+    " is used as an ", " is in the ", " belonging to ",
+    " belongs to ",
+)
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip() for s in text.split(". ") if s.strip()]
+
+
+def _normalise_for_match(text: str) -> str:
+    # Wikipedia uses U+00A0 in "type 2 diabetes" and "(ACE) inhibitors"
+    # with parentheses — normalise both, or matching never fires.
+    return (text.lower().replace("\u00a0", " ")
+            .replace("(", " ").replace(")", " "))
+
+
+# ------------------------------------------------------------------
+# Curated generic-class table (data/generic_classes.json, Round 2).
+# Every class in it was verified against the live Wikipedia lead
+# 2026-12-13. The table is consulted FIRST for a generic name; the
+# extractor below is the fallback for generics not in the table.
+# ------------------------------------------------------------------
+_GENERIC_TABLE_PATH = os.path.join(
+    os.path.dirname(__file__), "..", "data", "generic_classes.json")
+_generic_table: dict | None = None
+
+
+def load_generic_classes() -> dict:
+    """Load (and cache) the curated generic-class table."""
+    global _generic_table
+    if _generic_table is None:
+        try:
+            with open(_GENERIC_TABLE_PATH, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (FileNotFoundError, json.JSONDecodeError):
+            data = {"generics": []}
+        table: dict = {}
+        for entry in data.get("generics", []):
+            table[entry["generic"].lower()] = entry
+            for alias in entry.get("aliases") or []:
+                table[alias.lower()] = entry
+        _generic_table = table
+    return _generic_table
+
+
+def lookup_generic_class(name: str) -> dict | None:
+    """Curated table entry for a generic name (or alias), or None."""
+    if not name:
+        return None
+    return load_generic_classes().get(name.strip().lower())
 
 
 def extract_subject(message: str) -> str | None:
@@ -530,8 +618,11 @@ def extract_subject(message: str) -> str | None:
     returns the remaining tokens (max 4), e.g.
     'azomox tablet kis group kii hy' -> 'azomox',
     'what is quantum computing' -> 'quantum computing'.
+    Hyphens inside a word are KEPT ('co-amoxiclav' stays one token —
+    Round 2: splitting it into 'co amoxiclav' made the Wikipedia
+    lookup fail and the question unanswerable).
     Returns None when nothing distinctive is left (not researchable)."""
-    norm = re.sub(r"[^a-z0-9\u0600-\u06ff ]+", " ",
+    norm = re.sub(r"[^a-z0-9\u0600-\u06ff -]+", " ",
                   message.strip().lower())
     tokens = [t for t in norm.split()
               if t not in _DROP_WORDS and len(t) >= 2]
@@ -546,11 +637,20 @@ def extract_medicine_class(extract: str) -> list[str]:
     Returns canonical class words, most specific first, e.g.
     ['penicillin', 'antibiotic'] for Amoxicillin.
 
-    IMPORTANT — only the LEAD (first 2 sentences) defines what a drug
-    IS. The full extract mentions other drugs in passing ('...in
-    people who take antipsychotic medication' in the Metformin
-    article) — scanning the whole extract mislabels the drug. The
-    caller must pass the lead, not the full extract.
+    DEFINITIONAL-SENTENCE RULE (Round 2): a class phrase counts ONLY
+    when it appears in a lead sentence (1–4) that DEFINES the drug —
+    the sentence must carry a definitional marker ("is a", "is an",
+    "is the", "is used as a/an", "is in the", "belonging to",
+    "belongs to"). Co-medication mentions in non-definitional
+    sentences are ignored: enalapril "is generally used WITH a
+    diuretic", montelukast "less preferred than inhaled
+    corticosteroids", dexamethasone "along with antibiotics" — all
+    rejected by this rule (verified 2026-12-13).
+
+    Only the LEAD (first 2 sentences) is passed in by the caller;
+    the extractor itself also caps at sentence 4 so a longer lead
+    (omeprazole's class sits in sentence 3) still resolves. The full
+    extract mentions other drugs in passing — never scan it.
 
     Use-based fallback: when no class word is found but the lead says
     the drug treats type 2 diabetes, the therapeutic class IS
@@ -558,13 +658,17 @@ def extract_medicine_class(extract: str) -> list[str]:
     of type 2 diabetes'). Wikipedia extracts use a non-breaking
     space (U+00A0) in 'type 2 diabetes' — normalize it first, or the
     fallback never matches (live bug 2026-12-13)."""
-    low = extract.lower().replace("\u00a0", " ")
+    norm = _normalise_for_match(extract)
     found: list[str] = []
-    for phrase, canon in _MEDICINE_CLASSES:
-        if phrase in low and canon not in found:
-            found.append(canon)
-    if not found and ("treatment of type 2 diabetes" in low
-                      or "treatment of diabetes" in low):
+    for sent in _sentences(norm)[:4]:
+        padded = " " + sent + " "
+        if not any(m in padded for m in _DEFINITIONAL_MARKERS):
+            continue
+        for phrase, canon in _MEDICINE_CLASSES:
+            if phrase in padded and canon not in found:
+                found.append(canon)
+    if not found and ("treatment of type 2 diabetes" in norm
+                      or "treatment of diabetes" in norm):
         found.append("antidiabetic")
     return found
 
@@ -599,12 +703,18 @@ def _wikidata_description(client, qid: str, deadline: float):
 def _subject_matches(subject: str, title: str, extract: str) -> bool:
     """Is this page about the subject? Title words or the extract must
     contain at least one subject token (guards against fetching the
-    wrong article after a fuzzy search)."""
+    wrong article after a fuzzy search).
+
+    WORD-BOUNDARY match (Round 2): the old substring check let a
+    Wikipedia search for 'Pakistan Sab Bara Shehar' return Sultan
+    Rahi — 'pakistan' is a substring of 'Pakistani actor', so the
+    wrong article passed. A token must appear as a whole word."""
     tokens = [t for t in subject.lower().split() if len(t) >= 3]
     if not tokens:
         return True
     hay = (title + " " + extract[:300]).lower()
-    return any(t in hay for t in tokens)
+    return any(re.search(r"\b" + re.escape(t) + r"\b", hay)
+               for t in tokens)
 
 
 def _first_sentences(extract: str, count: int = 2) -> str:
@@ -619,9 +729,9 @@ def research_general(subject: str, client=None):
     """Research a general factual subject on Wikipedia (+ Wikidata).
 
     Returns {"subject", "title", "summary", "medicine_class",
-    "sources", "evidence"} or None when nothing reliable can be
-    fetched or verified. The caller caps confidence at "partial" and
-    must render the answer with the sources + date.
+    "medicine_detail", "sources", "evidence"} or None when nothing
+    reliable can be fetched or verified. The caller caps confidence
+    at "partial" and must render the answer with the sources + date.
 
     Two-source rule: the Wikipedia summary is source 1; the Wikidata
     description (when present) is source 2. A summary that is a
@@ -654,6 +764,20 @@ def research_general(subject: str, client=None):
         summary = _first_sentences(page["extract"], 2)
         if not summary:
             return None
+        # Curated generic-class table FIRST (verified classes + use +
+        # who-it-is-for, Round 2); the extractor is the fallback for
+        # generics not in the table. The extractor scans the first 4
+        # lead sentences (the class can sit in sentence 3, e.g.
+        # omeprazole) while the quoted summary stays 2 sentences.
+        table = (lookup_generic_class(page["title"])
+                 or lookup_generic_class(subject))
+        if table is not None:
+            med_class = [table["class"]]
+            med_detail = table
+        else:
+            med_class = extract_medicine_class(
+                _first_sentences(page["extract"], 4))
+            med_detail = None
         sources = [{
             "title": page["title"],
             "url": page["url"],
@@ -674,11 +798,27 @@ def research_general(subject: str, client=None):
             "subject": subject,
             "title": page["title"],
             "summary": summary,
-            # Class from the LEAD (summary) only — the full extract
-            # mentions other drugs in passing and mislabels this one
+            # Class from the LEAD only — the full extract mentions
+            # other drugs in passing and mislabels this one
             # (Metformin: 'antipsychotic' from a later sentence about
-            # people who TAKE antipsychotics — live bug 2026-12-13).
-            "medicine_class": extract_medicine_class(summary),
+            # people who TAKE antipsychotics — live bug 2026-12-13;
+            # enalapril/montelukast/dexamethasone — Round 2). The
+            # curated table (when the generic is in it) beats the
+            # extractor; its "detail" carries the verified use +
+            # who-it-is-for for the four-part medicine answer.
+            "medicine_class": med_class,
+            "medicine_detail": med_detail,
+            # is_medicine is ALSO true when the lead defines the
+            # subject as a medication but states no class (ranitidine:
+            # 'is a medication used to decrease stomach acid
+            # production' — no class in the lead, so the table and
+            # the extractor both come back empty, but the page IS a
+            # drug page). The pipeline uses this to append the doctor
+            # warning to the honest summary instead of rendering a
+            # bare drug summary with no warning (Round 2).
+            "is_medicine": bool(med_class) or (
+                " is a medication" in summary.lower()
+                or " is an antibiotic" in summary.lower()),
             "sources": sources,
             "evidence": page["extract"][:400],
         }
