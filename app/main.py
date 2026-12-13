@@ -137,7 +137,10 @@ def answer(req: AnswerRequest, request: Request,
         raise HTTPException(status_code=500, detail="answer_failed")
     latency_ms = int((time.time() - started) * 1000)
     meta_log("answer", f"category={out['category']}",
-             f"confidence={out['confidence']}", f"latency_ms={latency_ms}")
+             f"confidence={out['confidence']}",
+             f"quality={out.get('quality_check', '?')}",
+             f"language_gap={out.get('language_gap', False)}",
+             f"latency_ms={latency_ms}")
     return {
         "answer": out["answer"],
         "sources": out["sources"],
@@ -145,6 +148,8 @@ def answer(req: AnswerRequest, request: Request,
         "confidence": out["confidence"],
         "fresh_as_of": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "fallback": out["fallback"],
+        "quality_check": out.get("quality_check", "passed"),
+        "language_gap": out.get("language_gap", False),
     }
 
 
