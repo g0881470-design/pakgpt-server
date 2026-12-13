@@ -34,9 +34,10 @@ from dataclasses import dataclass, field
 
 from . import config, kb, language, learn, math_solver, medicines
 from . import news as news_mod
-from . import phrases, quality, research, roadmap, search, second_brain, tone
+from . import phrases, quality, research, research_engine, roadmap, search, second_brain, tone
 from . import fuzzy as fuzzy_mod
 from . import identity as identity_mod
+from . import safety as safety_mod
 from . import translator
 from . import weather as weather_mod
 from .router import route
@@ -387,8 +388,9 @@ def _pick(pool, history):
 
 def _feeling_kind(message: str) -> str:
     """Which feeling a feelings message expresses: sad / sleepy /
-    worried / tired (default). The reply pool must match the feeling
-    — "Main udaas hoon" is sadness, not tiredness (battery #28)."""
+    worried / hungry / tired (default). The reply pool must match the
+    feeling — "Main udaas hoon" is sadness, not tiredness (battery
+    #28)."""
     low = message.lower()
     if re.search(r"\b(udaas|udaasi|sad|dukhi|dil toot|dil toota|"
                  r"rona|ro raha|ro rahi|gham|ghamgeen)\b", low):
@@ -398,6 +400,8 @@ def _feeling_kind(message: str) -> str:
     if re.search(r"\b(pareshan|tension|fikar|fikr|worried|worry|"
                  r"ghabra|dar lag|dar lagta)\b", low):
         return "worried"
+    if re.search(r"\b(bhook|bhuk|bhookh|hungry)\b|بھوک", low):
+        return "hungry"
     return "tired"
 
 
@@ -489,6 +493,22 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # weather). The ORIGINAL effective text still goes to the KB /
     # learn queue, so nothing the user wrote is lost.
     eff = fuzzy_mod.canonicalize(effective)
+
+    # 0. HARD BAN — NO AI HACKER (owner's order, voice 2026-12-13
+    # ~21:43 PKT, permanent). Refused BEFORE any answer source —
+    # the KB, the second brain and the research engine can never
+    # reply to a hacking request. Checked on the original message
+    # AND the canonicalized text (spelling tolerance must not let
+    # "hck wifi" through). Definitions ("what is a hacker"),
+    # victims ("mera account hack ho gaya") and protection questions
+    # are NOT hacking requests (app/safety.py) and pass through.
+    if safety_mod.is_hacking_request(message) \
+            or safety_mod.is_hacking_request(eff):
+        text = _pool_text("hacking_refusal", lang, history) or \
+            _pool_text("hacking_refusal", "en", history)
+        return Retrieval(text=text, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
 
     # 1. Ambiguous / gibberish -> one short clarification, never a fact.
     if decision.needs_clarification:
@@ -805,18 +825,25 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             return Retrieval(text=answer_text, confidence="partial",
                              origin="second_brain", render="raw")
 
-    # 11b. General research (the ENGINE) — the KB is the cache;
-    # research answers what the KB does not. Only for factual
-    # questions. The free search layer runs the owner's chain:
-    # Tavily -> Serper -> DuckDuckGo -> Wikipedia -> direct page fetch.
+    # 11b. General research (the LIVE RESEARCH ENGINE) — the KB is
+    # the cache; research answers what the KB does not. Only for
+    # factual questions. The engine asks EVERY configured source,
+    # cross-verifies (agreement / conflict / freshness) and only
+    # returns an answerable hit; anything else (conflict, stale,
+    # unverifiable) falls through to the honest limitation below —
+    # never a guess, never one side of a disagreement. The free
+    # search chain runs the owner's order: Tavily -> Serper ->
+    # DuckDuckGo -> Wikipedia -> direct page fetch.
     if category in ("GENERAL_KNOWLEDGE", "EDUCATIONAL", "TECHNICAL",
                     "HISTORICAL", "CURRENT_AFFAIRS", "ANALYTICAL") \
             or intent == "question":
         subject = research.extract_subject(effective)
         if subject:
-            hit = search.web_search(subject)
-            if hit:
-                return _research_retrieval(hit, subject, effective)
+            result = research_engine.research_question(
+                subject, current=(category == "CURRENT_AFFAIRS"))
+            if result["status"] == "ok" and result["hit"]:
+                return _research_retrieval(result["hit"], subject,
+                                           effective)
 
     # 12. Honest limitation — and the question is QUEUED for learning
     # (the "research" the old template promised, made real: the
