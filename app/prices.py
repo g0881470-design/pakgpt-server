@@ -237,12 +237,25 @@ def _candidates(text: str, min_pkr: float | None = None,
     # X appears in more texts (every revision article states the
     # old price). Only the PAIR counts: a bare "from Rs313"
     # ("petrol starts from Rs313") is a price, not a change.
+    # Round 10 (2026-12-14 ~14:10 PKT): live STILL returned 332 —
+    # the "from" value also appears as "down Rs4 to Rs328 from
+    # Rs332" / "reduced from Rs332", where no "to" follows it.
+    # So a "from" value is old whenever its clause is about a
+    # CHANGE (down/reduced/cut/falls/fell/drop/lower...), even
+    # with no "to" after it. A bare "starts from Rs313" has no
+    # change verb and is still kept.
     _OLD_PRICE_RE = re.compile(r"\bfrom\s+(rs|pkr)?\s*$")
     _TO_AMOUNT_RE = re.compile(r"^\s*to\s+(rs|pkr|\$)?\s*[\d,]")
+    _CHANGE_WORD_RE = re.compile(
+        r"\b(down|reduced|cut|falls|fell|fall|drop|dropped|lower|"
+        r"decreased|declined|slashed)\b")
 
     def _is_old_price(start: int, end: int) -> bool:
-        return bool(_OLD_PRICE_RE.search(_back(start, 15))
-                    and _TO_AMOUNT_RE.search(text[end:end + 20].lower()))
+        if not _OLD_PRICE_RE.search(_back(start, 15)):
+            return False
+        if _TO_AMOUNT_RE.search(text[end:end + 20].lower()):
+            return True
+        return bool(_CHANGE_WORD_RE.search(_back(start, 60)))
 
     def _fresh(start: int, end: int) -> bool:
         window = _back(start, 60) + " " + _fwd(end, 60)
