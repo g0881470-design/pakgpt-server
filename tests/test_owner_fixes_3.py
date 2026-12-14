@@ -1564,3 +1564,43 @@ def test_deploy_c_multi_commodity_detect_and_render():
     assert text == ("Aaj petrol ka price Rs 313 per litre hai aur "
                     "Aaj diesel ka price Rs 328 per litre hai. "
                     "(14 Dec 2026 — Tavily)"), text
+
+
+def test_deploy_c_guard_ignores_unmarked_history_value(monkeypatch):
+    """REGRESSION (Deploy C live 0/11): an old price in a bare
+    history line with NO fresh/stale marker ("Rs 378 ... now
+    Rs 328") must not trip the disagreement guard — it is history,
+    not a contradiction. Only values STATED as current (fresh
+    context) count for the guard."""
+    from datetime import date as _date, timedelta as _td
+    today = _date.today()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 332 per litre.",
+            "results": [
+                {"content": "Petrol falls from Rs315 to Rs313 per litre "
+                            "and diesel from Rs332 to Rs328.",
+                 "title": "t", "url": "https://x", "published_date": d(0)},
+                {"content": "High-speed diesel is Rs328 per litre, down "
+                            "Rs4. Petrol costs Rs313 per litre.",
+                 "title": "t2", "url": "https://y", "published_date": d(2)},
+                {"content": "Diesel costs Rs 332 per litre today.",
+                 "title": "t3", "url": "https://z", "published_date": d(3)},
+                {"content": "OGRA: diesel Rs 328 per litre, petrol Rs 313.",
+                 "title": "t4", "url": "https://w", "published_date": d(2)},
+                {"content": "Diesel Rs 378 per litre in the old "
+                            "notification, now Rs 328.",
+                 "title": "t5", "url": "https://v", "published_date": d(0)}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": d(0), "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 332 per litre.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found

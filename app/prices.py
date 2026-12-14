@@ -322,6 +322,14 @@ def _candidates(text: str, min_pkr: float | None = None,
         window = _back(start, 30) + " " + _fwd(end, 60)
         if _PAST_MONTH_RE.search(window):
             return True
+        # History WORDS (Deploy C): "Rs 378 ... in the old
+        # notification, now Rs 328" — the 378 is history even though
+        # no past month or year sits next to it. Only words that
+        # unambiguously mark the past ("was"/"were" deliberately
+        # excluded: present-tense reporting uses them for today's
+        # price too).
+        if _HISTORY_WORD_RE.search(window):
+            return True
         for m in re.finditer(r"\b(19\d{2}|20\d{2})\b", window):
             if int(m.group(0)) != date.today().year:
                 return True
@@ -557,6 +565,10 @@ def _current_date_markers():
 # December-old value loses on the fresh-context bonus, and
 # "from 12 December" is the CURRENT price's start date, not a
 # history label).
+_HISTORY_WORD_RE = re.compile(
+    r"\b(old|previous|previously|earlier|former|before|outdated"
+    r"|superseded)\b")
+
 _PAST_MONTH_RE = re.compile(
     r"\b(jan|january|feb|february|mar|march|apr|april|jun|june|jul|july"
     r"|aug|august|sep|september|oct|october|nov|november)\b"
@@ -744,6 +756,14 @@ def research_price(commodity: str, subject: str, client=None,
             # is not a disagreement, it is a table — counting it would
             # kill every correct price that shares a snippet with its
             # own history.
+            # Stale-only values are EXCLUDED from the comparison: a
+            # history row ("November Rs 390.79") next to today's price
+            # ("Rs 313") is not a disagreement, it is a table —
+            # counting it would kill every correct price that shares a
+            # snippet with its own history. _stale also catches
+            # history WORDS ("old", "previous", ...) — Deploy C: an
+            # old price in a bare history line ("Rs 378 ... in the old
+            # notification") must not trip the guard either.
             same_unit = [k[0] for k in verified
                          if k[1] == unit
                          and not (verified[k][7] == 0 and verified[k][8] > 0)]
