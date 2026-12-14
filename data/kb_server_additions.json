@@ -354,5 +354,761 @@
  {
   "trigger": "yesterday karun",
   "answer": "Kal ke liye: subah jaldi utho, apne 3 zaroori kaam likho, sab se mushkil kaam pehle karo, aur shaam ko apni jeet likho — aik achha din guzar jayega."
+ },
+ {
+  "trigger": "naak khoon behne lage to pehli madad what karein",
+  "answer": "Seedhe baith jayein, sar ko halka sa aage jhukayein aur naak ke naram hisse ko ungliyon se 10 se 15 minute tak dabaye rakhein. Munh se saans lein aur naak se khoon peeche na niglein. Agar khoon 20 minute se zyada na ruke ya chot ki wajah se ho to doctor ko dikhayein."
+ },
+ {
+  "trigger": "shirt of button gir jaye to sui dhage how lagayein",
+  "answer": "Button ko us ki jagah par rakhein aur sui ko kapde ke neeche se oopar button ke surakhon se guzarein. Har surakh se 4 se 5 dafa dhaga guzarein, phir dhage ko button ke neeche lapet kar mazboot karein aur gaanth laga dein."
+ },
+ {
+  "trigger": "button gir jaye to kya karein",
+  "answer": "Button ko us ki jagah par rakhein aur sui ko kapde ke neeche se oopar button ke surakhon se guzarein. Har surakh se 4 se 5 dafa dhaga guzarein, phir dhage ko button ke neeche lapet kar mazboot karein aur gaanth laga dein."
+ },
+ {
+  "trigger": "mobile of screen saaf karne of mehfooz tareeqa what is",
+  "answer": "Phone band karke naram microfiber kapde se halke se saaf karein. Zaroorat ho to kapde ko halka sa nam kar lein, lekin paani ya spray seedha phone par kabhi na chhidkein. Sakht kapda ya phenyl jaisi cheezein istemal na karein."
+ },
+ {
+  "trigger": "how to clean phone screen safely",
+  "answer": "Phone band karke naram microfiber kapde se halke se saaf karein. Zaroorat ho to kapde ko halka sa nam kar lein, lekin paani ya spray seedha phone par kabhi na chhidkein. Sakht kapda ya phenyl jaisi cheezein istemal na karein."
+ },
+ {
+  "trigger": "bache hue chawal mehfooz tareeqay how rakhein",
+  "answer": "Chawal pakne ke baad 2 ghante ke andar thanda karke airtight dabbe mein fridge mein rakh dein. Fridge mein chawal 3 se 4 din tak mehfooz rehte hain. Dobara garam karte waqt achhi tarah garam karein aur aik dafa se zyada dobara garam na karein."
+ },
+ {
+  "trigger": "how to store leftover rice safely",
+  "answer": "Chawal pakne ke baad 2 ghante ke andar thanda karke airtight dabbe mein fridge mein rakh dein. Fridge mein chawal 3 se 4 din tak mehfooz rehte hain. Dobara garam karte waqt achhi tarah garam karein aur aik dafa se zyada dobara garam na karein."
+ },
+ {
+  "trigger": "anda taaza is ya kharab how check karein",
+  "answer": "Anda aik piyale paani mein daalein — taaza anda neeche baith jata hai, jabke purana ya kharab anda oopar tairne lagta hai. Ye is liye hota hai ke purane anday ke andar hawa bhar jati hai. Shak ho to anda alag piyale mein tor kar soongh kar bhi check kar lein."
+ },
+ {
+  "trigger": "egg float test",
+  "answer": "Anda aik piyale paani mein daalein — taaza anda neeche baith jata hai, jabke purana ya kharab anda oopar tairne lagta hai. Ye is liye hota hai ke purane anday ke andar hawa bhar jati hai. Shak ho to anda alag piyale mein tor kar soongh kar bhi check kar lein."
+ },
+ {
+  "trigger": "chewing gum kapron how utarein",
+  "answer": "Kapde ko freezer mein aik ghante ke liye rakh dein ya gum par barf lagayein. Gum sakht ho jayegi to use chhuri ya chamach se aasani se utaar lein. Baqi nishan par thora sa sirka lagakar dho lein."
+ },
+ {
+  "trigger": "gum kapde par lag jaye to kya karein",
+  "answer": "Kapde ko freezer mein aik ghante ke liye rakh dein ya gum par barf lagayein. Gum sakht ho jayegi to use chhuri ya chamach se aasani se utaar lein. Baqi nishan par thora sa sirka lagakar dho lein."
+ },
+ {
+  "trigger": "kelay zyada der tak taaze how rakhein",
+  "answer": "Kelon ke danthal ko plastic wrap se lapet dein — is se ethylene gas kam nikalti hai aur kelay der se pakte hain. Kelyon ko seb ya aam jaisay phalon se alag rakhein, warna wo jaldi pak jayenge."
+ },
+ {
+  "trigger": "how to keep bananas fresh longer",
+  "answer": "Kelon ke danthal ko plastic wrap se lapet dein — is se ethylene gas kam nikalti hai aur kelay der se pakte hain. Kelyon ko seb ya aam jaisay phalon se alag rakhein, warna wo jaldi pak jayenge."
+ },
+ {
+  "trigger": "ghar in chiuntiyan aajayein to what karein",
+  "answer": "Pehle khana khula na chhodein aur chiuntion ke aane ka rasta band karein. Sirke aur paani ka mixture un ki raah par chhidakne se un ka rasta mit jata hai. Agar masla barqarar rahe to pest control se mashwara karein."
+ },
+ {
+  "trigger": "how to get rid of ants at home",
+  "answer": "Pehle khana khula na chhodein aur chiuntion ke aane ka rasta band karein. Sirke aur paani ka mixture un ki raah par chhidakne se un ka rasta mit jata hai. Agar masla barqarar rahe to pest control se mashwara karein."
+ },
+ {
+  "trigger": "drain band ho jaye to baking soda and sirke how kholein",
+  "answer": "Aadha cup baking soda drain mein daal kar oopar aadha cup sirka daalein aur 15 minute dhak kar rakh dein. Phir garam paani bahayein. Ye tareeqa halki bandish ke liye kaam karta hai; sakht bandish ho to plumber ko bulayein."
+ },
+ {
+  "trigger": "how to unclog drain with baking soda",
+  "answer": "Aadha cup baking soda drain mein daal kar oopar aadha cup sirka daalein aur 15 minute dhak kar rakh dein. Phir garam paani bahayein. Ye tareeqa halki bandish ke liye kaam karta hai; sakht bandish ho to plumber ko bulayein."
+ },
+ {
+  "trigger": "kapde iron karte waqt jhurrion how bachein",
+  "answer": "Kapde ko halka sa nam karke iron karein aur iron ko aik jagah zyada der na rokein. Label par likhi hidayat ke mutabiq garmi rakhein — resham aur oon jaisay nazuk kapron par halki garmi istemal karein. Iron karne ke baad kapde ko foran latka dein."
+ },
+ {
+  "trigger": "how to iron clothes properly",
+  "answer": "Kapde ko halka sa nam karke iron karein aur iron ko aik jagah zyada der na rokein. Label par likhi hidayat ke mutabiq garmi rakhein — resham aur oon jaisay nazuk kapron par halki garmi istemal karein. Iron karne ke baad kapde ko foran latka dein."
+ },
+ {
+  "trigger": "aata ko keeron how bachayein and how rakhein",
+  "answer": "Aata ko hamesha airtight dabbe mein thandi aur khushk jagah par rakhein. Dabbe mein 2-3 tez patte daal dein — is se keeray door rehte hain. Garm aur nami wali jagah par aata jaldi kharab hota hai."
+ },
+ {
+  "trigger": "how to store flour safely",
+  "answer": "Aata ko hamesha airtight dabbe mein thandi aur khushk jagah par rakhein. Dabbe mein 2-3 tez patte daal dein — is se keeray door rehte hain. Garm aur nami wali jagah par aata jaldi kharab hota hai."
+ },
+ {
+  "trigger": "paki hui daal fridge in how many din tak mehfooz rehti is",
+  "answer": "Paki hui daal fridge mein 3 se 4 din tak mehfooz rehti hai, agar use 2 ghante ke andar thanda karke airtight dabbe mein rakha jaye. Dobara khane se pehle achhi tarah garam karein aur boo ya zaiqa badla ho to phenk dein."
+ },
+ {
+  "trigger": "leftover daal safe kitne din",
+  "answer": "Paki hui daal fridge mein 3 se 4 din tak mehfooz rehti hai, agar use 2 ghante ke andar thanda karke airtight dabbe mein rakha jaye. Dobara khane se pehle achhi tarah garam karein aur boo ya zaiqa badla ho to phenk dein."
+ },
+ {
+  "trigger": "desi ghee and makkhan in what farq is",
+  "answer": "Makkhan doodh ki malai se banta hai aur is mein paani aur doodh ke thos ajza hote hain, jabke desi ghee makkhan ko garam karke paani aur thos ajza alag karke banaya jata hai. Is liye ghee zyada der tak mehfooz rehta hai aur is ka smoke point bhi zyada hota hai."
+ },
+ {
+  "trigger": "difference between ghee and butter",
+  "answer": "Makkhan doodh ki malai se banta hai aur is mein paani aur doodh ke thos ajza hote hain, jabke desi ghee makkhan ko garam karke paani aur thos ajza alag karke banaya jata hai. Is liye ghee zyada der tak mehfooz rehta hai aur is ka smoke point bhi zyada hota hai."
+ },
+ {
+  "trigger": "kachay aam ko ghar par how pakayein",
+  "answer": "Kachay aam ko kagaz mein lapet kar kamray ke darja hararat par rakh dein — aam 2 se 4 din mein pak jayenge. Aam ke saath aik kela rakhne se pakne ka amal tez ho jata hai, kyun ke kela ethylene gas nikalta hai."
+ },
+ {
+  "trigger": "aam jaldi pakane ka tareeqa",
+  "answer": "Kachay aam ko kagaz mein lapet kar kamray ke darja hararat par rakh dein — aam 2 se 4 din mein pak jayenge. Aam ke saath aik kela rakhne se pakne ka amal tez ho jata hai, kyun ke kela ethylene gas nikalta hai."
+ },
+ {
+  "trigger": "pyaaz and aalu ko aik saath kyun nahi rakhna chahiye",
+  "answer": "Pyaaz se nikalne wali gas aalu ko jaldi ankurit kar deti hai aur aalu ki nami se pyaaz jaldi kharab ho jata hai. Is liye dono ko alag, thandi, khushk aur hawa-daar jagah par rakhein."
+ },
+ {
+  "trigger": "onion potato storage tips",
+  "answer": "Pyaaz se nikalne wali gas aalu ko jaldi ankurit kar deti hai aur aalu ki nami se pyaaz jaldi kharab ho jata hai. Is liye dono ko alag, thandi, khushk aur hawa-daar jagah par rakhein."
+ },
+ {
+  "trigger": "sabzi kaatne of liye lakri of takhta behtar is ya plastic of",
+  "answer": "Dono takhte theek hain agar unhein saaf rakha jaye, lekin plastic ka takhta saaf karna aasan hota hai aur use dishwasher mein bhi dhoya ja sakta hai. Lakri ke takhte par gehri dararein par jayein to use badal dena chahiye, kyun ke dararon mein jaraseem chhup sakte hain."
+ },
+ {
+  "trigger": "wooden or plastic chopping board better",
+  "answer": "Dono takhte theek hain agar unhein saaf rakha jaye, lekin plastic ka takhta saaf karna aasan hota hai aur use dishwasher mein bhi dhoya ja sakta hai. Lakri ke takhte par gehri dararein par jayein to use badal dena chahiye, kyun ke dararon mein jaraseem chhup sakte hain."
+ },
+ {
+  "trigger": "hari mirch ko fridge in zyada der tak how rakhein",
+  "answer": "Hari mirchon ke danthal utaar kar unhein kagaz mein lapet kar airtight dabbe mein fridge mein rakhein. Is tareeqay se hari mirch 2 se 3 haftay tak taazi rehti hai. Nami se mirch jaldi kharab hoti hai, is liye dhone ke baad achhi tarah khushk karein."
+ },
+ {
+  "trigger": "how to store green chillies longer",
+  "answer": "Hari mirchon ke danthal utaar kar unhein kagaz mein lapet kar airtight dabbe mein fridge mein rakhein. Is tareeqay se hari mirch 2 se 3 haftay tak taazi rehti hai. Nami se mirch jaldi kharab hoti hai, is liye dhone ke baad achhi tarah khushk karein."
+ },
+ {
+  "trigger": "tawa ya karahi ko saaf karne of aasan tareeqa what is",
+  "answer": "Jale hue bartan mein garam paani aur thora sa baking soda daal kar 15 se 20 minute bhigo dein, phir naram sponge se saaf karein. Sakht taar wali jhaari se non-stick bartan kharab ho sakte hain, is liye naram sponge hi istemal karein."
+ },
+ {
+  "trigger": "tawa kaise saaf karein",
+  "answer": "Jale hue bartan mein garam paani aur thora sa baking soda daal kar 15 se 20 minute bhigo dein, phir naram sponge se saaf karein. Sakht taar wali jhaari se non-stick bartan kharab ho sakte hain, is liye naram sponge hi istemal karein."
+ },
+ {
+  "trigger": "doodh ko phatne how bachayein",
+  "answer": "Doodh ko hamesha fridge mein 4 degree Celsius ya is se kam par rakhein aur ubalne ke baad thanda karke foran fridge mein rakh dein. Garmi mein doodh bahar zyada der na chhodein — 2 ghante se zyada bahar raha doodh kharab ho sakta hai."
+ },
+ {
+  "trigger": "milk storage tips",
+  "answer": "Doodh ko hamesha fridge mein 4 degree Celsius ya is se kam par rakhein aur ubalne ke baad thanda karke foran fridge mein rakh dein. Garmi mein doodh bahar zyada der na chhodein — 2 ghante se zyada bahar raha doodh kharab ho sakta hai."
+ },
+ {
+  "trigger": "sabzi kaatne of baad chhuri and takhta saaf karna kyun zaroori is",
+  "answer": "Kachay gosht ke jaraseem takhte aur chhuri par reh jate hain aur sabzi ya paki cheezon mein muntaqil ho sakte hain. Is liye gosht aur sabzi ke liye alag takhte istemal karein aur har istemal ke baad garam paani aur sabun se dhoyein."
+ },
+ {
+  "trigger": "why clean chopping board after meat",
+  "answer": "Kachay gosht ke jaraseem takhte aur chhuri par reh jate hain aur sabzi ya paki cheezon mein muntaqil ho sakte hain. Is liye gosht aur sabzi ke liye alag takhte istemal karein aur har istemal ke baad garam paani aur sabun se dhoyein."
+ },
+ {
+  "trigger": "rozana how much paani peena chahiye",
+  "answer": "Aam tor par baaligh afraad ke liye rozana 2 se 3 litre paani kaafi samjha jata hai, lekin zaroorat garmi, mehnat aur sehat par munhasir hoti hai. Pyaas lagne par paani peena sab se behtar alamat hai. Ye sirf aam maloomat hai, kisi bimari ki surat mein doctor se mashwara karein."
+ },
+ {
+  "trigger": "how much water should i drink daily",
+  "answer": "Aam tor par baaligh afraad ke liye rozana 2 se 3 litre paani kaafi samjha jata hai, lekin zaroorat garmi, mehnat aur sehat par munhasir hoti hai. Pyaas lagne par paani peena sab se behtar alamat hai. Ye sirf aam maloomat hai, kisi bimari ki surat mein doctor se mashwara karein."
+ },
+ {
+  "trigger": "baaligh afraad ko rozana kitni neend chahiye hoti is",
+  "answer": "Baaligh afraad ko aam tor par rozana 7 se 9 ghante ki neend chahiye hoti hai. Musalsal kam neend se thakawat, tawajjo ki kami aur sehat ke masail ho sakte hain. Neend ka waqt rozana aik jaisa rakhna behtar hota hai."
+ },
+ {
+  "trigger": "how many hours sleep adults need",
+  "answer": "Baaligh afraad ko aam tor par rozana 7 se 9 ghante ki neend chahiye hoti hai. Musalsal kam neend se thakawat, tawajjo ki kami aur sehat ke masail ho sakte hain. Neend ka waqt rozana aik jaisa rakhna behtar hota hai."
+ },
+ {
+  "trigger": "rozana minute chalne of what fayde hain",
+  "answer": "Rozana 30 minute tez chalna dil ko mazboot karta hai, wazan ko qaaboo mein rakhne mein madad karta hai aur mood behtar karta hai. Sehat ke mahireen haftay mein kam az kam 150 minute halki-phulki warzish ki salah dete hain."
+ },
+ {
+  "trigger": "benefits of walking 30 minutes daily",
+  "answer": "Rozana 30 minute tez chalna dil ko mazboot karta hai, wazan ko qaaboo mein rakhne mein madad karta hai aur mood behtar karta hai. Sehat ke mahireen haftay mein kam az kam 150 minute halki-phulki warzish ki salah dete hain."
+ },
+ {
+  "trigger": "vitamin c kin khano in paya jata is",
+  "answer": "Vitamin C santray, lemon, amrood, shimla mirch, tamatar aur hari sabzion mein achhi miqdaar mein paya jata hai. Ye vitamin jism ki mudafat aur jild ke liye ahem hai. Mutawazan ghiza se aam tor par is ki zaroorat poori ho jati hai."
+ },
+ {
+  "trigger": "orange vitamin c",
+  "answer": "Vitamin C santray, lemon, amrood, shimla mirch, tamatar aur hari sabzion mein achhi miqdaar mein paya jata hai. Ye vitamin jism ki mudafat aur jild ke liye ahem hai. Mutawazan ghiza se aam tor par is ki zaroorat poori ho jati hai."
+ },
+ {
+  "trigger": "normal blood pressure how much hota is",
+  "answer": "Aam tor par 120/80 mmHg ke aas paas blood pressure normal samjha jata hai. 140/90 ya is se zyada baar baar aaye to doctor se check karwana chahiye. Ye sirf aam maloomat hai, apni haalat ke baare mein doctor se mashwara karein."
+ },
+ {
+  "trigger": "what is normal blood pressure reading",
+  "answer": "Aam tor par 120/80 mmHg ke aas paas blood pressure normal samjha jata hai. 140/90 ya is se zyada baar baar aaye to doctor se check karwana chahiye. Ye sirf aam maloomat hai, apni haalat ke baare mein doctor se mashwara karein."
+ },
+ {
+  "trigger": "bukhar ho to doctor ko when dikhana chahiye",
+  "answer": "Agar bukhar 3 din se zyada rahe, 103 Fahrenheit se zyada ho, saans lene mein takleef ho, ya chhote bachay ko bukhar ho to doctor ko dikhana chahiye. Aaram karein aur paani zyada piyen. Kisi bhi dawaai ka istemal doctor ya pharmacist ki hidayat se karein."
+ },
+ {
+  "trigger": "haath dhone of sahi tareeqa what is and kitni der dhone chahiye",
+  "answer": "Haath saaf paani aur sabun se kam az kam 20 second tak dhone chahiye — hatheli, ungliyon ke darmiyan aur nakhunon ke neeche bhi saaf karein. Khana khane se pehle aur washroom ke baad haath dhona khaas tor par zaroori hai."
+ },
+ {
+  "trigger": "how long to wash hands",
+  "answer": "Haath saaf paani aur sabun se kam az kam 20 second tak dhone chahiye — hatheli, ungliyon ke darmiyan aur nakhunon ke neeche bhi saaf karein. Khana khane se pehle aur washroom ke baad haath dhona khaas tor par zaroori hai."
+ },
+ {
+  "trigger": "smoking phayphron ko what nuqsan hota is",
+  "answer": "Smoking se phayphron ki naaliyan kharab hoti hain aur phephron ka cancer, saans ki bimari aur dil ki bimari ka khatra barh jata hai. Smoking chhorne ke baad bhi waqt ke saath phephre behtar hone lagte hain."
+ },
+ {
+  "trigger": "how does smoking harm lungs",
+  "answer": "Smoking se phayphron ki naaliyan kharab hoti hain aur phephron ka cancer, saans ki bimari aur dil ki bimari ka khatra barh jata hai. Smoking chhorne ke baad bhi waqt ke saath phephre behtar hone lagte hain."
+ },
+ {
+  "trigger": "sehatmand khane of plate in what what hona chahiye",
+  "answer": "Aik sehatmand plate mein aadhi sabziyan aur phal, aik chauthaai anaaj jaisay roti ya chawal, aur aik chauthaai protein jaisay daal, anda ya gosht hona chahiye. Paani piyen aur meethay mashroobat kam istemal karein."
+ },
+ {
+  "trigger": "healthy plate mein kya ho",
+  "answer": "Aik sehatmand plate mein aadhi sabziyan aur phal, aik chauthaai anaaj jaisay roti ya chawal, aur aik chauthaai protein jaisay daal, anda ya gosht hona chahiye. Paani piyen aur meethay mashroobat kam istemal karein."
+ },
+ {
+  "trigger": "zeheni dabao kam karne of aasan tareeqay what hain",
+  "answer": "Gehri saans lena, rozana chalna, neend poori karna aur kisi qareebi se baat karna dabao kam karne mein madad karte hain. Agar dabao musalsal rahe ya rozmarra zindagi mutasir ho to doctor ya mahir-e-nafsiyat se mashwara karein."
+ },
+ {
+  "trigger": "pakistan in pehli mardum shumari when hui thi",
+  "answer": "Pakistan mein pehli mardum shumari 1951 mein hui thi. Us waqt Pakistan ki kul aabadi takreeban 75 million thi, jis mein Mashriqi Pakistan ki aabadi bhi shamil thi."
+ },
+ {
+  "trigger": "first census of pakistan year",
+  "answer": "Pakistan mein pehli mardum shumari 1951 mein hui thi. Us waqt Pakistan ki kul aabadi takreeban 75 million thi, jis mein Mashriqi Pakistan ki aabadi bhi shamil thi."
+ },
+ {
+  "trigger": "liaquat ali khan when and where shaheed hue",
+  "answer": "Pakistan ke pehle Wazir-e-Azam Liaquat Ali Khan 16 October 1951 ko Rawalpindi ke Company Bagh mein aik jalse ke doran goli lagne se shaheed hue. Is jagah ko baad mein Liaquat Bagh kaha jane laga."
+ },
+ {
+  "trigger": "liaquat ali khan assassination date",
+  "answer": "Pakistan ke pehle Wazir-e-Azam Liaquat Ali Khan 16 October 1951 ko Rawalpindi ke Company Bagh mein aik jalse ke doran goli lagne se shaheed hue. Is jagah ko baad mein Liaquat Bagh kaha jane laga."
+ },
+ {
+  "trigger": "of jang of baad how many pakistani fauji india of qaid in thay",
+  "answer": "1971 ki jang ke baad takreeban 93,000 Pakistani fauji aur shehri India ki qaid mein thay. Ye us waqt duniya mein jangi qaidiyon ki sab se bari tadad mein se aik thi, aur qaidiyon ki wapsi Simla Agreement ke baad hui."
+ },
+ {
+  "trigger": "pakistani pows 1971 how many",
+  "answer": "1971 ki jang ke baad takreeban 93,000 Pakistani fauji aur shehri India ki qaid mein thay. Ye us waqt duniya mein jangi qaidiyon ki sab se bari tadad mein se aik thi, aur qaidiyon ki wapsi Simla Agreement ke baad hui."
+ },
+ {
+  "trigger": "jahangir of maqbara lahore of kis ilaqay in waqay is",
+  "answer": "Jahangir ka maqbara Lahore ke Shahdara Bagh ilaqay mein waqay hai. Ye un ke betay Shah Jahan ne 1627 se 1637 ke darmiyan banwaya tha aur ye Mughal tameer ka aik mashhoor namuna hai."
+ },
+ {
+  "trigger": "tomb of jahangir location shahdara",
+  "answer": "Jahangir ka maqbara Lahore ke Shahdara Bagh ilaqay mein waqay hai. Ye un ke betay Shah Jahan ne 1627 se 1637 ke darmiyan banwaya tha aur ye Mughal tameer ka aik mashhoor namuna hai."
+ },
+ {
+  "trigger": "indus valley civilisation when and where thi",
+  "answer": "Indus Valley Civilisation takreeban 3300 se 1300 qabal maseeh ke darmiyan waadi-e-Sindh mein phaili hui thi. Is ke mashhoor sheher Mohenjo-daro aur Harappa thay, jo aaj ke Pakistan mein hain."
+ },
+ {
+  "trigger": "mohenjo daro history",
+  "answer": "Indus Valley Civilisation takreeban 3300 se 1300 qabal maseeh ke darmiyan waadi-e-Sindh mein phaili hui thi. Is ke mashhoor sheher Mohenjo-daro aur Harappa thay, jo aaj ke Pakistan mein hain."
+ },
+ {
+  "trigger": "pakistan of pehli khatoon high court judge who thin",
+  "answer": "Pakistan ki pehli khatoon High Court judge Justice Majida Rizvi thin, jo 1994 mein Sindh High Court ki judge bani thin. Un se pehle Pakistan mein koi khatoon High Court ki judge nahi bani thin."
+ },
+ {
+  "trigger": "first woman judge pakistan high court",
+  "answer": "Pakistan ki pehli khatoon High Court judge Justice Majida Rizvi thin, jo 1994 mein Sindh High Court ki judge bani thin. Un se pehle Pakistan mein koi khatoon High Court ki judge nahi bani thin."
+ },
+ {
+  "trigger": "pakistan in pehle aam intikhabat when hue thay",
+  "answer": "Pakistan mein pehle aam intikhabat 7 December 1970 ko hue thay. In intikhabat mein Mashriqi Pakistan mein Awami League aur Maghribi Pakistan mein Pakistan Peoples Party ne zyada seatein jeeti thin."
+ },
+ {
+  "trigger": "1970 elections pakistan",
+  "answer": "Pakistan mein pehle aam intikhabat 7 December 1970 ko hue thay. In intikhabat mein Mashriqi Pakistan mein Awami League aur Maghribi Pakistan mein Pakistan Peoples Party ne zyada seatein jeeti thin."
+ },
+ {
+  "trigger": "hindustan in mughal saltanat kis ne qaim of thi",
+  "answer": "Hindustan mein Mughal saltanat Zaheer-ud-din Babur ne 1526 mein Panipat ki pehli jang jeet kar qaim ki thi. Babur se Mughal khandaan ki bunyaad pari, jo 300 saal se zyada tak raha."
+ },
+ {
+  "trigger": "who founded mughal empire babur",
+  "answer": "Hindustan mein Mughal saltanat Zaheer-ud-din Babur ne 1526 mein Panipat ki pehli jang jeet kar qaim ki thi. Babur se Mughal khandaan ki bunyaad pari, jo 300 saal se zyada tak raha."
+ },
+ {
+  "trigger": "simla agreement when and kin of darmiyan hua",
+  "answer": "Simla Agreement 2 July 1972 ko Pakistan ke Wazir-e-Azam Zulfikar Ali Bhutto aur India ki Wazir-e-Azam Indira Gandhi ke darmiyan hua tha. Is mein dono mulkon ne apne ikhtilafat baat cheet se hal karne par ittefaq kiya tha."
+ },
+ {
+  "trigger": "simla agreement kab hua",
+  "answer": "Simla Agreement 2 July 1972 ko Pakistan ke Wazir-e-Azam Zulfikar Ali Bhutto aur India ki Wazir-e-Azam Indira Gandhi ke darmiyan hua tha. Is mein dono mulkon ne apne ikhtilafat baat cheet se hal karne par ittefaq kiya tha."
+ },
+ {
+  "trigger": "panipat of teesri jang when hui thi and kis of darmiyan hui",
+  "answer": "Panipat ki teesri jang 14 January 1761 ko Ahmad Shah Durrani aur Maratha fauj ke darmiyan hui thi. Is jang mein Maratha fauj ko shikast hui aur Durrani ki fauj fateh rahi."
+ },
+ {
+  "trigger": "third battle of panipat 1761",
+  "answer": "Panipat ki teesri jang 14 January 1761 ko Ahmad Shah Durrani aur Maratha fauj ke darmiyan hui thi. Is jang mein Maratha fauj ko shikast hui aur Durrani ki fauj fateh rahi."
+ },
+ {
+  "trigger": "december in state bank of policy rate how much is",
+  "answer": "State Bank of Pakistan ka policy rate December 2026 mein 12 faisad hai. Monetary Policy Committee ne 26 October 2026 ko isay 50 basis points barha kar 12 faisad kiya tha, aur agla faisla 14 December 2026 ko mutawaqqa tha."
+ },
+ {
+  "trigger": "policy rate pakistan kitna hai",
+  "answer": "State Bank of Pakistan ka policy rate December 2026 mein 12 faisad hai. Monetary Policy Committee ne 26 October 2026 ko isay 50 basis points barha kar 12 faisad kiya tha, aur agla faisla 14 December 2026 ko mutawaqqa tha."
+ },
+ {
+  "trigger": "kibor what hota is",
+  "answer": "KIBOR ka matlab hai Karachi Interbank Offered Rate — ye wo sharah hai jis par bank aik doosre ko qarz dete hain. December 2026 mein 3 mahine ka KIBOR takreeban 12.44 faisad tha. Bank aksar qarz aur karobar ki sharhein isi se jorte hain."
+ },
+ {
+  "trigger": "what is kibor pakistan",
+  "answer": "KIBOR ka matlab hai Karachi Interbank Offered Rate — ye wo sharah hai jis par bank aik doosre ko qarz dete hain. December 2026 mein 3 mahine ka KIBOR takreeban 12.44 faisad tha. Bank aksar qarz aur karobar ki sharhein isi se jorte hain."
+ },
+ {
+  "trigger": "pakistan in sonay of qeemat how tay hoti is",
+  "answer": "Pakistan mein sonay ki qeemat aalmi market mein sonay ki qeemat aur dollar ke muqable mein rupee ki qeemat se tay hoti hai. All Pakistan Sarafa Gems and Jewellers Association rozana ki bunyaad par sonay ka rate jaari karta hai. Qeemat rozana badalti rehti hai."
+ },
+ {
+  "trigger": "how is gold price decided in pakistan",
+  "answer": "Pakistan mein sonay ki qeemat aalmi market mein sonay ki qeemat aur dollar ke muqable mein rupee ki qeemat se tay hoti hai. All Pakistan Sarafa Gems and Jewellers Association rozana ki bunyaad par sonay ka rate jaari karta hai. Qeemat rozana badalti rehti hai."
+ },
+ {
+  "trigger": "pakistan in kharab ya ghalat cheez khareed lein to wapas karne of what usool is",
+  "answer": "Kharab ya ghalat cheez khareedne par pehle dukaan se raseed ke saath rabta karein — aksar dukanein tabdeeli ya wapsi ki sahulat deti hain. Agar dukaan hal na kare to subai consumer protection qanoon ke tehat consumer court se ruju kiya ja sakta hai. Raseed hamesha sambhal kar rakhein."
+ },
+ {
+  "trigger": "consumer rights pakistan return",
+  "answer": "Kharab ya ghalat cheez khareedne par pehle dukaan se raseed ke saath rabta karein — aksar dukanein tabdeeli ya wapsi ki sahulat deti hain. Agar dukaan hal na kare to subai consumer protection qanoon ke tehat consumer court se ruju kiya ja sakta hai. Raseed hamesha sambhal kar rakhein."
+ },
+ {
+  "trigger": "naqd raqam par zakat kitni hoti is",
+  "answer": "Naqd raqam aur tijarati maal par Zakat aam tor par 2.5 faisad hoti hai, jab raqam nisab ke barabar ya zyada ho aur aik saal guzar jaye. Nisab ki miqdaar sonay aur chandi ki qeemat ke saath badalti rehti hai, is liye maujooda nisab kisi mufti ya bank se check kar lein."
+ },
+ {
+  "trigger": "zakat rate cash savings",
+  "answer": "Naqd raqam aur tijarati maal par Zakat aam tor par 2.5 faisad hoti hai, jab raqam nisab ke barabar ya zyada ho aur aik saal guzar jaye. Nisab ki miqdaar sonay aur chandi ki qeemat ke saath badalti rehti hai, is liye maujooda nisab kisi mufti ya bank se check kar lein."
+ },
+ {
+  "trigger": "pakistan in november in mehngai of sharah kitni thi",
+  "answer": "Pakistan mein November 2026 mein saal-ba-saal mehngai ki sharah 9.74 faisad thi. Policy rate 12 faisad hone ki wajah se haqeeqi sharah takreeban 2.3 faisad positive thi."
+ },
+ {
+  "trigger": "inflation rate pakistan 9.74",
+  "answer": "Pakistan mein November 2026 mein saal-ba-saal mehngai ki sharah 9.74 faisad thi. Policy rate 12 faisad hone ki wajah se haqeeqi sharah takreeban 2.3 faisad positive thi."
+ },
+ {
+  "trigger": "mahana budget banane of usool what is",
+  "answer": "50-30-20 usool ke mutabiq aamdani ka 50 faisad zarooriyat par, 30 faisad khwahishat par aur 20 faisad bachat ya qarz ki adaigi par kharch karein. Ye aik aam rehnuma usool hai — apni aamdani aur kharch ke mutabiq isay adjust kar sakte hain."
+ },
+ {
+  "trigger": "50 30 20 budget rule kya hai",
+  "answer": "50-30-20 usool ke mutabiq aamdani ka 50 faisad zarooriyat par, 30 faisad khwahishat par aur 20 faisad bachat ya qarz ki adaigi par kharch karein. Ye aik aam rehnuma usool hai — apni aamdani aur kharch ke mutabiq isay adjust kar sakte hain."
+ },
+ {
+  "trigger": "pakistan in used mobile khareedne pehle what check karein",
+  "answer": "Mobile ka IMEI number *#06# mila kar PTA ki DIRBS service se check karein ke phone PTA se manzoor shuda hai ya nahi. Phone ki battery, screen, camera aur tamam button check karein aur hamesha raseed aur dukaan ki warranty lein."
+ },
+ {
+  "trigger": "used mobile khareedne se pehle kya check karein",
+  "answer": "Mobile ka IMEI number *#06# mila kar PTA ki DIRBS service se check karein ke phone PTA se manzoor shuda hai ya nahi. Phone ki battery, screen, camera aur tamam button check karein aur hamesha raseed aur dukaan ki warranty lein."
+ },
+ {
+  "trigger": "pakistan in savings account par kam az kam how much munafa milta is",
+  "answer": "State Bank ke usool ke mutabiq aam bank ko afraad ke rupee savings account par kam az kam policy rate se 1.5 faisad kam munafa dena hota hai. Policy rate 12 faisad hone par ye kam az kam sharah 10.5 faisad banti hai. Asal sharah bank ke mutabiq farq ho sakti hai."
+ },
+ {
+  "trigger": "savings account profit rate pakistan",
+  "answer": "State Bank ke usool ke mutabiq aam bank ko afraad ke rupee savings account par kam az kam policy rate se 1.5 faisad kam munafa dena hota hai. Policy rate 12 faisad hone par ye kam az kam sharah 10.5 faisad banti hai. Asal sharah bank ke mutabiq farq ho sakti hai."
+ },
+ {
+  "trigger": "bahar paisay bhejne of mehfooz tareeqa what is",
+  "answer": "Bahar se paisay hamesha bank, licensed exchange company ya mashhoor money transfer service se bhejein. Ye tareeqa mehfooz aur qanooni hai aur Pakistan ko remittances mein bhi madad karta hai. Ghair qanooni tareeqon se paisay bhejna khatarnak aur qanoon ke khilaf hai."
+ },
+ {
+  "trigger": "how to send money to pakistan legally",
+  "answer": "Bahar se paisay hamesha bank, licensed exchange company ya mashhoor money transfer service se bhejein. Ye tareeqa mehfooz aur qanooni hai aur Pakistan ko remittances mein bhi madad karta hai. Ghair qanooni tareeqon se paisay bhejna khatarnak aur qanoon ke khilaf hai."
+ },
+ {
+  "trigger": "imf ne december in pakistan of liye kitni raqam manzoor of",
+  "answer": "IMF ne December 2026 mein Pakistan ke liye takreeban 1.2 billion dollar ki raqam manzoor ki — 1 billion dollar EFF ke tehat aur 205 million dollar RSF ke tehat. Is ke baad dono programon ke tehat kul raqam takreeban 6 billion dollar ho gayi."
+ },
+ {
+  "trigger": "imf 1.2 billion pakistan",
+  "answer": "IMF ne December 2026 mein Pakistan ke liye takreeban 1.2 billion dollar ki raqam manzoor ki — 1 billion dollar EFF ke tehat aur 205 million dollar RSF ke tehat. Is ke baad dono programon ke tehat kul raqam takreeban 6 billion dollar ho gayi."
+ },
+ {
+  "trigger": "december in pakistan in petrol and diesel of qeemat what is",
+  "answer": "Hukoomat ne petrol ki qeemat 2 rupay fi litre kam karke 313 rupay fi litre kar di, aur diesel 4 rupay kam hokar 328 rupay fi litre ho gaya. Ye nayi qeematein 14 December 2026 tak laagu thin. Qeematein waqt ke saath badalti rehti hain, is liye taaza qeemat hamesha check karni chahiye."
+ },
+ {
+  "trigger": "petrol price pakistan december 2026",
+  "answer": "Hukoomat ne petrol ki qeemat 2 rupay fi litre kam karke 313 rupay fi litre kar di, aur diesel 4 rupay kam hokar 328 rupay fi litre ho gaya. Ye nayi qeematein 14 December 2026 tak laagu thin. Qeematein waqt ke saath badalti rehti hain, is liye taaza qeemat hamesha check karni chahiye."
+ },
+ {
+  "trigger": "december of polio muham where and when chal rahi is",
+  "answer": "Pakistan bhar mein polio muham 12 se 18 December 2026 tak chal rahi hai. Is muham mein 167 azla ke 45 million se zyada bachon ko polio se bachao ke qatray pilane ka hadaf hai, aur 4 lakh se zyada frontline workers is mein hissa le rahe hain."
+ },
+ {
+  "trigger": "polio drive december 2026 pakistan",
+  "answer": "Pakistan bhar mein polio muham 12 se 18 December 2026 tak chal rahi hai. Is muham mein 167 azla ke 45 million se zyada bachon ko polio se bachao ke qatray pilane ka hadaf hai, aur 4 lakh se zyada frontline workers is mein hissa le rahe hain."
+ },
+ {
+  "trigger": "december in pakistan of sadar wazir e azam and chief justice who hain",
+  "answer": "December 2026 mein Pakistan ke Sadar Asif Ali Zardari hain, Wazir-e-Azam Muhammad Shehbaz Sharif hain, aur Chief Justice of Pakistan Justice Yahya Afridi hain. Sadar Zardari 10 March 2024 se aur Wazir-e-Azam Shehbaz Sharif 4 March 2024 se apne ohdon par hain."
+ },
+ {
+  "trigger": "chief justice of pakistan kaun hai",
+  "answer": "December 2026 mein Pakistan ke Sadar Asif Ali Zardari hain, Wazir-e-Azam Muhammad Shehbaz Sharif hain, aur Chief Justice of Pakistan Justice Yahya Afridi hain. Sadar Zardari 10 March 2024 se aur Wazir-e-Azam Shehbaz Sharif 4 March 2024 se apne ohdon par hain."
+ },
+ {
+  "trigger": "pakistan ko pehle paanch mahinon in kitni remittances mili hain",
+  "answer": "Mali saal 2026-27 ke pehle paanch mahinon mein Pakistan ko 18.5 billion dollar ki remittances mili hain, jo pichle saal ke muqable mein 14.3 faisad zyada hain. Sirf November 2026 mein remittances mein saal-ba-saal 15.6 faisad izafa hua."
+ },
+ {
+  "trigger": "pakistan remittances 2026",
+  "answer": "Mali saal 2026-27 ke pehle paanch mahinon mein Pakistan ko 18.5 billion dollar ki remittances mili hain, jo pichle saal ke muqable mein 14.3 faisad zyada hain. Sirf November 2026 mein remittances mein saal-ba-saal 15.6 faisad izafa hua."
+ },
+ {
+  "trigger": "overseas pakistanis of liye nadra and passport of khidmat in what tabdeeli aa rahi is",
+  "answer": "1 January 2027 se overseas NADRA aur passport desks ki rozmarra ki khidmaat online muntaqil ho jayengi. Is ka maqsad agent mafia ka khatma aur overseas Pakistanis ko aasan aur shaffaf khidmat dena hai."
+ },
+ {
+  "trigger": "overseas pakistani passport service online",
+  "answer": "1 January 2027 se overseas NADRA aur passport desks ki rozmarra ki khidmaat online muntaqil ho jayengi. Is ka maqsad agent mafia ka khatma aur overseas Pakistanis ko aasan aur shaffaf khidmat dena hai."
+ },
+ {
+  "trigger": "khyber pakhtunkhwa in governor rule when laagu is",
+  "answer": "Khyber Pakhtunkhwa mein governor rule 11 October 2026 se laagu hai. December 2026 mein Sadar Zardari ne governor rule ki muddat mein tausee ki manzoori ke liye mushtarka parliamentary ijlas bulaya tha."
+ },
+ {
+  "trigger": "khyber pakhtunkhwa governor rule 2026",
+  "answer": "Khyber Pakhtunkhwa mein governor rule 11 October 2026 se laagu hai. December 2026 mein Sadar Zardari ne governor rule ki muddat mein tausee ki manzoori ke liye mushtarka parliamentary ijlas bulaya tha."
+ },
+ {
+  "trigger": "pakistan and uk of darmiyan first siyasi dialogue when hua and is in what tay hua",
+  "answer": "Pakistan aur UK ke darmiyan pehla siyasi dialogue December 2026 mein hua. Dono mulkon ne dehshatgardi ke khilaf taawun mazboot karne par ittefaq kiya aur is dialogue ko saalana tareeqa banane ka faisla kiya."
+ },
+ {
+  "trigger": "pakistan uk dialogue first round",
+  "answer": "Pakistan aur UK ke darmiyan pehla siyasi dialogue December 2026 mein hua. Dono mulkon ne dehshatgardi ke khilaf taawun mazboot karne par ittefaq kiya aur is dialogue ko saalana tareeqa banane ka faisla kiya."
+ },
+ {
+  "trigger": "supreme court ne bachon of maintenance of about in december in what faisla diya",
+  "answer": "Supreme Court ne December 2026 mein faisla diya ke baap maan ko saza dene ke liye bachay ki maintenance rok nahi sakta. Adalat ne 30,000 rupay mahana maintenance aur is mein har saal 10 faisad izafe ko barqarar rakha."
+ },
+ {
+  "trigger": "supreme court child maintenance pakistan",
+  "answer": "Supreme Court ne December 2026 mein faisla diya ke baap maan ko saza dene ke liye bachay ki maintenance rok nahi sakta. Adalat ne 30,000 rupay mahana maintenance aur is mein har saal 10 faisad izafe ko barqarar rakha."
+ },
+ {
+  "trigger": "lahore in electric tram service when shuru hui and kiraya how much is",
+  "answer": "Lahore mein electric tram service ka trial 13 December 2026 se shuru hua. Trial ke aik mahine mein rozana paanch trips chalengi aur kiraya 20 rupay rakha gaya hai. Is dauraan service ka mukammal jaiza liya jayega."
+ },
+ {
+  "trigger": "lahore electric tram service",
+  "answer": "Lahore mein electric tram service ka trial 13 December 2026 se shuru hua. Trial ke aik mahine mein rozana paanch trips chalengi aur kiraya 20 rupay rakha gaya hai. Is dauraan service ka mukammal jaiza liya jayega."
+ },
+ {
+  "trigger": "suraj of roshni zameen tak kitni der in pahunchti is",
+  "answer": "Suraj ki roshni Zameen tak pahunchne mein takreeban 8 minute 20 second lagte hain. Is ka matlab hai ke hum Suraj ko hamesha 8 minute purana dekhte hain."
+ },
+ {
+  "trigger": "sunlight 8 minutes earth",
+  "answer": "Suraj ki roshni Zameen tak pahunchne mein takreeban 8 minute 20 second lagte hain. Is ka matlab hai ke hum Suraj ko hamesha 8 minute purana dekhte hain."
+ },
+ {
+  "trigger": "insaan of jism of most mazboot and longest haddi who si is",
+  "answer": "Insaan ke jism ki sab se lambi aur mazboot haddi femur hai, jo raan mein hoti hai. Ye jism ke wazan ko sambhalne mein sab se ahem kirdar ada karti hai."
+ },
+ {
+  "trigger": "strongest bone in human body",
+  "answer": "Insaan ke jism ki sab se lambi aur mazboot haddi femur hai, jo raan mein hoti hai. Ye jism ke wazan ko sambhalne mein sab se ahem kirdar ada karti hai."
+ },
+ {
+  "trigger": "dna of double helix shakal kis ne daryaft of thi",
+  "answer": "DNA ki double helix shakal 1953 mein James Watson aur Francis Crick ne daryaft ki thi. Un ke kaam mein Rosalind Franklin ki X-ray tasveeron ka bhi ahem kirdar tha."
+ },
+ {
+  "trigger": "who discovered dna structure",
+  "answer": "DNA ki double helix shakal 1953 mein James Watson aur Francis Crick ne daryaft ki thi. Un ke kaam mein Rosalind Franklin ki X-ray tasveeron ka bhi ahem kirdar tha."
+ },
+ {
+  "trigger": "chand of kashish e saql zameen of muqable in kitni is",
+  "answer": "Chand ki kashish-e-saql Zameen ke muqable mein takreeban chhatha hissa hai — takreeban 1.62 meter fi second squared, jabke Zameen par ye 9.8 hai. Isi liye Chand par aik shakhs ka wazan Zameen ke muqable mein takreeban 6 guna kam mehsoos hota hai."
+ },
+ {
+  "trigger": "chand ki gravity kitni hai",
+  "answer": "Chand ki kashish-e-saql Zameen ke muqable mein takreeban chhatha hissa hai — takreeban 1.62 meter fi second squared, jabke Zameen par ye 9.8 hai. Isi liye Chand par aik shakhs ka wazan Zameen ke muqable mein takreeban 6 guna kam mehsoos hota hai."
+ },
+ {
+  "trigger": "hawa in awaz of raftaar kitni hoti is",
+  "answer": "20 degree Celsius par hawa mein awaz ki raftaar takreeban 343 meter fi second hoti hai. Awaz thos cheezon mein hawa ke muqable mein zyada tez chalti hai."
+ },
+ {
+  "trigger": "speed of sound in air",
+  "answer": "20 degree Celsius par hawa mein awaz ki raftaar takreeban 343 meter fi second hoti hai. Awaz thos cheezon mein hawa ke muqable mein zyada tez chalti hai."
+ },
+ {
+  "trigger": "suraj doobte waqt laal kyun nazar aata is",
+  "answer": "Doobte waqt Suraj ki roshni hawa ki moti teh se guzarti hai, jis mein neeli roshni bikhar jati hai aur laal aur narangi roshni hamari aankhon tak pahunchti hai. Isi liye Suraj doobte waqt laal nazar aata hai."
+ },
+ {
+  "trigger": "why is sunset red",
+  "answer": "Doobte waqt Suraj ki roshni hawa ki moti teh se guzarti hai, jis mein neeli roshni bikhar jati hai aur laal aur narangi roshni hamari aankhon tak pahunchti hai. Isi liye Suraj doobte waqt laal nazar aata hai."
+ },
+ {
+  "trigger": "insaan of dil aik din in kitni dafa dharakta is",
+  "answer": "Aik sehatmand baaligh ka dil aik din mein takreeban 100,000 dafa dharakta hai. Aaram ki haalat mein dil aam tor par aik minute mein 60 se 100 dafa dharakta hai."
+ },
+ {
+  "trigger": "how many times does heart beat in a day",
+  "answer": "Aik sehatmand baaligh ka dil aik din mein takreeban 100,000 dafa dharakta hai. Aaram ki haalat mein dil aam tor par aik minute mein 60 se 100 dafa dharakta hai."
+ },
+ {
+  "trigger": "nizaam e shamsi of most largest sayyara who sa is",
+  "answer": "Nizaam-e-shamsi ka sab se bara sayyara Jupiter (Mushtari) hai. Ye itna bara hai ke is mein Zameen jaisay 1,300 se zyada sayyare sama sakte hain."
+ },
+ {
+  "trigger": "largest planet in solar system",
+  "answer": "Nizaam-e-shamsi ka sab se bara sayyara Jupiter (Mushtari) hai. Ye itna bara hai ke is mein Zameen jaisay 1,300 se zyada sayyare sama sakte hain."
+ },
+ {
+  "trigger": "sonay of chemical symbol what is and is of atomic number how much is",
+  "answer": "Sonay ka chemical symbol Au hai, jo Latin lafz aurum se liya gaya hai. Is ka atomic number 79 hai."
+ },
+ {
+  "trigger": "gold element number 79",
+  "answer": "Sonay ka chemical symbol Au hai, jo Latin lafz aurum se liya gaya hai. Is ka atomic number 79 hai."
+ },
+ {
+  "trigger": "khoon of how many baray groups hote hain",
+  "answer": "Khoon ke chaar baray groups hote hain: A, B, AB aur O. Har group positive ya negative bhi ho sakta hai, jo Rh factor par munhasir hota hai. Khoon dene ya lene se pehle group milana zaroori hota hai."
+ },
+ {
+  "trigger": "how many blood groups are there",
+  "answer": "Khoon ke chaar baray groups hote hain: A, B, AB aur O. Har group positive ya negative bhi ho sakta hai, jo Rh factor par munhasir hota hai. Khoon dene ya lene se pehle group milana zaroori hota hai."
+ },
+ {
+  "trigger": "fifa world cup where hua and final kis ne won",
+  "answer": "FIFA World Cup 2026 pehli dafa teen mulkon — America, Canada aur Mexico — mein mushtarqa tor par hua, 11 June se 19 July 2026 tak, aur is mein pehli dafa 48 teamein kheli. Final mein Spain ne Argentina ko 1-0 se hara kar World Cup jeet liya."
+ },
+ {
+  "trigger": "world cup 2026 kahan hua",
+  "answer": "FIFA World Cup 2026 pehli dafa teen mulkon — America, Canada aur Mexico — mein mushtarqa tor par hua, 11 June se 19 July 2026 tak, aur is mein pehli dafa 48 teamein kheli. Final mein Spain ne Argentina ko 1-0 se hara kar World Cup jeet liya."
+ },
+ {
+  "trigger": "pakistan women and west indies women of darmiyan december of t i series of what nateeja raha",
+  "answer": "West Indies Women ne teen matches ki T20I series 2-1 se jeet li. Pehla match West Indies ne 6 wicket se jeeta, doosra Pakistan ne 3 runs se jeeta, aur teesra faisla kun match West Indies ne 3 wicket se jeeta. Hayley Matthews ko Player of the Match aur Shemaine Campbelle ko Player of the Series ka aizaz mila."
+ },
+ {
+  "trigger": "wi women beat pakistan t20 2026",
+  "answer": "West Indies Women ne teen matches ki T20I series 2-1 se jeet li. Pehla match West Indies ne 6 wicket se jeeta, doosra Pakistan ne 3 runs se jeeta, aur teesra faisla kun match West Indies ne 3 wicket se jeeta. Hayley Matthews ko Player of the Match aur Shemaine Campbelle ko Player of the Series ka aizaz mila."
+ },
+ {
+  "trigger": "pakistan you ne england you of khilaf december in what kiya",
+  "answer": "Pakistan U19 ne England U19 ke khilaf aik roza series 2-0 se jeet li. 9 December 2026 ko Rawalpindi mein Pakistan ne 119 runs se jeeta — Hammad Asif ne 82 runs banaye aur Mohammad Sayyam ne 5 wicket liye."
+ },
+ {
+  "trigger": "pakistan u19 beat england 119 runs",
+  "answer": "Pakistan U19 ne England U19 ke khilaf aik roza series 2-0 se jeet li. 9 December 2026 ko Rawalpindi mein Pakistan ne 119 runs se jeeta — Hammad Asif ne 82 runs banaye aur Mohammad Sayyam ne 5 wicket liye."
+ },
+ {
+  "trigger": "pakistan hockey team ne in fih pro league in how khela",
+  "answer": "Pakistan hockey team ne 2026 ki FIH Pro League mein apne tamam 16 matches haaray aur 79 goals khaye. Sabiq captain Shahbaz Ahmed ne December 2026 mein is haalat par tashweesh zahir karte hue kaha ke qoumi khel ke liye budget mein koi raqam mukhtas nahi hoti."
+ },
+ {
+  "trigger": "pakistan hockey lost all matches pro league",
+  "answer": "Pakistan hockey team ne 2026 ki FIH Pro League mein apne tamam 16 matches haaray aur 79 goals khaye. Sabiq captain Shahbaz Ahmed ne December 2026 mein is haalat par tashweesh zahir karte hue kaha ke qoumi khel ke liye budget mein koi raqam mukhtas nahi hoti."
+ },
+ {
+  "trigger": "lahore in december in who sa hockey tournament hua",
+  "answer": "Lahore ke National Hockey Stadium mein 7 se 14 December 2026 tak pehla four-nation Masters Hockey Tournament hua, jis mein Australia, Belgium aur Oman ki teamein shamil thin aur Pakistan ki do teamein — Pakistan Green aur Pakistan White — kheli."
+ },
+ {
+  "trigger": "pakistan green white hockey lahore",
+  "answer": "Lahore ke National Hockey Stadium mein 7 se 14 December 2026 tak pehla four-nation Masters Hockey Tournament hua, jis mein Australia, Belgium aur Oman ki teamein shamil thin aur Pakistan ki do teamein — Pakistan Green aur Pakistan White — kheli."
+ },
+ {
+  "trigger": "hockey of match kitni der of hota is",
+  "answer": "Field hockey ka match kul 60 minute ka hota hai, jo 15-15 minute ke chaar quarter mein khela jata hai. Quarter ke darmiyan 2 minute aur aadhe waqt par 10 minute ka waqfa hota hai."
+ },
+ {
+  "trigger": "how long is a hockey match",
+  "answer": "Field hockey ka match kul 60 minute ka hota hai, jo 15-15 minute ke chaar quarter mein khela jata hai. Quarter ke darmiyan 2 minute aur aadhe waqt par 10 minute ka waqfa hota hai."
+ },
+ {
+  "trigger": "football of match kitni der of hota is",
+  "answer": "Football ka match kul 90 minute ka hota hai, jo 45-45 minute ke do half mein taqseem hota hai. Dono half ke darmiyan 15 minute ka waqfa hota hai. Barabar match mein knockout mein izafi waqt aur penalty shootout bhi ho sakta hai."
+ },
+ {
+  "trigger": "olympics where honge and when honge",
+  "answer": "Olympics 2028 America ke sheher Los Angeles mein honge, 14 se 30 July 2028 tak. Los Angeles teesri dafa Olympics ki mezbani karega — is se pehle wahan 1932 aur 1984 mein Olympics hue thay."
+ },
+ {
+  "trigger": "olympics 2028 kahan honge",
+  "answer": "Olympics 2028 America ke sheher Los Angeles mein honge, 14 se 30 July 2028 tak. Los Angeles teesri dafa Olympics ki mezbani karega — is se pehle wahan 1932 aur 1984 mein Olympics hue thay."
+ },
+ {
+  "trigger": "psl what is and ye when shuru hui",
+  "answer": "PSL yaani Pakistan Super League Pakistan ki T20 cricket league hai, jo 2016 mein shuru hui thi. Is mein Pakistan aur duniya bhar ke khiladi mukhtalif shehron ki franchise teamon ke liye khelte hain."
+ },
+ {
+  "trigger": "jahangir khan squash in kyun mashhoor hain",
+  "answer": "Jahangir Khan Pakistan ke mashhoor squash khiladi hain, jinhon ne 1981 se 1986 tak musalsal 555 matches jeet kar duniya bhar mein record qaim kiya. Unhon ne 6 dafa World Open aur 10 dafa British Open jeeta."
+ },
+ {
+  "trigger": "pakistan squash legend jahangir khan",
+  "answer": "Jahangir Khan Pakistan ke mashhoor squash khiladi hain, jinhon ne 1981 se 1986 tak musalsal 555 matches jeet kar duniya bhar mein record qaim kiya. Unhon ne 6 dafa World Open aur 10 dafa British Open jeeta."
+ },
+ {
+  "trigger": "hunza ghoomne of behtareen waqt who sa is",
+  "answer": "Hunza ghoomne ka behtareen waqt April se October tak hai, jab mausam khushgawar aur rastay khule hote hain. Khizaan mein October mein Hunza ke darakht sunahre ho jate hain, jo dekhne ke qabil hota hai. Sardiyon mein barf ki wajah se safar mushkil ho sakta hai."
+ },
+ {
+  "trigger": "best time to visit hunza",
+  "answer": "Hunza ghoomne ka behtareen waqt April se October tak hai, jab mausam khushgawar aur rastay khule hote hain. Khizaan mein October mein Hunza ke darakht sunahre ho jate hain, jo dekhne ke qabil hota hai. Sardiyon mein barf ki wajah se safar mushkil ho sakta hai."
+ },
+ {
+  "trigger": "lahore islamabad motorway how much faasla is and how much waqt lagta is",
+  "answer": "Lahore se Islamabad ka faasla motorway (M-2) se takreeban 370 kilometer hai aur gaari se safar mein aam tor par 4 se 4.5 ghante lagte hain. Waqt traffic aur mausam ke mutabiq kam ya zyada ho sakta hai."
+ },
+ {
+  "trigger": "m2 motorway lahore islamabad hours",
+  "answer": "Lahore se Islamabad ka faasla motorway (M-2) se takreeban 370 kilometer hai aur gaari se safar mein aam tor par 4 se 4.5 ghante lagte hain. Waqt traffic aur mausam ke mutabiq kam ya zyada ho sakta hai."
+ },
+ {
+  "trigger": "pakistan in domestic flight of liye what documents chahiye hote hain",
+  "answer": "Pakistan mein domestic flight ke liye asal CNIC ya passport dikhana zaroori hota hai. Bachon ke liye B-Form ya birth certificate kaafi hota hai. Ticket aur pehchan ke baghair boarding nahi milti."
+ },
+ {
+  "trigger": "domestic flight ke liye kya chahiye",
+  "answer": "Pakistan mein domestic flight ke liye asal CNIC ya passport dikhana zaroori hota hai. Bachon ke liye B-Form ya birth certificate kaafi hota hai. Ticket aur pehchan ke baghair boarding nahi milti."
+ },
+ {
+  "trigger": "fairy meadows how jayein",
+  "answer": "Fairy Meadows jane ke liye pehle Raikot Bridge tak jayein, wahan se jeep par Tato gaon tak safar karein aur phir takreeban 2 se 3 ghante ki paidal hike karein. Rasta pahari hai, is liye behtar hai din ki roshni mein safar karein aur aik local guide saath rakhein."
+ },
+ {
+  "trigger": "how to reach fairy meadows",
+  "answer": "Fairy Meadows jane ke liye pehle Raikot Bridge tak jayein, wahan se jeep par Tato gaon tak safar karein aur phir takreeban 2 se 3 ghante ki paidal hike karein. Rasta pahari hai, is liye behtar hai din ki roshni mein safar karein aur aik local guide saath rakhein."
+ },
+ {
+  "trigger": "murree in barf dekhne of behtareen waqt who sa is",
+  "answer": "Murree mein barf aam tor par December se February ke darmiyan parti hai, aur January mein barf dekhne ka sab se zyada imkaan hota hai. Barf ke dinon mein rastay phisal jate hain, is liye garm kapde, achhi grip wale jootay aur gari mein zaroori saaman saath rakhein."
+ },
+ {
+  "trigger": "best time snowfall murree",
+  "answer": "Murree mein barf aam tor par December se February ke darmiyan parti hai, aur January mein barf dekhne ka sab se zyada imkaan hota hai. Barf ke dinon mein rastay phisal jate hain, is liye garm kapde, achhi grip wale jootay aur gari mein zaroori saaman saath rakhein."
+ },
+ {
+  "trigger": "pakistan of most tallest darra who sa is and wo where is",
+  "answer": "Pakistan ka sab se uncha darra Khunjerab Pass hai, jo Pakistan aur China ki sarhad par hai aur takreeban 4,693 meter buland hai. Ye duniya ke sab se unche paved border crossing mein se aik hai aur Karakoram Highway se guzarta hai."
+ },
+ {
+  "trigger": "khunjerab pass height",
+  "answer": "Pakistan ka sab se uncha darra Khunjerab Pass hai, jo Pakistan aur China ki sarhad par hai aur takreeban 4,693 meter buland hai. Ye duniya ke sab se unche paved border crossing mein se aik hai aur Karakoram Highway se guzarta hai."
+ },
+ {
+  "trigger": "neelum valley where is and wahan what mashhoor is",
+  "answer": "Neelum Valley Azad Jammu o Kashmir mein hai aur apni hari wadi, darya aur paharon ke liye mashhoor hai. Wahan Kel, Arang Kel, Taobat aur Sharda jaisi jagahen sair ke liye mashhoor hain. Behtareen waqt May se October tak hai."
+ },
+ {
+  "trigger": "neelum valley azad kashmir",
+  "answer": "Neelum Valley Azad Jammu o Kashmir mein hai aur apni hari wadi, darya aur paharon ke liye mashhoor hai. Wahan Kel, Arang Kel, Taobat aur Sharda jaisi jagahen sair ke liye mashhoor hain. Behtareen waqt May se October tak hai."
+ },
+ {
+  "trigger": "hunza trip of liye how many din chahiye hote hain",
+  "answer": "Hunza ki trip ke liye aam tor par 5 se 7 din kaafi hote hain — is mein Islamabad se safar, Karimabad, Baltit Fort, Attabad Lake aur Passu Cones dekhna shamil ho sakta hai. Agar Khunjerab Pass bhi jana ho to aik din mazeed rakh lein."
+ },
+ {
+  "trigger": "how many days for hunza trip",
+  "answer": "Hunza ki trip ke liye aam tor par 5 se 7 din kaafi hote hain — is mein Islamabad se safar, Karimabad, Baltit Fort, Attabad Lake aur Passu Cones dekhna shamil ho sakta hai. Agar Khunjerab Pass bhi jana ho to aik din mazeed rakh lein."
+ },
+ {
+  "trigger": "pakistan of teen baray international airports of naam what hain",
+  "answer": "Pakistan ke teen baray international airports Karachi mein Jinnah International Airport, Lahore mein Allama Iqbal International Airport aur Islamabad mein Islamabad International Airport hain."
+ },
+ {
+  "trigger": "karachi lahore islamabad airport naam",
+  "answer": "Pakistan ke teen baray international airports Karachi mein Jinnah International Airport, Lahore mein Allama Iqbal International Airport aur Islamabad mein Islamabad International Airport hain."
+ },
+ {
+  "trigger": "pakistan in train of ticket online how book karein",
+  "answer": "Pakistan Railways ki ticket us ki official website aur mobile app se online book ki ja sakti hai. Ticket book karne ke liye safar ki tareekh, station aur CNIC ki tafseel chahiye hoti hai. Safar se pehle ticket ki tasdeeq kar lein aur waqt par station pahunchein."
+ },
+ {
+  "trigger": "america of darul hakumat what is and in us of sadar who is",
+  "answer": "America ka darul hakumat Washington, D.C. hai. 2026 mein America ke Sadar Donald Trump hain, jo riyasat aur hukoomat dono ke sarbarah hain."
+ },
+ {
+  "trigger": "china of darul hakumat what is and in us of sarbarah who hain",
+  "answer": "China ka darul hakumat Beijing hai. 2026 mein China ke Sadar Xi Jinping hain aur Wazir-e-Azam (Premier) Li Qiang hain."
+ },
+ {
+  "trigger": "india of darul hakumat what is and in us of sarbarah who hain",
+  "answer": "India ka darul hakumat New Delhi hai. 2026 mein India ki Sadar Droupadi Murmu hain aur Wazir-e-Azam Narendra Modi hain."
+ },
+ {
+  "trigger": "uk of darul hakumat what is and in us of wazir e azam who is",
+  "answer": "UK ka darul hakumat London hai. 2026 mein UK ke badshah King Charles III hain aur Wazir-e-Azam Andy Burnham hain, jo 20 July 2026 ko ohda sambhalne ke baad se is mansab par hain."
+ },
+ {
+  "trigger": "london capital uk",
+  "answer": "UK ka darul hakumat London hai. 2026 mein UK ke badshah King Charles III hain aur Wazir-e-Azam Andy Burnham hain, jo 20 July 2026 ko ohda sambhalne ke baad se is mansab par hain."
+ },
+ {
+  "trigger": "france of darul hakumat what is and in us of sarbarah who hain",
+  "answer": "France ka darul hakumat Paris hai. 2026 mein France ke Sadar Emmanuel Macron hain aur Wazir-e-Azam Sébastien Lecornu hain."
+ },
+ {
+  "trigger": "paris capital france macron",
+  "answer": "France ka darul hakumat Paris hai. 2026 mein France ke Sadar Emmanuel Macron hain aur Wazir-e-Azam Sébastien Lecornu hain."
+ },
+ {
+  "trigger": "germany of darul hakumat what is and in us of chancellor who is",
+  "answer": "Germany ka darul hakumat Berlin hai. 2026 mein Germany ke Sadar Frank-Walter Steinmeier hain aur Chancellor Friedrich Merz hain."
+ },
+ {
+  "trigger": "japan of darul hakumat what is and in us of wazir e azam who hain",
+  "answer": "Japan ka darul hakumat Tokyo hai. 2026 mein Japan ke shehanshah Emperor Naruhito hain aur Wazir-e-Azam Sanae Takaichi hain."
+ },
+ {
+  "trigger": "japan ka capital aur prime minister kaun hai",
+  "answer": "Japan ka darul hakumat Tokyo hai. 2026 mein Japan ke shehanshah Emperor Naruhito hain aur Wazir-e-Azam Sanae Takaichi hain."
+ },
+ {
+  "trigger": "brazil of darul hakumat what is and in us of sadar who is",
+  "answer": "Brazil ka darul hakumat Brasília hai. 2026 mein Brazil ke Sadar Luiz Inácio Lula da Silva hain, jo riyasat aur hukoomat dono ke sarbarah hain."
+ },
+ {
+  "trigger": "canada of darul hakumat what is and in us of wazir e azam who is",
+  "answer": "Canada ka darul hakumat Ottawa hai. 2026 mein Canada ke Wazir-e-Azam Mark Carney hain; riyasat ke sarbarah ke tor par King Charles III hain."
+ },
+ {
+  "trigger": "canada ka capital aur prime minister kaun hai",
+  "answer": "Canada ka darul hakumat Ottawa hai. 2026 mein Canada ke Wazir-e-Azam Mark Carney hain; riyasat ke sarbarah ke tor par King Charles III hain."
+ },
+ {
+  "trigger": "australia of darul hakumat what is and in us of wazir e azam who is",
+  "answer": "Australia ka darul hakumat Canberra hai. 2026 mein Australia ke Wazir-e-Azam Anthony Albanese hain; riyasat ke sarbarah ke tor par King Charles III hain."
+ },
+ {
+  "trigger": "australia ka capital aur prime minister kaun hai",
+  "answer": "Australia ka darul hakumat Canberra hai. 2026 mein Australia ke Wazir-e-Azam Anthony Albanese hain; riyasat ke sarbarah ke tor par King Charles III hain."
  }
 ]
