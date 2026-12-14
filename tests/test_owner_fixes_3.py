@@ -234,6 +234,63 @@ def test_fa_gold_prefers_per_ounce_over_per_gram(monkeypatch):
     assert found["unit"] == "per ounce", found
 
 
+def test_fa_fresh_context_beats_history_table(monkeypatch):
+    """REGRESSION (live 2026-12-14 ~09:12 PKT, F-A): petrol came
+    back "Rs 390.79" and diesel "Rs 353" — November prices from a
+    history table inside a fresh article. The value stated as
+    today's price (near "today"/"now"/"14 Dec") must beat old rows."""
+    from datetime import date as _date
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        today = _date.today().strftime("%Y-%m-%d")
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Petrol price history: November Rs 390.79 per litre. Today petrol is Rs 313 per litre.",
+            "results": [
+                {"content": "Petrol was Rs 390.79 per litre in November, Rs 313 per litre from 12 December.",
+                 "title": "t", "url": "https://x", "published_date": today},
+                {"content": "Petrol price today: Rs 313 per litre.",
+                 "title": "t2", "url": "https://y", "published_date": today}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": "Petrol price history: November Rs 390.79.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("petrol", "petrol price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 313", found
+    assert found["unit"] == "per litre", found
+
+
+def test_fa_silver_prefers_per_ounce(monkeypatch):
+    """REGRESSION (live 2026-12-14 ~09:12 PKT, F-A): silver came
+    back "$1.38" — the per-gram price (true ~$43.73/oz). Same class
+    as gold: the canonical per-ounce quote must win."""
+    from datetime import date as _date
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        today = _date.today().strftime("%Y-%m-%d")
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Silver is $43.73 per ounce today, about $1.41 per gram.",
+            "results": [
+                {"content": "Spot silver declined 0.1% to $43.73 per ounce. Silver is $1.41 per gram.",
+                 "title": "t", "url": "https://x", "published_date": today}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": "Silver is $43.73 per ounce today.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("silver", "silver price today")
+    assert found is not None, found
+    assert found["value"] == "$43.73", found
+    assert found["unit"] == "per ounce", found
+
+
 def test_fa_no_price_reply_is_roman_urdu_not_headlines(monkeypatch):
     from datetime import date as _date
 
