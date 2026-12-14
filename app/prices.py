@@ -838,32 +838,32 @@ def research_price(commodity: str, subject: str, client=None,
             # current rate by nature.
             if n_fresh == 0 and n_stale > 0:
                 return None
-            # Disagreement guard: when the verified values for the same
-            # unit disagree wildly, the sources contradict each other —
-            # the honest reply is no-price, never a coin flip (live
-            # 2026-12-14: BTC "$81,516" vs "$47,600" — a 71% spread —
-            # and both were snippet-backed). A normal day's spread
-            # (gold $3,714–$3,770, ~1.5%) never trips it. Stale-only
-            # values are EXCLUDED from the comparison: a history row
-            # ("November Rs 390.79") next to today's price ("Rs 313")
-            # is not a disagreement, it is a table — counting it would
-            # kill every correct price that shares a snippet with its
-            # own history.
-            # Stale-only values are EXCLUDED from the comparison: a
-            # history row ("November Rs 390.79") next to today's price
-            # ("Rs 313") is not a disagreement, it is a table —
-            # counting it would kill every correct price that shares a
-            # snippet with its own history. _stale also catches
-            # history WORDS ("old", "previous", ...) — Deploy C: an
-            # old price in a bare history line ("Rs 378 ... in the old
-            # notification") must not trip the guard either.
-            same_unit = [k[0] for k in verified
-                         if (k[1], k[2]) == (unit, currency)
-                         and verified[k][9] > 0
-                         and not (verified[k][7] == 0 and verified[k][8] > 0)]
-            if len(same_unit) >= 2:
-                _lo, _hi = min(same_unit), max(same_unit)
-                if _lo > 0 and (_hi - _lo) / _lo > 0.15:
+            # Disagreement guard (REDESIGNED Deploy C): trip ONLY on a
+            # genuine coin-flip — the TOP TWO values by vote weight
+            # disagree wildly AND either the leader is thinly
+            # supported (<= 2 texts) or the weights are close
+            # (runner-up >= half the leader). The old min-vs-max rule
+            # let ANY wild value veto the price (a change amount,
+            # another product, a history row, a $/litre listing, a
+            # 5-litre total) and killed every price live (F-A 0/11
+            # across four fixes). A wild value with little support
+            # against a well-supported leader is an outlier, not a
+            # contradiction. R5 is preserved: BTC $47,600 (2 texts)
+            # vs $81,516 (71% apart) still trips. Stale-only values
+            # stay excluded, as do values never next to the asked
+            # commodity (n_near == 0).
+            _contenders = sorted(
+                ((k[0], verified[k][1], verified[k][5]) for k in verified
+                 if (k[1], k[2]) == (unit, currency)
+                 and verified[k][9] > 0
+                 and not (verified[k][7] == 0 and verified[k][8] > 0)),
+                key=lambda t: -t[1])
+            if len(_contenders) >= 2:
+                (_v1, _w1, _n1), (_v2, _w2, _n2) = (
+                    _contenders[0], _contenders[1])
+                _lo, _hi = min(_v1, _v2), max(_v1, _v2)
+                if (_lo > 0 and (_hi - _lo) / _lo > 0.15
+                        and (_n1 <= 2 or _w2 >= 0.5 * _w1)):
                     return None
             result = {"commodity": commodity, "value": display,
                       "unit": unit,

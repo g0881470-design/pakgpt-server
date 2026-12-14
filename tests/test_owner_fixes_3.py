@@ -1780,3 +1780,36 @@ def test_deploy_c_by_amount_with_far_verb_excluded():
         "to Rs. 311 for the next 24 hours.", None, "diesel")
     vals = [round(c[1], 2) for c in cands]
     assert vals == [323.0, 311.0], cands
+
+
+def test_deploy_c_wild_outlier_does_not_veto(monkeypatch):
+    """REDESIGNED GUARD (Deploy C live 0/11): a wild value with
+    little support (one snippet says diesel Rs 500) must NOT veto
+    the consensus Rs 328 (three fresh snippets). Only a genuine
+    near-tie between wild values trips the guard (R5 BTC)."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 328 per litre.",
+            "results": [
+                {"content": "Diesel costs Rs 328 per litre today.",
+                 "title": "t", "url": "https://x", "published_date": today},
+                {"content": "High speed diesel is Rs 328 per litre.",
+                 "title": "t2", "url": "https://y", "published_date": today},
+                {"content": "Petrol Rs 313, Diesel Rs 328 per litre from today.",
+                 "title": "t3", "url": "https://z", "published_date": today},
+                {"content": "Diesel Rs 500 per litre at one station today.",
+                 "title": "t4", "url": "https://w", "published_date": today}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 328 per litre.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
