@@ -90,7 +90,7 @@ def check_relevance(answer: str, question: str, score: float | None,
             return False
         return score >= 0.4
     if origin in ("math", "dictionary", "news", "honest", "weather",
-                  "namaz", "medicine", "learn", "identity"):
+                  "namaz", "medicine", "doctor", "learn", "identity"):
         return True
     if origin == "second_brain":
         return True
@@ -122,7 +122,7 @@ def check_no_invention(confidence: str, sources: list, origin: str) -> bool:
         return confidence in ("partial", "unverified")
     if confidence == "verified" and origin not in (
             "kb", "math", "dictionary", "conversational", "medicine",
-            "learn", "identity"):
+            "doctor", "learn", "identity"):
         return False
     return True
 

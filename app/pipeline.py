@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from . import config, kb, language, learn, math_solver, medicines
 from . import news as news_mod
 from . import headline as headline_mod
+from . import doctor as doctor_mod
 from . import phrases, quality, research, research_engine, roadmap, search, second_brain, tone
 from . import composer as composer_mod
 from . import chat as chat_mod
@@ -792,6 +793,25 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         return Retrieval(text=text, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
+
+    # 0b. INVISIBLE DOCTOR (standing requirement #39, owner order
+    # 2026-12-14 ~20:24-20:27 PKT). Detected from plain chat text only:
+    # a symptom report or an emergency gets the doctor answer. Runs
+    # right after the hacking ban and BEFORE clarification / greeting /
+    # casual / KB / research, so a life-safety input can never be
+    # swallowed by a greeting pool or a research dump ("mujhe bukhar
+    # hai" used to return the city of Bukhara; "seene mein dard hai"
+    # used to get casual chat). A pure greeting contains no symptom
+    # or emergency keyword, so greetings are unaffected. Definition
+    # questions ("typhoid kya hai?") do not fire the doctor — they
+    # go to KB/research as before.
+    doc_entry = doctor_mod.detect(message)
+    if doc_entry is not None:
+        doc_text = doctor_mod.render(doc_entry, lang)
+        if doc_text is not None:
+            return Retrieval(text=doc_text, confidence="verified",
+                             origin="doctor", render="raw",
+                             conversational=True)
 
     # 1. Ambiguous / gibberish -> one short clarification, never a fact.
     if decision.needs_clarification:
