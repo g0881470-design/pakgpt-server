@@ -1015,3 +1015,79 @@ Live verification (5 questions/round) confirms each batch on the real server.
   against the live `kb.json` + `kb_server_additions.json` triggers by
   TOKEN SET (not just string) — an entry whose trigger token-set already
   exists live is dropped as "already covered" and reported per round.
+
+---
+
+## §14. /v1/video — own video engine route (2026-12-14 ~13:00–13:20 PKT)
+
+**Owner orders:** ~09:00 PKT (video engine must connect to the server, no new APK), ~11:58 PKT ("app mein jitna ho sake utna JALDI add karo"), ~12:41 PKT ("DIRECT app ke andar install karein — ABHI ABHI"). Blanket approval for everything pending (12:32 PKT). This was the front-of-queue deliverable after the F-A price fix.
+
+**Design:** `~/workspace/apk-build/pakgpt-server-staging/new-features/video-engine-stage1/VIDEO-SERVER-API-DESIGN-2026-12-14.md` (508 lines) + APP-CLIENT-SPEC + ENGINE-APP-SERVER-INTEGRATION + WATERMARK-SPEC. Binding principles followed: async only (submit → 202, poll for result, never blocking); same auth as /v1/answer (Bearer = install_id); own engine only, no vendor anywhere; sample-first enforced by the server; no new APK for the server side.
+
+### 14.1 What was built (all in the server repo, pushed, live)
+
+| File | What it is |
+|---|---|
+| `app/video_scenes.py` | Scene registry. `APPROVED = {}` (EMPTY — correct safe default, U2 not approved yet). `PENDING = {"U2": {...duration_s 6, audio silent, renderer render_clip1, verifier verify_clip1, approval None, note "Clip 1 passed all verifier gates (V1–V7, 2026-12-14); owner approval still pending."}}`. Helpers: `get_scene()`, `is_approved()`, `live_scene_ids()`, `map_prompt_to_scene()` (approved scenes only). |
+| `app/video_jobs.py` | Job store + FIFO worker. Disk-JSON store (one file per job, same pattern as the learn queue) — survives restarts. Worker: one renderer at a time, FIFO by created_at. Pipeline: render frames (own engine) → ffmpeg encode clean master → V1–V7 gates on the CLEAN master → watermark encode (logo-only, AFTER verification) → format re-check on delivered file → ready. Stuck jobs (rendering/verifying at startup) → failed; 15-min render timeout → failed; progress frames_done/total written as the renderer reports. |
+| `app/video_api.py` | Routes: `POST /v1/video` → 202, `GET /v1/video/{job_id}` → status, `GET /v1/video/{job_id}/download` → mp4 (Range support via Starlette FileResponse). Error order: body validation 422 (incl. `scene_not_available`, `voice_not_available`) BEFORE auth 401, then 429/503. |
+| `app/video_renderer/render_clip1.py` | Vendored verbatim from staging (456 lines) + header noting the staging copy is the dev original. |
+| `app/video_renderer/verify_clip1.py` | Refactored from staging (235 lines): same V1–V7 gates/thresholds verbatim, wrapped as `verify_clip(frames_dir, mp4_path, kin_path)` → `{"verdict": "pass"\|"fail", "foot_slide_px", "flicker_max_jump_pct", "checks": [...]}`. |
+| `app/video_renderer/corner-mark-720p-logo-only.png` | Logo-only watermark, md5 verified `8171d8ca555da3dacff9c1c23f072014` (1080p variant `214853a87660ed034a63c64b09eedb71` not vendored — 720p only in v1). |
+| `app/main.py` | Router included; lifespan starts the worker (after stuck-job recovery); health gains the `video` object (booleans/counts only — never a prompt, job id, install id, URL or key). |
+| `requirements.txt` / `Dockerfile` | numpy 1.26.4 added (renderer + verifier need it; Pillow was already there); ffmpeg added to the Dockerfile (tesseract already there). Local venv numpy install needed `TMPDIR=~/workspace/.tmp-pip` because /tmp (tmpfs 512M) was 99% full. |
+| `tests/test_video.py` / `tests/test_video_render.py` | 12 route tests + 1 real end-to-end render test (see §14.3). |
+
+### 14.2 Recorded choices (design §5.4/§6 proposals adopted — owner gave blanket approval 12:32 PKT)
+
+- **Rate caps:** 5 video submits/hour per token, 10/hour per IP (dedicated limiter); polls under the existing 60/hour per-token limit. One active job per install — a second submit → 429 (not 409).
+- **Queue cap N=5** → 503 `video_queue_full`.
+- **Retention:** 24 h for ready files, 7 days for failed-job metadata. After expiry the status record stays with `result: null` + `error.code: "video_expired"`; download after expiry → 410 `video_expired`. Before ready → 409 `video_not_ready`.
+- **estimated_wait_s:** null until render times are measured (a guessed number presented as an estimate is worse than null — design Q12).
+- **Scene-vs-prompt conflict:** the scene wins; the conflict is recorded on the job.
+- **Prompt-only submits:** accepted and mapped to an approved scene; with an empty registry they 422 (the app is scene-picker-only in v1, so it never sends one).
+- **Errors:** same `{"detail": ...}` shape as the rest of the server; 422 array for body validation, `scene_not_available` / `voice_not_available` as detail strings.
+- **Voice:** a speaking scene needs its assigned voice id; a non-speaking scene takes none — any voice_id on a non-speaking scene is 422 `voice_not_available`, never substituted. No voice registry exists yet.
+- **Download:** not separately rate-limited in v1.
+- **Job of another install:** 404, not 403 (the server must not confirm that another install's job exists).
+
+### 14.3 Tests — 619 passed, 1 warning (full suite, 211 s)
+
+- `tests/test_video.py` — **12/12 passed** (2.8 s): health video object (enabled true, renderer code-rendered, scenes_live 0, ids []); U2 submit → 422 `scene_not_available`; prompt-only → 422; bad body (prompt 501 chars, duration 3, unknown language/music) → 422; bad install_id shape → 422; error order (unknown scene + missing Bearer → 422, not 401); missing Bearer → 401 (with a test-only approved scene); token mismatch → 401; 202 submit + full status flow (queued → 404 for another install → 404 unknown job → 409 download-before-ready → 429 second submit same install); voice on non-speaking scene → 422; queue full (5 queued → 6th → 503 `video_queue_full`); stuck-job recovery (rendering → failed, queued untouched).
+- `tests/test_video_render.py` — **1/1 passed (65.9 s)**: the REAL render, not a mock. One U2 job end to end: status ready, 6 s, 1280×720, 24 fps, H.264, mp4, 144 frames, file_size_bytes > 100 KB, checks verdict pass, foot_slide_px 0.0, flicker < 25%, watermarked file differs from the clean master but matches it exactly on duration/resolution/fps/frame count, frames dir cleaned up, clean master kept.
+- Full pytest after the video work: **619 passed, 1 warning** (was 606; +12 route + 1 render). The 1 warning is the pre-existing starlette DeprecationWarning. `pytest.ini` gained a registered `slow` marker for the render test.
+- **Push:** "ALL 82 FILES PUSHED to https://github.com/g0881470-design/pakgpt-server". GitHub Contents API verified all 6 video files present (video_api.py, video_jobs.py, video_scenes.py, render_clip1.py, verify_clip1.py, corner-mark-720p-logo-only.png).
+
+### 14.4 Live verification (2026-12-14 ~13:20 PKT, timed curls) — 7/7 passed
+
+| # | Check | Result |
+|---|---|---|
+| 1 | POST /v1/video scene U2 | 422 `scene_not_available` — 0.43 s |
+| 2 | POST /v1/video prompt-only | 422 `scene_not_available` — 0.50 s |
+| 3 | GET /v1/video/vid_0000000000000000 (valid token) | 404 — 0.42 s |
+| 4 | GET status, no token | 401 `missing bearer token` — 0.43 s |
+| 5 | GET download unknown job | 404 — 0.45 s |
+| 6 | POST prompt 501 chars | 422 array (string_too_long) — 0.42 s |
+| 7 | GET /v1/health | 200 — 0.57 s; `video: {"enabled": true, "renderer": "code-rendered", "queue_depth": 0, "scenes_live": 0, "scenes_live_ids": []}`; answer latency p50 131 ms (n=3) |
+
+**Honest limit, stated plainly:** with the registry EMPTY, a real render cannot be proven live — every real submit is 422 `scene_not_available` by design. The render path IS proven (the 66 s local end-to-end test above, same code Railway runs). A live render can only be proven once the owner approves clip 1 (U2). **Owner approval of clip 1 is STILL pending — no approval recorded anywhere in staging (VIDEO-GATES-STATUS §5).** Do NOT fake a render.
+
+**What the app still needs:** the v1.16.16 client (spawned in parallel: video + image + analyser clients) — invisible tool, no button anywhere, scene-picker from health `scenes_live_ids`, 10 s poll loop, max 10 min polling, player + Range download. Server live ≠ video works in the app until that client lands.
+
+**Open video Q1–Q12 (design §6):** rate caps/queue cap/retention/expiry/estimated_wait/conflict handling are now SETTLED BY CODE (see §14.2). Still open: Q5 (image refusal shape — image, not video), Q9 (prompt-safety mechanism — no moderation list yet; scenes are allow-listed so only approved scenes render), Q10 (voice-id registry — none exists), Q11 (first live scene = U2, blocked on owner approval of clip 1), Q12 (estimated_wait — null until measured). Push notification on ready (design §1.4 proposal) not built — the app polls.
+
+## §15. F-A diesel — status change (2026-12-14 ~13:21 PKT)
+
+The last remaining F-A failure from the 32/33 run (2026-12-14 ~12:55 PKT) — "Aaj diesel ka rate kya hai?" → "Aaj diesel ka price Rs 353.0 per litre hai." (true Rs 328) — was re-checked live 2026-12-14 ~13:21 PKT. **The server no longer returns the wrong Rs 353.** It now returns the honest no-price text: "Aaj diesel ka price abhi nahi mil saka — thodi der baad dobara poochein." (category GENERAL_KNOWLEDGE, confidence unverified). That is a state change, not a fix: the wrong value is gone, but a correct Rs 328 is not being returned either — either the disagreement/stale guards are rejecting the 353 and the correct 328 is not being extracted, or Tavily's current data differs. **Still open: investigate why the correct diesel price is not extracted (likely the Tavily generated answer states 353 while snippets say 328, and the value passing the verified filter via a snippet that also states 353, or the stale-flag missing on that text). Fix by design, battery, push, live re-verify the full 33-case battery to 33/33.**
+
+## §16. Still outstanding from the merge / fixes (unchanged, carried forward)
+
+1. **KB merge rounds 10–13** (100, 100, 100, 99 entries; v2 files for R10 volcanoes, R11 observatories+trains, R12 mountains-peaks+universities; R13 drops stadium-08, G2 reword, G4 fix) — each: convert dry-run → local verify → apply → pytest → push → redeploy → live-verify 5.
+2. **Medicines expansions 7–13 (70 brands)** via `convert.py --medicines --apply`, then pytest → push → live-verify brand questions.
+3. **Public API probe re-run** after the round-6 redeploy (`merge-tools/live_verify_public_api.py pk_test_4342453d9d9bc7cc2309e37cf7016dd9`) — gold case should now pass; fix the probe's rate-limit-header check (headers ARE live: Limit 60, Remaining 54/53) if it still fails.
+4. **Joke-language bug:** English joke requests get a Roman Urdu joke — joke pool needs per-language jokes (English pool + Roman Urdu pool, chosen by detected language).
+5. **Speed / BOOST** (owner order 2026-12-14 ~11:51 PKT): baseline measured (warm: health 0.68/0.77/1.36 s; answer KB 0.76 s; casual 0.87 s; server p50 108 ms). This turn's live health was 0.57 s; answer p50 131 ms (n=3). Profile the health endpoint's TTFB before claiming a cause (KB load is already cached in-memory). Implement latency cuts, deploy, timed verification (health + answer, cold + warm), report before/after numbers. Keep-alive cron is a candidate — confirm with parent before creating it.
+6. **Batch reports:** rounds 5–9 results, the two design fixes (Hunza/praise, Gandum/weather), class batteries, stage report, F-A/F-B/F-C fixes with live counts (17/33 → 20/33 → 30/33 → 31/33 → 22/33 → 27/33 → 27/33 → 33/33 → 32/33), the public API skeleton + D1–D10 table, the creative-language fix, FC-016 rounds 3–6, FC-020 ruling, speed baseline — still to be appended to this report and to `~/memory/2026-12-14.md`. Only the §13 audit and §14–§15 above are written so far.
+7. **Stage report to parent:** progress per stage (1) router intent — 0/900 hijacked; (2) verified KB — kb_docs 2,640 → 3,553; (3) composer — song/shayari/story verified live, research translation live; (4) memory/follow-ups — repeat-topic/history handling exists, KB answers carry no follow-up question yet.
+8. **Answer-naturalness audit (stage 3):** check staging answers rounds 5–13 for complete natural sentences vs fragments/rows; report counts.
+9. **Blocked/awaiting parent:** KB rounds 1–4 identity; PII oracle A vs B (+ hybrid); R13 G1 Modi Stadium; R13 G7 second-set question; 25 open parent decisions; clip-1 owner approval (U2 cannot go live without it); Deriv App ID; BookVerse v1.1.0 route pick; Success Planner name + price pick; Spotify keep-vs-cancel; Allama Iqbal audiobook Part 2 style verdict; Bakhabar TV restart; D5/D6/D7/D8 public-API owner decisions; keep-alive cron decision; video Q5/Q9/Q10/Q11/Q12 (see §14.4).
