@@ -2494,5 +2494,801 @@
  {
   "trigger": "league of nations what thi",
   "answer": "League of Nations 1920 mein Pehli Jang-e-Azeem ke baad bani thi taake mulkon ke darmiyan aman qayam ho. Lekin ye Doosri Jang-e-Azeem ko rokne mein nakaam rahi, kyunke America is ka rukan nahi bana aur is ke paas faisle naafiz karne ki taaqat nahi thi. 1945 mein is ki jagah United Nations ne le li."
+ },
+ {
+  "trigger": "pakistan of most ahem fasal who si is and ye kis mausam in boi jati is",
+  "answer": "Gandum (wheat) Pakistan ki sab se ahem fasal hai; ye mulk ki roti ki bunyadi ghiza hai aur sab se zyada raqbe par boi jati hai. Ye Rabi ki fasal hai — October se December mein boi jati hai aur March se May mein kaati jati hai. Sab se zyada gandum Punjab mein hoti hai."
+ },
+ {
+  "trigger": "gandum sab se zyada punjab mein hoti hai",
+  "answer": "Gandum (wheat) Pakistan ki sab se ahem fasal hai; ye mulk ki roti ki bunyadi ghiza hai aur sab se zyada raqbe par boi jati hai. Ye Rabi ki fasal hai — October se December mein boi jati hai aur March se May mein kaati jati hai. Sab se zyada gandum Punjab mein hoti hai."
+ },
+ {
+  "trigger": "pakistan in basmati chawal where ugaya jata is and ye kyun mashhoor is",
+  "answer": "Basmati chawal Punjab ke Kalar belt — Gujranwala, Sialkot, Sheikhupura aur Hafizabad — mein ugaya jata hai. Ye apni lambi dana, khushbu aur zaiqe ki wajah se duniya bhar mein mashhoor hai aur Pakistan ki ahem export hai."
+ },
+ {
+  "trigger": "kalar belt gujranwala sialkot basmati",
+  "answer": "Basmati chawal Punjab ke Kalar belt — Gujranwala, Sialkot, Sheikhupura aur Hafizabad — mein ugaya jata hai. Ye apni lambi dana, khushbu aur zaiqe ki wajah se duniya bhar mein mashhoor hai aur Pakistan ki ahem export hai."
+ },
+ {
+  "trigger": "kapas textile industry ko what faida hota is and ye kis mausam of fasal is",
+  "answer": "Kapas textile industry ka bunyadi khaam maal hai; is se dhaga aur kapra banta hai aur textile Pakistan ki sab se bari export hai, is liye kapas ko 'safaid sona' bhi kaha jata hai. Kapas Kharif ki fasal hai aur zyada tar junubi Punjab (Multan, Bahawalpur) aur Sindh mein ugti hai."
+ },
+ {
+  "trigger": "kapas junubi punjab sindh ugti hai",
+  "answer": "Kapas textile industry ka bunyadi khaam maal hai; is se dhaga aur kapra banta hai aur textile Pakistan ki sab se bari export hai, is liye kapas ko 'safaid sona' bhi kaha jata hai. Kapas Kharif ki fasal hai aur zyada tar junubi Punjab (Multan, Bahawalpur) aur Sindh mein ugti hai."
+ },
+ {
+  "trigger": "ganna kis mausam of fasal is and pakistan in is what banta is",
+  "answer": "Ganna Kharif ki fasal hai, jo April se June mein boya jata hai aur sardiyon mein kaata jata hai. Is se cheeni banti hai; Pakistan mein ganne ki crushing sardiyon mein sugar mills mein hoti hai. Ganna zyada tar wastee Punjab aur nichle Sindh mein ugta hai."
+ },
+ {
+  "trigger": "sugarcane kharif crop sugar mills punjab sindh",
+  "answer": "Ganna Kharif ki fasal hai, jo April se June mein boya jata hai aur sardiyon mein kaata jata hai. Is se cheeni banti hai; Pakistan mein ganne ki crushing sardiyon mein sugar mills mein hoti hai. Ganna zyada tar wastee Punjab aur nichle Sindh mein ugta hai."
+ },
+ {
+  "trigger": "aam of mashhoor aqsaam chaunsa and sindhri where ugti hain",
+  "answer": "Aam Pakistan ka qaumi phal hai aur is ki mashhoor aqsaam Chaunsa, Sindhri aur Anwar Ratol hain. Chaunsa zyada tar Multan aur Rahim Yar Khan mein, jab ke Sindhri Sindh ke Mirpur Khas mein ugta hai. Pakistan ke aam duniya bhar mein pasand kiye jate hain."
+ },
+ {
+  "trigger": "aam pakistan qaumi phal multan",
+  "answer": "Aam Pakistan ka qaumi phal hai aur is ki mashhoor aqsaam Chaunsa, Sindhri aur Anwar Ratol hain. Chaunsa zyada tar Multan aur Rahim Yar Khan mein, jab ke Sindhri Sindh ke Mirpur Khas mein ugta hai. Pakistan ke aam duniya bhar mein pasand kiye jate hain."
+ },
+ {
+  "trigger": "rabi and kharif faslon in what farq is and in of boai katai when hoti is",
+  "answer": "Rabi faslein sardiyon ki faslein hain: October se December mein boi jati hain aur March se May mein kaati jati hain — jaise gandum, chana aur sarson. Kharif faslein garmiyon ki faslein hain: April se June mein boi jati hain aur October se November mein kaati jati hain — jaise chawal, kapas aur ganna."
+ },
+ {
+  "trigger": "rabi october december kharif april june crops",
+  "answer": "Rabi faslein sardiyon ki faslein hain: October se December mein boi jati hain aur March se May mein kaati jati hain — jaise gandum, chana aur sarson. Kharif faslein garmiyon ki faslein hain: April se June mein boi jati hain aur October se November mein kaati jati hain — jaise chawal, kapas aur ganna."
+ },
+ {
+  "trigger": "pakistan of zaraat of liye indus of nehri nizam kyun itna ahem is",
+  "answer": "Pakistan ki zyada tar zaraat barish par nahi, nehri pani par chalti hai. Indus Basin ka nehri nizam duniya ke sab se bare mutasil (contiguous) aabpashi nizamon mein se aik hai. Is ke zariye Indus aur is ki shakhon ka pani Punjab aur Sindh ke kheton tak pahunchta hai."
+ },
+ {
+  "trigger": "pakistan ki zaraat ke liye indus nehri nizam kyun ahem hai",
+  "answer": "Pakistan ki zyada tar zaraat barish par nahi, nehri pani par chalti hai. Indus Basin ka nehri nizam duniya ke sab se bare mutasil (contiguous) aabpashi nizamon mein se aik hai. Is ke zariye Indus aur is ki shakhon ka pani Punjab aur Sindh ke kheton tak pahunchta hai."
+ },
+ {
+  "trigger": "pakistan of zaraat in maweshi livestock of what maqam is and ye what dete hain",
+  "answer": "Maweshi zaraat ka sab se bara shoba hai — faslon se bhi bara. Maweshi doodh, gosht, chamra aur oon dete hain. Pakistan mein bhains, gaaye, bakri aur bher zyada pale jate hain aur doodh ki paidawar mein Pakistan duniya ke bare mulkon mein shamil hai."
+ },
+ {
+  "trigger": "pakistan doodh paidawar bare mulkon mein",
+  "answer": "Maweshi zaraat ka sab se bara shoba hai — faslon se bhi bara. Maweshi doodh, gosht, chamra aur oon dete hain. Pakistan mein bhains, gaaye, bakri aur bher zyada pale jate hain aur doodh ki paidawar mein Pakistan duniya ke bare mulkon mein shamil hai."
+ },
+ {
+  "trigger": "khaad fertilizer faslon of liye kyun zaroori hoti is and is in what hota is",
+  "answer": "Khaad zameen ko woh ghizai ajza deti hai jo faslein bar bar ugane se khatam ho jate hain. Aam khaadon mein nitrogen, phosphorus aur potash (NPK) hote hain — nitrogen patton aur barhotri ke liye, phosphorus jarron ke liye aur potash phal aur dane ke liye faida-mand mana jata hai. Pakistan mein sab se zyada istemal hone wali khaad urea hai."
+ },
+ {
+  "trigger": "khaad faslon ke liye kyun zaroori hoti hai",
+  "answer": "Khaad zameen ko woh ghizai ajza deti hai jo faslein bar bar ugane se khatam ho jate hain. Aam khaadon mein nitrogen, phosphorus aur potash (NPK) hote hain — nitrogen patton aur barhotri ke liye, phosphorus jarron ke liye aur potash phal aur dane ke liye faida-mand mana jata hai. Pakistan mein sab se zyada istemal hone wali khaad urea hai."
+ },
+ {
+  "trigger": "kinnow pakistan of kis sheher mashhoor is and ye kis cheez of qism is",
+  "answer": "Kinnow Sargodha se mashhoor hai aur ye sangtare (orange) ki aik qism hai. Sargodha ko Pakistan ka 'Kinnow ka sheher' kaha jata hai. Kinnow Pakistan ki ahem phal export hai aur sardiyon mein zyada khaya jata hai."
+ },
+ {
+  "trigger": "kinnow pakistan ke kis sheher se mashhoor hai",
+  "answer": "Kinnow Sargodha se mashhoor hai aur ye sangtare (orange) ki aik qism hai. Sargodha ko Pakistan ka 'Kinnow ka sheher' kaha jata hai. Kinnow Pakistan ki ahem phal export hai aur sardiyon mein zyada khaya jata hai."
+ },
+ {
+  "trigger": "leap year har saal baad kyun aata is and february in us saal how many din hote hain",
+  "answer": "Zameen ko sooraj ke gird aik chakar mein 365 din nahi, taqreeban 365 din aur 6 ghante lagte hain. Ye bache hue 6 ghante 4 saal mein aik poora din ban jate hain, is liye har 4 saal baad February mein 29 din hote hain aur saal 366 din ka hota hai. Aisa saal leap year kehlata hai."
+ },
+ {
+  "trigger": "leap year har 4 saal baad kyun aata hai",
+  "answer": "Zameen ko sooraj ke gird aik chakar mein 365 din nahi, taqreeban 365 din aur 6 ghante lagte hain. Ye bache hue 6 ghante 4 saal mein aik poora din ban jate hain, is liye har 4 saal baad February mein 29 din hote hain aur saal 366 din ka hota hai. Aisa saal leap year kehlata hai."
+ },
+ {
+  "trigger": "saal of mahinon in most chhota month who sa is and us in aam taur par how many din hote hain",
+  "answer": "February saal ka sab se chhota mahina hai; is mein aam taur par 28 din hote hain aur leap year mein 29 din. Baaki mahinon mein 30 ya 31 din hote hain."
+ },
+ {
+  "trigger": "mahinon mein 30 ya 31 din",
+  "answer": "February saal ka sab se chhota mahina hai; is mein aam taur par 28 din hote hain aur leap year mein 29 din. Baaki mahinon mein 30 ya 31 din hote hain."
+ },
+ {
+  "trigger": "ramzan islamic saal of nawa month kyun is and is of baad who sa month aata is",
+  "answer": "Islami (Hijri) saal ke 12 mahine Muharram se shuru ho kar Zilhajj par khatam hote hain: Muharram, Safar, Rabi-ul-Awwal, Rabi-us-Sani, Jumada-ul-Ula, Jumada-us-Saniyah, Rajab, Shaban, Ramzan, Shawwal, Zilqad aur Zilhajj. Ramzan nawa (9th) mahina hai, jis mein roze rakhe jate hain, aur is ke baad Shawwal aata hai jis ki pehli tareekh ko Eid-ul-Fitr manayi jati hai."
+ },
+ {
+  "trigger": "ramadan 9th islamic month shawwal after",
+  "answer": "Islami (Hijri) saal ke 12 mahine Muharram se shuru ho kar Zilhajj par khatam hote hain: Muharram, Safar, Rabi-ul-Awwal, Rabi-us-Sani, Jumada-ul-Ula, Jumada-us-Saniyah, Rajab, Shaban, Ramzan, Shawwal, Zilqad aur Zilhajj. Ramzan nawa (9th) mahina hai, jis mein roze rakhe jate hain, aur is ke baad Shawwal aata hai jis ki pehli tareekh ko Eid-ul-Fitr manayi jati hai."
+ },
+ {
+  "trigger": "world in kul how many time zone hain and pakistan of waqt utc how much aage is",
+  "answer": "Duniya mein kul 24 time zone hain, kyun ke zameen 24 ghante mein aik dafa apne gird ghoomti hai. Pakistan ka standard time (PKT) UTC se 5 ghante aage hai, is liye jab UTC par dopahar 12 bajte hain to Pakistan mein shaam 5 bajte hain."
+ },
+ {
+  "trigger": "24 time zone zameen 24 ghante",
+  "answer": "Duniya mein kul 24 time zone hain, kyun ke zameen 24 ghante mein aik dafa apne gird ghoomti hai. Pakistan ka standard time (PKT) UTC se 5 ghante aage hai, is liye jab UTC par dopahar 12 bajte hain to Pakistan mein shaam 5 bajte hain."
+ },
+ {
+  "trigger": "ghari par am and pm of what matlab hota is and dopahar baje ko what kehte hain",
+  "answer": "AM ka matlab hai 'ante meridiem' — aadhi raat se dopahar 12 baje tak ka waqt. PM ka matlab hai 'post meridiem' — dopahar 12 baje se aadhi raat tak ka waqt. Dopahar 12 baje ko '12 noon' kehte hain aur aadhi raat 12 baje ko '12 midnight'."
+ },
+ {
+  "trigger": "am pm ka kya matlab hota hai",
+  "answer": "AM ka matlab hai 'ante meridiem' — aadhi raat se dopahar 12 baje tak ka waqt. PM ka matlab hai 'post meridiem' — dopahar 12 baje se aadhi raat tak ka waqt. Dopahar 12 baje ko '12 noon' kehte hain aur aadhi raat 12 baje ko '12 midnight'."
+ },
+ {
+  "trigger": "hafte of dinon of naam who hain and aik saal in kul how many din hote hain",
+  "answer": "Aik hafte mein 7 din hote hain: Peer, Mangal, Budh, Jumerat, Juma, Hafta aur Itwaar; Juma hafte ka paanchwa din hai. Aik aam saal mein 365 din hote hain aur leap year mein 366 din."
+ },
+ {
+  "trigger": "seven days week names monday tuesday urdu",
+  "answer": "Aik hafte mein 7 din hote hain: Peer, Mangal, Budh, Jumerat, Juma, Hafta aur Itwaar; Juma hafte ka paanchwa din hai. Aik aam saal mein 365 din hote hain aur leap year mein 366 din."
+ },
+ {
+  "trigger": "pakistan in saal of mausam who hain and sardiyon of mausam when aata is",
+  "answer": "Pakistan mein 4 mausam hote hain: Bahar (spring), Garmi (summer), Khizaan (autumn) aur Sardi (winter). Sardiyon ka mausam aam taur par December se February tak rehta hai, jab ke garmiyon ka zor May se August tak hota hai."
+ },
+ {
+  "trigger": "pakistan mein 4 mausam kaun se hain",
+  "answer": "Pakistan mein 4 mausam hote hain: Bahar (spring), Garmi (summer), Khizaan (autumn) aur Sardi (winter). Sardiyon ka mausam aam taur par December se February tak rehta hai, jab ke garmiyon ka zor May se August tak hota hai."
+ },
+ {
+  "trigger": "ghante wali ghari in raat of baje and subah of baje ko what likha jata is",
+  "answer": "24 ghante wali ghari mein subah ke 9 baje ko 09:00 aur raat ke 9 baje ko 21:00 likha jata hai. Is nizam mein dopahar 12 baje ko 12:00 aur aadhi raat ko 00:00 likhte hain."
+ },
+ {
+  "trigger": "24 hour clock 0900 morning 2100 night",
+  "answer": "24 ghante wali ghari mein subah ke 9 baje ko 09:00 aur raat ke 9 baje ko 21:00 likha jata hai. Is nizam mein dopahar 12 baje ko 12:00 aur aadhi raat ko 00:00 likhte hain."
+ },
+ {
+  "trigger": "february ko paida hone wale bache of salgirah har saal kyun nahi manayi ja sakti",
+  "answer": "29 February sirf leap year mein aati hai, jo har 4 saal baad aata hai. Is liye 29 February ko paida hone wale bache ki asal tareekh wali salgirah har 4 saal baad manayi jati hai; baaki saalon mein aksar 28 February ya 1 March ko manayi jati hai."
+ },
+ {
+  "trigger": "leap day birthday 29 february every 4 years",
+  "answer": "29 February sirf leap year mein aati hai, jo har 4 saal baad aata hai. Is liye 29 February ko paida hone wale bache ki asal tareekh wali salgirah har 4 saal baad manayi jati hai; baaki saalon mein aksar 28 February ya 1 March ko manayi jati hai."
+ },
+ {
+  "trigger": "pakistan in haftawar chhutti kis din hoti is and naya hafta kis din shuru hota is",
+  "answer": "Pakistan mein haftawar chhutti aam taur par Itwaar (Sunday) ko hoti hai aur naya kaam ka hafta Peer (Monday) se shuru hota hai. Jumma (Friday) ko sarkari daftaron mein aadhe din ki chhutti hoti hai."
+ },
+ {
+  "trigger": "pakistan mein haftawar chhutti kis din hoti hai",
+  "answer": "Pakistan mein haftawar chhutti aam taur par Itwaar (Sunday) ko hoti hai aur naya kaam ka hafta Peer (Monday) se shuru hota hai. Jumma (Friday) ko sarkari daftaron mein aadhe din ki chhutti hoti hai."
+ },
+ {
+  "trigger": "zeheni dabao stress what hota is and is nimatne of aam tareeqe who hain",
+  "answer": "Zeheni dabao woh bojh ya bechaini hai jo mushkil ya zyada kaam ki wajah se mehsoos hoti hai. Is se nimatne ke aam tareeqe: gehri saans lena, chahal-qadmi, waqt par sona, kaam ko chhote hisson mein baantna aur kisi qareebi se baat karna. Ye aam maloomat hai; agar dabao musalsal rahe to doctor se mashwara lena behtar hai."
+ },
+ {
+  "trigger": "zeheni dabao stress kya hota hai",
+  "answer": "Zeheni dabao woh bojh ya bechaini hai jo mushkil ya zyada kaam ki wajah se mehsoos hoti hai. Is se nimatne ke aam tareeqe: gehri saans lena, chahal-qadmi, waqt par sona, kaam ko chhote hisson mein baantna aur kisi qareebi se baat karna. Ye aam maloomat hai; agar dabao musalsal rahe to doctor se mashwara lena behtar hai."
+ },
+ {
+  "trigger": "gussa aane par khud ko foran how sambhala ja sakta is",
+  "answer": "Gussa aane par foran jawab dene ke bajaye rukna behtar hota hai: gehri saans lein, 10 tak ginein, jagah badal lein ya thanda pani piyen. Jab gussa halka ho jaye to baat araam se karein. Ye aam maloomat hai, koi ilaj nahi."
+ },
+ {
+  "trigger": "gussa aane par khud ko kaise sambhala ja sakta hai",
+  "answer": "Gussa aane par foran jawab dene ke bajaye rukna behtar hota hai: gehri saans lein, 10 tak ginein, jagah badal lein ya thanda pani piyen. Jab gussa halka ho jaye to baat araam se karein. Ye aam maloomat hai, koi ilaj nahi."
+ },
+ {
+  "trigger": "khud etmadi confidence how barhai ja sakti is",
+  "answer": "Khud-etmadi aik din mein nahi banti; ye chhoti kamyabiyon se barhti hai. Tayyari karein, chhote maqsad rakhein aur unhein poora karein, apni kamyabi ko yaad rakhein aur doosron se apna muqabla na karein. Har dafa koshish karne se himmat barhti hai."
+ },
+ {
+  "trigger": "confidence small wins preparation practice self belief",
+  "answer": "Khud-etmadi aik din mein nahi banti; ye chhoti kamyabiyon se barhti hai. Tayyari karein, chhote maqsad rakhein aur unhein poora karein, apni kamyabi ko yaad rakhein aur doosron se apna muqabla na karein. Har dafa koshish karne se himmat barhti hai."
+ },
+ {
+  "trigger": "sabr what hota is and rozana zindagi in sabr how seekha ja sakta is",
+  "answer": "Sabr ka matlab hai mushkil ya intezar ke waqt ghabrahat ke bajaye sukoon se kaam lena. Sabr chhoti mashqon se seekha jata hai: jald-bazi ke bajaye aik kaam par tawaju, lambi saans aur ye yaad rakhna ke har kaam ka apna waqt hota hai."
+ },
+ {
+  "trigger": "har kaam ka apna waqt hota hai",
+  "answer": "Sabr ka matlab hai mushkil ya intezar ke waqt ghabrahat ke bajaye sukoon se kaam lena. Sabr chhoti mashqon se seekha jata hai: jald-bazi ke bajaye aik kaam par tawaju, lambi saans aur ye yaad rakhna ke har kaam ka apna waqt hota hai."
+ },
+ {
+  "trigger": "shukrana gratitude of zehen par what asar hota is and ise how apnaya jaye",
+  "answer": "Shukrana ka matlab hai achhi cheezon ko pehchan kar un ki qadar karna. Rozana aik ya do achhi baatein likhne ya sochne se mizaaj behtar aur zehen halka mehsoos hota hai. Ye aik aasan aadat hai jo waqt ke sath musbat soch barhati hai."
+ },
+ {
+  "trigger": "gratitude practice write good things daily mood",
+  "answer": "Shukrana ka matlab hai achhi cheezon ko pehchan kar un ki qadar karna. Rozana aik ya do achhi baatein likhne ya sochne se mizaaj behtar aur zehen halka mehsoos hota hai. Ye aik aasan aadat hai jo waqt ke sath musbat soch barhati hai."
+ },
+ {
+  "trigger": "dar aik aam ehsaas kyun is and is aahista aahista how nimta jaye",
+  "answer": "Dar jism ka qudrati radar hai jo khatre se khabardar karta hai; har insaan ko kabhi na kabhi dar lagta hai. Is se nimatne ka aam tareeqa hai: dar ki wajah samajhna, chhote qadam se us ka samna karna aur kisi bharose-mand se baat karna. Agar dar rozana zindagi rok de to doctor se mashwara lena behtar hai."
+ },
+ {
+  "trigger": "dar aik aam ehsaas kyun hai",
+  "answer": "Dar jism ka qudrati radar hai jo khatre se khabardar karta hai; har insaan ko kabhi na kabhi dar lagta hai. Is se nimatne ka aam tareeqa hai: dar ki wajah samajhna, chhote qadam se us ka samna karna aur kisi bharose-mand se baat karna. Agar dar rozana zindagi rok de to doctor se mashwara lena behtar hai."
+ },
+ {
+  "trigger": "tawaju focus behtar karne of liye rozana what aadat apnayi ja sakti is",
+  "answer": "Tawaju behtar karne ke liye aik waqt mein aik kaam karein, phone ko door rakhein aur kaam ko 25–30 minute ke hisson mein baantein, phir chhoti chhutti lein. Neend poori karna aur jagah saaf rakhna bhi tawaju mein madad karta hai."
+ },
+ {
+  "trigger": "tawaju focus behtar karne ke liye kya aadat",
+  "answer": "Tawaju behtar karne ke liye aik waqt mein aik kaam karein, phone ko door rakhein aur kaam ko 25–30 minute ke hisson mein baantein, phir chhoti chhutti lein. Neend poori karna aur jagah saaf rakhna bhi tawaju mein madad karta hai."
+ },
+ {
+  "trigger": "khushi barhane of liye rozana zindagi in what chhote qadam liye ja sakte hain",
+  "answer": "Khushi aksar chhoti cheezon se milti hai: waqt par sona, halki warzish ya sair, doston aur ghar walon se waqt guzarna, aur rozana kisi achhi baat par shukr karna. Ye aam maloomat hai; khushi ka koi aik tareeqa har shakhs ke liye aik jaisa nahi hota."
+ },
+ {
+  "trigger": "khushi barhane ke liye rozana kya qadam",
+  "answer": "Khushi aksar chhoti cheezon se milti hai: waqt par sona, halki warzish ya sair, doston aur ghar walon se waqt guzarna, aur rozana kisi achhi baat par shukr karna. Ye aam maloomat hai; khushi ka koi aik tareeqa har shakhs ke liye aik jaisa nahi hota."
+ },
+ {
+  "trigger": "tanhai loneliness mehsoos hona what hota is and is waqt what karna behtar is",
+  "answer": "Tanhai ka matlab hai logon ke darmiyan hote hue bhi akela mehsoos karna; ye aik aam insani ehsaas hai. Is waqt kisi qareebi dost ya ghar wale se baat karna, kisi group ya sargarmi mein hissa lena aur rozana bahar nikalna madad kar sakta hai. Agar tanhai musalsal rahe to doctor se baat karna behtar hai."
+ },
+ {
+  "trigger": "loneliness talk friend join activity go out daily",
+  "answer": "Tanhai ka matlab hai logon ke darmiyan hote hue bhi akela mehsoos karna; ye aik aam insani ehsaas hai. Is waqt kisi qareebi dost ya ghar wale se baat karna, kisi group ya sargarmi mein hissa lena aur rozana bahar nikalna madad kar sakta hai. Agar tanhai musalsal rahe to doctor se baat karna behtar hai."
+ },
+ {
+  "trigger": "kisi kaam of targheeb motivation khatam ho jaye to dobara how shuru kiya jaye",
+  "answer": "Targheeb khatam ho to bara maqsad chhote hisson mein baant lein aur sirf pehla chhota qadam uthayein. Rozana aik muqarar waqt par kaam karein, apni pesh-raft likhein aur har chhoti kamyabi par khud ko sarahen. Routine se targheeb dobara banne lagti hai."
+ },
+ {
+  "trigger": "targheeb motivation khatam ho jaye dobara kaise shuru",
+  "answer": "Targheeb khatam ho to bara maqsad chhote hisson mein baant lein aur sirf pehla chhota qadam uthayein. Rozana aik muqarar waqt par kaam karein, apni pesh-raft likhein aur har chhoti kamyabi par khud ko sarahen. Routine se targheeb dobara banne lagti hai."
+ },
+ {
+  "trigger": "english in break the ice of what matlab hota is",
+  "answer": "'Break the ice' ka matlab hai ajnabi logon ke darmiyan pehli baar baat-cheet shuru karke khamoshi ya jhijhak khatam karna. Misal: 'He told a joke to break the ice at the meeting.' — Us ne meeting mein mahol halka karne ke liye aik lateefa sunaya."
+ },
+ {
+  "trigger": "break the ice ka kya matlab hota hai",
+  "answer": "'Break the ice' ka matlab hai ajnabi logon ke darmiyan pehli baar baat-cheet shuru karke khamoshi ya jhijhak khatam karna. Misal: 'He told a joke to break the ice at the meeting.' — Us ne meeting mein mahol halka karne ke liye aik lateefa sunaya."
+ },
+ {
+  "trigger": "once in a blue moon ye muhawra when istemal hota is and is what murad is",
+  "answer": "'Once in a blue moon' ka matlab hai bohat hi kam, taqreeban kabhi kabhi. Misal: 'We eat out once in a blue moon.' — Hum bohat kam bahar khana khate hain."
+ },
+ {
+  "trigger": "once in a blue moon ka matlab kya hai",
+  "answer": "'Once in a blue moon' ka matlab hai bohat hi kam, taqreeban kabhi kabhi. Misal: 'We eat out once in a blue moon.' — Hum bohat kam bahar khana khate hain."
+ },
+ {
+  "trigger": "piece of cake what murad is ye when kaha jata is",
+  "answer": "'Piece of cake' ka matlab hai bohat aasan kaam. Misal: 'The exam was a piece of cake.' — Imtehan bohat aasan tha."
+ },
+ {
+  "trigger": "exam piece of cake aasan tha",
+  "answer": "'Piece of cake' ka matlab hai bohat aasan kaam. Misal: 'The exam was a piece of cake.' — Imtehan bohat aasan tha."
+ },
+ {
+  "trigger": "koi kahe i am feeling under the weather to us of what matlab hota is",
+  "answer": "'Under the weather' ka matlab hai halka sa beemar ya tabiyat theek na hona. Misal: 'I am feeling a bit under the weather today.' — Aaj meri tabiyat kuch theek nahi hai."
+ },
+ {
+  "trigger": "under the weather ka matlab kya hota hai",
+  "answer": "'Under the weather' ka matlab hai halka sa beemar ya tabiyat theek na hona. Misal: 'I am feeling a bit under the weather today.' — Aaj meri tabiyat kuch theek nahi hai."
+ },
+ {
+  "trigger": "spill the beans of matlab what is and ye kis mauqe par bola jata is",
+  "answer": "'Spill the beans' ka matlab hai koi raaz ya chhupi hui baat bata dena. Misal: 'Don't spill the beans about the surprise party.' — Surprise party ke bare mein kisi ko mat batana."
+ },
+ {
+  "trigger": "spill the beans ka matlab kya hai",
+  "answer": "'Spill the beans' ka matlab hai koi raaz ya chhupi hui baat bata dena. Misal: 'Don't spill the beans about the surprise party.' — Surprise party ke bare mein kisi ko mat batana."
+ },
+ {
+  "trigger": "it costs an arm and a leg is jumle what murad is",
+  "answer": "'It costs an arm and a leg' ka matlab hai kisi cheez ki qeemat bohat zyada hona. Misal: 'That car costs an arm and a leg.' — Us gari ki qeemat bohat zyada hai."
+ },
+ {
+  "trigger": "costs an arm and a leg ka matlab kya hai",
+  "answer": "'It costs an arm and a leg' ka matlab hai kisi cheez ki qeemat bohat zyada hona. Misal: 'That car costs an arm and a leg.' — Us gari ki qeemat bohat zyada hai."
+ },
+ {
+  "trigger": "hit the books of matlab what hota is",
+  "answer": "'Hit the books' ka matlab hai parhna shuru karna, khaas tor par imtehan ki tayyari ke liye. Misal: 'I have to hit the books tonight.' — Mujhe aaj raat parhna hai."
+ },
+ {
+  "trigger": "bite the bullet ye muhawra kis mauqe par istemal hota is",
+  "answer": "'Bite the bullet' ka matlab hai kisi mushkil ya na-pasandeeda kaam ko himmat se karna. Misal: 'I bit the bullet and told him the truth.' — Maine himmat karke use sach bata diya."
+ },
+ {
+  "trigger": "bite the bullet ka matlab kya hai",
+  "answer": "'Bite the bullet' ka matlab hai kisi mushkil ya na-pasandeeda kaam ko himmat se karna. Misal: 'I bit the bullet and told him the truth.' — Maine himmat karke use sach bata diya."
+ },
+ {
+  "trigger": "let the cat out of the bag what murad is",
+  "answer": "'Let the cat out of the bag' ka matlab hai ghalti se koi raaz zahir kar dena. Misal: 'She let the cat out of the bag about the gift.' — Us ne ghalti se tohfe ke bare mein bata diya."
+ },
+ {
+  "trigger": "let the cat out of the bag ka matlab kya hai",
+  "answer": "'Let the cat out of the bag' ka matlab hai ghalti se koi raaz zahir kar dena. Misal: 'She let the cat out of the bag about the gift.' — Us ne ghalti se tohfe ke bare mein bata diya."
+ },
+ {
+  "trigger": "koi kahe it s raining cats and dogs to mausam how hota is",
+  "answer": "'It's raining cats and dogs' ka matlab hai bohat tez barish ho rahi hai. Misal: 'Take an umbrella, it's raining cats and dogs.' — Chhata le lo, bohat tez barish ho rahi hai."
+ },
+ {
+  "trigger": "raining cats and dogs ka matlab kya hai",
+  "answer": "'It's raining cats and dogs' ka matlab hai bohat tez barish ho rahi hai. Misal: 'Take an umbrella, it's raining cats and dogs.' — Chhata le lo, bohat tez barish ho rahi hai."
+ },
+ {
+  "trigger": "william shakespeare who tha and us ne taqreeban how many drame likhe the",
+  "answer": "William Shakespeare (1564–1616) England ka sab se mashhoor dram-nigar aur shair tha. Us ne taqreeban 37 drame likhe, jin mein Hamlet, Macbeth, Romeo and Juliet aur Othello shamil hain. Us ki tehreerein aaj bhi duniya bhar mein parhi aur stage par pesh ki jati hain."
+ },
+ {
+  "trigger": "william shakespeare kaun tha kitne drame likhe",
+  "answer": "William Shakespeare (1564–1616) England ka sab se mashhoor dram-nigar aur shair tha. Us ne taqreeban 37 drame likhe, jin mein Hamlet, Macbeth, Romeo and Juliet aur Othello shamil hain. Us ki tehreerein aaj bhi duniya bhar mein parhi aur stage par pesh ki jati hain."
+ },
+ {
+  "trigger": "charles dickens ne apne novels in kis of zindagi dikhayi and us of mashhoor kitabein who si hain",
+  "answer": "Charles Dickens (1812–1870) England ka mashhoor novel-nigar tha. Us ki mashhoor kitabein Oliver Twist, A Tale of Two Cities, Great Expectations aur A Christmas Carol hain. Us ne apne novels mein ghareebon ki zindagi aur samaji na-insafi ko dikhaya."
+ },
+ {
+  "trigger": "charles dickens ne novels mein kis ki zindagi dikhayi",
+  "answer": "Charles Dickens (1812–1870) England ka mashhoor novel-nigar tha. Us ki mashhoor kitabein Oliver Twist, A Tale of Two Cities, Great Expectations aur A Christmas Carol hain. Us ne apne novels mein ghareebon ki zindagi aur samaji na-insafi ko dikhaya."
+ },
+ {
+  "trigger": "jane austen of most mashhoor novel who si is and ye when chhapi thi",
+  "answer": "Jane Austen (1775–1817) ki sab se mashhoor novel Pride and Prejudice hai, jo 1813 mein chhapi thi. Is mein Elizabeth Bennet aur Mr Darcy ki kahani hai. Austen ne apne novels mein us zamane ke English muashre aur shadi ke riwaj ko dikhaya."
+ },
+ {
+  "trigger": "jane austen ki sab se mashhoor novel kaun si hai",
+  "answer": "Jane Austen (1775–1817) ki sab se mashhoor novel Pride and Prejudice hai, jo 1813 mein chhapi thi. Is mein Elizabeth Bennet aur Mr Darcy ki kahani hai. Austen ne apne novels mein us zamane ke English muashre aur shadi ke riwaj ko dikhaya."
+ },
+ {
+  "trigger": "mark twain of asal naam what tha and us of do mashhoor kitabein who si hain",
+  "answer": "Mark Twain ka asal naam Samuel Langhorne Clemens tha (1835–1910). Ye America ka mashhoor musannif tha. Us ki mashhoor kitabein The Adventures of Tom Sawyer (1876) aur Adventures of Huckleberry Finn (1884) hain, jin mein bachon ki zindagi aur darya ke kinare ki duniya dikhayi gayi hai."
+ },
+ {
+  "trigger": "mark twain ka asal naam kya tha",
+  "answer": "Mark Twain ka asal naam Samuel Langhorne Clemens tha (1835–1910). Ye America ka mashhoor musannif tha. Us ki mashhoor kitabein The Adventures of Tom Sawyer (1876) aur Adventures of Huckleberry Finn (1884) hain, jin mein bachon ki zindagi aur darya ke kinare ki duniya dikhayi gayi hai."
+ },
+ {
+  "trigger": "leo tolstoy of most largest novel who si mani jati is and ye kis zamane of kahani is",
+  "answer": "Leo Tolstoy (1828–1910) Russia ka azeem novel-nigar tha. Us ki sab se bari novel War and Peace (1869) mani jati hai, jo Napoleon ke hamle ke zamane ki kahani hai. Us ki doosri mashhoor novel Anna Karenina (1877) hai."
+ },
+ {
+  "trigger": "leo tolstoy ki sab se bari novel kaun si hai",
+  "answer": "Leo Tolstoy (1828–1910) Russia ka azeem novel-nigar tha. Us ki sab se bari novel War and Peace (1869) mani jati hai, jo Napoleon ke hamle ke zamane ki kahani hai. Us ki doosri mashhoor novel Anna Karenina (1877) hai."
+ },
+ {
+  "trigger": "agatha christie ko malika e jasoosi kyun kaha jata is and us ne how many novel likhe",
+  "answer": "Agatha Christie (1890–1976) England ki mashhoor jasoosi novel-nigar thin. Unhon ne taqreeban 66 jasoosi novel likhe, jin ke mashhoor kirdar Hercule Poirot aur Miss Marple hain. Un ki mashhoor kitab Murder on the Orient Express (1934) hai."
+ },
+ {
+  "trigger": "agatha christie ko malika-e-jasoosi kyun kaha jata hai",
+  "answer": "Agatha Christie (1890–1976) England ki mashhoor jasoosi novel-nigar thin. Unhon ne taqreeban 66 jasoosi novel likhe, jin ke mashhoor kirdar Hercule Poirot aur Miss Marple hain. Un ki mashhoor kitab Murder on the Orient Express (1934) hai."
+ },
+ {
+  "trigger": "j k rowling of harry potter series of pehli kitab when chhapi and is in kul kitni kitabein hain",
+  "answer": "J.K. Rowling ki Harry Potter series ki pehli kitab Harry Potter and the Philosopher's Stone 1997 mein chhapi thi. Is series mein kul 7 kitabein hain aur ye duniya ki sab se zyada bikne wali kitab series mein se aik hai."
+ },
+ {
+  "trigger": "harry potter 1997 seven books rowling best selling",
+  "answer": "J.K. Rowling ki Harry Potter series ki pehli kitab Harry Potter and the Philosopher's Stone 1997 mein chhapi thi. Is series mein kul 7 kitabein hain aur ye duniya ki sab se zyada bikne wali kitab series mein se aik hai."
+ },
+ {
+  "trigger": "paulo coelho who is and us of most mashhoor kitab the alchemist kis about in is",
+  "answer": "Paulo Coelho Brazil ka mashhoor musannif hai. Us ki sab se mashhoor kitab The Alchemist (1988) aik naujawan charwaha Santiago ki kahani hai, jo apne khwab ki talash mein safar karta hai. Ye kitab duniya bhar mein karoron logon ne parhi hai."
+ },
+ {
+  "trigger": "paulo coelho brazil alchemist 1988 santiago",
+  "answer": "Paulo Coelho Brazil ka mashhoor musannif hai. Us ki sab se mashhoor kitab The Alchemist (1988) aik naujawan charwaha Santiago ki kahani hai, jo apne khwab ki talash mein safar karta hai. Ye kitab duniya bhar mein karoron logon ne parhi hai."
+ },
+ {
+  "trigger": "maulana rumi who the and un of most mashhoor kitab who si is",
+  "answer": "Maulana Jalaluddin Rumi (1207–1273) 13th sadi ke mashhoor Farsi shair aur sufi buzurg the. Un ki sab se mashhoor kitab Masnavi hai, jo Farsi mein likhi gayi aur jise Farsi adab ki azeem kitabon mein gina jata hai. Rumi aaj Turki ke sheher Konya mein dafan hain."
+ },
+ {
+  "trigger": "maulana rumi kaun the mashhoor kitab",
+  "answer": "Maulana Jalaluddin Rumi (1207–1273) 13th sadi ke mashhoor Farsi shair aur sufi buzurg the. Un ki sab se mashhoor kitab Masnavi hai, jo Farsi mein likhi gayi aur jise Farsi adab ki azeem kitabon mein gina jata hai. Rumi aaj Turki ke sheher Konya mein dafan hain."
+ },
+ {
+  "trigger": "saadat hasan manto who the and un of mashhoor afsana who sa is",
+  "answer": "Saadat Hasan Manto (1912–1955) Urdu ke sab se mashhoor afsana-nigar the. Unhon ne taqreeban 300 afsane likhe, jin mein 'Toba Tek Singh' sab se zyada mashhoor hai. Un ke afsane taqseem-e-Hind aur aam aadmi ki zindagi ki sakht haqeeqaton ko dikhate hain."
+ },
+ {
+  "trigger": "saadat hasan manto kaun the mashhoor afsana",
+  "answer": "Saadat Hasan Manto (1912–1955) Urdu ke sab se mashhoor afsana-nigar the. Unhon ne taqreeban 300 afsane likhe, jin mein 'Toba Tek Singh' sab se zyada mashhoor hai. Un ke afsane taqseem-e-Hind aur aam aadmi ki zindagi ki sakht haqeeqaton ko dikhate hain."
+ },
+ {
+  "trigger": "insani dil how much largest hota is and ye jism in where hota is",
+  "answer": "Insani dil taqreeban apni mutthi jitna bara hota hai aur is ka wazan aik baaligh mein taqreeban 250 se 350 gram hota hai. Ye seenay ke baayein taraf, phephron ke darmiyan hota hai aur zindagi bhar bina ruke khoon pump karta rehta hai."
+ },
+ {
+  "trigger": "insani dil kitna bara hota hai mutthi",
+  "answer": "Insani dil taqreeban apni mutthi jitna bara hota hai aur is ka wazan aik baaligh mein taqreeban 250 se 350 gram hota hai. Ye seenay ke baayein taraf, phephron ke darmiyan hota hai aur zindagi bhar bina ruke khoon pump karta rehta hai."
+ },
+ {
+  "trigger": "insani dimagh in taqreeban how many neurons hote hain and ye jism of kitni energy istemal karta is",
+  "answer": "Insani dimagh mein taqreeban 86 arab (86 billion) neurons hote hain, jo aik doosre se jur kar sochne, seekhne aur yaad rakhne ka kaam karte hain. Dimagh jism ke wazan ka sirf 2% hai, lekin jism ki kul energy ka taqreeban 20% istemal karta hai."
+ },
+ {
+  "trigger": "brain 86 billion neurons 20 percent energy",
+  "answer": "Insani dimagh mein taqreeban 86 arab (86 billion) neurons hote hain, jo aik doosre se jur kar sochne, seekhne aur yaad rakhne ka kaam karte hain. Dimagh jism ke wazan ka sirf 2% hai, lekin jism ki kul energy ka taqreeban 20% istemal karta hai."
+ },
+ {
+  "trigger": "bache of haddiyan barhte hue kam kyun ho jati hain",
+  "answer": "Bacha paida hote waqt taqreeban 270 se 300 haddiyon ke sath paida hota hai. Barhte hue in mein se kai haddiyan jur kar aik ho jati hain, is liye baaligh insaan mein kul 206 haddiyan reh jati hain. Haddiyan jism ko sahara deti hain aur andar ke naram hisson ki hifazat karti hain."
+ },
+ {
+  "trigger": "bache ki haddiyan barhte hue kam kyun hoti hain",
+  "answer": "Bacha paida hote waqt taqreeban 270 se 300 haddiyon ke sath paida hota hai. Barhte hue in mein se kai haddiyan jur kar aik ho jati hain, is liye baaligh insaan mein kul 206 haddiyan reh jati hain. Haddiyan jism ko sahara deti hain aur andar ke naram hisson ki hifazat karti hain."
+ },
+ {
+  "trigger": "khoon of surkh khaliye jism in what kaam karte hain and ye where bante hain",
+  "answer": "Khoon ke surkh khaliye (red blood cells) phephron se oxygen le kar jism ke har hisse tak pahunchate hain aur wahan se carbon dioxide wapas late hain. Ye haddiyon ke andar godhe (bone marrow) mein bante hain aur taqreeban 120 din zinda rehte hain."
+ },
+ {
+  "trigger": "red blood cells carry oxygen bone marrow 120 days",
+  "answer": "Khoon ke surkh khaliye (red blood cells) phephron se oxygen le kar jism ke har hisse tak pahunchate hain aur wahan se carbon dioxide wapas late hain. Ye haddiyon ke andar godhe (bone marrow) mein bante hain aur taqreeban 120 din zinda rehte hain."
+ },
+ {
+  "trigger": "phephre saans lene in what kaam karte hain and in of hawa bharne of gunjaish kitni hoti is",
+  "answer": "Phephre saans ke zariye hawa se oxygen le kar khoon mein milate hain aur jism se carbon dioxide bahar nikalte hain. Aik baaligh ke phephron mein taqreeban 6 liter hawa sama sakti hai. Dhuwaan aur aaloodgi phephron ko nuqsan pahunchati hai."
+ },
+ {
+  "trigger": "phephre saans lene mein kya kaam karte hain",
+  "answer": "Phephre saans ke zariye hawa se oxygen le kar khoon mein milate hain aur jism se carbon dioxide bahar nikalte hain. Aik baaligh ke phephron mein taqreeban 6 liter hawa sama sakti hai. Dhuwaan aur aaloodgi phephron ko nuqsan pahunchati hai."
+ },
+ {
+  "trigger": "jild jism ko bahar of cheezon how bachati is",
+  "answer": "Jild insani jism ka sab se bara organ hai; aik baaligh ki jild ka raqba taqreeban 2 marabba meter hota hai. Ye jism ko jaraseem, dhoop aur chot se bachati hai, paseene se jism ka temperature barqarar rakhti hai aur chhune ka ehsaas deti hai."
+ },
+ {
+  "trigger": "skin protects body germs sun injury temperature",
+  "answer": "Jild insani jism ka sab se bara organ hai; aik baaligh ki jild ka raqba taqreeban 2 marabba meter hota hai. Ye jism ko jaraseem, dhoop aur chot se bachati hai, paseene se jism ka temperature barqarar rakhti hai aur chhune ka ehsaas deti hai."
+ },
+ {
+  "trigger": "aankh dekhne of amal how hota is and palak jhapakna kyun zaroori is",
+  "answer": "Aankh mein roshni dakhil ho kar retina par tasveer banti hai aur dimagh use dekhne ke ehsaas mein badal deta hai. Palak jhapakna aankh ko num rakhta hai aur dhool-mitti se saaf karta hai; insaan aik din mein taqreeban 15,000 se 20,000 dafa palak jhapakta hai."
+ },
+ {
+  "trigger": "aankh se dekhne ka amal kaise hota hai",
+  "answer": "Aankh mein roshni dakhil ho kar retina par tasveer banti hai aur dimagh use dekhne ke ehsaas mein badal deta hai. Palak jhapakna aankh ko num rakhta hai aur dhool-mitti se saaf karta hai; insaan aik din mein taqreeban 15,000 se 20,000 dafa palak jhapakta hai."
+ },
+ {
+  "trigger": "gurde khoon ko saaf karne in what kaam karte hain and jism in how many gurde hote hain",
+  "answer": "Jism mein 2 gurde hote hain. Gurde khoon ko chhan kar fazool aur zehreeli cheezein alag karte hain aur peshab banate hain. Ye rozana taqreeban 180 liter seyaal chhante hain, jis mein se taqreeban 1 se 2 liter peshab banta hai."
+ },
+ {
+  "trigger": "gurde khoon ko saaf karne mein kya kaam karte hain",
+  "answer": "Jism mein 2 gurde hote hain. Gurde khoon ko chhan kar fazool aur zehreeli cheezein alag karte hain aur peshab banate hain. Ye rozana taqreeban 180 liter seyaal chhante hain, jis mein se taqreeban 1 se 2 liter peshab banta hai."
+ },
+ {
+  "trigger": "khana khane of baad jism in hazm hone of safar where shuru hota is and ghiza where jazb hoti is",
+  "answer": "Khana munh se shuru ho kar naali se mede mein jata hai, jahan tezab aur harkat se ye naram hota hai. Phir chhoti aant mein ghiza ke zaroori ajza (nutrients) khoon mein jazb hote hain aur bacha hua hissa bari aant se bahar nikal jata hai."
+ },
+ {
+  "trigger": "digestion mouth stomach small intestine nutrients",
+  "answer": "Khana munh se shuru ho kar naali se mede mein jata hai, jahan tezab aur harkat se ye naram hota hai. Phir chhoti aant mein ghiza ke zaroori ajza (nutrients) khoon mein jazb hote hain aur bacha hua hissa bari aant se bahar nikal jata hai."
+ },
+ {
+  "trigger": "jabre of muscle masseter most mazboot kyun mana jata is",
+  "answer": "Insani jism mein 600 se zyada muscles hote hain. In mein jabre ka muscle (masseter) taqat ke lehaz se sab se mazboot mana jata hai, kyun ke ye daant band karne mein sab se zyada dabao dal sakta hai. Dil sab se zyada mehnat karne wala muscle hai, jo zindagi bhar bina ruke dharkta rehta hai."
+ },
+ {
+  "trigger": "dil sab se zyada mehnat karne wala muscle",
+  "answer": "Insani jism mein 600 se zyada muscles hote hain. In mein jabre ka muscle (masseter) taqat ke lehaz se sab se mazboot mana jata hai, kyun ke ye daant band karne mein sab se zyada dabao dal sakta hai. Dil sab se zyada mehnat karne wala muscle hai, jo zindagi bhar bina ruke dharkta rehta hai."
+ },
+ {
+  "trigger": "har account of liye alag password kyun hona chahiye",
+  "answer": "Har account ka alag password is liye hona chahiye ke aik password leak hone se sirf aik account khatre mein pare, sare nahi. Mazboot password lamba hota hai — kam az kam 8 harf — aur is mein bare aur chhote harf, number aur nishaniyan shamil hoti hain. Password kisi se share na karein aur use kagaz par khula na likhein."
+ },
+ {
+  "trigger": "har account alag password kyun hona chahiye",
+  "answer": "Har account ka alag password is liye hona chahiye ke aik password leak hone se sirf aik account khatre mein pare, sare nahi. Mazboot password lamba hota hai — kam az kam 8 harf — aur is mein bare aur chhote harf, number aur nishaniyan shamil hoti hain. Password kisi se share na karein aur use kagaz par khula na likhein."
+ },
+ {
+  "trigger": "phishing what hoti is and farzi link pehchanne of tareeqa what is",
+  "answer": "Phishing mein farzi message ya email ke zariye logon ko dhoka de kar un ki maloomat ya paisa churaya jata hai. Farzi link pehchanne ka tareeqa: bhejne wale ka naam ghor se dekhein, link par click karne se pehle us ke harf check karein aur bank ya company kabhi message mein password nahi mangti."
+ },
+ {
+  "trigger": "bank message mein password nahi mangti",
+  "answer": "Phishing mein farzi message ya email ke zariye logon ko dhoka de kar un ki maloomat ya paisa churaya jata hai. Farzi link pehchanne ka tareeqa: bhejne wale ka naam ghor se dekhein, link par click karne se pehle us ke harf check karein aur bank ya company kabhi message mein password nahi mangti."
+ },
+ {
+  "trigger": "bank kabhi phone par otp kyun nahi mangta and aisi call aaye to what karein",
+  "answer": "OTP aik dafa ka khufia code hota hai jo sirf aap ke liye hota hai. Bank ya koi bhi asli idara kabhi phone par OTP nahi mangta. Aisi call aaye to foran phone band kar dein aur bank ke sarkaari number par khud call karke tasdeeq karein. Jo shakhs OTP mangta hai woh aap ka account khaali karne ki koshish kar raha hota hai."
+ },
+ {
+  "trigger": "otp code kisi se share na karein",
+  "answer": "OTP aik dafa ka khufia code hota hai jo sirf aap ke liye hota hai. Bank ya koi bhi asli idara kabhi phone par OTP nahi mangta. Aisi call aaye to foran phone band kar dein aur bank ke sarkaari number par khud call karke tasdeeq karein. Jo shakhs OTP mangta hai woh aap ka account khaali karne ki koshish kar raha hota hai."
+ },
+ {
+  "trigger": "phone par aap ne inaam won is keh kar paisa mangna kis tarah of dhoka hota is",
+  "answer": "Ye inaam ka dhoka (prize scam) hota hai: caller kehta hai ke aap ne gari ya lakhon ka inaam jeeta hai, lekin inaam lene ke liye pehle tax ya fee jama karani hogi. Asli inaam mein pehle paisa nahi manga jata — aisi call par koi raqam na bhejein aur number ko block kar dein."
+ },
+ {
+  "trigger": "prize scam call number block kar dein",
+  "answer": "Ye inaam ka dhoka (prize scam) hota hai: caller kehta hai ke aap ne gari ya lakhon ka inaam jeeta hai, lekin inaam lene ke liye pehle tax ya fee jama karani hogi. Asli inaam mein pehle paisa nahi manga jata — aisi call par koi raqam na bhejein aur number ko block kar dein."
+ },
+ {
+  "trigger": "muft public wi fi par bank account kholna kyun khatarnak ho sakta is",
+  "answer": "Muft public Wi-Fi par data aasani se chori ho sakta hai, kyun ke woh network aksar mehfooz nahi hota. Is liye public Wi-Fi par bank account, password ya koi ahem maloomat na kholein; zaroori kaam apne mobile data par karein."
+ },
+ {
+  "trigger": "zaroori kaam mobile data par karein",
+  "answer": "Muft public Wi-Fi par data aasani se chori ho sakta hai, kyun ke woh network aksar mehfooz nahi hota. Is liye public Wi-Fi par bank account, password ya koi ahem maloomat na kholein; zaroori kaam apne mobile data par karein."
+ },
+ {
+  "trigger": "apni zaati maloomat jaise ghar of pata ya shanakhti card number internet par kyun nahi daalni chahiye",
+  "answer": "Ghar ka pata, shanakhti card number, bank ki tafseel ya bachon ki tasveerein internet par daalne se dhoka-baz in ka ghalat istemal kar sakte hain. Zaati maloomat sirf bharose-mand jagah aur zaroorat par hi dein, aur social media par apni setting private rakhein."
+ },
+ {
+  "trigger": "shanakhti card number internet par na daalein",
+  "answer": "Ghar ka pata, shanakhti card number, bank ki tafseel ya bachon ki tasveerein internet par daalne se dhoka-baz in ka ghalat istemal kar sakte hain. Zaati maloomat sirf bharose-mand jagah aur zaroorat par hi dein, aur social media par apni setting private rakhein."
+ },
+ {
+  "trigger": "anjaan link ya file par click karne pehle what check karna chahiye",
+  "answer": "Anjaan link par click karne se pehle bhejne wale ko dekhein, link ke harf ghor se parhein aur aisi file download na karein jo aap ne mangi hi na ho. Mashkook link se phone mein virus aa sakta hai aur aap ki maloomat chori ho sakti hai."
+ },
+ {
+  "trigger": "anjaan link bhejne wala harf check virus",
+  "answer": "Anjaan link par click karne se pehle bhejne wale ko dekhein, link ke harf ghor se parhein aur aisi file download na karein jo aap ne mangi hi na ho. Mashkook link se phone mein virus aa sakta hai aur aap ki maloomat chori ho sakti hai."
+ },
+ {
+  "trigger": "bank of naam par aane wali call par pin ya password manga jaye to what karna chahiye",
+  "answer": "Bank kabhi bhi phone par aap ka PIN, password ya OTP nahi mangta. Aisi call aaye to foran phone band kar dein aur bank ke sarkaari number par khud call karke tasdeeq karein. Call karne wale ke bataye hue number par wapas call na karein."
+ },
+ {
+  "trigger": "bank ke naam par call pin password manga jaye to kya karein",
+  "answer": "Bank kabhi bhi phone par aap ka PIN, password ya OTP nahi mangta. Aisi call aaye to foran phone band kar dein aur bank ke sarkaari number par khud call karke tasdeeq karein. Call karne wale ke bataye hue number par wapas call na karein."
+ },
+ {
+  "trigger": "internet par dhoka hone of shikayat pakistan in where of ja sakti is",
+  "answer": "Internet par dhoke ki shikayat FIA ke Cybercrime Wing ko ki ja sakti hai. Shikayat ke sath dhoke wale message, number aur payment ki tafseel mehfooz rakhein taake tehqeeq mein madad mile. Shehri shikayat ke liye qareebi police station bhi ja sakte hain ya 15 par call kar sakte hain."
+ },
+ {
+  "trigger": "dhoke wala message number mehfooz rakhein",
+  "answer": "Internet par dhoke ki shikayat FIA ke Cybercrime Wing ko ki ja sakti hai. Shikayat ke sath dhoke wale message, number aur payment ki tafseel mehfooz rakhein taake tehqeeq mein madad mile. Shehri shikayat ke liye qareebi police station bhi ja sakte hain ya 15 par call kar sakte hain."
+ },
+ {
+  "trigger": "bachon ko internet par ajnabiyon baat karne how mehfooz rakha ja sakta is",
+  "answer": "Bachon ko samjhayein ke internet par ajnabi se dosti na karein aur apni tasveer ya pata kisi ko na dein. Walidain bachon ke phone mein parental control lagayein aur bachon ke sath baith kar un ki online sargarmi par nazar rakhein."
+ },
+ {
+  "trigger": "bachon ko internet par ajnabiyon se kaise mehfooz rakhein",
+  "answer": "Bachon ko samjhayein ke internet par ajnabi se dosti na karein aur apni tasveer ya pata kisi ko na dein. Walidain bachon ke phone mein parental control lagayein aur bachon ke sath baith kar un ki online sargarmi par nazar rakhein."
+ },
+ {
+  "trigger": "deodar kis ilaqe in ugta is and ye pakistan of qaumi tree kyun is",
+  "answer": "Deodar Pakistan ka qaumi darakht hai aur ye shimali pahari ilaqon — jaise Swat, Chitral aur Gilgit-Baltistan — mein ugta hai. Ye aik lamba, seedha aur mazboot darakht hai jis ki lakri imarat aur furniture mein istemal hoti hai."
+ },
+ {
+  "trigger": "deodar tree northern areas pakistan national tree",
+  "answer": "Deodar Pakistan ka qaumi darakht hai aur ye shimali pahari ilaqon — jaise Swat, Chitral aur Gilgit-Baltistan — mein ugta hai. Ye aik lamba, seedha aur mazboot darakht hai jis ki lakri imarat aur furniture mein istemal hoti hai."
+ },
+ {
+  "trigger": "neem of tree kis liye mashhoor is and is of patte kis kaam aate hain",
+  "answer": "Neem apne tibbi fawaid aur gehri chhaon ki wajah se mashhoor hai. Is ke patte aur chhaal rawayati tib mein istemal hote hain aur is ki chhaon garmiyon mein thandak deti hai. Neem Pakistan ke medani ilaqon mein aam ugta hai."
+ },
+ {
+  "trigger": "neem ka darakht kis liye mashhoor hai",
+  "answer": "Neem apne tibbi fawaid aur gehri chhaon ki wajah se mashhoor hai. Is ke patte aur chhaal rawayati tib mein istemal hote hain aur is ki chhaon garmiyon mein thandak deti hai. Neem Pakistan ke medani ilaqon mein aam ugta hai."
+ },
+ {
+  "trigger": "aam of tree how much largest hota is and ye when fruit deta is",
+  "answer": "Aam ka darakht aik bara aur ghana darakht hota hai jo 15 se 30 meter tak uncha ho sakta hai aur 100 saal se zyada zinda reh sakta hai. Ye garmiyon mein phal deta hai; Pakistan mein aam ka mausam May se August tak hota hai."
+ },
+ {
+  "trigger": "aam ka darakht kitna bara hota hai",
+  "answer": "Aam ka darakht aik bara aur ghana darakht hota hai jo 15 se 30 meter tak uncha ho sakta hai aur 100 saal se zyada zinda reh sakta hai. Ye garmiyon mein phal deta hai; Pakistan mein aam ka mausam May se August tak hota hai."
+ },
+ {
+  "trigger": "bargad banyan of tree dusre darakhton what farq rakhta is",
+  "answer": "Bargad apni phailti hui shakhaon aur hawai jarron ki wajah se dusre darakhton se mukhtalif hai. Is ki shakhaon se jarrein zameen tak latakti hain aur naye tanay ban jati hain, is liye aik bargad sainkron saal mein aik chhota jangal jaisa lagne lagta hai."
+ },
+ {
+  "trigger": "bargad hawai jarrein zameen tanay",
+  "answer": "Bargad apni phailti hui shakhaon aur hawai jarron ki wajah se dusre darakhton se mukhtalif hai. Is ki shakhaon se jarrein zameen tak latakti hain aur naye tanay ban jati hain, is liye aik bargad sainkron saal mein aik chhota jangal jaisa lagne lagta hai."
+ },
+ {
+  "trigger": "chinar of tree where zyada paya jata is and is of patte kis mausam in laal hote hain",
+  "answer": "Chinar Kashmir aur shimali Pakistan mein zyada paya jata hai. Is ke bare patte khizaan (autumn) mein pehle peele aur phir gehri laal rang ke ho jate hain, jo Kashmir ki khizaan ki pehchan hain. Chinar ka darakht sainkron saal zinda rehta hai."
+ },
+ {
+  "trigger": "chinar kashmir autumn red leaves plane tree",
+  "answer": "Chinar Kashmir aur shimali Pakistan mein zyada paya jata hai. Is ke bare patte khizaan (autumn) mein pehle peele aur phir gehri laal rang ke ho jate hain, jo Kashmir ki khizaan ki pehchan hain. Chinar ka darakht sainkron saal zinda rehta hai."
+ },
+ {
+  "trigger": "sheesham taali of lakri kis kaam in istemal hoti is and ye where ugti is",
+  "answer": "Sheesham, jise taali bhi kehte hain, ki lakri mazboot aur payedar hoti hai aur ye furniture, darwaze aur imarat ke kaam mein istemal hoti hai. Ye Pakistan ke medani ilaqon aur nehron ke kinare aam ugti hai."
+ },
+ {
+  "trigger": "sheesham taali lakri kis kaam mein istemal hoti hai",
+  "answer": "Sheesham, jise taali bhi kehte hain, ki lakri mazboot aur payedar hoti hai aur ye furniture, darwaze aur imarat ke kaam mein istemal hoti hai. Ye Pakistan ke medani ilaqon aur nehron ke kinare aam ugti hai."
+ },
+ {
+  "trigger": "murree and galyat of paharon in most zyada who tree nazar aate hain",
+  "answer": "Murree aur Galyat ke paharon mein sab se zyada cheer (pine) ke darakht nazar aate hain. Ye lambe, seedhe aur hamesha hare rehne wale darakht hain. In ki lakri aur in se nikalne wala gond (resin) bhi istemal hota hai."
+ },
+ {
+  "trigger": "murree galyat paharon mein kaun se darakht nazar aate hain",
+  "answer": "Murree aur Galyat ke paharon mein sab se zyada cheer (pine) ke darakht nazar aate hain. Ye lambe, seedhe aur hamesha hare rehne wale darakht hain. In ki lakri aur in se nikalne wala gond (resin) bhi istemal hota hai."
+ },
+ {
+  "trigger": "safaida eucalyptus of tree kis liye lagaya jata is and is of khaas baat what is",
+  "answer": "Safaida aik bohat tez barhne wala darakht hai, is liye ise sarkon aur nehron ke kinare lagaya jata hai. Is ki khaas baat ye hai ke ye zameen se bohat zyada pani sokhta hai, is liye ise paani wale (waterlogged) ilaqon mein lagaya jata hai."
+ },
+ {
+  "trigger": "safaida eucalyptus darakht kis liye lagaya jata hai",
+  "answer": "Safaida aik bohat tez barhne wala darakht hai, is liye ise sarkon aur nehron ke kinare lagaya jata hai. Is ki khaas baat ye hai ke ye zameen se bohat zyada pani sokhta hai, is liye ise paani wale (waterlogged) ilaqon mein lagaya jata hai."
+ },
+ {
+  "trigger": "gulab of flower kis liye mashhoor is and is what banta is",
+  "answer": "Gulab apni khushbu aur khoobsurti ki wajah se duniya bhar mein mashhoor hai. Is se gulab ka arq, itr aur gulqand banta hai. Pakistan mein gulab zyada tar Punjab ke baghon mein ugaya jata hai aur shaadiyon mein bhi istemal hota hai."
+ },
+ {
+  "trigger": "gulab ka phool kis liye mashhoor hai",
+  "answer": "Gulab apni khushbu aur khoobsurti ki wajah se duniya bhar mein mashhoor hai. Is se gulab ka arq, itr aur gulqand banta hai. Pakistan mein gulab zyada tar Punjab ke baghon mein ugaya jata hai aur shaadiyon mein bhi istemal hota hai."
+ },
+ {
+  "trigger": "chambeli ko pakistan of qaumi flower kyun kaha jata is",
+  "answer": "Chambeli (jasmine) Pakistan ka qaumi phool hai. Ye chhota sa safed phool hai jis ki khushbu bohat tez aur meethi hoti hai, is liye ise qaumi phool chuna gaya. Chambeli garmiyon mein khilti hai aur Pakistan mein gharoon aur baghon mein aam lagai jati hai."
+ },
+ {
+  "trigger": "jasmine national flower pakistan white fragrant",
+  "answer": "Chambeli (jasmine) Pakistan ka qaumi phool hai. Ye chhota sa safed phool hai jis ki khushbu bohat tez aur meethi hoti hai, is liye ise qaumi phool chuna gaya. Chambeli garmiyon mein khilti hai aur Pakistan mein gharoon aur baghon mein aam lagai jati hai."
+ },
+ {
+  "trigger": "world in islam of manne walon of tadad taqreeban kitni is and musalman kis kitab ko mante hain",
+  "answer": "Duniya mein Musalmanon ki tadad 2020 mein taqreeban 2 arab (2.02 billion) thi, jo duniya ki aabadi ka 25.6% hai. Musalman Quran ko Allah ki kitab mante hain aur Hazrat Muhammad (PBUH) ko Allah ke aakhri Nabi mante hain."
+ },
+ {
+  "trigger": "muslims 2.02 billion 25.6 percent quran prophet muhammad",
+  "answer": "Duniya mein Musalmanon ki tadad 2020 mein taqreeban 2 arab (2.02 billion) thi, jo duniya ki aabadi ka 25.6% hai. Musalman Quran ko Allah ki kitab mante hain aur Hazrat Muhammad (PBUH) ko Allah ke aakhri Nabi mante hain."
+ },
+ {
+  "trigger": "world of most largest mazhab who sa is and is of manne wale kis kitab ko mante hain",
+  "answer": "Isaiyat (Christianity) duniya ka sab se bara mazhab hai; 2020 mein is ke manne walon ki tadad taqreeban 2.3 arab (28.8%) thi. Isai Bible ko apni muqaddas kitab mante hain aur Hazrat Isa (Jesus Christ) ki taleemat par amal karte hain. Un ki ibadat-gah ko church kehte hain."
+ },
+ {
+  "trigger": "christianity duniya ka sab se bara mazhab 2.3 arab",
+  "answer": "Isaiyat (Christianity) duniya ka sab se bara mazhab hai; 2020 mein is ke manne walon ki tadad taqreeban 2.3 arab (28.8%) thi. Isai Bible ko apni muqaddas kitab mante hain aur Hazrat Isa (Jesus Christ) ki taleemat par amal karte hain. Un ki ibadat-gah ko church kehte hain."
+ },
+ {
+  "trigger": "hindu mazhab of manne wale taqreeban how many hain and un of ibadat gah ko what kehte hain",
+  "answer": "Hindu mazhab ke manne walon ki tadad 2020 mein taqreeban 1.2 arab (14.9%) thi aur in mein se zyada tar Bharat aur Nepal mein rehte hain. Hindu Vedas aur dosri muqaddas kitabon ko mante hain aur un ki ibadat-gah ko mandir kehte hain."
+ },
+ {
+  "trigger": "hindus 1.2 billion india nepal vedas temple mandir",
+  "answer": "Hindu mazhab ke manne walon ki tadad 2020 mein taqreeban 1.2 arab (14.9%) thi aur in mein se zyada tar Bharat aur Nepal mein rehte hain. Hindu Vedas aur dosri muqaddas kitabon ko mante hain aur un ki ibadat-gah ko mandir kehte hain."
+ },
+ {
+  "trigger": "buddh mazhab of bunyad kis ne rakhi and is of manne wale how many hain",
+  "answer": "Buddh mazhab ki bunyad Siddhartha Gautama (Buddha) ne taqreeban 2500 saal pehle rakhi thi. 2020 mein is ke manne walon ki tadad taqreeban 32 crore (324 million, 4.1%) thi, jin mein se zyada tar Asia mein rehte hain. Buddh Tripitaka ko muqaddas kitab mante hain."
+ },
+ {
+  "trigger": "buddha siddhartha gautama 2500 saal pehle",
+  "answer": "Buddh mazhab ki bunyad Siddhartha Gautama (Buddha) ne taqreeban 2500 saal pehle rakhi thi. 2020 mein is ke manne walon ki tadad taqreeban 32 crore (324 million, 4.1%) thi, jin mein se zyada tar Asia mein rehte hain. Buddh Tripitaka ko muqaddas kitab mante hain."
+ },
+ {
+  "trigger": "sikh mazhab of bunyad kis ne rakhi and sikhon of muqaddas kitab and ibadat gah of naam what is",
+  "answer": "Sikh mazhab ki bunyad Guru Nanak ne 15th sadi mein Punjab mein rakhi thi. Sikhon ki muqaddas kitab Guru Granth Sahib hai aur un ki ibadat-gah ko gurdwara kehte hain. Duniya mein Sikhon ki tadad taqreeban 2.5 crore hai."
+ },
+ {
+  "trigger": "guru nanak 1469 punjab",
+  "answer": "Sikh mazhab ki bunyad Guru Nanak ne 15th sadi mein Punjab mein rakhi thi. Sikhon ki muqaddas kitab Guru Granth Sahib hai aur un ki ibadat-gah ko gurdwara kehte hain. Duniya mein Sikhon ki tadad taqreeban 2.5 crore hai."
+ },
+ {
+  "trigger": "yahudi mazhab of muqaddas kitab who si is and is of manne wale how many hain",
+  "answer": "Yahudi mazhab ki muqaddas kitab Torah hai aur un ki ibadat-gah ko synagogue kehte hain. 2020 mein duniya mein Yahudiyon ki tadad taqreeban 1.48 crore (14.8 million) thi. Yahudi mazhab duniya ke qadeem yakta-parast mazahib mein se aik hai."
+ },
+ {
+  "trigger": "yahudi qadeem yakta parast mazhab",
+  "answer": "Yahudi mazhab ki muqaddas kitab Torah hai aur un ki ibadat-gah ko synagogue kehte hain. 2020 mein duniya mein Yahudiyon ki tadad taqreeban 1.48 crore (14.8 million) thi. Yahudi mazhab duniya ke qadeem yakta-parast mazahib mein se aik hai."
+ },
+ {
+  "trigger": "jain mazhab of most ahem taleem what is and is of manne wale zyada tar where rehte hain",
+  "answer": "Jain mazhab ki sab se ahem taleem ahimsa hai — kisi bhi jandaar ko nuqsan na pahunchana. Is mazhab ko Mahavira ne taqreeban 2500 saal pehle is ki maujooda shakal di thi. Jainon ki tadad taqreeban 40–50 lakh hai aur in mein se zyada tar Bharat mein rehte hain."
+ },
+ {
+  "trigger": "jain mazhab ki sab se ahem taleem kya hai",
+  "answer": "Jain mazhab ki sab se ahem taleem ahimsa hai — kisi bhi jandaar ko nuqsan na pahunchana. Is mazhab ko Mahavira ne taqreeban 2500 saal pehle is ki maujooda shakal di thi. Jainon ki tadad taqreeban 40–50 lakh hai aur in mein se zyada tar Bharat mein rehte hain."
+ },
+ {
+  "trigger": "zoroastrian parsi mazhab of bunyad kis ne rakhi and is of manne wale kis cheez of ibadat karte hain",
+  "answer": "Zoroastrian mazhab ki bunyad Zoroaster (Zartosht) ne taqreeban 3500 saal pehle Iran mein rakhi thi. Is ke manne wale aik Khuda Ahura Mazda ko mante hain aur aag ko pakeezgi ki alamat samajhte hain; un ki ibadat-gah ko aatish-kada kehte hain. Aaj duniya mein in ki tadad taqreeban 1–2 lakh hai."
+ },
+ {
+  "trigger": "zoroaster zartosht iran 3500 saal pehle",
+  "answer": "Zoroastrian mazhab ki bunyad Zoroaster (Zartosht) ne taqreeban 3500 saal pehle Iran mein rakhi thi. Is ke manne wale aik Khuda Ahura Mazda ko mante hain aur aag ko pakeezgi ki alamat samajhte hain; un ki ibadat-gah ko aatish-kada kehte hain. Aaj duniya mein in ki tadad taqreeban 1–2 lakh hai."
+ },
+ {
+  "trigger": "bahai mazhab of bunyad when and kis ne rakhi",
+  "answer": "Bahai mazhab ki bunyad 19th sadi mein Bahaullah ne rakhi thi. Is mazhab ki taleem hai ke tamam mazahib ka bunyadi paigham aik hai aur insaniyat aik khandan hai. Duniya mein Bahaiyon ki tadad taqreeban 50 lakh mani jati hai."
+ },
+ {
+  "trigger": "bahai 50 lakh duniya",
+  "answer": "Bahai mazhab ki bunyad 19th sadi mein Bahaullah ne rakhi thi. Is mazhab ki taleem hai ke tamam mazahib ka bunyadi paigham aik hai aur insaniyat aik khandan hai. Duniya mein Bahaiyon ki tadad taqreeban 50 lakh mani jati hai."
+ },
+ {
+  "trigger": "in world in how many log kisi mazhab wabasta nahi the",
+  "answer": "Pew Research Center ke mutabiq 2020 mein taqreeban 1.9 arab log (duniya ki aabadi ka 24.2%) kisi mazhab se wabasta nahi the — in mein atheist, agnostic aur woh log shamil hain jo kisi khaas mazhab ko nahi mante. Ye duniya ka teesra bara group tha."
+ },
+ {
+  "trigger": "1.9 arab log kisi mazhab se wabasta nahi",
+  "answer": "Pew Research Center ke mutabiq 2020 mein taqreeban 1.9 arab log (duniya ki aabadi ka 24.2%) kisi mazhab se wabasta nahi the — in mein atheist, agnostic aur woh log shamil hain jo kisi khaas mazhab ko nahi mante. Ye duniya ka teesra bara group tha."
+ },
+ {
+  "trigger": "china of azeem deewar kitni longest is and ye kis liye banayi gayi thi",
+  "answer": "China ki Azeem Deewar apni tamam shakhaon samet taqreeban 21,196 kilometer lambi hai aur ye duniya ki sab se lambi insani tameer hai. Ye mukhtalif khandano ne shimali hamla-aawaron se hifazat ke liye banayi thi; is ke sab se mashhoor hisse Ming khandan (1368–1644) ke daur ke hain."
+ },
+ {
+  "trigger": "great wall longest man made structure",
+  "answer": "China ki Azeem Deewar apni tamam shakhaon samet taqreeban 21,196 kilometer lambi hai aur ye duniya ki sab se lambi insani tameer hai. Ye mukhtalif khandano ne shimali hamla-aawaron se hifazat ke liye banayi thi; is ke sab se mashhoor hisse Ming khandan (1368–1644) ke daur ke hain."
+ },
+ {
+  "trigger": "taj mahal kis ne kis of yaad in and when banwaya tha",
+  "answer": "Taj Mahal Bharat ke sheher Agra mein hai. Ise Mughal badshah Shah Jahan ne apni biwi Mumtaz Mahal ki yaad mein 1632 mein banwana shuru kiya tha aur ye 1653 mein mukammal hua. Ye safed sang-e-marmar se bana hua maqbara hai aur duniya ke 7 naye ajaib mein shamil hai."
+ },
+ {
+  "trigger": "taj mahal kis ne banwaya shah jahan mumtaz mahal",
+  "answer": "Taj Mahal Bharat ke sheher Agra mein hai. Ise Mughal badshah Shah Jahan ne apni biwi Mumtaz Mahal ki yaad mein 1632 mein banwana shuru kiya tha aur ye 1653 mein mukammal hua. Ye safed sang-e-marmar se bana hua maqbara hai aur duniya ke 7 naye ajaib mein shamil hai."
+ },
+ {
+  "trigger": "giza of largest ahram kis firon of maqbara is and ye how much tallest tha",
+  "answer": "Giza ka bara Ahram (Great Pyramid) Misr ke firon Khufu ka maqbara hai aur ye taqreeban 2560 qabal Maseeh mein bana tha. Banne ke waqt ye 146.6 meter uncha tha aur taqreeban 3,800 saal tak duniya ki sab se unchi insani tameer raha."
+ },
+ {
+  "trigger": "great pyramid tallest structure 3800 years",
+  "answer": "Giza ka bara Ahram (Great Pyramid) Misr ke firon Khufu ka maqbara hai aur ye taqreeban 2560 qabal Maseeh mein bana tha. Banne ke waqt ye 146.6 meter uncha tha aur taqreeban 3,800 saal tak duniya ki sab se unchi insani tameer raha."
+ },
+ {
+  "trigger": "eiffel tower where is when bana tha and aaj is of unchai kitni is",
+  "answer": "Eiffel Tower France ke darul-hakumat Paris mein hai. Ye 1887 se 1889 tak bana tha aur 1889 ki Aalmi Numaish ke liye tayyar kiya gaya tha. Aaj antenna samet is ki unchai taqreeban 330 meter hai."
+ },
+ {
+  "trigger": "eiffel tower paris 1889 330 metres iron",
+  "answer": "Eiffel Tower France ke darul-hakumat Paris mein hai. Ye 1887 se 1889 tak bana tha aur 1889 ki Aalmi Numaish ke liye tayyar kiya gaya tha. Aaj antenna samet is ki unchai taqreeban 330 meter hai."
+ },
+ {
+  "trigger": "rome of colosseum when bana tha and is in how many log baith sakte the",
+  "answer": "Colosseum Italy ke sheher Rome mein hai. Ye 70 se 80 Isvi mein bana tha aur duniya ka sab se bara qadeem amphitheatre hai. Is mein taqreeban 50,000 se 80,000 tamashai baith kar gladiator ki laraiyan aur awami tamashe dekhte the."
+ },
+ {
+  "trigger": "rome ka colosseum kab bana tha kitne log",
+  "answer": "Colosseum Italy ke sheher Rome mein hai. Ye 70 se 80 Isvi mein bana tha aur duniya ka sab se bara qadeem amphitheatre hai. Is mein taqreeban 50,000 se 80,000 tamashai baith kar gladiator ki laraiyan aur awami tamashe dekhte the."
+ },
+ {
+  "trigger": "statue of liberty america ko kis mulk ne tohfe in di thi and ye when nasb hui",
+  "answer": "Statue of Liberty France ke awam ki taraf se America ko dosti ke tohfe ke tor par di gayi thi. Ye New York ki bandargah mein Liberty Island par hai aur 28 October 1886 ko is ka iftitah hua. Pedestal samet is ki unchai 93 meter hai."
+ },
+ {
+  "trigger": "statue of liberty kis mulk ne tohfe mein di thi",
+  "answer": "Statue of Liberty France ke awam ki taraf se America ko dosti ke tohfe ke tor par di gayi thi. Ye New York ki bandargah mein Liberty Island par hai aur 28 October 1886 ko is ka iftitah hua. Pedestal samet is ki unchai 93 meter hai."
+ },
+ {
+  "trigger": "machu picchu kitni bulandi par is and ye bahar of world ko when maloom hua",
+  "answer": "Machu Picchu Peru ke Andes paharon mein taqreeban 2,430 meter ki bulandi par waqea aik qadeem Inca sheher hai, jo 15th sadi mein bana tha. Bahar ki duniya ko ye 1911 mein Hiram Bingham ki khoj se maloom hua; Spanish kabhi ise dhoond nahi paye the."
+ },
+ {
+  "trigger": "machu picchu 2430 meter bulandi andes peru",
+  "answer": "Machu Picchu Peru ke Andes paharon mein taqreeban 2,430 meter ki bulandi par waqea aik qadeem Inca sheher hai, jo 15th sadi mein bana tha. Bahar ki duniya ko ye 1911 mein Hiram Bingham ki khoj se maloom hua; Spanish kabhi ise dhoond nahi paye the."
+ },
+ {
+  "trigger": "petra kis mulk in is and is of most mashhoor imarat who si is",
+  "answer": "Petra Jordan mein hai aur ye Nabataean Arabon ka qadeem darul-hakumat tha. Is ki sab se mashhoor imarat Al-Khazneh (The Treasury) hai, jo gulabi pathar ki chattan mein tarashi gayi hai. Petra ko 'Gulabi Sheher' bhi kehte hain."
+ },
+ {
+  "trigger": "petra kis mulk mein hai mashhoor imarat",
+  "answer": "Petra Jordan mein hai aur ye Nabataean Arabon ka qadeem darul-hakumat tha. Is ki sab se mashhoor imarat Al-Khazneh (The Treasury) hai, jo gulabi pathar ki chattan mein tarashi gayi hai. Petra ko 'Gulabi Sheher' bhi kehte hain."
+ },
+ {
+  "trigger": "london in big ben asal in what is ghari tower ya ghanta",
+  "answer": "Big Ben asal mein tower ke andar laga hua bara ghanta hai, tower ka naam nahi. Tower 1859 mein mukammal hua tha aur 2012 se is ka sarkaari naam Elizabeth Tower hai. Tower ki unchai taqreeban 96 meter hai."
+ },
+ {
+  "trigger": "big ben tower ka naam elizabeth tower 2012",
+  "answer": "Big Ben asal mein tower ke andar laga hua bara ghanta hai, tower ka naam nahi. Tower 1859 mein mukammal hua tha aur 2012 se is ka sarkaari naam Elizabeth Tower hai. Tower ki unchai taqreeban 96 meter hai."
+ },
+ {
+  "trigger": "sydney opera house when khula and is of chhat kis cheez jaisi dikhti is",
+  "answer": "Sydney Opera House Australia mein hai aur 20 October 1973 ko khula tha. Is ke Danish architect Jørn Utzon the. Is ki safed chhat samundar mein tairte hue badbanon (sails) ya samundari seepiyon jaisi dikhti hai aur ye 2007 se UNESCO ki Aalmi Virsa fehrist mein hai."
+ },
+ {
+  "trigger": "sydney opera house kab khula kis ne banaya",
+  "answer": "Sydney Opera House Australia mein hai aur 20 October 1973 ko khula tha. Is ke Danish architect Jørn Utzon the. Is ki safed chhat samundar mein tairte hue badbanon (sails) ya samundari seepiyon jaisi dikhti hai aur ye 2007 se UNESCO ki Aalmi Virsa fehrist mein hai."
  }
 ]
