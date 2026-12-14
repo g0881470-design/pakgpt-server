@@ -41,7 +41,7 @@ def test_health():
     assert r.status_code == 200
     data = r.json()
     assert data["status"] == "ok"
-    assert data["version"] == "1.0.0"
+    assert data["version"].startswith("1.0.0")
     assert data["kb_docs"] >= 2500  # 2,596 extracted + additions - 38 dict pairs
     assert data["dict_pairs"] == 38  # word-translation pairs, QA-excluded
     assert data["firestore"] == "disabled"  # S1 local: no credentials

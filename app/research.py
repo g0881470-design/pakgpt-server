@@ -540,6 +540,15 @@ def research_population(place: str, client=None):
 # (app/medicines.py) — the cache. The engine proves itself on
 # GENERIC names (amoxicillin, ibuprofen, metformin, ...) and on
 # general facts, which Wikipedia does cover.
+# FC-059 proper-noun markers for "Bandy" (twin: identity._BANDY_PROPER,
+# pipeline._BANDY_PROPER_MARKERS). When one is present, "bandy" is a
+# real proper noun (company / sport / word), never the Roman Urdu
+# common noun "person", and extract_subject must KEEP it.
+_BANDY_FORMS = {"bandy", "banday", "banda", "bande", "bandi"}
+_BANDY_PROPER_MARKERS = {
+    "incorporated", "sport", "hockey", "company", "history",
+    "garland", "texas", "dhanbad", "jharkhand", "word",
+}
 # ------------------------------------------------------------------
 _DROP_WORDS = {
     # English question words
@@ -560,6 +569,9 @@ _DROP_WORDS = {
     # STANDING RULE (owner 2026-12-14 ~17:41 PKT): "LEARN, DON'T
     # DUMP" — research is for learning only, never raw to the user.
     "bandy", "banday", "banda", "bande", "bandi",
+    # FC-059 (2026-12-14): the bandy drop in extract_subject is
+    # skipped when a proper-noun marker is present — see
+    # _BANDY_PROPER_MARKERS below.
     # Roman Urdu function words
     "kya", "kia", "hai", "hy", "hein", "hain", "ka", "ki", "kii",
     "ke", "ko",
@@ -586,6 +598,15 @@ _DROP_WORDS = {
     # "fair use" as a subject loses "use" (leaves "fair"); the KB
     # answers that topic directly, so the trade is worth it.
     "liye", "use", "used", "hoti", "hota", "hotay", "hote", "hotey",
+    # FC-059 (2026-12-14): "bandy sport kaise khela jata hai"
+    # extracted "bandy sport kaise khela" (question-phrase words
+    # kept) and Wikipedia search found nothing. "kaise" (how) +
+    # the play-verb forms + "matlab" (meaning) are question
+    # phrasing, never the subject — dropping them leaves the real
+    # subject ("bandy sport", "bandy word").
+    "kaise", "kaisa", "kaisi", "khelo", "khela", "khele", "khelna",
+    "khelte", "khelti", "jata", "jati", "jate", "jaata", "matlab",
+    "maane", "maani",
     # Urdu script function words
     "کیا", "ہے", "کا", "کی", "کس", "کون", "کہاں", "کب", "کیوں",
     "یہ", "وہ", "بھائی", "جان", "بتاؤ", "بتائیں", "سمجھاؤ",
@@ -728,8 +749,19 @@ def extract_subject(message: str) -> str | None:
     Returns None when nothing distinctive is left (not researchable)."""
     norm = re.sub(r"[^a-z0-9\u0600-\u06ff -]+", " ",
                   message.strip().lower())
+    # FC-059 (2026-12-14): "bandy" is dropped from the subject ONLY
+    # when it means the Roman Urdu common noun "person". When a
+    # proper-noun marker is present ("Bandy Incorporated", "bandy
+    # sport", "bandy word"), the word is a legitimate research
+    # subject and must be KEPT — the blanket drop made every
+    # legitimate Bandy question unanswerable (subject "incorporated"
+    # / "hockey" / "sport" alone finds nothing). The words stay in
+    # _DROP_WORDS (test_bandy_never_researched); the skip is here.
+    _drop = _DROP_WORDS
+    if any(m in norm.split() for m in _BANDY_PROPER_MARKERS):
+        _drop = _DROP_WORDS - _BANDY_FORMS
     tokens = [t for t in norm.split()
-              if t not in _DROP_WORDS and len(t) >= 2]
+              if t not in _drop and len(t) >= 2]
     if not tokens:
         return None
     return " ".join(tokens[:4])

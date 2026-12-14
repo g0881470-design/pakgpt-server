@@ -20,88 +20,88 @@ import re
 IDENTITY = {
     "name": {
         "en": "My name is PakGPT — an AI assistant made by The Unknown Interactive.",
-        "ur-Latn": "Mera naam PakGPT hai — main The Unknown Interactive ka banaya hua AI assistant hoon.",
+        "ur-Latn": "Mera naam PakGPT hai — main Unknown Interactive ka banaya hua AI assistant hoon.",
         "ur": "میرا نام PakGPT ہے — میں The Unknown Interactive کا بنایا ہوا AI assistant ہوں۔",
         "pa": "ਮੇਰਾ ਨਾਮ PakGPT ਹੈ — ਮੈਂ The Unknown Interactive ਦਾ ਬਣਾਇਆ ਹੋਇਆ AI assistant ਹਾਂ।",
-        "pa-Latn": "Mera naa PakGPT hai — main The Unknown Interactive da banaya hoya AI assistant haan.",
+        "pa-Latn": "Mera naa PakGPT hai — main Unknown Interactive da banaya hoya AI assistant haan.",
         "sd": "منهنجو نالو PakGPT آهي — مان The Unknown Interactive جو ٺاهيل AI assistant آهيان۔",
-        "sd-Latn": "Munhjo nalo PakGPT ahe — maan The Unknown Interactive jo thahil AI assistant aahiyan.",
+        "sd-Latn": "Munhjo nalo PakGPT ahe — maan Unknown Interactive jo thahil AI assistant aahiyan.",
         "ps": "زما نوم PakGPT دی — زه د The Unknown Interactive جوړ کړی AI assistant یم۔",
-        "ps-Latn": "Zma num PakGPT de — za da The Unknown Interactive jor karri AI assistant yam.",
+        "ps-Latn": "Zma num PakGPT de — za da Unknown Interactive jor karri AI assistant yam.",
         "bal": "منی نام PakGPT انت — من The Unknown Interactive ءِ جوڑ کرتگیں AI assistant آں۔",
-        "bal-Latn": "Mani naam PakGPT ent — man The Unknown Interactive e jor kurtagin AI assistant aan.",
+        "bal-Latn": "Mani naam PakGPT ent — man Unknown Interactive e jor kurtagin AI assistant aan.",
         "skr": "میڈا ناں PakGPT ہے — میں The Unknown Interactive دا بݨایا ہویا AI assistant ہاں۔",
-        "skr-Latn": "Meda naa PakGPT hai — main The Unknown Interactive da banaya hoya AI assistant haan.",
+        "skr-Latn": "Meda naa PakGPT hai — main Unknown Interactive da banaya hoya AI assistant haan.",
         "bn": "আমার নাম PakGPT — আমি The Unknown Interactive-এর তৈরি AI সহকারী।",
-        "bn-Latn": "Amar naam PakGPT — ami The Unknown Interactive-er toiri AI shohokari.",
+        "bn-Latn": "Amar naam PakGPT — ami Unknown Interactive-er toiri AI shohokari.",
     },
     "maker": {
         "en": "PakGPT was made by The Unknown Interactive — its CEO is Muzamil Hussain Gupchani.",
-        "ur-Latn": "PakGPT ko The Unknown Interactive ne banaya hai — is ke CEO Muzamil Hussain Gupchani hain.",
+        "ur-Latn": "PakGPT ko Unknown Interactive ne banaya hai — iska CEO Muzamil Hussain Gupchani hai.",
         "ur": "PakGPT کو The Unknown Interactive نے بنایا ہے — اس کے CEO مزمل حسین گپچانی ہیں۔",
         "pa": "PakGPT ਨੂੰ The Unknown Interactive ਨੇ ਬਣਾਇਆ ਹੈ — ਇਸ ਦੇ CEO Muzamil Hussain Gupchani ਹਨ।",
-        "pa-Latn": "PakGPT nu The Unknown Interactive ne banaya hai — is de CEO Muzamil Hussain Gupchani han.",
+        "pa-Latn": "PakGPT nu Unknown Interactive ne banaya hai — isda CEO Muzamil Hussain Gupchani han.",
         "sd": "PakGPT کي The Unknown Interactive ٺاهيو آهي — ان جو CEO Muzamil Hussain Gupchani آهي۔",
-        "sd-Latn": "PakGPT khe The Unknown Interactive thahiyo ahe — hin jo CEO Muzamil Hussain Gupchani ahe.",
+        "sd-Latn": "PakGPT khe Unknown Interactive thahiyo ahe — hin jo CEO Muzamil Hussain Gupchani ahe.",
         "ps": "PakGPT The Unknown Interactive جوړ کړی دی — د هغه مشر (CEO) Muzamil Hussain Gupchani دی۔",
-        "ps-Latn": "PakGPT The Unknown Interactive jor karri de — da hagha mashar (CEO) Muzamil Hussain Gupchani de.",
+        "ps-Latn": "PakGPT Unknown Interactive jor karri de — da hagha mashar (CEO) Muzamil Hussain Gupchani de.",
         "bal": "PakGPT The Unknown Interactive ءَ جوڑ کرتگ — اے ءِ CEO Muzamil Hussain Gupchani انت۔",
-        "bal-Latn": "PakGPT The Unknown Interactive e jor kurtag — e e CEO Muzamil Hussain Gupchani ent.",
+        "bal-Latn": "PakGPT Unknown Interactive e jor kurtag — e e CEO Muzamil Hussain Gupchani ent.",
         "skr": "PakGPT کوں The Unknown Interactive نے بݨایا ہے — ایں دے CEO مزمل حسین گپچانی ہن۔",
-        "skr-Latn": "PakGPT koon The Unknown Interactive ne banaya hai — ein de CEO Muzamil Hussain Gupchani hin.",
+        "skr-Latn": "PakGPT koon Unknown Interactive ne banaya hai — ein de CEO Muzamil Hussain Gupchani hin.",
         "bn": "PakGPT-কে The Unknown Interactive তৈরি করেছে — এর CEO Muzamil Hussain Gupchani।",
-        "bn-Latn": "PakGPT-ke The Unknown Interactive toiri korechhe — er CEO Muzamil Hussain Gupchani.",
+        "bn-Latn": "PakGPT-ke Unknown Interactive toiri korechhe — er CEO Muzamil Hussain Gupchani.",
     },
     "ceo": {
         "en": "The CEO of The Unknown Interactive is Muzamil Hussain Gupchani.",
-        "ur-Latn": "The Unknown Interactive ke CEO Muzamil Hussain Gupchani hain.",
+        "ur-Latn": "Unknown Interactive ke CEO Muzamil Hussain Gupchani hain.",
         "ur": "The Unknown Interactive کے CEO مزمل حسین گپچانی ہیں۔",
         "pa": "The Unknown Interactive ਦੇ CEO Muzamil Hussain Gupchani ਹਨ।",
-        "pa-Latn": "The Unknown Interactive de CEO Muzamil Hussain Gupchani han.",
+        "pa-Latn": "Unknown Interactive de CEO Muzamil Hussain Gupchani han.",
         "sd": "The Unknown Interactive جو CEO Muzamil Hussain Gupchani آهي۔",
-        "sd-Latn": "The Unknown Interactive jo CEO Muzamil Hussain Gupchani ahe.",
+        "sd-Latn": "Unknown Interactive jo CEO Muzamil Hussain Gupchani ahe.",
         "ps": "د The Unknown Interactive مشر (CEO) Muzamil Hussain Gupchani دی۔",
-        "ps-Latn": "Da The Unknown Interactive mashar (CEO) Muzamil Hussain Gupchani de.",
+        "ps-Latn": "Da Unknown Interactive mashar (CEO) Muzamil Hussain Gupchani de.",
         "bal": "The Unknown Interactive ءِ CEO Muzamil Hussain Gupchani انت۔",
-        "bal-Latn": "The Unknown Interactive e CEO Muzamil Hussain Gupchani ent.",
+        "bal-Latn": "Unknown Interactive e CEO Muzamil Hussain Gupchani ent.",
         "skr": "The Unknown Interactive دے CEO مزمل حسین گپچانی ہن۔",
-        "skr-Latn": "The Unknown Interactive de CEO Muzamil Hussain Gupchani hin.",
+        "skr-Latn": "Unknown Interactive de CEO Muzamil Hussain Gupchani hin.",
         "bn": "The Unknown Interactive-এর CEO Muzamil Hussain Gupchani।",
-        "bn-Latn": "The Unknown Interactive-er CEO Muzamil Hussain Gupchani.",
+        "bn-Latn": "Unknown Interactive-er CEO Muzamil Hussain Gupchani.",
     },
     "company": {
         "en": "The Unknown Interactive is the company that made PakGPT.",
-        "ur-Latn": "The Unknown Interactive woh company hai jis ne PakGPT banaya hai.",
+        "ur-Latn": "Unknown Interactive woh company hai jis ne PakGPT banaya hai.",
         "ur": "The Unknown Interactive وہ company ہے جس نے PakGPT بنایا ہے۔",
         "pa": "The Unknown Interactive ਉਹ company ਹੈ ਜਿਸ ਨੇ PakGPT ਬਣਾਇਆ ਹੈ।",
-        "pa-Latn": "The Unknown Interactive oh company hai jis ne PakGPT banaya hai.",
+        "pa-Latn": "Unknown Interactive oh company hai jis ne PakGPT banaya hai.",
         "sd": "The Unknown Interactive اها company آهي جنهن PakGPT ٺاهيو آهي۔",
-        "sd-Latn": "The Unknown Interactive aha company ahe janhan PakGPT thahiyo ahe.",
+        "sd-Latn": "Unknown Interactive aha company ahe janhan PakGPT thahiyo ahe.",
         "ps": "The Unknown Interactive هغه company ده چې PakGPT یې جوړ کړی دی۔",
-        "ps-Latn": "The Unknown Interactive hagha company da che PakGPT ye jor karri de.",
+        "ps-Latn": "Unknown Interactive hagha company da che PakGPT ye jor karri de.",
         "bal": "The Unknown Interactive hamah company ent ke PakGPT e jor kurtag.",
-        "bal-Latn": "The Unknown Interactive hamah company ent ke PakGPT e jor kurtag.",
+        "bal-Latn": "Unknown Interactive hamah company ent ke PakGPT e jor kurtag.",
         "skr": "The Unknown Interactive اوہ company ہے جیں PakGPT بݨایا ہے۔",
-        "skr-Latn": "The Unknown Interactive oh company hai jeen PakGPT banaya hai.",
+        "skr-Latn": "Unknown Interactive oh company hai jeen PakGPT banaya hai.",
         "bn": "The Unknown Interactive সেই কোম্পানি যারা PakGPT তৈরি করেছে।",
-        "bn-Latn": "The Unknown Interactive shei company jara PakGPT toiri korechhe.",
+        "bn-Latn": "Unknown Interactive shei company jara PakGPT toiri korechhe.",
     },
     "from": {
         "en": "I was made in Pakistan by The Unknown Interactive.",
-        "ur-Latn": "Main Pakistan mein The Unknown Interactive ki taraf se banaya gaya hoon.",
+        "ur-Latn": "Main Pakistan mein Unknown Interactive ki taraf se banaya gaya hoon.",
         "ur": "میں پاکستان میں The Unknown Interactive کی طرف سے بنایا گیا ہوں۔",
         "pa": "ਮੈਨੂੰ ਪਾਕਿਸਤਾਨ ਵਿੱਚ The Unknown Interactive ਵੱਲੋਂ ਬਣਾਇਆ ਗਿਆ ਹੈ।",
-        "pa-Latn": "Mainu Pakistan vich The Unknown Interactive wallon banaya gaya hai.",
+        "pa-Latn": "Mainu Pakistan vich Unknown Interactive wallon banaya gaya hai.",
         "sd": "مان کي پاڪستان ۾ The Unknown Interactive طرفان ٺاهيو ويو آهي۔",
-        "sd-Latn": "Maan khe Pakistan mein The Unknown Interactive tarfan thahiyo wayo ahe.",
+        "sd-Latn": "Maan khe Pakistan mein Unknown Interactive tarfan thahiyo wayo ahe.",
         "ps": "زه په پاکستان کې د The Unknown Interactive لخوا جوړ شوی یم۔",
-        "ps-Latn": "Za pa Pakistan ke da The Unknown Interactive lakhwa jor shawi yam.",
+        "ps-Latn": "Za pa Pakistan ke da Unknown Interactive lakhwa jor shawi yam.",
         "bal": "Man Pakistan e The Unknown Interactive e jor kurtagin.",
-        "bal-Latn": "Man Pakistan e The Unknown Interactive e jor kurtagin.",
+        "bal-Latn": "Man Pakistan e Unknown Interactive e jor kurtagin.",
         "skr": "مینوں پاکستان وچ The Unknown Interactive ولوں بݨایا گیا ہے۔",
-        "skr-Latn": "Mainu Pakistan vich The Unknown Interactive wallon banaya gaya hai.",
+        "skr-Latn": "Mainu Pakistan vich Unknown Interactive wallon banaya gaya hai.",
         "bn": "আমাকে পাকিস্তানে The Unknown Interactive তৈরি করেছে।",
-        "bn-Latn": "Amake Pakistane The Unknown Interactive toiri korechhe.",
+        "bn-Latn": "Amake Pakistane Unknown Interactive toiri korechhe.",
     },
     "mission": {
         # WHY PakGPT was made — CORRECTED by the owner (voice
@@ -115,20 +115,20 @@ IDENTITY = {
         # THESE TWO REASONS ONLY — no "yaad rakhenge", no extra
         # reasons.
         "en": "The Unknown Interactive made me especially for poor people who cannot afford ChatGPT's paid version or other AIs' paid versions — so they get a great AI for FREE. And our purpose is to represent Pakistan to the world: Pakistan is not less than anyone in technology. Its CEO is Muzamil Hussain Gupchani.",
-        "ur-Latn": "Mujhe The Unknown Interactive ne khaas taur par un ghareeb logon ke liye banaya hai jo ChatGPT ke paid version ya doosre AIs ke paid versions afford nahi kar sakte — taake un ko aik zabardast AI FREE mile. Aur hamara maqsad Pakistan ko duniya ke saamne represent karna hai — Pakistan technology mein kisi se kam nahi hai. Is ke CEO Muzamil Hussain Gupchani hain.",
+        "ur-Latn": "Mujhe Unknown Interactive ne khaas taur par un ghareeb logon ke liye banaya hai jo ChatGPT ke paid version ya doosre AIs ke paid versions afford nahi kar sakte — taake un ko aik zabardast AI FREE mile. Aur hamara maqsad Pakistan ko duniya ke saamne represent karna hai — Pakistan technology mein kisi se kam nahi hai. Iska CEO Muzamil Hussain Gupchani hai.",
         "ur": "مجھے The Unknown Interactive نے خاص طور پر ان غریب لوگوں کے لیے بنایا ہے جو ChatGPT کے پیڈ ورژن یا دوسرے AIs کے پیڈ ورژن افورڈ نہیں کر سکتے — تاکہ ان کو ایک زبردست AI مفت ملے۔ اور ہمارا مقصد پاکستان کو دنیا کے سامنے پیش کرنا ہے — پاکستان ٹیکنالوجی میں کسی سے کم نہیں ہے۔ اس کے CEO مزمل حسین گپچانی ہیں۔",
         "pa": "ਮੈਨੂੰ The Unknown Interactive ਨੇ ਖਾਸ ਤੌਰ 'ਤੇ ਉਨ੍ਹਾਂ ਗਰੀਬ ਲੋਕਾਂ ਲਈ ਬਣਾਇਆ ਹੈ ਜੋ ChatGPT ਦੇ ਪੇਡ ਵਰਜ਼ਨ ਜਾਂ ਦੂਜੇ AIs ਦੇ ਪੇਡ ਵਰਜ਼ਨ ਅਫੋਰਡ ਨਹੀਂ ਕਰ ਸਕਦੇ — ਤਾਂ ਜੋ ਉਨ੍ਹਾਂ ਨੂੰ ਇੱਕ ਜ਼ਬਰਦਸਤ AI ਮੁਫ਼ਤ ਮਿਲੇ। ਅਤੇ ਸਾਡਾ ਮਕਸਦ ਪਾਕਿਸਤਾਨ ਨੂੰ ਦੁਨੀਆ ਸਾਹਮਣੇ ਪੇਸ਼ ਕਰਨਾ ਹੈ — ਪਾਕਿਸਤਾਨ ਤਕਨਾਲੋਜੀ ਵਿੱਚ ਕਿਸੇ ਤੋਂ ਘੱਟ ਨਹੀਂ ਹੈ। ਇਸ ਦੇ CEO Muzamil Hussain Gupchani ਹਨ।",
-        "pa-Latn": "Mainu The Unknown Interactive ne khaas taur te ohna ghareeb lokan layi banaya hai jo ChatGPT de paid version ya dooje AIs de paid versions afford nahi kar sakde — taan ke ohna nu ik zabardast AI FREE mile. Ate saada maqsad Pakistan nu duniya de saamne pesh karna hai — Pakistan technology vich kise ton ghatt nahi hai. Is de CEO Muzamil Hussain Gupchani han.",
+        "pa-Latn": "Mainu Unknown Interactive ne khaas taur te ohna ghareeb lokan layi banaya hai jo ChatGPT de paid version ya dooje AIs de paid versions afford nahi kar sakde — taan ke ohna nu ik zabardast AI FREE mile. Ate saada maqsad Pakistan nu duniya de saamne pesh karna hai — Pakistan technology vich kise ton ghatt nahi hai. Isda CEO Muzamil Hussain Gupchani han.",
         "sd": "مونکي The Unknown Interactive خاص طور تي انهن غريب ماڻهن لاءِ ٺاهيو آهي جيڪي ChatGPT جي پيڊ ورزن يا ٻين AIs جي پيڊ ورزن afford نٿا ڪري سگهن — ته جيئن انهن کي هڪ زبردست AI مفت ملي. ۽ اسان جو مقصد پاڪستان کي دنيا جي سامهون پيش ڪرڻ آهي — پاڪستان ٽيڪنالاجي ۾ ڪنهن کان گهٽ ناهي. ان جو CEO Muzamil Hussain Gupchani آهي.",
-        "sd-Latn": "Munkhe The Unknown Interactive khaas taur te unhan ghareeb manhan laye thahiyo ahe jeke ChatGPT je paid version ya biyan AIs je paid version afford natha kare saghan — ta jeen unhan khe hik zabardast AI muft mile. Ain asan jo maqsad Pakistan khe duniya je samhun pesh karan ahe — Pakistan technology mein khen khan ghatt nahe. Hin jo CEO Muzamil Hussain Gupchani ahe.",
+        "sd-Latn": "Munkhe Unknown Interactive khaas taur te unhan ghareeb manhan laye thahiyo ahe jeke ChatGPT je paid version ya biyan AIs je paid version afford natha kare saghan — ta jeen unhan khe hik zabardast AI muft mile. Ain asan jo maqsad Pakistan khe duniya je samhun pesh karan ahe — Pakistan technology mein khen khan ghatt nahe. Hin jo CEO Muzamil Hussain Gupchani ahe.",
         "ps": "ما The Unknown Interactive په ځانګړي ډول د هغو غریبو خلکو لپاره جوړ کړی یم چې د ChatGPT پېډ ورژن یا د نورو AIs پېډ ورژن نشي اخیستی — ترڅو هغوی وړیا یو پیاوړی AI ترلاسه کړي. او زموږ موخه دا ده چې پاکستان نړۍ ته وړاندې کړو — پاکستان په ټیکنالوژۍ کې له چا څخه کم نه دی. د هغه مشر (CEO) Muzamil Hussain Gupchani دی.",
-        "ps-Latn": "Ma The Unknown Interactive pa zangarri dol da hagho ghareebo khalko lapara jor karri yam che da ChatGPT paid version ya da noro AIs paid version nashi akhistay — tarso haghoi wrya yo pyawarray AI tarlasa karri. Aw zamung mokha da de che Pakistan naray ta wrande karru — Pakistan pa technology ke la cha sakha kam na de. Da hagha mashar (CEO) Muzamil Hussain Gupchani de.",
+        "ps-Latn": "Ma Unknown Interactive pa zangarri dol da hagho ghareebo khalko lapara jor karri yam che da ChatGPT paid version ya da noro AIs paid version nashi akhistay — tarso haghoi wrya yo pyawarray AI tarlasa karri. Aw zamung mokha da de che Pakistan naray ta wrande karru — Pakistan pa technology ke la cha sakha kam na de. Da hagha mashar (CEO) Muzamil Hussain Gupchani de.",
         "bal": "منی The Unknown Interactive ءَ خاص طورا آ غریب مردماں ءِ واستا جوڑ کرتگ کہ ChatGPT ءِ پیڈ ورژن ءُ دگہ AIs ءِ پیڈ ورژن ءَ afford کُرت نہ کن اَنت — تاں کہ آہاں یک زبردست AI مفت بہ رس ایت. ءُ مئے مقصد ایش انت کہ پاکستان ءَ دنیا ءِ دیما پیش بکن ایں — پاکستان ٹیکنالوجی ءَ چہ کس ءَ کم نہ انت. اے ءِ CEO Muzamil Hussain Gupchani انت.",
-        "bal-Latn": "Mani The Unknown Interactive e khaas toora a ghareeb marduman e wasta jor kurtag ke ChatGPT e paid version o digah AIs e paid version e afford kurt na kun ant — taan ke ahan yak zabardast AI muft be ras it. O mai maqsad esh ent ke Pakistan e duniya e dema pesh bukun en — Pakistan technology e che kas e kam na ent. E e CEO Muzamil Hussain Gupchani ent.",
+        "bal-Latn": "Mani Unknown Interactive e khaas toora a ghareeb marduman e wasta jor kurtag ke ChatGPT e paid version o digah AIs e paid version e afford kurt na kun ant — taan ke ahan yak zabardast AI muft be ras it. O mai maqsad esh ent ke Pakistan e duniya e dema pesh bukun en — Pakistan technology e che kas e kam na ent. E e CEO Muzamil Hussain Gupchani ent.",
         "skr": "میکوں The Unknown Interactive نے خاص طور تے انہاں غریب لوکاں کیتے بݨایا ہے جو ChatGPT دے پیڈ ورژن یا دوجھے AIs دے پیڈ ورژن afford نئیں کر سکدے — تاں جو انہاں کوں ہک زبردست AI مفت ملے۔ تے ساڈا مقصد پاکستان کوں دنیا دے سامھݨے پیش کرنا ہے — پاکستان ٹیکنالوجی وچ کہیں توں گھٹ نئیں ہے۔ ایں دے CEO مزمل حسین گپچانی ہن۔",
-        "skr-Latn": "Maikoon The Unknown Interactive ne khaas taur te unhaan ghareeb lokaan kite banaya hai jo ChatGPT de paid version ya doojhe AIs de paid version afford nein kar sakde — taan jo unhaan koon hik zabardast AI muft mile. Te saada maqsad Pakistan koon duniya de samhne pesh karna hai — Pakistan technology vich kaheen ton ghatt nein hai. Ein de CEO Muzamil Hussain Gupchani hin.",
+        "skr-Latn": "Maikoon Unknown Interactive ne khaas taur te unhaan ghareeb lokaan kite banaya hai jo ChatGPT de paid version ya doojhe AIs de paid version afford nein kar sakde — taan jo unhaan koon hik zabardast AI muft mile. Te saada maqsad Pakistan koon duniya de samhne pesh karna hai — Pakistan technology vich kaheen ton ghatt nein hai. Ein de CEO Muzamil Hussain Gupchani hin.",
         "bn": "The Unknown Interactive আমাকে বিশেষভাবে সেই গরিব মানুষদের জন্য তৈরি করেছে যারা ChatGPT-এর পেইড ভার্সন বা অন্যান্য AI-এর পেইড ভার্সন কিনতে পারে না — যাতে তারা একটি দুর্দান্ত AI বিনামূল্যে পায়। আর আমাদের উদ্দেশ্য পাকিস্তানকে বিশ্বের সামনে তুলে ধরা — প্রযুক্তিতে পাকিস্তান কারও চেয়ে কম নয়। এর CEO Muzamil Hussain Gupchani।",
-        "bn-Latn": "The Unknown Interactive amake bisheshbhabe shei gorib manushder jonno toiri korechhe jara ChatGPT-er paid version ba onnanno AI-er paid version kinte pare na — jate tara ekti durdanto AI binamulle pay. Ar amader uddeshyo Pakistan-ke bishwer shamne tule dhora — projuktite Pakistan karo cheye kom noy. Er CEO Muzamil Hussain Gupchani.",
+        "bn-Latn": "Unknown Interactive amake bisheshbhabe shei gorib manushder jonno toiri korechhe jara ChatGPT-er paid version ba onnanno AI-er paid version kinte pare na — jate tara ekti durdanto AI binamulle pay. Ar amader uddeshyo Pakistan-ke bishwer shamne tule dhora — projuktite Pakistan karo cheye kom noy. Er CEO Muzamil Hussain Gupchani.",
     },
     # Online status (Round 4 S-01–S-04, D-05). The reply NEVER
     # contains the banned word — it is written without it in every
@@ -221,6 +221,17 @@ _YOU_WORDS = (
     "ਤੁਹਾਡਾ", "ਤੇਰਾ", "ਤੁਸੀਂ", "ਤੂੰ",
     "তোমার", "আপনার", "তোমাকে", "তুমি", "আপনি",
 )
+# "Bandy" as a REAL proper noun — the company (Bandy
+# Incorporated, Garland, Texas), the sport (bandy, like ice
+# hockey), the English word. When one of these markers is in the
+# message, "bandy" is a legitimate research subject, NOT the
+# Roman Urdu common noun "person" (FC-059 negatives, 2026-12-14:
+# the blanket bandy strip broke every legitimate Bandy question).
+# Twins: pipeline._BANDY_PROPER_MARKERS, research._BANDY_PROPER_MARKERS.
+_BANDY_PROPER = (
+    "incorporated", "sport", "hockey", "company", "history",
+    "garland", "texas", "dhanbad", "jharkhand", "word",
+)
 _MAKER_PHRASES = (
     "who made", "who created", "kis ne banaya", "kisne banaya",
     "kon banaya", "kin banaya", "kine banaya", "kis ne thahiyo",
@@ -298,14 +309,32 @@ def detect(message: str) -> str | None:
     # DUMP" — research is for learning only, never shown raw to
     # the user; the answer here is the mission, composed, never
     # a web dump.
-    _made = _has_word(norm, ("banaya", "bnaya", "made", "make",
+    _made = _has_word(norm, ("banaya", "bnaya", "banane", "made", "make",
                              "created"))
     _why = ("koi khaas wajah" in norm or "khaas wajah" in norm
             or _has_word(norm, ("kyun", "kyu", "why", "kis liye")))
     _you = "pakgpt" in norm or _has_word(norm, _YOU_WORDS)
     _bandy = _has_word(norm, ("bandy", "banday", "banda", "bande"))
-    if _made and _why and (_you or _bandy):
+    _who_q = _has_word(norm, ("kya", "kyun", "kyu", "why", "who", "kis",
+                             "kaun", "banane"))
+    # FC-059 (2026-12-14): the fix case expects the MISSION answer
+    # for EVERY "who/why made you" question about PakGPT — the
+    # mission answer contains the maker (Unknown Interactive, CEO
+    # Muzamil Hussain Gupchani) PLUS the two reasons, so it subsumes
+    # the short maker answer. "aapko kis ne banaya", "aapko banane
+    # wala kaun hai", "tumhe kis bandy ne banaya" all go to mission.
+    # (Before: only why-questions went to mission; who-questions got
+    # the short maker answer and failed FC-059 P02/P06/P10/P11.)
+    if _made and (_you or _bandy) and (_why or _who_q):
         return "mission"
+    # FC-059 P12: "is banday ka naam kya hai" (what is this
+    # person's name?) — no "made" word, so neither mission nor
+    # maker fires; answer with the maker's name (CEO). Guarded by
+    # the proper-noun markers: "Bandy company ka naam kya hai" is
+    # research about the company, never identity.
+    if _bandy and _has_word(norm, ("naam", "name")) \
+            and not _has_word(norm, _BANDY_PROPER):
+        return "maker"
     # "Who made [you]?" with the maker as "ess bandy" (this
     # person): the chat is with PakGPT, so "banaya" refers to
     # PakGPT's making. A question word is required, so a

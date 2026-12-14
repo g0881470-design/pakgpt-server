@@ -125,6 +125,9 @@ TRANSLATE = {
     # the word as a pseudo-proper-noun.
     "bandy": "person", "banday": "person", "banda": "person",
     "bande": "person", "bandi": "person",
+    # FC-059 (2026-12-14): the bandy -> person map is SKIPPED in
+    # _to_english_topic when a proper-noun marker is present —
+    # see _BANDY_PROPER_MARKERS / _BANDY_FORMS below.
     # FC-046 (2026-12-14): follow-up KB lookups died on junk tokens.
     # "Wo ab kahan hai?" resolves to "Imran Khan ab kahan hai?" —
     # the KB coverage guard (overlap / question tokens >= 0.4)
@@ -142,6 +145,16 @@ TRANSLATE = {
     "agli": "next", "agle": "next", "alawa": "", "kuch": "",
     "karta": "", "karti": "", "karte": "", "tha": "", "thi": "",
     "ne": "", "hoon": "",
+}
+
+# FC-059 proper-noun markers for "Bandy" (twins:
+# identity._BANDY_PROPER, research._BANDY_PROPER_MARKERS).
+# When one is present, "bandy" is a real proper noun (company /
+# sport / word) and _to_english_topic must NOT map it to "person".
+_BANDY_FORMS = {"bandy", "banday", "banda", "bande", "bandi"}
+_BANDY_PROPER_MARKERS = {
+    "incorporated", "sport", "hockey", "company", "history",
+    "garland", "texas", "dhanbad", "jharkhand", "word",
 }
 
 _REFERENCE_RE = re.compile(
@@ -645,7 +658,17 @@ def _to_english_topic(text: str) -> str:
     # misspelled word is canonicalized BEFORE translation, so
     # "Tumhra nam kya hai?" still reaches the "naam" KB entries.
     words = re.findall(r"[a-z]+", fuzzy_mod.canonicalize(text))
-    out = [TRANSLATE.get(w, w) for w in words]
+    # FC-059 (2026-12-14): "bandy" translates to "person" ONLY
+    # when it is the Roman Urdu common noun. With a proper-noun
+    # marker ("Bandy Incorporated", "bandy sport"), it stays
+    # "bandy" so the research subject is the real company/sport.
+    _proper = bool(set(words) & _BANDY_PROPER_MARKERS)
+    out = []
+    for w in words:
+        if _proper and w in _BANDY_FORMS:
+            out.append(w)
+        else:
+            out.append(TRANSLATE.get(w, w))
     return " ".join(w for w in out if w)
 
 
