@@ -30,7 +30,8 @@ CANONICAL = {
     # --- Roman Urdu slang / abbreviations (whole word only). ---
     "q": "kya", "kro": "karo", "btao": "batao", "btaen": "batayen",
     "tm": "tum", "ap": "aap", "mjhe": "mujhe", "mujhy": "mujhe",
-    "ni": "nahi", "nh": "nahi", "nhi": "nahi",
+    "ni": "nahi", "nh": "nahi", "nhi": "nahi", "nahii": "nahi",
+    "nahin": "nahi", "hy": "hai", "bhii": "bhi", "kuchh": "kuch",
     "thk": "theek", "thek": "theek",
     "achha": "acha", "acha": "acha",
     "bht": "bohat", "boht": "bohat", "bahut": "bohat", "bhot": "bohat",
