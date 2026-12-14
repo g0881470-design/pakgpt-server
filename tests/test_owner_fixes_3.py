@@ -2202,3 +2202,16 @@ def test_deploy_c_answer_date_label_does_not_poison_band(monkeypatch):
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
     assert found["value"] == "Rs 323", found
+
+
+def test_debug_search_requires_token():
+    """TEMPORARY diagnostic endpoint: without the exact token it
+    404s (and never calls collect_sources)."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app, raise_server_exceptions=False)
+    assert c.get("/v1/_debug_search",
+                 params={"subject": "diesel price Pakistan today"}).status_code == 404
+    assert c.get("/v1/_debug_search",
+                 params={"subject": "diesel price Pakistan today",
+                         "token": "wrong"}).status_code == 404

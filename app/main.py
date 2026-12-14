@@ -251,6 +251,38 @@ def health():
     }
 
 
+# TEMPORARY DIAGNOSTIC (Deploy C round 4, 2026-12-15): dumps the raw
+# collect_sources mix for a price subject so the LIVE Tavily/Serper
+# mix can be reproduced locally — three code fixes in a row changed
+# nothing live (F-A still 0/11), so the live mix itself must be
+# seen, not theorised about. Token-gated with a random UUID that is
+# used once from this shell and never shared; REMOVE this endpoint
+# in the very next commit, immediately after the live probe.
+# It returns public web-search results only — no user data, no keys.
+_DEBUG_TOKEN = "398f5614-e134-4735-a765-49fe167bcf66"
+
+
+@app.get("/v1/_debug_search")
+def debug_search(subject: str = "", token: str = ""):
+    if token != _DEBUG_TOKEN or not subject:
+        raise HTTPException(status_code=404, detail="Not Found")
+    hits = search_mod.collect_sources(
+        subject, deadline=time.monotonic() + 10)
+    out = []
+    for _prio, origin, hit in hits:
+        out.append({
+            "origin": origin,
+            "answer": hit.get("answer"),
+            "results": [{"content": (r.get("content") or r.get("snippet")
+                                     or ""),
+                         "published_date": (r.get("published_date")
+                                            or r.get("published"))}
+                        for r in (hit.get("results") or [])],
+            "sources": hit.get("sources") or [],
+        })
+    return {"subject": subject, "hits": out}
+
+
 @app.post("/v1/answer")
 def answer(req: AnswerRequest, request: Request,
            authorization: str | None = Header(default=None)):
