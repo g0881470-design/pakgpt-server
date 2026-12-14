@@ -92,6 +92,10 @@ CANONICAL = {
     "traf": "taraf", "janwr": "janwar", "barsh": "barish",
     "gya": "gaya", "gai": "gayi", "hal": "haal",
     "kaisay": "kaise", "kaisy": "kaise",
+    # "pta" is the everyday Roman Urdu spelling of "pata" (know):
+    # "mujhy tu pta nahii" (owner phone test 2026-12-14 ~07:48 PKT)
+    # must canonicalize to "pata" so the "I don't know" rule sees it.
+    "pta": "pata",
 }
 
 _WORD_RE = re.compile(r"[a-z]+")
