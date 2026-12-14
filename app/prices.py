@@ -37,6 +37,22 @@ from .research_engine import parse_date
 
 PRICE_TTL_S = 900  # 15 minutes
 
+# How old a search RESULT may be and still carry a price
+# (research_price, per-result filter). 3 days, not 1: fuel prices
+# are revised on working days and HOLD over the weekend — the
+# Dec 12 OGRA revision (diesel Rs 328) is still the current price
+# on Mon Dec 14, but its articles are 2 days old, and the 1-day
+# window dropped every snippet carrying Rs 328, leaving only the
+# generated Tavily answer (unverified by design) — live
+# 2026-12-14 ~13:21 PKT, §15: wrong Rs 353 gone, correct Rs 328
+# not returned. The vote's fresh/stale machinery (not the date
+# filter) is what stops a genuinely old price winning: history
+# rows are marked stale (-5, excluded from the disagreement
+# comparison, refused by the stale-only rule), and a value stated
+# as today's price gets +2. Gold/crypto move daily, so their
+# fresh articles still outvote 2-3-day-old rows the same way.
+PRICE_RESULT_MAX_AGE_DAYS = 3
+
 # commodity -> (english search subject, Roman Urdu name, Urdu-script name)
 COMMODITIES = {
     "gold": ("gold price today", "sona", "سونا"),
@@ -210,7 +226,17 @@ def _candidates(text: str, min_pkr: float | None = None,
 
     def _fresh(start: int, end: int) -> bool:
         window = _back(start, 60) + " " + _fwd(end, 60)
-        return any(m in window for m in _CURRENT_MARKERS)
+        if any(m in window for m in _WORD_MARKERS):
+            return True
+        # Date markers use the RAW 60-char window, not the clause
+        # window: a date after a comma still belongs to the amount
+        # ("Gold is $3,753.80 per ounce, 14 Dec" — the comma must
+        # not hide the amount's own date). Word markers keep the
+        # clause cut ("was Rs 378 in November, now Rs 328" — "now"
+        # belongs to 328, never to 378).
+        raw = text[max(0, start - 60):start].lower() + " " + \
+            text[end:end + 60].lower()
+        return any(m in raw for m in _current_date_markers())
 
     def _stale(start: int, end: int) -> bool:
         """True when a history marker sits in the amount's own
@@ -383,14 +409,28 @@ _COMMODITY_WORDS = {
     "chicken": ("chicken",), "cement": ("cement",), "steel": ("steel",),
 }
 
-# Words that mark a value as the CURRENT price (not a history-table
-# row): the current price is stated as "now", "today", "latest", or
-# with today's date. Live 2026-12-14 ~09:12 PKT: petrol came back
-# "Rs 390.79" and diesel "Rs 353" — November prices from a history
-# table inside a fresh article. A candidate near a current-marker
-# gets +2, so the row stated as today's price beats old rows.
-_CURRENT_MARKERS = ("today", "now", "current", "latest", "aaj",
-                    "effective", "14 dec", "december 14", "dec 14")
+def _current_markers():
+    """Words that mark a value as the CURRENT price (not a
+    history-table row): the current price is stated as "now",
+    "today", "latest", or with TODAY's date. The date forms are
+    computed at runtime — the old hardcoded ("14 dec",
+    "december 14", "dec 14") stopped matching the day after it
+    was written (live 2026-12-14: a Dec 15 article saying "15 Dec"
+    would never count as fresh)."""
+    return _WORD_MARKERS + _current_date_markers()
+
+
+_WORD_MARKERS = ("today", "now", "current", "latest", "aaj", "effective")
+
+
+def _current_date_markers():
+    """Today's date in the forms sources use ('14 dec',
+    'december 14', 'dec 14') — computed at runtime."""
+    t = date.today()
+    mon_short = t.strftime("%b").lower()  # "dec"
+    mon_long = t.strftime("%B").lower()   # "december"
+    return (f"{t.day} {mon_short}", f"{mon_long} {t.day}",
+            f"{mon_short} {t.day}")
 
 # Words that mark a value as a HISTORY-TABLE row, not today's price:
 # a fresh article can carry last month's prices in a table (live
@@ -443,11 +483,11 @@ def research_price(commodity: str, subject: str, client=None,
             # the hit-level check above only needs ONE fresh source,
             # so an old article's snippet rides along (live
             # 2026-12-14: Bitcoin "$81,516" from an old result in a
-            # fresh hit). A result with its own date older than a
-            # day is dropped; an undated result stays (unverifiable).
+            # fresh hit). A result older than PRICE_RESULT_MAX_AGE_DAYS
+            # is dropped; an undated result stays (unverifiable).
             rd = parse_date(res.get("published_date")
                             or res.get("published"))
-            if rd is not None and (today - rd).days > 1:
+            if rd is not None and (today - rd).days > PRICE_RESULT_MAX_AGE_DAYS:
                 continue
             t = res.get("content") or res.get("snippet") or ""
             if t.strip():
