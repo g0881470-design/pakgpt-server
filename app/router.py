@@ -118,8 +118,8 @@ _PRAISE = ["acha research", "achha research", "acha jawab", "achha jawab",
 # "hello bhai") are NOT here — they route as GREETING.
 _INTERJECTION = ["aby bhai", "aby", "oye", "oye bhai", "are bhai",
                  "aray bhai", "bhai jan", "ji bhai", "han bhai",
-                 "haan bhai", "bhai", "jan", "sun", "suno", "batao",
-                 "bolo"]
+                 "haan bhai", "bhai", "jan", "sun", "suno", "sunao", "suna",
+                 "batao", "bolo"]
 # One-word / short acknowledgements + confirmations — conversation,
 # never a question, never "Samajh nahi aaya". Owner's order
 # 2026-12-13 ~19:51 PKT: EVERY input gets a reply, even one word
@@ -146,6 +146,11 @@ _ACKNOWLEDGE = [
     "koi baat nahi", "koi baat nahin", "koi baat nahi hai",
     "samajh gaya", "samajh gya", "samajh agaya", "acha samajh gaya",
     "na", "good",
+    # Standalone "no" / "bas" (casual battery 2026-12-14): a one-word
+    # "nahi" or "bas" is conversation, never a dead end. Only the
+    # short-message early rule uses this list, so a longer "nahi"
+    # ("mujhe nahi pata") is untouched.
+    "nahi", "nhi", "nahii", "nahin", "no", "bas",
 ]
 # The same acknowledgements in Urdu script. The router's word lists
 # are Latin-only, so a short Urdu-script message is matched EXACTLY
@@ -172,6 +177,30 @@ _WHATS_UP = ["kya hua", "kia hua", "kya hogya", "kia hogya",
              "kya ho gaya", "kia ho gaya", "ab kia", "ab kya",
              "what happened", "what's up", "whats up", "q ab kia",
              "ab kia hogya", "ab kya hogya"]
+# Standalone "kya baat hai?" — a check-in ("what's up?"), NEVER praise.
+# Phone-proven 2026-12-14 ~06:05 PKT: "Kia baat hy" was answered with
+# the praise pool ("Shukriya... tareef") because _PRAISE contains
+# "kya baat" / "kya baat hai". As a STANDALONE message it is a
+# question, not praise — praise needs a second signal ("wah", "bohat
+# acha", "acha kaam"). Matched ONLY as the whole message (optional
+# "bhai" / "bhai jan" tail) by early rule 1a4 below, so a longer
+# praise sentence ("wah kya baat hai, bohat acha kaam") still routes
+# as praise. Canonicalized before matching, so "kia baat hy" lands
+# here too ("kia" -> "kya", "hy" -> "hai").
+_CHECK_IN = ["kya baat hai", "kya baat"]
+# "Nothing" — a conversational close, never a knowledge question.
+# Phone-proven 2026-12-14 ~06:05 PKT: "Kuch bhii nahii" fell to
+# GENERAL_KNOWLEDGE and came back as the English dead-end. "Kuch nahi"
+# is not a question and must never reach the dead-end path.
+_NOTHING = ["kuch nahi", "kuch nahi hai", "kuch bhi nahi",
+            "kuch bhi nahi hai", "kuch khaas nahi", "kuch khaas nahi hai",
+            "nothing", "nothing much"]
+_NOTHING_UR = {"کچھ نہیں", "کچھ بھی نہیں"}
+# Farewell — "bye" / "Allah Hafiz" is a goodbye, never a dead end.
+# (Casual battery 2026-12-14: both fell to AMBIGUOUS clarify.)
+_FAREWELL = ["bye", "allah hafiz", "khuda hafiz", "goodbye", "good bye",
+             "alvida", "chalo bye"]
+_FAREWELL_UR = {"اللہ حافظ", "خدا حافظ", "الوداع"}
 # "What are you doing?" — a chat question, not a fact. (Spelling
 # work 2026-12-13: "Tum kya kar rahe ho?" returned the garbled
 # "kahan ho".) The canonicalized norm already maps "q" -> "kya",
@@ -447,6 +476,43 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         return RouteDecision("CASUAL_CONVERSATION", "doing", 0.95,
                              language=language)
 
+    # 1a4. Standalone check-in — "Kia baat hy?" is "what's up?", NEVER
+    # praise (2026-12-14 ~06:05 PKT, owner phone test: it got the
+    # praise pool). Whole message only (optional "bhai" / "bhai jan"
+    # tail), so a longer praise sentence keeps routing as praise.
+    _tail = norm.strip()
+    for _t in (" bhai jan", " bhai"):
+        if _tail.endswith(_t):
+            _tail = _tail[:-len(_t)].strip()
+            break
+    if _tail in _CHECK_IN:
+        return RouteDecision("CASUAL_CONVERSATION", "whats_up", 0.95,
+                             language=language)
+
+    # 1a5. "Nothing" — a conversational close, never a question.
+    # (2026-12-14 ~06:05 PKT: "Kuch bhii nahii" got the English
+    # dead-end.) Whole message only (optional "bas" / "bhai" /
+    # "bhai jan" around it), so "kuch nahi samajh aaya" keeps its
+    # own meaning. Checked BEFORE acknowledge (1d): "kuch nahi bas"
+    # contains "bas".
+    _nothing = norm.strip()
+    for _t in (" bhai jan", " bhai", " bas"):
+        if _nothing.endswith(_t):
+            _nothing = _nothing[:-len(_t)].strip()
+    if _nothing.startswith("bas "):
+        _nothing = _nothing[4:].strip()
+    if _nothing in _NOTHING or text.strip() in _NOTHING_UR:
+        return RouteDecision("CASUAL_CONVERSATION", "nothing", 0.95,
+                             language=language)
+
+    # 1a6. Farewell — "bye" / "Allah Hafiz" is a goodbye, never a
+    # dead end (casual battery 2026-12-14: both fell to AMBIGUOUS).
+    if len(text.split()) <= 3 and (
+            _contains(norm, _FAREWELL) > 0
+            or text.strip() in _FAREWELL_UR):
+        return RouteDecision("CASUAL_CONVERSATION", "farewell", 0.9,
+                             language=language)
+
     # 1b. Repeat-topic ("woh wala topic dobara samjhao") — a follow-up
     # that re-asks the last topic. Needs history to resolve.
     if history and _REPEAT_TOPIC_RE.search(lower):
@@ -472,7 +538,8 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     if len(text.split()) <= 3 and (
             (_contains(norm, _ACKNOWLEDGE) > 0
              and _contains(norm, _PRAISE) == 0
-             and _contains(norm, _INTERJECTION) == 0)
+             and _contains(norm, _INTERJECTION) == 0
+             and _contains(norm, _NOTHING) == 0)
             or text.strip() in _ACKNOWLEDGE_UR):
         return RouteDecision("CASUAL_CONVERSATION", "acknowledge", 0.9,
                              language=language)
@@ -504,6 +571,8 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _PRAISE)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _FEELINGS)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _DONT_BORE)
+    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _NOTHING)
+    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _FAREWELL)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _JOKE)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _ANGER)
     scores["BREAKING_NEWS"] += 3.0 * _contains(norm, ["breaking", "just happened", "abhi hua"])
@@ -613,6 +682,10 @@ def route(message: str, language: str, history: list) -> RouteDecision:
             intent = "dont_bore"
         elif _contains(norm, _ANGER) > 0:
             intent = "anger"
+        elif _contains(norm, _NOTHING) > 0:
+            intent = "nothing"
+        elif _contains(norm, _FAREWELL) > 0:
+            intent = "farewell"
         elif _contains(norm, _DOING) > 0:
             intent = "doing"
         elif _contains(norm, _WHATS_UP) > 0:
