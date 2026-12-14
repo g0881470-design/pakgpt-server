@@ -206,6 +206,18 @@ _NOTHING = ["kuch nahi", "kuch nahi hai", "kuch bhi nahi",
             "kuch bhi nahi hai", "kuch khaas nahi", "kuch khaas nahi hai",
             "nothing", "nothing much"]
 _NOTHING_UR = {"کچھ نہیں", "کچھ بھی نہیں"}
+# "I don't know" — a conversational statement, never research.
+# (Owner phone test 2026-12-14 ~07:48 PKT: "mujhy tu pta nahii"
+# went to research and came back as an English dump about "mujhe
+# pta nahi" variations.) "tu" / "bhi" in the middle must not break
+# it, and a factual question after it ("mujhe nahi pata ke gold ka
+# price kya hai") must still reach the fact — the early rule (1a6)
+# only fires when there is no factual subject.
+_DONT_KNOW = ["pata nahi", "nahi pata", "nahi maloom", "maloom nahi",
+              "mujhe pata nahi", "mujhe nahi pata",
+              "mujhe tu pata nahi", "mujhe nahi maloom",
+              "i don't know", "i dont know", "dont know", "don't know",
+              "do not know", "not know"]
 # Farewell — "bye" / "Allah Hafiz" is a goodbye, never a dead end.
 # (Casual battery 2026-12-14: both fell to AMBIGUOUS clarify.)
 _FAREWELL = ["bye", "allah hafiz", "khuda hafiz", "goodbye", "good bye",
@@ -300,6 +312,45 @@ _LANGUAGE_SWITCH = [
     "urdu script mein jawab do", "urdu script mein baat karo",
     "roman urdu mein jawab do", "roman urdu mein baat karo",
 ]
+# Question words — a message containing one (or ending with "?") has
+# question shape. Used by the factual-subject guard (1f).
+_QUESTION_WORDS = ["kya", "kia", "kaun", "kab", "kahan", "kaise", "kese",
+                    "kitna", "kitne", "kitni", "kyun", "kyon", "kis",
+                    "konsa", "kaunsa", "kaunsi", "kaunse", "kaisa", "kesi",
+                    "what", "who", "which", "when", "where", "how", "why",
+                    "whose", "whom"]
+# Tokens that are NOT a factual subject: question words, particles,
+# pronouns, imperatives ("batao", "sunao") and media nouns ("video").
+# _factual_subject() strips these (plus every matched guarded phrase);
+# any token left is a real subject — a name, a year, a topic word.
+_SUBJECT_STRIP = {
+    "kya", "kia", "kaun", "kab", "kahan", "kaise", "kese", "kitna",
+    "kitne", "kitni", "kyun", "kyon", "kis", "konsa", "kaunsa",
+    "kaunsi", "kaunse", "kaisa", "kesi", "sa", "se", "ka", "ki", "ke",
+    "ko", "mein", "main", "me", "par", "per", "tak", "bhi", "toh",
+    "to", "hi", "ya", "aur", "ne", "na", "tha", "thi", "the", "hai",
+    "hain", "ho", "hu", "hun", "hoga", "hogi", "hota", "hoti", "hote",
+    "hua", "hui", "hogya", "bhai", "jan", "ab", "mujhe", "mera",
+    "meri", "mere", "tum", "aap", "tu", "tera", "teri", "yeh", "ye",
+    "wo", "woh", "is", "us", "iska", "iski", "uska", "uski",
+    "what", "who", "which", "when", "where", "how", "why", "whose",
+    "whom", "are", "was", "were", "a", "an", "of", "in", "on", "for",
+    "it", "this", "that", "tell", "please", "zara",
+    # Time words are not subjects: "Kal ka match kaun jeeta?" must
+    # stay a news question (nothing left after stripping).
+    "kal", "aaj", "parson", "narson", "abhi", "aajkal", "parso",
+    # Articles / numerals are not subjects either: "Aik motivational
+    # line sunao?" must stay a creative request.
+    "aik", "ek", "do", "teen", "chaar",
+    "batao", "btao", "bolo", "sunao", "suna", "dikhao", "do", "karo",
+    "de", "video", "photo", "tasveer", "gaana", "song", "audio",
+    "film", "movie",
+    # English pronouns / auxiliaries are function words, never a
+    # subject: "I don't know" must leave nothing after stripping.
+    "i", "you", "he", "she", "we", "they", "my", "your", "his",
+    "her", "our", "their", "am", "does", "did", "can", "could",
+    "will", "would", "should",
+}
 _GIBBERISH_RE = re.compile(r"^(.)\1{3,}$")  # e.g. "bbbb", "hahaha" excluded below
 
 # "Woh wala topic dobara samjhao" — repeat the last topic (engine #2,
@@ -416,6 +467,29 @@ def _switch_target(norm: str) -> str:
     return "ur-Latn"
 
 
+def _factual_subject(norm: str) -> bool:
+    """True when the message carries a factual subject.
+
+    Remove every phrase from the guarded lists (_PRAISE, _COMPLIMENT,
+    _FEELINGS, _ANGER, _JOKE, _WHATS_UP, _GREETING, _CREATIVE, _SPORTS,
+    _CURRENT, _NEWS), then the _SUBJECT_STRIP tokens; any token left is
+    a real subject — a name ("abdus"), a year ("1947"), a topic word
+    ("hockey", "dinosaur", "ghazal"). Longest phrases are stripped
+    first so "kya baat hai" is removed whole, not left as "baat".
+    """
+    t = " " + norm + " "
+    phrases = sorted(
+        set(_PRAISE + _COMPLIMENT + _FEELINGS + _ANGER + _JOKE
+            + _WHATS_UP + _GREETING + _CREATIVE + _SPORTS + _CURRENT
+            + _NEWS + _NOTHING + _DONT_KNOW),
+        key=len, reverse=True)
+    for p in phrases:
+        t = re.sub(r"\b" + re.escape(p) + r"\b", " ", t)
+    words = [w for w in re.findall(r"[a-z0-9]+", t)
+             if w not in _SUBJECT_STRIP]
+    return len(words) > 0
+
+
 def route(message: str, language: str, history: list) -> RouteDecision:
     """Score the message and return the routing decision.
 
@@ -515,6 +589,16 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         return RouteDecision("CASUAL_CONVERSATION", "nothing", 0.95,
                              language=language)
 
+    # 1a5b. "I don't know" — a conversational statement, never
+    # research. (Owner phone test 2026-12-14 ~07:48 PKT: "mujhy tu
+    # pta nahii" went to research and came back as an English dump
+    # about "mujhe pta nahi" variations.) Fires only when there is
+    # no factual subject: "mujhe nahi pata ke gold ka price kya hai"
+    # keeps its question and reaches the fact.
+    if _contains(norm, _DONT_KNOW) > 0 and not _factual_subject(norm):
+        return RouteDecision("CASUAL_CONVERSATION", "acknowledge", 0.9,
+                             language=language)
+
     # 1a6. Farewell — "bye" / "Allah Hafiz" is a goodbye, never a
     # dead end (casual battery 2026-12-14: both fell to AMBIGUOUS).
     if len(text.split()) <= 3 and (
@@ -569,35 +653,90 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         return RouteDecision("MULTILINGUAL", "language_switch", 0.9,
                              topic=_switch_target(norm), language=language)
 
+    # 1f. FACTUAL-SUBJECT GUARD (class fix, merge 2026-12-14 — owner
+    # order 2026-12-14 ~07:33 PKT: fix by DESIGN, whole classes, not
+    # one phrase at a time). A factual question must never be hijacked
+    # by a casual/news/creative word sitting inside it:
+    #   "Hunza ghoomne ka behtareen waqt..."  -> praise "behtareen"
+    #   "Great Salt Lake ka pani..."          -> compliment "great"
+    #   "1947 mein kya hua tha?"             -> whats-up "kya hua"
+    #   "Dr Abdus Salam kaun the?"           -> greeting "salam"
+    #   "Ghazal ka har sher..."              -> creative "ghazal"
+    #   "Hockey ka match kitni der ka..."    -> news "match"
+    # When the message has question shape AND a real factual subject
+    # (_factual_subject), the guarded lists do not score. A REAL
+    # compliment keeps working: it is the whole/short message (early
+    # rules above) or carries a multi-word praise/compliment phrase
+    # ("bohat acha kaam", "pasand hain") — that exempts _PRAISE and
+    # _COMPLIMENT from suppression. A statement ("Mujhe gussa aa raha
+    # hai") has no question shape, so it is NOT suppressed.
+    _is_question = (text.strip().endswith("?")
+                    or _contains(norm, _QUESTION_WORDS) > 0
+                    or re.search(r"\b(batao|btao)\b", norm) is not None)
+    _multi_praise = any(
+        len(p.split()) > 1 and _contains(norm, [p]) > 0
+        for p in (_PRAISE + _COMPLIMENT))
+    _has_subject = _is_question and _factual_subject(norm)
+    _suppress_casual = _has_subject and not _multi_praise
+    # A REAL news request exempts the news lists: "latest news",
+    # "aaj ki khabar", the word "news"/"khabar" itself, or "current
+    # ... situation" (asking about the current state of affairs).
+    # Without this, "What is the latest news about Pakistan?" would
+    # be suppressed to GK by its own subject word "pakistan".
+    _words = set(re.findall(r"[a-z0-9]+", norm))
+    _multi_news = any(
+        len(p.split()) > 1 and _contains(norm, [p]) > 0 for p in _NEWS)
+    _news_word = bool(_words & {"news", "khabar", "khabrein", "khabren",
+                                "surkhiyan", "headlines"})
+    _current_state = re.search(
+        r"\bcurrent\b[^.?!]{0,30}\b(situation|halat|haalat|economic|"
+        r"economy|maeshat|affairs|status|surat)\b", norm) is not None
+    _news_request = _multi_news or _news_word or _current_state
+    # A REAL creative request exempts the creative list: "write a
+    # story", "motivational line", "line sunao" are the request
+    # itself, not a topic the question is ABOUT.
+    _multi_creative = any(
+        len(p.split()) > 1 and _contains(norm, [p]) > 0
+        for p in _CREATIVE)
+    _suppress_other = _has_subject
+    _suppress_creative = _has_subject and not _multi_creative
+    _suppress_news = _has_subject and not _news_request
+
     scores: dict = {c: 0.0 for c in CATEGORIES}
 
     # 2. Scored signals.
-    scores["GREETING"] += 3.0 * _contains(norm, _GREETING)
+    if not _suppress_other:
+        scores["GREETING"] += 3.0 * _contains(norm, _GREETING)
     # Weather guard: "Mausam kaisa hai?" is a weather question, not a
     # greeting — cancel the "kaisa hai" greeting hit when a weather
     # word is present.
     if _contains(norm, _WEATHER_WORDS) > 0:
         scores["GREETING"] = max(0.0, scores["GREETING"] - 3.0)
-    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _WHATS_UP)
+    if not _suppress_casual:
+        scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _WHATS_UP)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _DOING)
     if lower.strip() in ("hi", "hello", "hey", "salam", "aoa") or \
             lower.strip().startswith(("hi ", "hello ", "salam ")):
         scores["GREETING"] += 3.0
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _SMALL_TALK)
-    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _COMPLIMENT)
-    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _PRAISE)
-    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _FEELINGS)
+    if not _suppress_casual:
+        scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _COMPLIMENT)
+        scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _PRAISE)
+        scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _FEELINGS)
+        scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _DONT_KNOW)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _DONT_BORE)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _NOTHING)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _FAREWELL)
-    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _JOKE)
-    scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _ANGER)
+    if not _suppress_casual:
+        scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _JOKE)
+        scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _ANGER)
     scores["BREAKING_NEWS"] += 3.0 * _contains(norm, ["breaking", "just happened", "abhi hua"])
     if "breaking" in lower:
         scores["BREAKING_NEWS"] += 2.0  # "breaking" beats generic news words
-    scores["CURRENT_AFFAIRS"] += 2.0 * _contains(norm, _NEWS)
-    scores["CURRENT_AFFAIRS"] += 2.0 * _contains(norm, _CURRENT)
-    scores["CURRENT_AFFAIRS"] += 2.0 * _contains(norm, _SPORTS)
+    if not _suppress_news:
+        scores["CURRENT_AFFAIRS"] += 2.0 * _contains(norm, _NEWS)
+        scores["CURRENT_AFFAIRS"] += 2.0 * _contains(norm, _CURRENT)
+        scores["CURRENT_AFFAIRS"] += 2.0 * _contains(norm, _SPORTS)
     if "prime minister" in lower or "president" in lower:
         scores["CURRENT_AFFAIRS"] += 2.0
     scores["HISTORICAL"] += 2.0 * _contains(norm, _HISTORICAL)
@@ -617,7 +756,8 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     # because CODING 3.0 beat EDUCATIONAL 2.0).
     if _contains(norm, _LEARN_WORDS) > 0:
         scores["EDUCATIONAL"] += 2.0
-    scores["CREATIVE"] += 3.0 * _contains(norm, _CREATIVE)
+    if not _suppress_creative:
+        scores["CREATIVE"] += 3.0 * _contains(norm, _CREATIVE)
     scores["MULTILINGUAL"] += 3.0 * _contains(norm, _TRANSLATE)
     if _contains(norm, _TRANSLATE) > 0 and any(
             lang in norm for lang in ("urdu", "english", "hindi", "arabic",
@@ -701,6 +841,8 @@ def route(message: str, language: str, history: list) -> RouteDecision:
             intent = "anger"
         elif _contains(norm, _NOTHING) > 0:
             intent = "nothing"
+        elif _contains(norm, _DONT_KNOW) > 0:
+            intent = "acknowledge"
         elif _contains(norm, _FAREWELL) > 0:
             intent = "farewell"
         elif _contains(norm, _DOING) > 0:
