@@ -11,16 +11,19 @@ Honest scope (measured, never claimed beyond the tests):
   the five Roman Pak codes (Round 2 closed templates — only
   single-sentence answers whose every word is a proper noun or a
   fixed translated noun). 25 entries.
-- TOTAL measured by count_translatable: 69 / 2,596 = 2.7% for
-  ur-Latn / ur / pa-Latn, 68 / 2,596 = 2.6% for sd / ps / bal /
-  skr-Latn. Round 1 quoted 3.4–3.5% (71 / 2,583) — that count was
+- TOTAL measured by count_translatable: 99 / 2,596 = 3.8% for
+  ur-Latn / ur / pa-Latn, 98 / 2,596 = 3.8% for sd / ps / bal /
+  skr-Latn. History: Round 1 quoted 3.4–3.5% (71 / 2,583) — that count was
   POLLUTED: 27 multi-sentence capital/born answers rendered GARBAGE
   under the old regexes (the country/place group swallowed the later
   sentences — e.g. 'France. It is known for the Eiffel Tower ka
   capital Paris hai'). The Round 2 single-sentence guard fixed all
-  27 (they now fall back to English, correctly). So the CORRECT
-  renders went 44 -> 69 (+25, +57%), even though the headline
-  fraction is flat at ~2.6%. The remaining ~97% is long-tail
+  27 (they now fall back to English, correctly). Round 2b (first
+  sentence of multi-sentence answers) took it 69 -> 97; Deploy B
+  (2026-12-14, height template: "X is 8,849 metres high") took it
+  97 -> 99 (K2 + Everest). So the CORRECT
+  renders went 44 -> 69 -> 97 -> 99, even though the headline
+  fraction is flat at ~3.8%. The remaining ~96% is long-tail
   English prose, which no free on-server translation engine covers
   honestly. Live-loaded (kb.json + kb_server_additions.json, the
   server's real KB): 114 / 2,610 = 4.4% for ur-Latn / ur /
@@ -107,6 +110,14 @@ _LARGEST_OCEAN_RE = re.compile(
     r"^(.+?) is the largest (and deepest )?ocean(?: (?:in|of|on) (.+?))?\.?$")
 _LARGEST_DESERT_RE = re.compile(
     r"^(.+?) is the largest (hot )?desert (?:in|of) (.+?)\.?$")
+# "Mount Everest is 8,849 metres high, making it the highest
+# mountain in the world, located on the Nepal-China border."
+# (Everest language gap, 2026-12-14: the fact was right but served
+# in English for a Roman Urdu question.) The trailing ", ..."
+# clause is dropped — the answer gets shorter, never wrong.
+_HEIGHT_RE = re.compile(
+    r"^(.+?) is ([\d,]+(?:\.\d+)?) met(?:er|re)s? (?:high|tall)\b"
+    r"(?:,.*)?\.?$")
 # "The Faisal Mosque in Islamabad is the largest mosque in Pakistan
 # and one of the largest in the world." (100-question battery #70.)
 _LARGEST_MOSQUE_RE = re.compile(
@@ -355,6 +366,9 @@ def render_kb_answer(answer: str, lang: str):
     m = _LARGEST_MOSQUE_RE.match(a)
     if m:
         return render_superlative(m.group(1), "mosque", m.group(2), lang)
+    m = _HEIGHT_RE.match(a)
+    if m:
+        return render_height(m.group(1), m.group(2), lang)
     m = _FIRST_RE.match(a)
     if m:
         return render_first(m.group(1), m.group(2), m.group(3), lang)
@@ -463,6 +477,26 @@ def render_superlative(thing: str, kind: str, place: str, lang: str,
                 f"{_IS[lang]}.")
     return (f"{thing} {_place_word(place_clean, lang)} {_OF[lang]} "
             f"{noun_ur} {_IS[lang]}.")
+
+
+def render_height(thing: str, num: str, lang: str):
+    """'X is 8,849 metres high' in the reply language, or None.
+
+    The number is kept exactly as the KB states it (commas and
+    all) — the render only changes the framing words, never the
+    fact. Roman Pak codes use the ur-Latn sentence (documented
+    fallback, same as render_medicine)."""
+    if lang not in RENDER_LANGS:
+        return None
+    thing = _clean_thing(thing)
+    if thing is None:
+        return None
+    num = num.strip()
+    if lang == "en":
+        return f"{thing} is {num} metres high."
+    if lang == "ur":
+        return f"{thing} {num} میٹر اونچا ہے۔"
+    return f"{thing} {num} meter uncha hai."
 
 
 def render_first(thing: str, kind: str, place: str, lang: str):
