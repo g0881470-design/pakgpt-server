@@ -111,6 +111,13 @@ PHRASES = {
     "GREET": {
         "pa": 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਠੀਕ ਹਾਂ, ਤੁਸੀਂ ਕਿੱਦਾਂ ਹੋ? ਮੈਂ PakGPT ਹਾਂ — ਤੁਹਾਡੀ ਕੀ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ?',
         "pa-Latn": 'Sat Sri Akal! Main theek haan, tusi kiddan ho? Main PakGPT haan — tuhadi ki madad kar sakda haan?',
+        # "pa-shah" — Punjabi in SHAHMUKHI (Arabic script). The "pa"
+        # variant is Gurmukhi; a Shahmukhi input must get a Shahmukhi
+        # reply, never Gurmukhi (Round 5 real-conv C7T1). A data key,
+        # not a language code — see phrases.greet(). No Latin
+        # letters: a script reply with "PakGPT" fails the purity
+        # check, so the self-introduction is dropped here.
+        "pa-shah": 'اسلام علیکم! میں ٹھیک ہاں، تسی کیویں ہو؟ دسو، میں تہاڈی کی مدد کر سکدا ہاں؟',
         "sd": 'السلام عليڪم! مان ٺيڪ آهيان، توهان ڪيئن آهيو؟ مان PakGPT آهيان — توهانجي ڪهڙي مدد ڪريان؟',
         "sd-Latn": 'Assalam-o-Alaikum! Maa theek aahiyan, tawahin kiyen aahiyo? Maa PakGPT aahiyan — tawhanji kehdi madad kayan?',
         "ps": 'السلام علیکم! زه ښه یم، ته څنګه یې؟ زه PakGPT یم — ستا څه مدد کولی شم؟',
