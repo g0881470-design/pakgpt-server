@@ -1,10 +1,11 @@
 """POST /v1/video + status + download — route tests (no real render).
 
-The scene registry is EMPTY in production (clip 1 awaits owner
-approval), so every submit is 422 scene_not_available until a
-scene is approved. Tests that need a servable scene monkeypatch
-video_scenes.APPROVED with U2 (staging-only override — the live
-registry stays empty until the owner approves clip 1).
+Scene U2 (clip 1, Ayaan walk, 6 s) is APPROVED and LIVE since
+2026-12-14 ~13:15 PKT under the owner's blanket approval order
+("samjho de diya hai", 12:32 PKT). Unknown scenes still 422
+scene_not_available. Tests that need a servable scene use the live
+U2 record; monkeypatched overrides are kept only where a test
+needs a different scene shape.
 
 The worker never runs in these tests (TestClient without `with`
 never enters the lifespan), so jobs stay queued unless a test
@@ -65,25 +66,28 @@ def test_health_video_object():
     v = r.json()["video"]
     assert v["enabled"] is True, v
     assert v["renderer"] == "code-rendered", v
-    assert v["scenes_live"] == 0, v
-    assert v["scenes_live_ids"] == [], v
+    assert v["scenes_live"] == 1, v
+    assert v["scenes_live_ids"] == ["U2"], v
     assert v["queue_depth"] == 0, v
     # Never-show rule: no prompt, job id, install id, URL or key.
     assert "prompt" not in v and "job" not in str(v).lower().replace(
         "queue_depth", "")
 
 
-def test_submit_empty_registry_422():
-    body = _base_body(scene_id="U2")
+def test_submit_unknown_scene_422():
+    # Unknown scene (never built) is still 422 scene_not_available.
+    body = _base_body(scene_id="U9")
     r = _submit(body)
     assert r.status_code == 422, r.text
     assert r.json()["detail"] == "scene_not_available", r.text
 
 
-def test_submit_prompt_only_empty_registry_422():
+def test_submit_prompt_only_maps_to_approved_scene_202():
+    # Prompt-only submit maps to the approved U2 scene by keyword.
     r = _submit(_base_body())
-    assert r.status_code == 422, r.text
-    assert r.json()["detail"] == "scene_not_available", r.text
+    assert r.status_code == 202, r.text
+    assert r.json()["scene_id"] == "U2", r.text
+    assert r.json()["status"] == "queued", r.text
 
 
 def test_submit_bad_body_422():
@@ -109,7 +113,7 @@ def test_submit_bad_install_id_422_not_401():
 def test_error_order_bad_body_plus_bad_token_is_422(monkeypatch):
     # Catalog §1.2: body validation (422) runs BEFORE auth (401).
     # Unknown scene + missing Bearer must be 422, not 401.
-    body = _base_body(scene_id="U2")
+    body = _base_body(scene_id="U9")
     r = CLIENT.post("/v1/video", json=body)
     assert r.status_code == 422, r.text
     assert r.json()["detail"] == "scene_not_available", r.text
