@@ -129,13 +129,28 @@ _RATE_RE = re.compile(
     r"(?:PKR|Rs\.?|Pakistani Rupees?|Pakistan Rupees?|rupees)", re.I)
 _NUM_BEFORE_PKR_RE = re.compile(
     r"([\d,]+(?:\.\d+)?)\s*(?:PKR|Pakistani Rupees?|Pakistan Rupees?)", re.I)
+# Inverse rate: "1 PKR = 0.0036 USD" (converter pages state the rate
+# PKR->USD, not USD->PKR). The USD price is 1 / 0.0036 = Rs 277.78.
+# Without this, a dollar question whose sources only state the
+# inverse rate returned NOTHING (live 2026-12-14 ~08:50 PKT, F-A:
+# dollar + euro fell to "Samajh nahi aaya").
+_INVERSE_RATE_RE = re.compile(
+    r"1\s*PKR\s*(?:=|equals?)\s*([\d.]+)\s*(USD|EUR|GBP)", re.I)
+_INVERSE_CURRENCY = {"USD": ("dollar", "usd"), "EUR": ("euro",),
+                     "GBP": ("pound",)}
 
 
-def _candidates(text: str, min_pkr: float | None = None):
+def _candidates(text: str, min_pkr: float | None = None,
+                commodity: str | None = None):
     """All price candidates in a text: (display, value, unit,
     near_unit). Rate patterns first, then the generic amounts. A PKR
     value below min_pkr is an inverse rate (1 PKR = 0.0036 USD) —
-    skipped for currency commodities (dollar/euro/pound)."""
+    skipped for currency commodities (dollar/euro/pound); the
+    inverse-rate pattern below converts it instead.
+    The unit is read ONLY after the amount (<= 20 chars): a unit
+    40 chars away belongs to another number (live 2026-12-14
+    ~08:50 PKT: "$3,782.90 per gram" — the ounce price with a
+    "per gram" stolen from a nearby line)."""
     out = []
     if not text:
         return out
@@ -153,6 +168,19 @@ def _candidates(text: str, min_pkr: float | None = None):
         if min_pkr is not None and val < min_pkr:
             continue
         out.append((f"Rs {m.group(1)}", val, "", True))
+    if commodity in ("dollar", "usd", "euro", "pound"):
+        for m in _INVERSE_RATE_RE.finditer(text):
+            cur = m.group(2).upper()
+            if commodity not in _INVERSE_CURRENCY.get(cur, ()):
+                continue
+            try:
+                rate = float(m.group(1))
+            except ValueError:
+                continue
+            if rate <= 0:
+                continue
+            val = round(1.0 / rate, 2)
+            out.append((f"Rs {val}", val, "", True))
     for m in _AMOUNT_RE.finditer(text):
         amt = m.group(0).strip()
         val = _amount_value(amt)
@@ -161,9 +189,16 @@ def _candidates(text: str, min_pkr: float | None = None):
         is_pkr = amt.startswith("Rs") or amt.startswith("PKR")
         if is_pkr and min_pkr is not None and val < min_pkr:
             continue
-        window = text[max(0, m.start() - 40):m.end() + 40].lower()
+        # Unit only AFTER the amount, close by — never a unit that
+        # belongs to a different number further away.
+        window = text[m.end():m.end() + 20].lower()
         unit_m = _UNIT_RE.search(window)
         unit = unit_m.group(1).lower() if unit_m else ""
+        # Gold sanity: "$3,700 per gram" is impossible (per gram is
+        # ~$120) — the unit is mis-attached to an ounce price; keep
+        # the value, drop the unit.
+        if commodity in ("gold", "sona") and unit == "per gram" and val > 500:
+            unit = ""
         if amt.startswith("$"):
             display = "$" + amt[1:].replace(" ", "")
         elif is_pkr:
@@ -174,12 +209,13 @@ def _candidates(text: str, min_pkr: float | None = None):
     return out
 
 
-def _extract_value(text: str, min_pkr: float | None = None):
+def _extract_value(text: str, min_pkr: float | None = None,
+                   commodity: str | None = None):
     """The price value in ONE text: the candidate nearest a unit
     phrase wins; among $ amounts the largest (a "$10 rise" is not
     the price); else the first Rs amount. Kept for single-text use
     and the unit tests — research_price aggregates across texts."""
-    cands = _candidates(text, min_pkr)
+    cands = _candidates(text, min_pkr, commodity)
     if not cands:
         return None
     near = [c for c in cands if c[3]]
@@ -226,24 +262,28 @@ def research_price(commodity: str, subject: str, client=None,
             if t.strip():
                 texts.append((t, publisher))
     # Aggregate candidates across ALL fresh texts and let the value
-    # most sources agree on win. The Tavily answer counts triple (it
-    # is the freshest synthesis); a value near a unit phrase counts
-    # double. This beats "largest $" (a Dec 9 high of $3,881 is not
-    # today's price) and "first Rs" (an old Rs 378 in a table is not
-    # today's Rs 328) — live 2026-12-14 ~08:20 PKT, F-A: dollar came
-    # back "PKR 1", euro "PKR 0.76", diesel "Rs 378" (true: ~Rs 277,
-    # ~Rs 302, Rs 328).
+    # most sources agree on win. Verbatim result snippets count
+    # DOUBLE the Tavily answer: the answer is a generated summary
+    # that can misstate a number (live 2026-12-14 ~08:50 PKT: the
+    # answer said diesel "Rs 353" while every source said Rs 328),
+    # while snippets are the sources' own words. A value near a
+    # unit phrase counts +1. This beats "largest $" (a Dec 9 high
+    # of $3,881 is not today's price) and "first Rs" (an old Rs 378
+    # in a table is not today's Rs 328) — live 2026-12-14 ~08:20
+    # PKT, F-A: dollar came back "PKR 1", euro "PKR 0.76", diesel
+    # "Rs 378" (true: ~Rs 277, ~Rs 302, Rs 328).
     min_pkr = 10.0 if commodity in ("dollar", "usd", "euro", "pound") else None
     votes = {}  # (value, unit) -> [display, score, first_idx, evidence]
     for idx, (text, pub) in enumerate(texts):
         clean = research.sanitize_fetched_text(text)
         seen = set()
-        for display, val, unit, near_unit in _candidates(clean, min_pkr):
+        for display, val, unit, near_unit in _candidates(
+                clean, min_pkr, commodity):
             key = (round(val, 2), unit)
             if key in seen:
                 continue
             seen.add(key)
-            weight = (3 if idx == 0 else 1) + (1 if near_unit else 0)
+            weight = (1 if idx == 0 else 2) + (1 if near_unit else 0)
             if key in votes:
                 votes[key][1] += weight
             else:
