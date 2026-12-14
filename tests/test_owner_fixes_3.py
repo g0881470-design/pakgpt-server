@@ -203,7 +203,45 @@ def test_fa_snippets_outweigh_wrong_answer(monkeypatch):
     assert found["value"] == "Rs 328", found
 
 
-def test_fa_no_price_reply_is_roman_urdu_not_headlines():
+def test_fa_gold_prefers_per_ounce_over_per_gram(monkeypatch):
+    """REGRESSION (live 2026-12-14 ~08:55 PKT): gold came back
+    "$121.62 per gram" — a correct gram price, but the wrong quote:
+    gold is quoted per ounce (or per tola in Pakistan). The
+    canonical unit must win the vote even when the gram value
+    appears in as many texts."""
+    from datetime import date as _date
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        today = _date.today().strftime("%Y-%m-%d")
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Gold is trading at $3,725.79 per ounce today, about $120.11 per gram.",
+            "results": [
+                {"content": "Spot gold was little changed at $3,725.79 per ounce. Gold is $120.11 per gram.",
+                 "title": "t", "url": "https://x", "published_date": today},
+                {"content": "Gold price now $3,735.76 per troy ounce ($120.11 per gram).",
+                 "title": "t2", "url": "https://y", "published_date": today}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": "Gold is trading at $3,725.79 per ounce today.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("gold", "gold price today")
+    assert found is not None, found
+    assert found["value"] == "$3,725.79", found
+    assert found["unit"] == "per ounce", found
+
+
+def test_fa_no_price_reply_is_roman_urdu_not_headlines(monkeypatch):
+    from datetime import date as _date
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return []
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     # Local env has no Tavily key: the price path must answer
     # honestly in Roman Urdu — never headlines, never a guess.
     body = _ask("Aaj gold ka price kia hy")
@@ -372,6 +410,63 @@ def test_fb_joke_always_asks_back():
         body = _ask("Mujhe aik joke sunao")
         assert "Is ka jawab mere paas abhi nahi hai" not in body["answer"]
         assert "?" in body["answer"], body["answer"]
+
+
+def test_fb_roman_urdu_song_no_hint_is_roman_urdu():
+    # REGRESSION (live 2026-12-14 ~08:55 PKT, F-B): "Mujhy aik song
+    # likh kr do" composed a song IN ENGLISH. The owner's phone sends
+    # NO language hint, so the detector itself must return ur-Latn —
+    # the hint must not be the fix. No hint here on purpose.
+    body = _ask("Mujhy aik song likh kr do", lang=None)
+    assert body["confidence"] == "verified", body
+    ans = body["answer"]
+    assert "Is ka jawab mere paas abhi nahi hai" not in ans
+    # Roman Urdu song: no English words at all (strict — the bug was
+    # a whole English song). Single-letter / short words ("a", "is",
+    # "in", "to") are left OUT of the list on purpose: they are also
+    # Roman Urdu words ("is ka", "to"), so they would false-fail.
+    import re as _re
+    assert not _re.search(
+        r"\b(the|an|are|was|were|of|for|and|with|you|your|"
+        r"this|that|listen|sing|song|heart|life|dream)\b", ans, _re.I), ans
+    assert "?" in ans
+
+
+@pytest.mark.parametrize("msg", [
+    "Mujhy aik song likh kr do",
+    "Mujhe aik nazm likh do",
+    "Aik motivational poem likh do",
+    "Mujhe dosti par shayari sunao",
+    "Mujhe aik kahani sunao",
+    "Mujhe aik joke sunao",
+    "Mujhe baarish par geet likh do",
+    "Mujhe aik sher sunao",
+    "Mujhe aik song sunao",
+    "Mujhe maa par kahani sunao",
+])
+def test_fb_roman_urdu_creative_no_hint(msg):
+    # Class: EVERY Roman Urdu creative request composes in Roman
+    # Urdu with no client hint — the detector must carry it.
+    from app.language import detect_language
+    assert detect_language(msg) == "ur-Latn", msg
+    body = _ask(msg, lang=None)
+    assert body["confidence"] == "verified", body
+    assert "Is ka jawab mere paas abhi nahi hai" not in body["answer"]
+    assert "?" in body["answer"]
+
+
+@pytest.mark.parametrize("msg", [
+    "Write a poem about rain",
+    "Write a song",
+    "Do it",
+    "Tell me about the song",
+    "Write a story about a brave boy",
+])
+def test_fb_english_creative_stays_english(msg):
+    # The loanword rule must never flip a genuinely English request:
+    # every one of these has a non-loanword English word.
+    from app.language import detect_language
+    assert detect_language(msg) == "en", msg
 
 
 # ---------------------------------------------------------------------------
