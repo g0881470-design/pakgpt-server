@@ -110,7 +110,17 @@ _PRAISE = ["acha research", "achha research", "acha jawab", "achha jawab",
            "kya baat", "kya baat hai", "maza aaya", "pasand aaya",
            "shukriya", "shukran", "thank you", "thanks", "bohat acha kaam",
            "aap ne acha", "aap ne achha", "acha reply", "achha reply",
-           "behtareen", "umda", "lajawab"]
+           "behtareen kaam", "behtareen jawab", "behtareen ho",
+           "tum behtareen", "aap behtareen", "bohat behtareen",
+           "bahut behtareen", "kya behtareen",
+           "umda kaam", "umda jawab", "lajawab kaam", "lajawab jawab"]
+# Bare superlative adjectives — praise ONLY as a short standalone
+# compliment ("Behtareen!"). Inside a longer message they are the
+# superlative in a factual question ("Hunza ghoomne ka behtareen waqt
+# kaun sa hai?" routed CASUAL/praise before this fix, 2026-12-14 —
+# the KB never got the question). Never scored; only the short-message
+# early rule (1a7) uses this list.
+_PRAISE_ADJ = ["behtareen", "umda", "lajawab"]
 # Casual interjections — short messages that are conversation, not
 # questions. Phone-proven 2026-12-13: "Aby Bhai" was answered
 # "Samajh nahi aaya". Only matches SHORT messages (<= 3 words) so
@@ -511,6 +521,13 @@ def route(message: str, language: str, history: list) -> RouteDecision:
             _contains(norm, _FAREWELL) > 0
             or text.strip() in _FAREWELL_UR):
         return RouteDecision("CASUAL_CONVERSATION", "farewell", 0.9,
+                             language=language)
+
+    # 1a7. Short standalone compliment — "Behtareen!" / "Umda!" is
+    # praise, never a question. Short messages only (<= 3 words): a
+    # longer message keeps its own meaning (see _PRAISE_ADJ note).
+    if len(text.split()) <= 3 and _contains(norm, _PRAISE_ADJ) > 0:
+        return RouteDecision("CASUAL_CONVERSATION", "praise", 0.9,
                              language=language)
 
     # 1b. Repeat-topic ("woh wala topic dobara samjhao") — a follow-up
