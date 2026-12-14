@@ -84,11 +84,50 @@ def test_fa_non_price_not_detected(msg):
     ("The dollar is trading at Rs 278.50 in the interbank market.",
      "Rs 278.50", ""),
     ("Bitcoin price today is $97,500.", "$97,500", ""),
+    # Currency rates (live 2026-12-14 ~08:20 PKT, F-A): the old
+    # extractor fell back to inverse rates ("PKR 0.76", "PKR 1").
+    ("1 USD = 277.50 PKR", "Rs 277.50", ""),
+    ("1 US Dollar = 277.50 Pakistan Rupees", "Rs 277.50", ""),
+    ("1 PKR = 0.003619 USD. 1 USD = 276.3487 PKR", "Rs 276.3487", ""),
+    ("1 EUR = 302.10 PKR today.", "Rs 302.10", ""),
+    ("1 Euro equals 302.10 Pakistani Rupee", "Rs 302.10", ""),
 ])
 def test_fa_value_extraction(text, value, unit):
-    got = prices_mod._extract_value(text)
+    got = prices_mod._extract_value(
+        text, min_pkr=10.0 if any(w in text for w in ("PKR", "USD", "EUR"))
+        else None)
     assert got is not None, text
     assert got[0] == value and got[1] == unit, got
+
+
+def test_fa_vote_beats_stale_table_value(monkeypatch):
+    """REGRESSION (live 2026-12-14 ~08:20 PKT, F-A): diesel came back
+    "Rs 378" — an old table value — instead of today's Rs 328. The
+    vote across fresh sources (answer counts triple) must pick the
+    value most sources agree on."""
+    from datetime import date as _date
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        today = _date.today().strftime("%Y-%m-%d")
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 328 per litre.",
+            "results": [
+                {"content": "Diesel was Rs 378 per litre in early November, now Rs 328.",
+                 "title": "t", "url": "https://x", "published_date": today},
+                {"content": "OGRA: diesel Rs 328 per litre.",
+                 "title": "t2", "url": "https://y", "published_date": today}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 328 per litre.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
+    assert found["unit"] == "per litre", found
 
 
 def test_fa_no_price_reply_is_roman_urdu_not_headlines():
@@ -281,6 +320,27 @@ def test_fc_dont_know_is_casual(msg):
 
 def test_fc_dont_know_with_fact_still_reaches_fact():
     d = route("mujhe nahi pata ke gold ka price kya hai", "ur-Latn", [])
+    assert d.category == "GENERAL_KNOWLEDGE", (d.category, d.intent)
+
+
+def test_fc_dont_know_aaj_ka_din_is_casual():
+    # REGRESSION (live 2026-12-14 ~08:20 PKT, F-C): "mujhe nahi pata
+    # ke aaj ka din kaisa hai" fell to research and came back as a
+    # mangled translation — "din" survived as a false subject, so the
+    # "I don't know" early rule never fired. "aaj ka din" is a time
+    # phrase, not a topic.
+    d = route("mujhe nahi pata ke aaj ka din kaisa hai", "ur-Latn", [])
+    assert d.category == "CASUAL_CONVERSATION", (d.category, d.intent)
+    body = _ask("mujhe nahi pata ke aaj ka din kaisa hai")
+    assert body["confidence"] == "verified", body
+    assert "Is ka jawab mere paas abhi nahi hai" not in body["answer"]
+    assert "Samajh nahi aaya" not in body["answer"]
+
+
+def test_fc_aaj_ka_mausam_stays_weather():
+    # "aaj ka mausam" is deliberately NOT a time phrase: it is a
+    # weather question and must keep its subject.
+    d = route("Aaj ka mausam kaisa hai?", "ur-Latn", [])
     assert d.category == "GENERAL_KNOWLEDGE", (d.category, d.intent)
 
 
