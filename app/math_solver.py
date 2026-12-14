@@ -104,7 +104,13 @@ def solve_structured(message: str):
         return ("equation", {"x": _fmt(x)})
 
     # Word operators -> symbols.
-    expr = text
+    # The letter "x" as multiplication between two numbers: "5 x 5
+    # kitna hota hai?" (discipline CD-SHORT-04, 2026-12-15 — routed
+    # MATHEMATICAL but the solver returned None, so the dead-end
+    # template answered). Applied to `text` first, AFTER the equation
+    # check above, and only digit-x-digit, so "2x + 3 = 7" is
+    # untouched (no digit follows its x).
+    expr = re.sub(r"(\d)\s*x\s*(\d)", r"\1 * \2", text)
     expr = re.sub(r"\bplus\b", "+", expr)
     expr = re.sub(r"\bminus\b", "-", expr)
     expr = re.sub(r"\btimes\b|\bmultiplied by\b|\bmultiply\b", "*", expr)

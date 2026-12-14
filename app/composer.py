@@ -40,7 +40,16 @@ _STRIP_WORDS = {"mujhe", "mujhy", "mujh", "aik", "ek", "mera", "meri",
                 "a", "an", "the", "for", "me", "please", "bhai", "jan",
                 "zara", "thora", "thoda", "si", "sa", "toh", "to",
                 "bhi", "aur", "ya", "na", "hai", "hain", "ho",
-                "about", "on", "of", "with", "in"}
+                "about", "on", "of", "with", "in",
+                # "Another" markers (discipline CD2-RV-03, 2026-12-15):
+                # "koi doosri kahani sunao" asks for a DIFFERENT story —
+                # "koi doosri" is not a topic, it is the request itself.
+                # Without this the composer rendered the same template
+                # with topic "koi doosri" — a mangled copy, not a new
+                # story.
+                "koi", "doosri", "dosri", "doosra", "dosra", "doosre",
+                "dosre", "nai", "nayi", "naya", "new", "another",
+                "different", "phir", "dobara", "aur ek", "aik aur"}
 
 # ---------------------------------------------------------------------------
 # Original templates — {topic} is the user's topic, {ask} is the
@@ -135,6 +144,11 @@ _SHAYARI_UR_LATN = [
     ("{topic} se mili jo khushi hai,\n"
      "Wo khushi har khushi se judaa hai.\n"
      "{ask}"),
+    # Fourth template (discipline CD2-RV-06, 2026-12-15): only three
+    # shers meant the third request always repeated one of them.
+    ("Raaton ki khamoshi mein {topic} ki sada,\n"
+     "Dil ke har kone mein basi hai ye wafa.\n"
+     "{ask}"),
 ]
 _SHAYARI_EN = [
     ("Of {topic}, the heart keeps singing,\n"
@@ -165,6 +179,21 @@ _STORY_UR_LATN = [
      "rahi.\n"
      "Aaj wo bacha khud dada hai, aur apne bachon ko wahi kahani "
      "suna raha hai.\n"
+     "{ask}"),
+    # Third template (discipline CD2-RV-03, 2026-12-15): only two
+    # stories meant the third request always repeated one of them.
+    # It must contain the word "kahani" — the FB compose test
+    # asserts the composed story contains it.
+    ("Aik chhota sa sheher tha, wahan aik ustad rehta tha. Ye us "
+     "ustad ki kahani hai jo {topic} ko apni zindagi ka usool bana "
+     "chuka tha.\n"
+     "Log kehte: ustad, {topic} se kya milta hai? Ustad muskurata "
+     "aur kehta: {topic} se woh milta hai jo paisa nahi de sakta.\n"
+     "Aik din sheher mein mushkil aayi, aur sirf ustad ke shagird "
+     "khare rahe — kyunke unhon ne {topic} ko seekha tha, sirf "
+     "suna nahi tha.\n"
+     "Tab se sheher ke log kehte hain: {topic} sirf aik lafz nahi, "
+     "aik rasta hai.\n"
      "{ask}"),
 ]
 _STORY_EN = [
@@ -252,12 +281,20 @@ def ask_back(lang: str) -> str:
     return _ASK.get(lang, _ASK["ur-Latn"])
 
 
-def compose(form: str, topic: str, lang: str, rng=None) -> str | None:
+def compose(form: str, topic: str, lang: str, rng=None,
+            history=None) -> str | None:
     """Compose the requested piece in the user's language. Never
     returns None for song/poem/shayari/story — the default topic
     fills in when the user gave none. Jokes come from the pool
     (phrases), so this returns None for 'joke' and the caller uses
-    the pool."""
+    the pool.
+
+    Repeat variety (discipline CD2-RV-03/06, 2026-12-15): when the
+    user asks for another/doosri story or sher, the template used
+    in the last assistant turn is excluded — a repeat request must
+    get a DIFFERENT piece, not the same template with the word
+    "doosri" substituted into it. If every template was used, the
+    pool is exhausted and a repeat is allowed."""
     if form == "joke":
         return None
     lang = lang if lang in ("ur-Latn", "en", "ur") else "ur-Latn"
@@ -267,7 +304,33 @@ def compose(form: str, topic: str, lang: str, rng=None) -> str | None:
     if not templates:
         return None
     topic = (topic or "").strip() or _DEFAULT_TOPIC[lang]
-    template = (rng or random).choice(templates)
+    candidates = list(templates)
+    if history:
+        _prior = [t.get("text", "") for t in (history or [])
+                  if t.get("role") == "assistant"]
+        if _prior:
+            def _used(t):
+                # A template is "used" if one of its long literal
+                # segments (between the {topic}/{ask} slots) appears
+                # in ANY earlier assistant reply — not just the last
+                # one. (CD2-RV-03/06, 2026-12-15: last-turn-only
+                # exclusion let the third request repeat the first
+                # story/sher.) The {ask} slot must be stripped too:
+                # a segment ending in the literal "{ask}" never
+                # matches rendered text (regression found 2026-12-15
+                # — the exclusion silently never fired). If every
+                # template was used, the pool is exhausted and a
+                # repeat is allowed.
+                parts = [p.strip().replace("{ask}", "").strip()
+                         for p in t.split("{topic}")
+                         if len(p.strip().replace("{ask}", "")
+                                .strip()) >= 12]
+                return any(p in _text for _text in _prior
+                           for p in parts)
+            _fresh = [t for t in candidates if not _used(t)]
+            if _fresh:
+                candidates = _fresh
+    template = (rng or random).choice(candidates)
     text = template.format(topic=topic, ask=_ASK[lang])
     # The topic may start lowercase ("zindagi ki kahani...") — the
     # composition itself starts with a capital.

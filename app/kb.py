@@ -89,11 +89,31 @@ _SUPERLATIVES = {
 }
 _SCOPE_WORDS = {"world", "earth"}  # generic scope, not a topic noun
 
+# Generic question-phrase words (discipline 2026-12-15): "kis kaam
+# aata/aati hai?" = "what is it used for?" — the phrase says HOW the
+# question is asked, not WHAT it is about. The Pythagoras trigger
+# "pythagoras theorem what is and ye kis kaam aata is" won "Zantac
+# tablet kis kaam aati hai?" on the shared words {kaam, aata} alone
+# (0.5 score, 0.5 coverage — all guards passed). A candidate sharing
+# ONLY question-phrase words with the question must never win it.
+_QUESTION_PHRASE = {
+    "kaam", "aata", "aati", "aate", "hota", "hoti", "hote",
+    "hoga", "hogi", "honge", "karta", "karti", "karte",
+    "jata", "jati", "jate", "lagta", "lagti", "lagte",
+    # Forms of "to be" (2026-12-15): "tha/thay" are verbs, not
+    # topic nouns. Without this, "Quaid-e-Azam kaun thay?" matched
+    # the "asal naam" entry on topic_overlap 3 (quaid+azam+tha)
+    # and beat the biography entry (overlap 2, phrase match 1,
+    # score 1.0) — FL-01 Q68/Q69 regression.
+    "tha", "thay", "thi", "the", "hai", "hain",
+}
+
 
 def _topic_tokens(tokens: set) -> set:
     """The tokens that say WHAT the question/entry is about."""
     return {t for t in tokens if t not in _SUPERLATIVES
-            and t not in _SCOPE_WORDS}
+            and t not in _SCOPE_WORDS
+            and t not in _QUESTION_PHRASE}
 
 
 def load_dict() -> dict:
@@ -218,8 +238,14 @@ def load_kb() -> list:
     return _KB
 
 
-def search(question: str, top_n: int = 1):
-    """Return [(entry, score, confidence)] sorted by score, or [].
+def _search_ranked(question: str, top_n: int = 1):
+    """Full ranking tuples (entry, score, confidence, topic_overlap,
+    phrase_match) — the KB's own sort key. The pipeline's dual
+    lookup (raw vs translated question, 2026-12-15) compares these
+    keys across two searches, so a more specific translated hit
+    ("where is quaid e azam buried", topic_overlap 3) beats a
+    generic raw hit ("quaid e azam", topic_overlap 2) even when
+    both score 1.0.
 
     Score = overlap(trigger tokens, question tokens) / trigger tokens,
     plus a bonus for the full trigger phrase appearing in the question.
@@ -326,8 +352,25 @@ def search(question: str, top_n: int = 1):
     # "Pakistan economy?".
     results.sort(key=lambda r: (r[3], r[4], r[1], len(r[0]["_tokens"])),
                  reverse=True)
+    return results[:top_n]
+
+
+def search(question: str, top_n: int = 1):
+    """Return [(entry, score, confidence)] sorted by score, or []."""
     return [(entry, score, conf)
-            for entry, score, conf, _, _ in results[:top_n]]
+            for entry, score, conf, _, _
+            in search_ranked(question, top_n)]
+
+
+def search_ranked(question: str, top_n: int = 1):
+    """Full ranking tuples (entry, score, confidence, topic_overlap,
+    phrase_match) — the same sort key the KB uses internally. The
+    pipeline's dual lookup (raw vs translated question, 2026-12-15)
+    compares these keys across two searches, so a more specific
+    translated hit ("where is quaid e azam buried", topic_overlap 3)
+    beats a generic raw hit ("quaid e azam", topic_overlap 2) even
+    when both score 1.0."""
+    return _search_ranked(question, top_n)
 
 
 def lookup(question: str):

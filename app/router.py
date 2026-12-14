@@ -162,7 +162,14 @@ _INTERJECTION = ["aby bhai", "aby", "oye", "oye bhai", "are bhai",
 # never an interjection.
 _COMPOSE_FORMS = ["kahani", "sher", "geet", "gaana", "gana", "nazm",
                   "latifa", "kissa", "qissa", "ghazal", "kavita",
-                  "story", "song", "poem", "joke"]
+                  "story", "poem", "song"]
+# Request verbs that turn a compose form into a creative request
+# even without "aik": "Kahani sunao" / "Sher sunao" (discipline
+# CD2-RV-01/04, 2026-12-15) are requests for a story/sher, never a
+# call for attention. "batao" is broad, but with a form word it is
+# a request ("Kahani batao"); without one it never fires here.
+_COMPOSE_REQUEST = ["sunao", "suna", "suna do", "suna dein", "sunaein",
+                    "batao", "likho", "likh do", "likh", "write"]
 # Music forms + make/sing request words for the rule-1c guard and
 # rule 1e18 (music request). "gaana banao" / "GANA bnao" / "mujhe
 # gaana sunao" is a request for a SONG (audio), never an
@@ -297,7 +304,12 @@ _REQUEST_GUARD = ["kahani", "sher", "geet", "nazm", "line", "lines",
                   "ke baare mein", "bare mein", "baare mein",
                   "kuch batao", "suggest", "recommend", "shukriya",
                   "shukran", "thanks", "thank", "wah", "tareef",
-                  "behtareen"]
+                  "behtareen",
+                  # "tip" (2026-12-15, discipline CD2-LIST-09):
+                  # "Achi neend ke liye sirf ek tip do" is a request
+                  # for content, not a personal-life statement — the
+                  # 1e19 branch (a) must not swallow it.
+                  "tip", "idea", "naam batao"]
 # NOTE: bare "acha"/"achi"/"ache"/"achha" and bare "pasand" are
 # deliberately NOT in _REQUEST_GUARD (removed 2026-12-14, Round 5
 # real-conv 62/80): they over-fired on feelings/acknowledgement
@@ -549,6 +561,33 @@ _LANGUAGE_SWITCH = [
     "bangla mein jawab do",
     "urdu script mein jawab do", "urdu script mein baat karo",
     "roman urdu mein jawab do", "roman urdu mein baat karo",
+    # "likh kar batao" forms (discipline CD2-LANG-05, 2026-12-15:
+    # "Ab Urdu script mein likh kar batao: ..." fell through to the
+    # dead-end — no switch phrase matched).
+    "urdu script mein likh kar batao", "urdu script mein likh kar",
+    "urdu script mein likho",
+    # Punjabi "dasso" (tell) forms (discipline CD2-LANG-06,
+    # 2026-12-15: "Hun Punjabi vich dasso: ..." fell through).
+    "punjabi vich dasso", "punjabi vich daso",
+    "punjabi vich batao", "punjabi mein dasso",
+    # "batao" forms (discipline CD2-LANG-02/04, 2026-12-15: "Ab Roman
+    # Urdu mein batao: ..." and "Let's switch to Roman Urdu now: ..."
+    # fell through to the dead-end — no switch phrase matched).
+    "urdu mein batao", "english mein batao",
+    "sindhi mein batao", "punjabi mein batao",
+    "pashto mein batao", "balochi mein batao",
+    "saraiki mein batao", "bengali mein batao",
+    "bangla mein batao", "roman urdu mein batao",
+    "switch to urdu", "switch to english",
+    "switch to roman urdu", "switch to urdu script",
+    "switch to sindhi", "switch to punjabi",
+    "switch to pashto", "switch to balochi",
+    "switch to saraiki", "switch to bengali", "switch to bangla",
+    "answer in english", "answer in urdu", "answer in roman urdu",
+    "answer in sindhi", "answer in punjabi", "answer in pashto",
+    "answer in balochi", "answer in saraiki",
+    "answer in bengali", "answer in bangla",
+    "ab se urdu mein", "ab se english mein",
 ]
 # Dua request — "Mujhe aik achi si dua batao" (Round 4 S-09/S-10,
 # S-13/S-14). Before this, "dua" reached the KB and came back as a
@@ -598,10 +637,15 @@ _TIME_REQUEST = [
 # used to drag it to CURRENT_AFFAIRS and the research dump.
 _OPINION = [
     "tumhe lagta hai", "tumhein lagta hai", "tum ko lagta hai",
-    "kya lagta hai", "lagta hai", "kya khayal hai", "tumhara khayal",
+    "kya lagta hai", "kya khayal hai", "tumhara khayal",
     "tumhare khayal", "what do you think", "do you think",
     "tumhe kya lagta", "aap ko kya lagta", "aapko kya lagta",
 ]
+# (2026-12-15, discipline CD-IRR-10): bare "lagta hai" was in this
+# list, so a DURATION question — "Doodh ubalne mein kitna waqt
+# lagta hai?" (how long does it take) — routed to opinion/chat
+# instead of the KB. "lagta hai" alone is not an opinion; the
+# directed forms above ("tumhe lagta hai", "kya lagta hai") are.
 
 # News patterns — "Aaj kya naya hai?" (FL-02 Q8), "Aaj ki taza
 # khabar kya hai?" (FL-02 Q53), "Pakistan mein aaj kya ho raha
@@ -897,6 +941,196 @@ def _switch_target(norm: str) -> str:
     return "ur-Latn"
 
 
+# Urdu-script switch phrases (discipline CD2-LANG-08, 2026-12-15).
+# Longest match wins — "رومن اردو میں" must beat "اردو میں".
+_SCRIPT_SWITCH = (
+    ("رومن اردو میں بتاؤ", "ur-Latn"),
+    ("رومن اردو میں", "ur-Latn"),
+    ("اردو میں بتاؤ", "ur"),
+    ("اردو میں", "ur"),
+    ("انگلش میں", "en"),
+    ("انگریزی میں", "en"),
+    ("پنجابی میں", "pa-Latn"),
+    ("سندھی میں", "sd-Latn"),
+    ("پشتو میں", "ps-Latn"),
+    ("بلوچی میں", "bal-Latn"),
+    ("سرائیکی میں", "skr-Latn"),
+    ("بنگالی میں", "bn"),
+)
+
+# A switch COMMAND verb in Urdu script — required so a bare mention
+# ("رومن اردو کیا ہے؟" = "what is Roman Urdu?") is not a switch.
+_SCRIPT_SWITCH_VERB_RE = re.compile(
+    r"(بتاؤ|بتاو|بولو|بات کرو|جواب دو|لکھو|لکھ کر)")
+
+
+def _script_switch_target(text: str) -> str | None:
+    """Target language for an Urdu-script switch command, or None."""
+    if not _SCRIPT_SWITCH_VERB_RE.search(text or ""):
+        return None
+    best = None
+    for phrase, target in _SCRIPT_SWITCH:
+        if phrase in (text or ""):
+            if best is None or len(phrase) > len(best[0]):
+                best = (phrase, target)
+    return best[1] if best else None
+
+
+# Word-level Urdu-script -> Roman Urdu transliteration, for the
+# remainder after a script switch command (CD2-LANG-08). The
+# pipeline's KB lookup only reads Latin tokens, so a script
+# remainder ("اسلام آباد کب بنا تھا") must reach the sub-run as
+# "islamabad kab bana tha". Common question words and place names
+# are exact; anything else falls back to character transliteration
+# (approximate — the KB fuzzy match rescues one-letter vowel
+# differences like "aslam" ~ "islam").
+_SCRIPT_WORDS = {
+    "اسلام آباد": "islamabad", "اسلام": "islam", "آباد": "abad",
+    "پاکستان": "pakistan", "لاہور": "lahore", "کراچی": "karachi",
+    "اسلام آباد": "islamabad", "قومی": "qaumi", "ترانہ": "tarana",
+    "لکھا": "likha", "بنا": "bana", "بنی": "bani", "بنے": "bana",
+    "کب": "kab", "کیا": "kya", "کون": "kaun", "کہاں": "kahan",
+    "کیسے": "kaise", "کتنا": "kitna", "کتنے": "kitne",
+    "کتنی": "kitni", "کس": "kis", "کا": "ka", "کی": "ki",
+    "کے": "ke", "میں": "mein", "نے": "ne", "کو": "ko",
+    "سے": "se", "اور": "aur", "یہ": "yeh", "وہ": "wo",
+    "ہے": "hai", "تھا": "tha", "تھی": "thi", "تھے": "the",
+    "ہوں": "hoon", "ہو": "ho", "بتاؤ": "batao", "بتاو": "batao",
+    "بولو": "bolo", "کتاب": "kitab", "کتابیں": "kitabein",
+    "شہر": "sheher", "دن": "din", "رات": "raat", "مہینہ": "mahina",
+    "سال": "saal", "نام": "naam", "کیسا": "kaisa", "کیسی": "kaisi",
+    "کونسی": "kaunsi", "کونسا": "kaunsa", "کدھر": "kidhar",
+    "کرنا": "karna", "کرو": "karo", "دارالحکومت": "dar-ul-hakumat",
+}
+
+_SCRIPT_CHARS = {
+    "ا": "a", "آ": "a", "ب": "b", "پ": "p", "ت": "t", "ٹ": "t",
+    "ث": "s", "ج": "j", "چ": "ch", "ح": "h", "خ": "kh", "د": "d",
+    "ڈ": "d", "ذ": "z", "ر": "r", "ڑ": "r", "ز": "z", "ژ": "zh",
+    "س": "s", "ش": "sh", "ص": "s", "ض": "z", "ط": "t", "ظ": "z",
+    "ع": "a", "غ": "gh", "ف": "f", "ق": "q", "ک": "k", "گ": "g",
+    "ل": "l", "م": "m", "ن": "n", "ں": "n", "و": "w", "ہ": "h",
+    "ھ": "h", "ی": "y", "ے": "e",
+}
+
+
+def _transliterate_ur(text: str) -> str:
+    """Urdu script -> Roman Urdu, word-table first, chars after."""
+    out = []
+    words = re.findall(r"[\u0600-\u06FF]+", text or "")
+    i = 0
+    while i < len(words):
+        two = words[i] + " " + words[i + 1] if i + 1 < len(words) else None
+        if two and two in _SCRIPT_WORDS:
+            out.append(_SCRIPT_WORDS[two])
+            i += 2
+            continue
+        w = words[i]
+        if w in _SCRIPT_WORDS:
+            out.append(_SCRIPT_WORDS[w])
+        else:
+            out.append("".join(_SCRIPT_CHARS.get(ch, "") for ch in w))
+        i += 1
+    return " ".join(x for x in out if x)
+
+
+def strip_language_switch(message: str) -> str | None:
+    """Remove a language-switch command, returning the question or
+    request that follows it — or None when the message is ONLY a
+    switch, or the remainder is not a real question/request.
+
+    "Ab se English mein jawab do: what is the capital of Japan?"
+    -> "what is the capital of japan". The question usually FOLLOWS
+    the switch, so the text after the longest matching phrase is
+    preferred; the text before it is the fallback ("what is the
+    capital of Japan? Ab se English mein jawab do"). A bare filler
+    ("acha", "ok") or a context clause ("we were talking in
+    english") returns None — the switch ack alone is the reply
+    then. Never returns a remainder that still contains a switch
+    phrase (no double switch, no recursion loop). Urdu-script
+    switches are handled the same way, with the remainder
+    transliterated to Roman Urdu (CD2-LANG-08).
+    """
+    low = " " + re.sub(r"[^a-z0-9 ]", " ",
+                       (message or "").lower().replace("let's", "lets"))
+    low = re.sub(r"\s+", " ", low).strip()
+    low = " " + low + " "
+    best = None
+    for phrase in _LANGUAGE_SWITCH:
+        if (" " + phrase + " ") in low:
+            if best is None or len(phrase) > len(best):
+                best = phrase
+    if best is None:
+        # Urdu-script switch (CD2-LANG-08, 2026-12-15): the Latin
+        # normalisation above drops every script character, so
+        # find the script switch phrase in the ORIGINAL message
+        # and transliterate the remainder to Roman Urdu for the
+        # sub-run. Longest phrase wins ("رومن اردو میں" beats
+        # "اردو میں").
+        _sbest = None
+        for _phrase, _target in _SCRIPT_SWITCH:
+            if _phrase in (message or ""):
+                if _sbest is None or len(_phrase) > len(_sbest):
+                    _sbest = _phrase
+        if _sbest is None:
+            return None
+        idx = (message or "").find(_sbest)
+        after = (message or "")[idx + len(_sbest):].strip(" :،,؟?")
+        before = (message or "")[:idx].strip(" :،,؟?")
+        cand = _transliterate_ur(after) or _transliterate_ur(before)
+        if not cand:
+            return None
+        words = cand.split()
+        if len(words) < 2:
+            return None
+        if not any(w in _SWITCH_QWORDS for w in words):
+            return None
+        return cand
+    idx = low.find(" " + best + " ")
+    after = low[idx + len(best) + 2:].strip()
+    before = low[:idx].strip()
+
+    def _clean(s: str) -> str:
+        toks = s.split()
+        while toks and toks[0] in ("ab", "se", "now", "lets", "from",
+                                  "on", "please", "bhai"):
+            toks.pop(0)
+        while toks and toks[-1] in ("please",):
+            toks.pop()
+        return " ".join(toks)
+
+    cand = _clean(after) or _clean(before)
+    if not cand:
+        return None
+    if any((" " + p + " ") in (" " + cand + " ")
+           for p in _LANGUAGE_SWITCH):
+        return None
+    words = cand.split()
+    if len(words) < 2:
+        return None
+    if cand in ("acha", "ok", "okay", "theek hai", "theek", "han",
+                "haan", "ji"):
+        return None
+    # A real question/request carries a question word or a request
+    # verb — a bare context clause ("we were talking in english")
+    # is not something to answer.
+    if not any(w in _SWITCH_QWORDS for w in words):
+        return None
+    return cand
+
+
+# Question/request words that make a switch remainder answerable
+# (Punjabi forms included for CD2-LANG-06: "kiddan", "kiven").
+_SWITCH_QWORDS = {"what", "which", "who", "whom", "whose", "when",
+                  "where", "why", "how", "kya", "kahan", "kab", "kaun",
+                  "konsa", "kaunsa", "kaunsi", "kaisa", "kaisi", "kaise",
+                  "kitna", "kitne", "kitni", "kis", "batao", "batayein",
+                  "bataye", "bata", "sunao", "tell", "give", "show",
+                  "explain", "suggest", "banao", "karo", "do",
+                  "kiddan", "kiven", "kithay", "kidhar", "kinna",
+                  "kinne"}
+
+
 # Time phrases that are NOT a factual subject: "aaj ka din" is
 # "today" (a time expression), not a topic about "din" (day). Without
 # this, "mujhe nahi pata ke aaj ka din kaisa hai" kept "din" as a
@@ -1114,6 +1348,8 @@ def route(message: str, language: str, history: list) -> RouteDecision:
             and _contains(norm, _GREETING_ISLAMIC) == 0 \
             and not (re.search(r"\b(aik|ek|one)\b", norm)
                      and _contains(norm, _COMPOSE_FORMS) > 0) \
+            and not (_contains(norm, _COMPOSE_FORMS) > 0
+                     and _contains(norm, _COMPOSE_REQUEST) > 0) \
             and not (_contains(norm, _MUSIC_FORMS) > 0
                      and _contains(norm, _MUSIC_REQUEST) > 0):
         return RouteDecision("CASUAL_CONVERSATION", "interjection", 0.9,
@@ -1147,6 +1383,16 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     if _contains(norm, _LANGUAGE_SWITCH) > 0:
         return RouteDecision("MULTILINGUAL", "language_switch", 0.9,
                              topic=_switch_target(norm), language=language)
+
+    # 1e1. Language switch in Urdu script (discipline CD2-LANG-08,
+    # 2026-12-15): "اب رومن اردو میں بتاؤ: اسلام آباد کب بنا تھا؟"
+    # The Latin list above never matches script text (norm strips
+    # non-Latin characters), so script switches fell to
+    # GENERAL_KNOWLEDGE and dead-ended.
+    _script_target = _script_switch_target(lower)
+    if _script_target is not None:
+        return RouteDecision("MULTILINGUAL", "language_switch", 0.9,
+                             topic=_script_target, language=language)
 
     # 1e2. Greeting opener — a message that OPENS with a greeting
     # and has no factual subject after it is a greeting (Round 4
@@ -1316,10 +1562,17 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     # recommendation, never a research dump. Narrow: a book request
     # word ("read" / "parhna" / "batao" / "suggest") must be present
     # alongside "book" / "kitab".
-    if ("book" in norm or "kitab" in norm or "کتاب" in lower) and (
-            "read" in norm or "parhna" in norm or "parhne" in norm
-            or "batao" in norm or "bata" in norm or "suggest" in norm
-            or "recommend" in norm or "چاہیے" in lower):
+    # NARROWED (2026-12-15): "read" was a SUBSTRING match, so
+    # "reading" fired it too — "tell me one benefit of reading
+    # books" (discipline CD2-LANG-09) got a chat deflection instead
+    # of the benefit. "read" is now a whole-word match, and a
+    # benefits question ("benefit"/"faida") never fires this rule.
+    if (("book" in norm or "kitab" in norm or "کتاب" in lower) and (
+            _contains(norm, ["read"]) > 0 or "parhna" in norm
+            or "parhne" in norm or "batao" in norm or "bata" in norm
+            or "suggest" in norm or "recommend" in norm
+            or "چاہیے" in lower)
+            and "benefit" not in norm and "faida" not in norm):
         return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
                              language=language)
 
@@ -1477,8 +1730,33 @@ def route(message: str, language: str, history: list) -> RouteDecision:
                 and not text.strip().endswith("؟"):
             _qshape = False
         if _life and _advice_strong:
-            return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
-                                 language=language)
+            # Measurement guard (discipline CD-IRR-05, 2026-12-15):
+            # "kitni/kitna/kitne" asks for an AMOUNT — a fact, not a
+            # personal choice. "Chai mein cheeni kitni dalni chahiye?"
+            # is a measurement question for the KB, not a personal-life
+            # turn; personal choices ("konsa bag acha rahega?",
+            # "ami ko sar dard hai, kya karna chahiye?") never ask
+            # "kitni/kitna".
+            _measurement = (_contains(norm, ["kitni", "kitna",
+                                             "kitne"]) > 0
+                            and not re.search(r"\bkitn[ei]\s+baje\b",
+                                              norm))
+            # "kitne baje" is a TIME, not an amount: "bus subah kitne
+            # baje milti hai" (Round 4 C14T3) is a personal-life turn
+            # (rule 1e19), never a measurement. Without this exclusion
+            # the measurement guard stole it to GENERAL_KNOWLEDGE and
+            # it dead-ended (regression, 2026-12-15).
+            # Team/entity guard (discipline CD2-LONG-14, 2026-12-15):
+            # "Pakistan cricket team ko behtar hone ke liye kya karna
+            # chahiye?" is an improvement question about a national
+            # TEAM, not the user's own life — "cricket" is in _LIFE
+            # only because "last match mein bowling achi thi" is a
+            # personal turn. A "team" in the question is a public
+            # entity, never a personal-life turn.
+            _team = _contains(norm, ["team", "team ko", "team ki"]) > 0
+            if not _measurement and not _team:
+                return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
+                                     language=language)
         if _life and not _qshape and not _request:
             return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
                                  language=language)
@@ -1604,8 +1882,16 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     _multi_creative = any(
         len(p.split()) > 1 and _contains(norm, [p]) > 0
         for p in _CREATIVE)
+    # A form word + request verb is a creative request too: "Sher
+    # sunao" (discipline CD2-RV-04, 2026-12-15) must compose a sher,
+    # not be suppressed to AMBIGUOUS because "sher" is also a lion
+    # (a factual subject). Without this the bare two-word request
+    # scores 0 everywhere and clarifies instead of composing.
+    _creative_request = (_contains(norm, _COMPOSE_FORMS) > 0
+                         and _contains(norm, _COMPOSE_REQUEST) > 0)
     _suppress_other = _has_subject
-    _suppress_creative = _has_subject and not _multi_creative
+    _suppress_creative = (_has_subject and not _multi_creative
+                          and not _creative_request)
     _suppress_news = _has_subject and not _news_request
 
     scores: dict = {c: 0.0 for c in CATEGORIES}
@@ -1651,6 +1937,16 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     scores["MATHEMATICAL"] += 3.0 * _math_hits(norm, lower)
     if re.search(r"\d\s*[\+\-\*/x%]\s*\d", lower) or re.search(r"\d+\s*(%|percent)\s*of", lower):
         scores["MATHEMATICAL"] += 4.0
+    # Word operator between digits (discipline CD2-LANG-07,
+    # 2026-12-15): "what is 15 times 4?" scored MATHEMATICAL only
+    # 3.0 (_math_hits) against GENERAL_KNOWLEDGE 3.5 ("what is"
+    # +2.0, "?" +1.5) and the "times" word went to research, which
+    # answered the New York Times. Digits on BOTH sides make it
+    # arithmetic, not a title — "Modern Times" has no digits and
+    # is untouched by this rule (R4-R-08).
+    if re.search(r"\d\s*(times|plus|minus|divided by|multiplied by|"
+                 r"into)\s*\d", lower):
+        scores["MATHEMATICAL"] += 4.0
     if re.search(r"\b\d+\s*x\s*[\+\-]\s*\d+\s*=\s*\d+", lower):
         scores["MATHEMATICAL"] += 4.0
     scores["CODING"] += 3.0 * _contains(norm, _CODE)
@@ -1664,6 +1960,13 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         scores["EDUCATIONAL"] += 2.0
     if not _suppress_creative:
         scores["CREATIVE"] += 3.0 * _contains(norm, _CREATIVE)
+    # NOTE (2026-12-15): a form word + request verb does NOT score
+    # CREATIVE here — "sher" is deliberately absent from _CREATIVE
+    # (it is also a lion), and the FB regression test requires
+    # "Mujhe aik sher sunao" to route GENERAL_KNOWLEDGE, with the
+    # pipeline's step 5b composing via composer detection whatever
+    # the category. The creative-request shape is honoured in step 6
+    # below (it must not fall to AMBIGUOUS) instead of here.
     # Definition shape ("song kya hota hai", "geet kya hai") is a
     # FACTUAL question: GK outranks CREATIVE/CASUAL here, so the KB
     # definition answers it (GANA-20, 2026-12-14). Without the
@@ -1685,6 +1988,21 @@ def route(message: str, language: str, history: list) -> RouteDecision:
                                               "german", "chinese",
                                               "sindhi")):
         scores["MULTILINGUAL"] += 2.0  # translate/meaning + a named language
+    # Bare meaning question (discipline CD-ECHO-05, 2026-12-15):
+    # "'acha' ka matlab kya hai?" has "matlab" but no named language,
+    # so the +2.0 bonus above never fires and it falls to
+    # GENERAL_KNOWLEDGE -> KB miss -> dead-end. A short "X ka matlab"
+    # / "meaning of X" question IS a meaning question: route it
+    # MULTILINGUAL so the dictionary path answers it. The question
+    # must be short (<= 6 words) so a long sentence merely containing
+    # "matlab" stays general knowledge.
+    if _contains(norm, ["ka matlab", "meaning of"]) > 0 \
+            and len(norm.split()) <= 6:
+        # 6.0, not 4.0: a bare meaning question is also a definition
+        # shape ("acha ka matlab kya hai" -> _is_definition, GK +3.0,
+        # plus "?" +1.5 = 4.5). At 4.0 MULTILINGUAL lost by 0.5 and
+        # the question dead-ended (CD-ECHO-05, 2026-12-15 local).
+        scores["MULTILINGUAL"] += 6.0  # bare meaning question
     if "roman urdu" in lower:
         scores["MULTILINGUAL"] += 4.0  # explicit "answer in Roman Urdu"
     scores["ANALYTICAL"] += 3.0 * _contains(norm, _ANALYTICAL)
@@ -1735,6 +2053,13 @@ def route(message: str, language: str, history: list) -> RouteDecision:
                                                "kaun", "kab", "kahan", "kis")):
         scores["GENERAL_KNOWLEDGE"] += 1.5
         scores["EDUCATIONAL"] += 1.0
+    # "Benefit of X" is a factual question (discipline CD2-LANG-09,
+    # 2026-12-15): "tell me one benefit of reading books" scored
+    # CASUAL_CONVERSATION 3.0 ("tell me" small-talk) and got a chat
+    # deflection instead of the benefit. +4.0 beats the casual hit;
+    # "what are the benefits of exercise?" is general knowledge too.
+    if _contains(norm, ["benefit of", "benefits of"]) > 0:
+        scores["GENERAL_KNOWLEDGE"] += 4.0
 
     best = max(scores, key=lambda c: scores[c])
     best_score = scores[best]
@@ -1748,6 +2073,16 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     # short message (<= 2 words) with no signal stays AMBIGUOUS
     # (clarify) — a one-word unknown is not a conversation.
     if best_score <= 0:
+        # Creative-request shape (discipline CD2-RV-04, 2026-12-15):
+        # "Sher sunao" scores 0 everywhere ("sher" is deliberately
+        # absent from _CREATIVE — it is also a lion) but is a real
+        # request, never a clarify. It routes GENERAL_KNOWLEDGE so
+        # the pipeline's step 5b composes via composer detection
+        # (the FB regression test requires exactly this category).
+        if _creative_request:
+            return RouteDecision("GENERAL_KNOWLEDGE", "question", 0.5,
+                                 topic=_extract_topic(text),
+                                 language=language)
         if len(text.split()) <= 2:
             return RouteDecision("AMBIGUOUS", "unclear_short", 0.6,
                                  needs_clarification=True, language=language)

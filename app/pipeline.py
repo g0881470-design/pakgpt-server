@@ -47,7 +47,7 @@ from . import safety as safety_mod
 from . import translator
 from . import weather as weather_mod
 from . import namaz as namaz_mod
-from .router import route
+from .router import route, strip_language_switch
 
 # ---------------------------------------------------------------------------
 # Roman Urdu -> English topic words (the app's translation table, S1 subset).
@@ -832,7 +832,18 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # or emergency keyword, so greetings are unaffected. Definition
     # questions ("typhoid kya hai?") do not fire the doctor — they
     # go to KB/research as before.
+    # MEDICINE QUESTIONS (2026-12-15, COMP-FIX-12): a question that
+    # NAMES a medicine ("Lomotil tablet pait kharab hone par kab
+    # leni chahiye?") is about the medicine, not a symptom report —
+    # the doctor symptom entry for "pait kharab" used to swallow it
+    # and the Lomotil answer never rendered. When no EMERGENCY is
+    # detected and a medicine is named, the doctor path steps aside
+    # and step 8b's medicine renderer answers with the 4-part
+    # standard. Emergencies ALWAYS win (life safety first).
     doc_entry = doctor_mod.detect(message)
+    if doc_entry is not None and doc_entry.get("kind") != "emergency" \
+            and medicines.detect_medicine(message) is not None:
+        doc_entry = None
     if doc_entry is not None:
         doc_text = doctor_mod.render(doc_entry, lang)
         if doc_text is not None:
@@ -937,6 +948,37 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                                              kind="dua")
             if dua_text:
                 text = text.rstrip() + "\n\n" + dua_text
+        else:
+            # Switch + question (discipline CD2-LANG-01/03/07,
+            # 2026-12-15): "Ab se English mein jawab do: what is the
+            # capital of Japan?" used to return only the ack and
+            # drop the question. Strip the switch command and answer
+            # the remainder IN the target language — the reply
+            # language itself IS the acknowledgement (the app holds
+            # the preference; step 3b header), so no ack is
+            # prepended and the answer stays short. Recursion is
+            # safe: strip_language_switch returns None when the
+            # remainder still contains a switch phrase.
+            remainder = strip_language_switch(message)
+            if remainder:
+                sub = run(remainder, target, history,
+                          install_id=install_id)
+                # Fallback (Round 5 C10T3 regression, 2026-12-15):
+                # when the remainder has no verified answer, the
+                # sub-run returns the dead-end template with
+                # confidence "unverified" — returning that would
+                # turn a language-switch turn into a dead-end.
+                # "Switch + answer" degrades to "switch" (the ack
+                # below), never to a dead-end. The ack is what the
+                # handler returned before the recursion existed.
+                if sub and sub.get("answer") \
+                        and sub.get("confidence") != "unverified" \
+                        and sub["answer"].strip() != \
+                        phrases.dont_know(target).strip():
+                    return Retrieval(text=sub["answer"],
+                                     confidence="verified",
+                                     origin="conversational",
+                                     render="raw", conversational=True)
         return Retrieval(text=text, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
@@ -1168,7 +1210,7 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                 # Compositions ask back — the pool joke may not.
                 text = text.rstrip() + " " + composer_mod.ask_back(lang)
         else:
-            text = composer_mod.compose(form, topic, lang)
+            text = composer_mod.compose(form, topic, lang, history=history)
         if text is not None:
             return Retrieval(text=text, confidence="verified",
                              origin="conversational", render="raw",
@@ -1251,6 +1293,45 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         return Retrieval(text=phrases.dont_know(lang),
                          confidence="unverified", origin="honest",
                          render="raw")
+    # Tomorrow's forecast (discipline CD2-FU-05, 2026-12-15):
+    # "Aur kal kaisa hoga?" after "aaj Lahore mein mosam kaisa hai?"
+    # is tomorrow's Lahore weather. The city comes from the message
+    # or, for a bare follow-up, from the last weather turn in
+    # history. No city anywhere -> ask which city, never guess one.
+    if weather_mod.detect_tomorrow_question(eff):
+        _place = weather_mod.detect_weather_question(eff) or ""
+        if not _place:
+            for _turn in reversed(history or []):
+                if _turn.get("role") == "user":
+                    _p = weather_mod.detect_weather_question(
+                        _turn.get("text", ""))
+                    if _p:
+                        _place = _p
+                        break
+        # The city regex captures a leading time word ("aaj lahore"
+        # for "aaj Lahore mein mosam kaisa hai?") — the current-
+        # weather geocoder is fuzzy enough to cope, but the forecast
+        # lookup is not. Strip it here.
+        _place = re.sub(r"^(aaj|kal)\s+", "", _place).strip()
+        if not _place:
+            if lang == "ur-Latn":
+                text = "Kal kis sheher ka mausam poochna hai? Sheher ka naam batayein."
+            elif lang == "ur":
+                text = "کل کس شہر کا موسم پوچھنا ہے؟ شہر کا نام بتائیں۔"
+            else:
+                text = "Which city's weather tomorrow would you like to know? Please tell me the city name."
+            return Retrieval(text=text, confidence="verified",
+                             origin="conversational", render="raw",
+                             conversational=True)
+        _found = weather_mod.get_tomorrow(_place)
+        if _found:
+            return Retrieval(text=weather_mod.render_tomorrow(
+                _found, lang), confidence="partial",
+                sources=_found["sources"], origin="weather",
+                render="raw")
+        return Retrieval(text=phrases.dont_know(lang),
+                         confidence="unverified", origin="honest",
+                         render="raw")
     weather_place = weather_mod.detect_weather_question(eff)
     if weather_place is not None:
         if weather_place == "":
@@ -1292,12 +1373,76 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                          confidence="unverified", origin="honest",
                          render="raw")
 
+    # 9b2. Weekday — "Aaj ka din kya hai?" / "Kal kya hai?". A computed
+    # fact, never a research dump: the date branch (9c) only matches
+    # "aaj ki date/tareekh", so "aaj ka din" fell to Tavily and came
+    # back as a dump about the song "Aaj Din Chadheya" (discipline
+    # CD-SHORT-03, 2026-12-15). "Kal kya hai?" is tomorrow's weekday
+    # ("hai" = present; "kal kya tha?" would be yesterday). The
+    # patterns require "kya hai"/"konsa din" so "aaj ka din kaisa
+    # guzar raha hai" (how is today going — casual) never matches.
+    _wd = re.search(
+        r"\b(aaj ka din kya hai|aaj konsa din hai|aaj kaun sa din hai|"
+        r"aaj din kya hai|what day is it today|what day is today|"
+        r"kal kya hai|kal konsa din hai|kal kaun sa din hai|"
+        r"kal ka din kya hai|what day is tomorrow|"
+        r"kal kya tha|kal konsa din tha)\b", eff.lower())
+    if _wd:
+        from datetime import datetime, timedelta, timezone as _tz
+        _now = datetime.now(_tz(timedelta(hours=5)))  # PKT
+        _wdays_en = ["Monday", "Tuesday", "Wednesday", "Thursday",
+                     "Friday", "Saturday", "Sunday"]
+        _wdays_ur = ["Peer", "Mangal", "Budh", "Jumeraat", "Juma",
+                     "Hafta", "Itwaar"]
+        _wdays_ur_script = ["پیر", "منگل", "بدھ", "جمعرات", "جمعہ",
+                            "ہفتہ", "اتوار"]
+        _tomorrow = ("tomorrow" in _wd.group(1) or
+                     ("kal" in _wd.group(1) and "tha" not in _wd.group(1)))
+        _yesterday = "tha" in _wd.group(1)
+        _day = _now + timedelta(days=1 if _tomorrow else
+                                (-1 if _yesterday else 0))
+        _wi = _day.weekday()
+        if lang == "ur":
+            _w = _wdays_ur_script[_wi]
+            if _tomorrow:
+                text = f"کل {_w} ہے۔"
+            elif _yesterday:
+                text = f"کل {_w} تھا۔"
+            else:
+                text = f"آج {_w} ہے۔"
+        elif lang == "en":
+            _w = _wdays_en[_wi]
+            if _tomorrow:
+                text = f"Tomorrow is {_w}."
+            elif _yesterday:
+                text = f"Yesterday was {_w}."
+            else:
+                text = f"Today is {_w}."
+        else:
+            _w = _wdays_ur[_wi]
+            if _tomorrow:
+                text = f"Kal {_w} hai."
+            elif _yesterday:
+                text = f"Kal {_w} tha."
+            else:
+                text = f"Aaj {_w} hai."
+        return Retrieval(text=text, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
     # 9c. Today's date (PKT) — "Aaj ki date kya hai?". A computed
     # fact, never a news dump: the news branch (step 10) answered it
     # with stale headlines (100-question battery #98, 2026-12-13).
+    # Bare "tareekh kya hai" (discipline CD2-FU-10, 2026-12-15):
+    # "Aur tareekh kya hai?" after a time question means the DATE,
+    # but the KB's "history" entry answered it (tareekh = history).
+    # Guarded: only at the start or after aur/aaj/abhi — "Pakistan
+    # ki tareekh kya hai?" (history) must NOT match.
     if re.search(r"\b(aaj ki date|aaj ki tareekh|today'?s date|"
                  r"what is the date|date kya hai|aaj date)\b",
-                 eff.lower()):
+                 eff.lower()) or re.search(
+                     r"(^|\b(aur|aaj|abhi)\s+)tareekh kya hai\b",
+                     eff.lower()):
         from datetime import datetime, timedelta, timezone as _tz
         now = datetime.now(_tz(timedelta(hours=5)))  # PKT
         months_ur = ["", "جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون",
@@ -1469,6 +1614,27 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                                      render_data={"word": key,
                                                   "meaning": word})
     hit = kb.lookup(query)
+    # Roman-Urdu triggers (discipline Batch 2, 2026-12-15):
+    # _to_english_topic rewrites "ki/kya/hai" to "of/what/is", so a
+    # Roman-Urdu trigger never phrase-matches the translated query
+    # and an English trigger wins instead ("Pakistan ki national
+    # language kya hai?" answered by the "national language of
+    # pakistan" entry, with its extra English sentence). Try the raw
+    # question too and take the better hit — compared by the KB's
+    # own sort key (topic_overlap, phrase_match, score, trigger
+    # length), so a more specific translated hit ("where is quaid e
+    # azam buried", topic_overlap 3) still beats a generic raw hit
+    # ("quaid e azam", topic_overlap 2) when both score 1.0.
+    if lang in ("ur-Latn", "ur"):
+        _raw = kb.search_ranked(effective, top_n=1)
+        _tr = kb.search_ranked(query, top_n=1)
+        if _raw:
+            _raw_key = (_raw[0][3], _raw[0][4], _raw[0][1],
+                        len(_raw[0][0]["_tokens"]))
+            _tr_key = (_tr[0][3], _tr[0][4], _tr[0][1],
+                       len(_tr[0][0]["_tokens"])) if _tr else None
+            if _tr_key is None or _raw_key >= _tr_key:
+                hit = (_raw[0][0], _raw[0][1], _raw[0][2])
     if hit:
         entry, score, conf = hit
         if entry["answer"] == "JOKE":

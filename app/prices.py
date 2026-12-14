@@ -120,13 +120,30 @@ def detect_price_questions(message: str):
     A price question is a commodity word + a price word, or a
     commodity + "aaj" + a question word ("Aaj gold kya hai" means
     today's gold price in the owner's daily use). Deduplicated by
-    search subject (gold/sona/sone are one lookup)."""
+    search subject (gold/sona/sone are one lookup).
+
+    NOT a price question (2026-12-15, discipline CD-IRR-05):
+    a USAGE question — "Chai mein cheeni kitni dalni chahiye?"
+    asks how much sugar to ADD, not sugar's price. When the
+    "kitni/kitna/kitne" is followed by a usage verb (dalni, milana,
+    pakana, ubalna...) and no explicit price word (price/rate/
+    qeemat/bhaav/value) is present, the commodity is an ingredient,
+    not a price ask.
+    """
     low = (message or "").lower()
     words = set(re.findall(r"[a-z]+", low))
     if not (words & _PRICE_WORDS
             or ("aaj" in words and words & {"kya", "kia", "hai", "hy",
                                             "kitna", "kitne", "kaun",
                                             "kab"})):
+        return []
+    _EXPLICIT_PRICE = {"price", "rate", "qemat", "qeemat", "kimat",
+                       "keemat", "bhaav", "bhav", "bhao", "value",
+                       "qimat"}
+    _USAGE_VERB_RE = re.compile(
+        r"\b(kitni|kitna|kitne)\b[^.?!]{0,12}\b(dalni|dalna|dalo|"
+        r"daalna|milana|milao|pakana|ubalna|ubalo|banana|lagana)\b")
+    if _USAGE_VERB_RE.search(low) and not (words & _EXPLICIT_PRICE):
         return []
     hits = []
     for key in COMMODITIES:

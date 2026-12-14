@@ -1117,7 +1117,8 @@ def _lang_table(table: dict, lang: str) -> list:
     return table.get(lang) or table.get("ur-Latn") or list(table.values())[0]
 
 
-def _echo_keywords(text: str, lang: str, history_kws: list) -> str:
+def _echo_keywords(text: str, lang: str, history_kws: list,
+                   salient_only: bool = False) -> str:
     """Append the memory echo for history keywords not already in
     the reply (at most three). This is the proof-of-memory: the reply
     carries the salient nouns from earlier turns. Salience first:
@@ -1128,6 +1129,15 @@ def _echo_keywords(text: str, lang: str, history_kws: list) -> str:
     noun ("interview", "ghari", "bukhaar", "mausam") never made it
     in (Round 5 real-conv 62/80: memory 11/22). The set mirrors
     router._LIFE + the detect_topic vocabulary.
+
+    FC-051/FC-052 (2026-12-15, discipline baseline 46/120): the echo
+    must NEVER carry a non-salient word. A filler/verb/particle from
+    the user's turn ("sirf", "tip", "cheeni", "dalni", "today",
+    "practice") stapled as "X ki baat yaad rahegi" reads as a word
+    list, not memory — and on a single-turn probe with no history at
+    all it is false by definition (there is nothing to remember).
+    With salient_only=True only topic nouns echo; when none is
+    missing the reply is left alone.
     """
     missing = [k for k in history_kws if k.lower() not in text.lower()]
     if not missing:
@@ -1137,9 +1147,14 @@ def _echo_keywords(text: str, lang: str, history_kws: list) -> str:
     # ("last", "yaar", "jana") used to fill the slots and make the
     # echo read like a word list. When nothing salient is missing,
     # fall back to the first two generic keywords so the echo is
-    # never empty for a non-topic history.
+    # never empty for a non-topic history — unless salient_only,
+    # in which case a non-topic history gets NO echo at all (there
+    # is no memory to prove).
     salient = [k for k in missing if k.lower() in _ECHO_SALIENT]
-    picked = salient[:4] if salient else missing[:2]
+    if salient_only:
+        picked = salient[:4]
+    else:
+        picked = salient[:4] if salient else missing[:2]
     tpl = _ECHO.get(lang) or _ECHO["ur-Latn"]
     for kw in picked:
         text += tpl.format(kw=kw)
@@ -1196,7 +1211,15 @@ def compose_chat(message: str, lang: str, history: list | None = None,
     # "bowling" from T3).
     kws = extract_keywords(message, history)
     cur_kws = extract_keywords(message, [])
-    hist_kws = [k for k in kws if k not in cur_kws]
+    # History keywords — including ones the current turn repeats.
+    # A repeated topic is STILL memory (Round 5 C4T4: "interview"
+    # is in history T2/T3 AND in the current turn T4; the old
+    # `kws minus cur_kws` subtraction hid it from the history echo,
+    # so only the current-turn echo carried it). FC-051/FC-052
+    # (2026-12-15): with history keywords complete, the current-turn
+    # echo is unnecessary for memory — and on a first turn it is
+    # false by definition (there is nothing to remember yet).
+    hist_kws = extract_keywords("", history)
     hist_kws_echo = list(reversed(hist_kws))
 
     # Current-turn echo, salience-ordered: the reply must echo the
@@ -1216,17 +1239,42 @@ def compose_chat(message: str, lang: str, history: list | None = None,
 
     def _with_echo(text: str) -> str:
         # Memory proof for the early-return kinds (dua / music /
-        # link / ...): the CURRENT turn's salient keyword first
-        # (C4T4: the dua reply must mention "interview", which is
-        # in THIS turn, not in history), then the history keywords.
-        _cur_sal = [k for k in cur_kws
-                    if k.lower() in _ECHO_SALIENT][:2]
-        if _cur_sal:
-            text = _echo_keywords(text, lang, _cur_sal)
-        return _echo_keywords(text, lang, hist_kws_echo)
+        # link / ...): the HISTORY keywords only, salient only.
+        # FC-051/FC-052 (2026-12-15): the old code echoed the
+        # CURRENT turn's salient keyword first — on a first turn
+        # that stapled the user's own just-said words onto the
+        # reply as "remembered" ("safar ki baat yaad rahegi" on a
+        # single-turn dua request, discipline CD2-LIST-11). A
+        # repeated topic is still memory (hist_kws now includes
+        # history keywords even when the current turn repeats them
+        # — C4T4 "interview"), so the history echo alone carries
+        # it, and a first turn gets no echo at all.
+        return _echo_keywords(text, lang, hist_kws_echo,
+                              salient_only=True)
 
     if kind == "dua":
-        return _with_echo(_pick(_lang_table(_DUA, lang), seed, offset))
+        dua = _pick(_lang_table(_DUA, lang), seed, offset)
+        # Purpose header (R4-12 / FC-052, 2026-12-15): a dua must
+        # name what it is FOR ("interview ke liye aik dua") — the
+        # fixed template cannot, and the old current-turn echo
+        # ("interview ki baat yaad rahegi.") was the only carrier.
+        # The turn's first salient keyword is carried as a header
+        # FRAGMENT ("Interview ke liye: ..."), not a sentence and
+        # not an echo suffix — so a one-dua reply stays within its
+        # sentence bound (discipline CD2-LIST-11) while the purpose
+        # is still named. Skipped when the template already names
+        # the purpose, or when there is no salient keyword.
+        _purp = [k for k in cur_kws if k.lower() in _ECHO_SALIENT]
+        if _purp and _purp[0].lower() not in dua.lower():
+            _hdr = {
+                "ur-Latn": "{kw} ke liye: ",
+                "ur": "{kw} کے لیے: ",
+                "en": "For {kw}: ",
+                "pa": "{kw} دے لئی: ",
+                "pa-Latn": "{kw} de layee: ",
+            }.get(lang) or "{kw} ke liye: "
+            dua = _hdr.format(kw=_purp[0]) + dua
+        return _with_echo(dua)
     if kind == "music":
         return _with_echo(_pick(_lang_table(_MUSIC, lang), seed, offset))
     if kind == "playback":
@@ -1284,10 +1332,24 @@ def compose_chat(message: str, lang: str, history: list | None = None,
                 "pa-Latn": "Dasso, hor ki gal hai?",
             }.get(lang) or "Batao, aur kya baat hai?"
             _text = _lead + " " + _ask
-            if len(cur_kws) > 1:
-                _text = _echo_keywords(_text, lang, _cur_echo)
+            # FC-051/FC-052 (2026-12-15): the feeling lead has no
+            # topic slot, so the turn's OTHER salient keywords —
+            # the cause ("gym" in "gym join ki, jism dard kar raha
+            # hai", Round 5 C13T1) — would otherwise vanish from
+            # the reply entirely. Echo them, salient only, never
+            # the feeling word itself ("dard" already IS the lead).
+            _feel_words = next(w for k, w, _t in _FEELINGS
+                               if k == _feel)
+            _feel_wl = {w.lower() for w in _feel_words}
+            _feel_echo = [k for k in cur_kws
+                          if k.lower() in _ECHO_SALIENT
+                          and k.lower() not in _feel_wl]
+            if _feel_echo:
+                _text = _echo_keywords(_text, lang, _feel_echo,
+                                       salient_only=True)
             if history:
-                _text = _echo_keywords(_text, lang, hist_kws_echo)
+                _text = _echo_keywords(_text, lang, hist_kws_echo,
+                                       salient_only=True)
             return _text
 
     if kind == "opinion":
@@ -1313,9 +1375,14 @@ def compose_chat(message: str, lang: str, history: list | None = None,
     # two of them, so a turn like "match ke baad chai, mausam bhi
     # acha tha" echoes both "chai" AND "mausam" (Round 4 C3T4: the
     # memory keyword "mausam" is the third current keyword).
+    # FC-051/FC-052 (2026-12-15): salient keywords only — filler
+    # words ("sirf", "tip", "cheeni", "dalni") never echo. The
+    # missing-check inside _echo_keywords skips keywords the
+    # lead/body already carries.
     if len(cur_kws) > 1:
-        text = _echo_keywords(text, lang, _cur_echo)
+        text = _echo_keywords(text, lang, _cur_echo, salient_only=True)
     # History echo — the memory proof (earliest-first: the topic).
     if history:
-        text = _echo_keywords(text, lang, hist_kws_echo)
+        text = _echo_keywords(text, lang, hist_kws_echo,
+                              salient_only=True)
     return text

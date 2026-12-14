@@ -45,6 +45,11 @@ ROMAN_URDU_WORDS = {
     # "hy" is the common Roman Urdu spelling of "hai" ("kia baat hy").
     "kuch", "kuchh", "bhi", "bhii", "nahii", "nahin", "hy",
     "gussa", "naraz", "maaf", "sorry", "latifa", "kahani", "geet",
+    # "wah" (discipline CD-CASUAL-03, 2026-12-15): a bare "wah" is a
+    # Roman Urdu interjection of appreciation — without this marker
+    # it detected as "other" and got an English reply, but the
+    # criterion requires a warm Roman Urdu reply.
+    "wah",
     # "joke" is deliberately NOT here (2026-12-15, joke-language
     # fix): it is an English loanword (see _LOANWORDS) AND an
     # English word — with it in this set, "tell me a joke" (4
@@ -105,6 +110,17 @@ _LOANWORDS = {"song", "poem", "joke", "story", "motivational", "geet",
               # only because it is genuinely ambiguous; "to" is not.
               "to"}
 
+# Bare interjections (C-15, composer design v2): a last clause made
+# only of these words has no question or content of its own, so it
+# never steers the reply language — the question's core wins.
+# "acha", "ok", "wah", "theek hai" and their kin.
+_BARE_INTERJECTIONS = {
+    "acha", "achha", "acha ji", "achha ji", "ok", "okay", "wah",
+    "wah bhai", "theek hai", "theek", "han", "haan", "ji", "bhai",
+    "bhai jan", "hmm", "oh", "arre", "oye", "acha theek hai",
+    "theek hai bhai", "ok bhai", "acha bhai",
+}
+
 ENGLISH_GREETINGS = {"hi", "hello", "hey", "good morning", "good evening",
                      "good afternoon", "how are you", "how's it going"}
 
@@ -140,7 +156,13 @@ BENGALI_BLOCK = re.compile(r"[\u0980-\u09FF]")
 ROMAN_PAK_MARKERS = {
     "pa-Latn": {"kiddan", "tusi", "tuhada", "tuhadi", "mainu", "changa",
                 "kiddan ho", "tusi kiddan", "gal", "gallan", "dasda",
-                "karange", "rakha", "dhannvad", "sat", "akal"},
+                "karange", "rakha", "dhannvad", "sat", "akal",
+                # Punjabi markers from the CD2-LANG-06 battery
+                # (2026-12-15): "sohna", "wadhiya", "ithay" are
+                # distinctive Punjabi words — the detector must know
+                # them, or a Punjabi answer is misread as Roman Urdu
+                # and discarded by stage_language (LANG-06).
+                "sohna", "wadhiya", "ithay"},
     # Roman Sindhi: "Tuhinjo nalo chha ahe?" detected as "other"
     # before these markers (identity failure, owner test 2026-12-13).
     "sd-Latn": {"tawhin", "tuhinjo", "tuhinji", "tawhan", "kiyen",
@@ -243,6 +265,48 @@ def _detect_arabic_script(text: str) -> str:
     return best
 
 
+def _is_bare_interjection(clause: str) -> bool:
+    """A last clause with no question or content of its own — only
+    interjection / vocative words ("acha", "ok", "wah", "theek hai"
+    and kin, C-15). Such a clause never steers the reply language."""
+    words = _words(clause)
+    if not words:
+        return True
+    return all(w in _BARE_INTERJECTIONS for w in words)
+
+
+def _single_clause_language(clause: str):
+    """Language of one clause, or None when inconclusive. Used by
+    the C-15 last-clause rule in detect_language: a clause with a
+    Roman Urdu marker and no English evidence is Roman Urdu; a
+    clause with English evidence and no Roman Urdu marker is
+    English; anything else is inconclusive and the caller falls
+    through to the full-message logic."""
+    words = _words(clause)
+    if not words:
+        return None
+    pak_scores = _score_roman_pak(words, clause.lower())
+    best_pak = max(pak_scores, key=lambda k: pak_scores[k])
+    # Same threshold as the full-message rule: 2+ hits, or 1 hit in
+    # a short clause. A single shared word ("apni" is Bengali AND
+    # Roman Urdu) must never flip a long clause to another language
+    # (regression 2026-12-15: the music-guide answer detected as
+    # bn-Latn on "apni" alone).
+    if pak_scores[best_pak] >= 2 or \
+            (pak_scores[best_pak] == 1 and len(words) <= 4):
+        return best_pak
+    roman_hits = sum(1 for w in words if w in ROMAN_URDU_WORDS)
+    english_hits = [w for w in _words(_strip_proper_nouns(clause))
+                    if w in ENGLISH_WORDS and w not in _LOANWORDS]
+    if roman_hits >= 2:
+        return "ur-Latn"
+    if roman_hits == 1 and not english_hits:
+        return "ur-Latn"
+    if english_hits:
+        return "en"
+    return None
+
+
 def detect_language(text: str) -> str:
     """Return 'en', 'ur-Latn', 'ur', 'ar', 'hi', 'pa', 'pa-Latn', 'sd',
     'sd-Latn', 'ps', 'ps-Latn', 'bal', 'bal-Latn', 'skr', 'skr-Latn',
@@ -267,6 +331,23 @@ def detect_language(text: str) -> str:
         return "ar"
     if DEVANAGARI_BLOCK.search(text):
         return "hi"
+    # C-15 (composer design v2, discipline CD2-MIX-02/03, 2026-12-15):
+    # mixed-language input follows the user's steering — the language
+    # of the last clause wins; if the last clause is a bare
+    # interjection ("acha", "ok", "wah", "theek hai" and kin, with no
+    # question or content of its own), the language of the question's
+    # core wins. Only when the clauses disagree in language does this
+    # fire; otherwise the full-message logic below gives the same
+    # answer. Inconclusive core -> fall through.
+    _clauses = [c.strip() for c in re.split(r"[?!.]+", text)
+                if c.strip()]
+    if len(_clauses) >= 2:
+        _core = _clauses[-1]
+        if _is_bare_interjection(_core):
+            _core = _clauses[-2]
+        _cl = _single_clause_language(_core)
+        if _cl is not None:
+            return _cl
     words = _words(text)
     if not words:
         return "en"

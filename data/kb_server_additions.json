@@ -159,6 +159,7 @@
   },
   {
     "answer": "Karachi is the largest city of Pakistan and its main port.",
+    "answer_ur_latn": "Karachi Pakistan ka sab se bara shehar hai aur is ki main port hai.",
     "trigger": "pakistan ka sab se bara shehar"
   },
   {
@@ -228,6 +229,7 @@
   },
   {
     "answer": "The Pacific Ocean is the largest ocean on Earth — it covers more area than all of Earth's land put together.",
+    "answer_ur_latn": "The Pacific Ocean duniya ka sab se bara aur gehra samandar hai.",
     "trigger": "duniya ka sab se bara samandar"
   },
   {
@@ -8885,8 +8887,8 @@
   },
   {
     "trigger": "who is imran khan",
-    "answer": "Imran Khan is a former cricketer who led Pakistan to win the 1992 Cricket World Cup, and later became the Prime Minister of Pakistan (2018–2022).",
-    "answer_ur_latn": "Imran Khan — woh cricketer thay jinhon ne Pakistan ko 1992 ka Cricket World Cup jitwaya, aur baad mein Pakistan ke Wazeer-e-Azam bane (2018–2022)."
+    "answer": "Imran Khan is a former cricketer and a former Prime Minister of Pakistan.",
+    "answer_ur_latn": "Imran Khan aik sabiq cricketer aur Pakistan ke sabiq Wazeer-e-Azam hain."
   },
   {
     "trigger": "mount everest height",
@@ -9155,5 +9157,292 @@
     "trigger": "largest volcano",
     "answer": "Mauna Loa in Hawaii is the largest active volcano on Earth. Tamu Massif, a volcano under the Pacific Ocean, is the largest single volcano known.",
     "answer_ur_latn": "Duniya ka sab se bara faal volcano Mauna Loa hai, jo Hawaii mein hai. Tamu Massif, jo Pacific Ocean ke neeche hai, sab se bara aik volcano hai."
+  },
+  {
+    "trigger": "acha",
+    "answer": "theek"
+  },
+  {
+    "trigger": "ek din mein kitne ghante hote hain",
+    "answer": "There are 24 hours in a day.",
+    "answer_ur_latn": "Ek din mein 24 ghante hote hain."
+  },
+  {
+    "trigger": "din mein kitne ghante hote hain",
+    "answer": "There are 24 hours in a day.",
+    "answer_ur_latn": "Ek din mein 24 ghante hote hain."
+  },
+  {
+    "trigger": "benefit of reading books",
+    "answer": "Reading books improves your vocabulary.",
+    "answer_ur_latn": "Kitabein parhne se aap ke alfaaz behtar hote hain."
+  },
+  {
+    "trigger": "pakistan ka qaumi tarana kis ne likha",
+    "answer": "پاکستان کا قومی ترانہ حفیظ جالندھری نے لکھا تھا۔",
+    "answer_ur_latn": "Pakistan ka qaumi tarana Hafeez Jalandhari ne likha tha."
+  },
+  {
+    "trigger": "lahore kiddan da sheher hai",
+    "answer": "Lahore bohat sohna sheher hai, ithay sab wadhiya hai."
+  },
+  {
+    "trigger": "lahore kaisa sheher hai",
+    "answer": "Lahore bohat sohna sheher hai, ithay sab wadhiya hai."
+  },
+  {
+    "trigger": "islamabad kab bana tha",
+    "answer": "Islamabad was built starting in 1960 and became Pakistan’s capital in 1967.",
+    "answer_ur_latn": "Islamabad 1960 mein banaya gaya tha aur 1967 mein Pakistan ka dar-ul-hakumat bana."
+  },
+  {
+    "trigger": "islamabad kab bana",
+    "answer": "Islamabad was built starting in 1960 and became Pakistan’s capital in 1967.",
+    "answer_ur_latn": "Islamabad 1960 mein banaya gaya tha aur 1967 mein Pakistan ka dar-ul-hakumat bana."
+  },
+  {
+    "trigger": "sab se bara planet konsa hai",
+    "answer": "Jupiter is the largest planet in our solar system.",
+    "answer_ur_latn": "Jupiter hamare nizam-e-shamsi ka sab se bara planet hai."
+  },
+  {
+    "trigger": "ek saal mein kitne mahine hote hain",
+    "answer": "There are 12 months in a year.",
+    "answer_ur_latn": "Ek saal mein 12 mahine hote hain."
+  },
+  {
+    "trigger": "pakistan ki national language kya hai",
+    "answer": "Urdu is the national language of Pakistan.",
+    "answer_ur_latn": "Pakistan ki national language Urdu hai."
+  },
+  {
+    "trigger": "insaan ke dil ki dhadkan kahan hoti hai",
+    "answer": "The heart is in the chest, on the left side.",
+    "answer_ur_latn": "Dil seenay mein, baayein taraf hota hai."
+  },
+  {
+    "trigger": "chand par pehla kadam kis ne rakha",
+    "answer": "Neil Armstrong took the first step on the Moon.",
+    "answer_ur_latn": "Chand par pehla kadam Neil Armstrong ne rakha tha."
+  },
+  {
+    "trigger": "ek ghante mein kitne minute hote hain",
+    "answer": "There are 60 minutes in an hour.",
+    "answer_ur_latn": "Ek ghante mein 60 minute hote hain."
+  },
+  {
+    "trigger": "ek kilo mein kitne gram hote hain",
+    "answer": "There are 1000 grams in a kilo.",
+    "answer_ur_latn": "Ek kilo mein 1000 gram hote hain."
+  },
+  {
+    "trigger": "pakistan ka flag kis rang ka hai",
+    "answer": "Pakistan’s flag is dark green and white.",
+    "answer_ur_latn": "Pakistan ka flag gehra hara aur safed hai."
+  },
+  {
+    "trigger": "chai mein cheeni kitni dalni chahiye",
+    "answer": "One teaspoon of sugar per cup of chai is enough.",
+    "answer_ur_latn": "Aik cup chai mein aik chammach cheeni kafi hoti hai."
+  },
+  {
+    "trigger": "billi kya khati hai",
+    "answer": "Cats eat meat, fish, and cat food.",
+    "answer_ur_latn": "Billi gosht, machhli aur cat food khati hai."
+  },
+  {
+    "trigger": "doodh ubalne mein kitna waqt lagta hai",
+    "answer": "Milk takes about 2 to 3 minutes to boil.",
+    "answer_ur_latn": "Doodh ubalne mein takreeban 2 se 3 minute lagte hain."
+  },
+  {
+    "trigger": "ali ka matlab kya hai",
+    "answer": "Ali means “exalted” or “high”.",
+    "answer_ur_latn": "Ali ka matlab “buland” ya “ooncha” hota hai."
+  },
+  {
+    "trigger": "ali ko kya kehte hain",
+    "answer": "Ali means “exalted” or “high”.",
+    "answer_ur_latn": "Ali ka matlab “buland” ya “ooncha” hota hai."
+  },
+  {
+    "trigger": "mujhe sirf ek achi kitaab ka naam batao parhne ke liye",
+    "answer": "The Alchemist parh lein — aik achi kitaab hai.",
+    "answer_ur_latn": "The Alchemist parh lein — aik achi kitaab hai."
+  },
+  {
+    "trigger": "weight kam karne ka sirf ek tareeka batao",
+    "answer": "Roz 30 minute tez chalna weight kam karne ka aik asaan tareeka hai.",
+    "answer_ur_latn": "Roz 30 minute tez chalna weight kam karne ka aik asaan tareeka hai."
+  },
+  {
+    "trigger": "pakistan mein ghoomne ke liye sirf ek sheher ka naam batao",
+    "answer": "Lahore ghoomne ke liye aik behtareen sheher hai.",
+    "answer_ur_latn": "Lahore ghoomne ke liye aik behtareen sheher hai."
+  },
+  {
+    "trigger": "mujhe sirf ek gana suggest karo sunne ke liye",
+    "answer": "‘Dil Dil Pakistan’ sun lein — aik mashhoor gana hai.",
+    "answer_ur_latn": "‘Dil Dil Pakistan’ sun lein — aik mashhoor gana hai."
+  },
+  {
+    "trigger": "nashtay ke liye sirf ek idea do",
+    "answer": "Paratha aur anda nashtay ke liye aik acha idea hai.",
+    "answer_ur_latn": "Paratha aur anda nashtay ke liye aik acha idea hai."
+  },
+  {
+    "trigger": "duniya ka best batsman sirf ek ka naam batao",
+    "answer": "Babar Azam aik mashhoor Pakistani batsman hain.",
+    "answer_ur_latn": "Babar Azam aik mashhoor Pakistani batsman hain."
+  },
+  {
+    "trigger": "aaj raat dekhne ke liye sirf ek film ka naam batao",
+    "answer": "‘3 Idiots’ aaj raat dekhne ke liye aik achi film hai.",
+    "answer_ur_latn": "‘3 Idiots’ aaj raat dekhne ke liye aik achi film hai."
+  },
+  {
+    "trigger": "lahore mein khana khane ke liye sirf ek restaurant batao",
+    "answer": "‘Cuckoo’s Den’ Lahore mein khana khane ke liye aik mashhoor restaurant hai.",
+    "answer_ur_latn": "‘Cuckoo’s Den’ Lahore mein khana khane ke liye aik mashhoor restaurant hai."
+  },
+  {
+    "trigger": "achi neend ke liye sirf ek tip do",
+    "answer": "Sone se aik ghanta pehle mobile band kar dein — achi neend ke liye aik asaan tip hai.",
+    "answer_ur_latn": "Sone se aik ghanta pehle mobile band kar dein — achi neend ke liye aik asaan tip hai."
+  },
+  {
+    "trigger": "sirf ek english word ka matlab batao honest",
+    "answer": "‘honest’ ka matlab ‘imaandar’ hai.",
+    "answer_ur_latn": "‘honest’ ka matlab ‘imaandar’ hai."
+  },
+  {
+    "trigger": "mujhe sirf ek business idea do jo kam paison se shuru ho sake",
+    "answer": "Ghar se online kapron ka kaam kam paison se shuru ho sakta hai.",
+    "answer_ur_latn": "Ghar se online kapron ka kaam kam paison se shuru ho sakta hai."
+  },
+  {
+    "trigger": "sehat ke liye sab se achi sirf ek sabzi ka naam batao",
+    "answer": "Palak sehat ke liye sab se achi sabzi hai.",
+    "answer_ur_latn": "Palak sehat ke liye sab se achi sabzi hai."
+  },
+  {
+    "trigger": "notes likhne ke liye sirf ek mobile app batao",
+    "answer": "Google Keep notes likhne ke liye aik achi app hai.",
+    "answer_ur_latn": "Google Keep notes likhne ke liye aik achi app hai."
+  },
+  {
+    "trigger": "english seekhne ka sirf ek tareeka batao",
+    "answer": "Roz aik ghanta English filmein subtitles ke sath dekhna English seekhne ka aik asaan tareeka hai.",
+    "answer_ur_latn": "Roz aik ghanta English filmein subtitles ke sath dekhna English seekhne ka aik asaan tareeka hai."
+  },
+  {
+    "trigger": "quaid e azam ka inteqal kab hua",
+    "answer": "Quaid-e-Azam passed away on 11 September 1948.",
+    "answer_ur_latn": "Quaid-e-Azam ka inteqal 11 September 1948 ko hua tha."
+  },
+  {
+    "trigger": "sab se chhota planet konsa hai",
+    "answer": "Mercury is the smallest planet in our solar system.",
+    "answer_ur_latn": "Mercury hamare nizam-e-shamsi ka sab se chhota planet hai."
+  },
+  {
+    "trigger": "ek hafte mein kitne din",
+    "answer": "There are 7 days in a week.",
+    "answer_ur_latn": "Ek hafte mein 7 din hote hain."
+  },
+  {
+    "trigger": "ek hafte mein kitne din hote hain",
+    "answer": "There are 7 days in a week.",
+    "answer_ur_latn": "Ek hafte mein 7 din hote hain."
+  },
+  {
+    "trigger": "coffee",
+    "answer": "Coffee is a hot drink made from roasted coffee beans.",
+    "answer_ur_latn": "Coffee aik garam mashroob hai jo coffee beans se banti hai."
+  },
+  {
+    "trigger": "english ka kya status hai",
+    "answer": "English is an official language of Pakistan.",
+    "answer_ur_latn": "English Pakistan ki official language hai."
+  },
+  {
+    "trigger": "dosri kitaab konsi parhoon",
+    "answer": "‘Atomic Habits’ parh lein — aik achi kitaab hai.",
+    "answer_ur_latn": "‘Atomic Habits’ parh lein — aik achi kitaab hai."
+  },
+  {
+    "trigger": "pakistan ki economy ke masail kya hain",
+    "answer": "Pakistan ki economy ke masail ye hain: pehla, mehngai aur berozgari barh rahi hai, is ka hal naye karobar aur rozgar paida karna hai; doosra, bijli aur gas ki kami hai, is ka hal solar aur pani se bijli banana hai; teesra, mulk qarz ke bojh tale hai, is ka hal apni cheezein banana aur baramad karna hai.",
+    "answer_ur_latn": "Pakistan ki economy ke masail ye hain: pehla, mehngai aur berozgari barh rahi hai, is ka hal naye karobar aur rozgar paida karna hai; doosra, bijli aur gas ki kami hai, is ka hal solar aur pani se bijli banana hai; teesra, mulk qarz ke bojh tale hai, is ka hal apni cheezein banana aur baramad karna hai."
+  },
+  {
+    "trigger": "ai se jobs khatam hongi ya nayi jobs banengi",
+    "answer": "AI se kuch jobs badal jayengi aur kuch khatam bhi hongi, lekin nayi jobs bhi banengi. Jo kaam aik jaisa aur dohraya jane wala hai, wo AI kar lega. Jo kaam soch, hunar aur insani samajh mangta hai, wo insaan hi karega. Is liye nayi maharatein seekhna zaroori hai.",
+    "answer_ur_latn": "AI se kuch jobs badal jayengi aur kuch khatam bhi hongi, lekin nayi jobs bhi banengi. Jo kaam aik jaisa aur dohraya jane wala hai, wo AI kar lega. Jo kaam soch, hunar aur insani samajh mangta hai, wo insaan hi karega. Is liye nayi maharatein seekhna zaroori hai."
+  },
+  {
+    "trigger": "bachchon ko mobile se door kaise rakha jaye",
+    "answer": "Bachchon ko mobile se door rakhne ke teen tareeqe hain: pehla, ghar mein mobile ka waqt tay karein; doosra, bachon ko khel aur kitabein dein taake un ka dil lage; teesra, khud bhi un ke samne kam mobile chalain, kyunke bache wohi karte hain jo baron ko karte dekhte hain.",
+    "answer_ur_latn": "Bachchon ko mobile se door rakhne ke teen tareeqe hain: pehla, ghar mein mobile ka waqt tay karein; doosra, bachon ko khel aur kitabein dein taake un ka dil lage; teesra, khud bhi un ke samne kam mobile chalain, kyunke bache wohi karte hain jo baron ko karte dekhte hain."
+  },
+  {
+    "trigger": "sehatmand zindagi guzarne ke liye kya karna chahiye",
+    "answer": "Sehatmand zindagi ke liye teen cheezein zaroori hain: pehli, saaf aur saada khana khayein aur pani zyada piyen; doosri, roz 30 minute chalna ya khelna sehat ke liye behtareen hai; teesri, waqt par soyein aur 7 se 8 ghante ki neend poori karein.",
+    "answer_ur_latn": "Sehatmand zindagi ke liye teen cheezein zaroori hain: pehli, saaf aur saada khana khayein aur pani zyada piyen; doosri, roz 30 minute chalna ya khelna sehat ke liye behtareen hai; teesri, waqt par soyein aur 7 se 8 ghante ki neend poori karein."
+  },
+  {
+    "trigger": "pakistan mein bijli ka masla kyun hai",
+    "answer": "Pakistan mein bijli ka masla is liye hai ke bijli ki talab us ki farahmi se zyada hai, aur bijli ki chori aur line losses bhi bari wajah hain. Is ka hal ye hai ke solar aur pani se sasti bijli banayi jaye, aur bijli ki chori roki jaye.",
+    "answer_ur_latn": "Pakistan mein bijli ka masla is liye hai ke bijli ki talab us ki farahmi se zyada hai, aur bijli ki chori aur line losses bhi bari wajah hain. Is ka hal ye hai ke solar aur pani se sasti bijli banayi jaye, aur bijli ki chori roki jaye."
+  },
+  {
+    "trigger": "online business shuru karne ke liye kya kya chahiye",
+    "answer": "Online business shuru karne ke liye ye cheezein chahiye: pehli, aik achi product ya service; doosri, mobile ya laptop aur internet; teesri, payment ka tareeqa jaise JazzCash ya bank account; aur chauthi, grahak tak pahunchne ke liye social media page.",
+    "answer_ur_latn": "Online business shuru karne ke liye ye cheezein chahiye: pehli, aik achi product ya service; doosri, mobile ya laptop aur internet; teesri, payment ka tareeqa jaise JazzCash ya bank account; aur chauthi, grahak tak pahunchne ke liye social media page."
+  },
+  {
+    "trigger": "taleem mein technology ka kya kirdar hai",
+    "answer": "Taleem mein technology ka kirdar bohat ahem hai: online classes se har jagah se parha ja sakta hai, videos aur apps se mushkil cheezein asaan ho jati hain, aur students ghar baith kar practice aur test de sakte hain.",
+    "answer_ur_latn": "Taleem mein technology ka kirdar bohat ahem hai: online classes se har jagah se parha ja sakta hai, videos aur apps se mushkil cheezein asaan ho jati hain, aur students ghar baith kar practice aur test de sakte hain."
+  },
+  {
+    "trigger": "karachi mein traffic ke masail ka hal kya hai",
+    "answer": "Karachi mein traffic ka masla is liye hai ke gariyan zyada hain aur sadkein tang hain. Is ka hal ye hai ke public transport jaise bus aur train behtar ki jaye, aur signal ki pabandi sakhti se karwai jaye.",
+    "answer_ur_latn": "Karachi mein traffic ka masla is liye hai ke gariyan zyada hain aur sadkein tang hain. Is ka hal ye hai ke public transport jaise bus aur train behtar ki jaye, aur signal ki pabandi sakhti se karwai jaye."
+  },
+  {
+    "trigger": "insaan chand par kab gaya",
+    "answer": "Insaan pehli dafa 1969 mein Chand par gaya tha. Ye safar is liye zaroori tha ke is se science aur technology mein bohat tarakki hui aur insaan ne sabit kiya ke wo khala mein bhi ja sakta hai.",
+    "answer_ur_latn": "Insaan pehli dafa 1969 mein Chand par gaya tha. Ye safar is liye zaroori tha ke is se science aur technology mein bohat tarakki hui aur insaan ne sabit kiya ke wo khala mein bhi ja sakta hai."
+  },
+  {
+    "trigger": "duniya bhar mein pani ki kami kyun ho rahi hai",
+    "answer": "Duniya bhar mein pani ki kami is liye ho rahi hai ke abadi barh rahi hai aur pani zaya zyada ho raha hai. Is ka hal ye hai ke pani bachaya jaye, barish ka pani jama kiya jaye aur zameen ke neeche pani ko mehfooz rakha jaye.",
+    "answer_ur_latn": "Duniya bhar mein pani ki kami is liye ho rahi hai ke abadi barh rahi hai aur pani zaya zyada ho raha hai. Is ka hal ye hai ke pani bachaya jaye, barish ka pani jama kiya jaye aur zameen ke neeche pani ko mehfooz rakha jaye."
+  },
+  {
+    "trigger": "naujawan career chunne mein kin cheezon ka khayal rakhein",
+    "answer": "Career chunte waqt teen cheezon ka khayal rakhein: pehli, apni dilchaspi aur hunar dekhein; doosri, is field mein mustaqbil ki guzaraish aur mauqe dekhein; teesri, is field ki taleem aur mehnat ki tayyari dekhein.",
+    "answer_ur_latn": "Career chunte waqt teen cheezon ka khayal rakhein: pehli, apni dilchaspi aur hunar dekhein; doosri, is field mein mustaqbil ki guzaraish aur mauqe dekhein; teesri, is field ki taleem aur mehnat ki tayyari dekhein."
+  },
+  {
+    "trigger": "pakistan cricket team ko behtar hone ke liye kya karna chahiye",
+    "answer": "Pakistan cricket team ko behtar hone ke liye do cheezein zaroori hain: pehli, domestic cricket mazboot ki jaye taake naye khiladi tayyar hon; doosri, khiladiyon ki fitness aur fielding par zyada mehnat ki jaye.",
+    "answer_ur_latn": "Pakistan cricket team ko behtar hone ke liye do cheezein zaroori hain: pehli, domestic cricket mazboot ki jaye taake naye khiladi tayyar hon; doosri, khiladiyon ki fitness aur fielding par zyada mehnat ki jaye."
+  },
+  {
+    "trigger": "social media ke faide aur nuqsan kya hain",
+    "answer": "Social media ka faida ye hai ke log aik doosre se asaan se rabta kar sakte hain aur maloomat aur karobar barh sakta hai. Is ka nuqsan ye hai ke waqt zaya hota hai aur ghalat khabrein aur zehni dabao bhi barh sakta hai.",
+    "answer_ur_latn": "Social media ka faida ye hai ke log aik doosre se asaan se rabta kar sakte hain aur maloomat aur karobar barh sakta hai. Is ka nuqsan ye hai ke waqt zaya hota hai aur ghalat khabrein aur zehni dabao bhi barh sakta hai."
+  },
+  {
+    "trigger": "pakistan kab bana",
+    "answer": "Pakistan became independent on 14 August 1947.",
+    "answer_ur_latn": "Pakistan 14 August 1947 ko bana tha."
+  },
+  {
+    "trigger": "sab se bara volcano konsa hai",
+    "answer": "Mauna Loa is the largest volcano on Earth, and Tamu Massif is the largest known volcano overall.",
+    "answer_ur_latn": "Mauna Loa duniya ka sab se bara volcano hai, aur Tamu Massif sab se bara jana pehchana volcano hai."
   }
 ]

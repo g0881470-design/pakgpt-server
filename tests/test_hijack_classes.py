@@ -153,10 +153,16 @@ def test_no_regression_creative_request_still_creative(msg):
 
 
 def test_no_regression_bare_kahani_sunao_is_interjection():
-    # Pre-existing behaviour (interjection early rule, before scoring):
-    # the bare two-word "Kahani sunao" routes CASUAL interjection.
-    # Not a guard regression — documented, out of scope for this merge.
-    assert _cat("Kahani sunao") == "CASUAL_CONVERSATION"
+    # CHANGED 2026-12-15 (discipline CD2-RV-01/04): the bare form
+    # "Kahani sunao" is a creative request, not an interjection —
+    # the discipline gate requires a story. "Sher sunao" routes
+    # GENERAL_KNOWLEDGE (not CREATIVE — the FB regression test
+    # requires exactly that category, since "sher" is also a lion;
+    # the pipeline's step 5b still composes the sher via composer
+    # detection). The FL-04-era behaviour (CASUAL) is superseded.
+    assert _cat("Kahani sunao") == "CREATIVE"
+    assert _cat("Sher sunao") == "GENERAL_KNOWLEDGE"
+    assert _cat("sunao") == "CASUAL_CONVERSATION"
 
 
 # --- HTTP-level: KB-backed factual cases reach the KB answer --------

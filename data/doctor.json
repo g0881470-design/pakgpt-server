@@ -1,1 +1,238 @@
-{"date": "2026-12-14", "emergency_first_en": "Call 1122 (Rescue) or an ambulance IMMEDIATELY — this may be an emergency. While help is on its way, do the steps below.", "emergency_first_ur_latn": "FAURI TAUR PAR 1122 (Rescue) ya ambulance ko call karein — ye emergency ho sakti hai. Madad aane tak neeche wale steps karein.", "entries": [{"answer_en": "If you have a fever, first tell me: how many days has it been? How high is it? Do you feel chills or shivering? Do you also have stomach or head pain? Basic advice: rest, drink plenty of water, eat light food, and you can place a damp cloth on your forehead. If the fever lasts more than 3 days, gets very high, or comes with vomiting, diarrhea or trouble breathing, see a doctor promptly. A doctor may advise a CBC or blood test. Paracetamol is commonly used for fever — this is general information only; take any medicine ONLY after consulting a doctor or pharmacist.", "answer_ur_latn": "Bukhar hai to pehle ye batayein: bukhar kitne din se hai? Kitna tez hai? Kya sardi lagti hai ya kapkapi hoti hai? Kya pait ya sir mein dard bhi hai? Basic salah: aram karein, zyada pani piyen, halka khana khayen, geela kapra maathe par rakh sakte hain. Agar bukhar 3 din se zyada rahe, bohat tez ho jaye, ya saath mein ulti, dast ya saans mein takleef ho to doctor ko fauri dikhayen. Doctor aap ko CBC ya blood test karwane ki salah de sakte hain. Paracetamol bukhar ke liye aam tor par use hoti hai — ye sirf aam maloomat hai, dawai SIRF doctor ya pharmacist ki salah ke baad hi lein.", "key": "fever", "kind": "symptom", "match": ["bukhar", "fever", "bukhaar", "temperature zyada", "high temperature"]}, {"answer_en": "If typhoid is suspected, first answer these questions one by one: is the fever high and lasting several days? Do you have stomach pain? Headache or weakness? Loss of appetite? Tell me which of these you have. Typhoid usually comes from contaminated water or food. Tests: a doctor may advise a CBC, blood culture or typhoid test (Widal). Antibiotics are used to treat typhoid — but antibiotics should be taken ONLY on a doctor's prescription, never on your own. Drink clean water, eat home-cooked food, and rest.", "answer_ur_latn": "Typhoid ka shak ho to pehle ye sawal, aik aik kar ke batayein: kya bukhar tez hai aur kai din se hai? Kya pait mein dard hai? Kya sir mein dard ya kamzori hai? Kya bhook nahi lag rahi? In mein se jo jo hai, batayein. Typhoid aam tor par ganda pani ya khana se hota hai. Test: doctor CBC, blood culture ya typhoid test (Widal) karwane ki salah de sakte hain. Antibiotics typhoid ke ilaj mein use hote hain — lekin antibiotics SIRF doctor ke prescription se lene chahiye, khud se kabhi na lein. Pani saaf piyen, khana ghar ka khayen, aram karein.", "key": "typhoid", "kind": "symptom", "match": ["typhoid", "typhoid hai", "tayfoid", "typhoid fever"]}, {"answer_en": "For a cold or flu: is your nose running or blocked? Do you have a sore throat? Do you also have a fever? How many days has it been? Basic advice: rest, drink warm water or soup, take steam, and keep your nose clean. A common cold usually gets better in 5-7 days. If the fever is high, you have trouble breathing, or it lasts more than a week, see a doctor.", "answer_ur_latn": "Sardi-zukam mein: kya naak beh rahi hai ya band hai? Kya gale mein dard hai? Kya bukhar bhi hai? Kitne din se hai? Basic salah: aram karein, garam pani ya soup piyen, bhaap lein (steam), naak saaf rakhein. Aam sardi 5-7 din mein theek ho jati hai. Agar bukhar zyada ho, saans mein takleef ho, ya 1 hafte se zyada rahe to doctor ko dikhayen.", "key": "cold_flu", "kind": "symptom", "match": ["sardi", "zukam", "zukham", "naak beh", "naak band", "cold", "flu", "nazla"]}, {"answer_en": "What kind of cough is it — dry or with phlegm? How many days has it been? Do you also have fever or breathlessness? Is it worse at night? Basic advice: drink warm water, avoid smoke and cold things, and rest your throat. If the cough lasts more than 2 weeks, there is blood in the phlegm, or you have trouble breathing, see a doctor promptly.", "answer_ur_latn": "Khansi kaisi hai — sookhi ya balgham wali? Kitne din se hai? Kya saath mein bukhar ya saans phoolna hai? Kya raat ko zyada hoti hai? Basic salah: garam pani piyen, dhuaan aur thandi cheezon se bachein, galay ko aram dein. Agar khansi 2 hafte se zyada rahe, balgham mein khoon aaye, ya saans mein takleef ho to doctor ko fauri dikhayen.", "key": "cough", "kind": "symptom", "match": ["khansi", "khasi", "cough", "khaansi"]}, {"answer_en": "About the headache: how many days has it been? Do you also feel like vomiting? Is your vision blurry? Is the pain on one side or all over? Basic advice: rest, drink plenty of water, lie in a dark quiet place, and get full sleep. If the pain suddenly becomes very severe, you have weakness on one side, or trouble speaking, call 1122 or a doctor IMMEDIATELY — this may be an emergency.", "answer_ur_latn": "Sir dard ke baare mein: kitne din se hai? Kya ulti bhi aati hai? Kya nazar dhandla hoti hai? Kya dard aik taraf hai ya poore sir mein? Basic salah: aram karein, pani zyada piyen, andheri aur khamosh jagah par lete rahen, neend poori karein. Agar dard achanak bohat tez ho, aik taraf kamzori ho, ya bolne mein mushkil ho to FAURI 1122 ya doctor ko call karein — ye emergency ho sakti hai.", "key": "headache", "kind": "symptom", "match": ["sir dard", "sir mein dard", "sar dard", "headache", "sir dukh"]}, {"answer_en": "About the stomach pain: where is it — upper, lower, or one side? Do you also have vomiting or diarrhea? Do you have a fever? Does the pain increase after eating? Basic advice: eat light food, drink plenty of water, and avoid heavy or spicy food. If the pain is very severe, there is blood, or vomiting does not stop, see a doctor promptly. A doctor may advise an ultrasound or stool test.", "answer_ur_latn": "Pait dard: dard kahan hai — upar, neeche, ya aik taraf? Kya ulti ya dast bhi hai? Kya bukhar hai? Kya khana khane ke baad dard barhta hai? Basic salah: halka khana khayen, zyada pani piyen, bhaari aur mirch masale wala khana na khayen. Agar dard bohat tez ho, khoon aaye, ya ulti na ruke to doctor ko fauri dikhayen. Doctor ultrasound ya stool test ki salah de sakte hain.", "key": "stomach_pain", "kind": "symptom", "match": ["pait mein dard", "pait dard", "stomach pain", "pait dukh", "pet mein dard"]}, {"answer_en": "With vomiting or diarrhea, the most important thing is to avoid dehydration (loss of water). ORS is commonly used for this — this is general information only; how to prepare and drink ORS is written on its packet. Eat light food (khichdi, yogurt, banana) and drink plenty of water. If there is blood, severe weakness, no urination, or the patient is a child or elderly, see a doctor IMMEDIATELY.", "answer_ur_latn": "Ulti ya dast mein sab se zaroori cheez pani ki kami (dehydration) se bachna hai. ORS aam tor par is ke liye use hota hai — ye sirf aam maloomat hai, ORS banane aur peene ka tareeqa us ke packet par likha hota hai. Halka khana (khichdi, dahi, kela) khayen, zyada pani piyen. Agar khoon aaye, tez kamzori ho, peshaab band ho jaye, ya mareez bacha ya buzurg ho to FAURI doctor ko dikhayen.", "key": "vomiting_diarrhea", "kind": "symptom", "match": ["ulti", "dast", "vomit", "diarrhea", "loose motion", "ulti dast", "pait kharab"]}, {"answer_en": "If your sugar is high: check it if you have a sugar meter. Drink plenty of water, do not eat anything sweet, and take a light walk. Do you already have diabetes? Do you have symptoms like vomiting, fast breathing, or fainting? If so, call 1122 or a doctor IMMEDIATELY — this may be an emergency. Tests: a doctor may advise fasting sugar and HbA1c. Sugar medicines should be taken only on a doctor's advice.", "answer_ur_latn": "Sugar zyada ho to: agar sugar meter hai to check karein. Pani zyada piyen, meetha aur meethi cheezein bilkul na khayen, halki walk karein. Kya aap ko diabetes pehle se hai? Kya ulti, tez saans, ya behoshi jaisi alamat hai? Agar ye alamat hon to FAURI 1122 ya doctor ko call karein — ye emergency ho sakti hai. Test: doctor fasting sugar aur HbA1c karwane ki salah de sakte hain. Sugar ki dawaiyan sirf doctor ki salah se leni chahiye.", "key": "high_sugar", "kind": "symptom", "match": ["sugar zyada", "sugar high", "diabetes", "sugar barh", "blood sugar zyada", "sugar level zyada"]}, {"answer_en": "If your blood pressure is high: sit down and rest, take deep breaths, and take less salt, tea or coffee. Do you also have headache, dizziness, or chest pain? If there is chest pain or breathlessness, call 1122 IMMEDIATELY. Blood pressure medicines should be taken only on a doctor's advice. A doctor may advise a BP chart and blood tests.", "answer_ur_latn": "BP zyada ho to: aram se baith jayein, gehra saans lein, namak aur chai ya coffee kam karein. Kya sir dard, chakkar, ya seene mein dard bhi hai? Agar seene mein dard ya saans phoolna ho to FAURI 1122 ko call karein. BP ki dawaiyan sirf doctor ki salah se leni chahiye. Doctor BP chart aur khoon ke test ki salah de sakte hain.", "key": "high_bp", "kind": "symptom", "match": ["bp zyada", "blood pressure zyada", "bp high", "pressure zyada", "blod pressure"]}, {"answer_en": "You are feeling unwell — first tell me what is wrong: do you have a fever? Headache? Stomach pain? Cough or cold? Weakness or tiredness? Vomiting or diarrhea? Tell me which of these you have, so I can give better advice. Until then, rest and drink water. If you have trouble breathing, chest pain, or fainting, call 1122 IMMEDIATELY.", "answer_ur_latn": "Aap ki tabiyat kharab hai, samajh gaya — pehle ye batayein ke kya takleef hai: bukhar hai? Sir dard? Pait dard? Khansi ya sardi? Kamzori ya thakan? Ulti ya dast? In mein se jo jo hai, batayein — phir main behtar salah de sakoon ga. Tab tak aram karein aur pani piyen. Agar saans mein takleef, seene mein dard, ya behoshi ho to FAURI 1122 ko call karein.", "key": "unwell", "kind": "symptom", "match": ["tabiyat kharab", "tabiyat theek nahi", "feel nahi kar raha", "feeling unwell", "bemar", "bimar hon", "sehat kharab"]}, {"answer_en": "Seat or lay the person down comfortably and do not let them move. Loosen their clothes and make sure there is fresh air. Do not drive to the hospital yourself — wait for the ambulance. If the person becomes unconscious and is not breathing, start CPR: place both hands in the centre of the chest and press hard — 5-6 cm deep, at a rate of 100-120 times per minute. If you do not know mouth-to-mouth, just keep doing compressions. Do not stop until help arrives. Acupressure trick: some people press the centre of the palm or near the thumb — this is only an old home remedy; it can NEVER replace CPR or a hospital.", "answer_ur_latn": "Mareez ko aram se bitha dein ya leta dein, hilne na dein. Kapre dheele kar dein, taaza hawa ka intezam karein. Khud gaari chala kar hospital na jayein — ambulance ka intezar karein. Agar mareez behosh ho jaye aur saans na le raha ho to CPR shuru karein: seene ke beech mein dono haath rakh kar zor se dabayen — 5-6 cm gehra, aik minute mein 100-120 dafa ki raftaar se. Agar mouth-to-mouth nahi aata to sirf dabana (compressions) karte rahen. Madad aane tak na rukein. Acupressure tarkeeb: kuch log hatheli ke beech ya angoothe ke paas dabate hain — ye sirf ek purani gharelu tarkeeb hai, ye CPR ya hospital ki jagah NAHI le sakti.", "key": "chest_pain", "kind": "emergency", "match": ["seene mein dard", "seena dard", "chest pain", "dil ka dora", "dil ka doura", "heart attack", "seene me dard", "dil dard"]}, {"answer_en": "Seat the person upright (do not lay them down), make sure there is fresh air, and loosen tight clothes. If the person already has an asthma inhaler prescribed by a doctor, use that one — do not give any new medicine on your own. If breathing stops or the person becomes unconscious, start CPR: press hard in the centre of the chest, 100-120 times per minute. Do not stop until help arrives.", "answer_ur_latn": "Mareez ko seedha bitha dein (letayein nahi), taaza hawa ka intezam karein, tang kapre dheele kar dein. Agar mareez ko asthma ka inhaler doctor ne pehle se diya hua hai to wohi use karein — koi nayi dawai khud se na dein. Agar saans ruk jaye ya mareez behosh ho jaye to CPR shuru karein: seene ke beech mein zor se dabayen, 100-120 dafa per minute. Madad aane tak na rukein.", "key": "breathless", "kind": "emergency", "match": ["saans phool", "saans nahi aa", "saans mein takleef", "breathless", "short of breath", "saans ruk", "dum ghut"]}, {"answer_en": "Lay the person on their side (recovery position) so vomit does not go into the airway. Do not give anything to eat or drink. Check breathing — if they are not breathing, start CPR: press hard in the centre of the chest, 100-120 times per minute. Do not stop until help arrives.", "answer_ur_latn": "Mareez ko side par leta dein (recovery position) taake ulti saans ki nali mein na jaye. Kuch khane ya peene ko na dein. Saans check karein — agar saans na le raha ho to CPR shuru karein: seene ke beech mein zor se dabayen, 100-120 dafa per minute. Madad aane tak na rukein.", "key": "unconscious", "kind": "emergency", "match": ["behosh", "behosh ho gaya", "unconscious", "fainted", "behosh ho gya"]}, {"answer_en": "Press a clean cloth firmly on the wound and keep pressing — do not lift the cloth, keep pressing until the bleeding stops. If something is stuck in the wound, do not pull it out. Lay the person down and keep the wounded part raised. If a lot of blood is flowing, do not move the person.", "answer_ur_latn": "Saaf kapre se zakham par zor se dabayein aur daba kar rakhein — kapra hatayein nahi, khoon rukne tak dabaye rakhein. Agar koi cheez zakham mein phansi hui hai to use nikalein nahi. Mareez ko leta dein aur zakham wala hissa upar rakhein. Khoon zyada beh raha ho to mareez ko hilayein nahi.", "key": "bleeding", "kind": "emergency", "match": ["khoon beh", "khoon zyada", "bleeding", "khoon nikal", "zakham se khoon"]}, {"answer_en": "Drink water, do not eat anything sweet, and rest. Do not take insulin or any medicine on your own — only a doctor can decide that. If the person is unconscious, do not give anything to eat or drink. If breathing is fast or vomiting does not stop, that is a danger sign — going to hospital is essential.", "answer_ur_latn": "Pani piyen, kuch meetha na khayen, aram karein. Insulin ya koi dawai khud se na lein — ye faisla sirf doctor karega. Agar mareez behosh hai to kuch khane ya peene ko na dein. Agar saans tez ho ya ulti na ruke to ye khatre ki alamat hai — hospital jana zaroori hai.", "key": "sugar_crisis", "kind": "emergency", "match": ["sugar bohat zyada", "sugar 400", "sugar 500", "sugar zyada ulti", "sugar zyada behosh"]}, {"answer_en": "In a keto diet, carbohydrates (bread, rice, sweets) are very low and fat is high. Some people try it to lose weight. Important: keto is not for everyone — if you have diabetes, kidney or liver disease, are pregnant, or have an eating disorder, do NOT start keto without a doctor's advice. Keto can also cause weakness, headache or stomach upset. Consult your doctor before starting.", "answer_ur_latn": "Keto diet mein khane mein carbohydrate (roti, chawal, meetha) bohat kam aur charbi (fat) zyada hoti hai. Kuch log wazan kam karne ke liye isay azmate hain. Ahem: keto har kisi ke liye nahi hai — diabetes, gurdon ya jigar ki beemari, hamal (pregnancy), ya khane ki kharabi (eating disorder) mein doctor ki salah ke baghair keto shuru NA karein. Keto se kamzori, sir dard ya pait kharab bhi ho sakta hai. Shuru karne se pehle apne doctor se salah lein.", "key": "keto", "kind": "general", "match": ["keto", "keto diet", "keto kya hai"]}, {"answer_en": "Autophagy is the body's own cleaning process — old or damaged cells are broken down and new ones are made. It is usually linked to fasting or eating less. This is a scientific topic, not a treatment — it cannot be claimed to cure any disease. Before starting long fasting or a strict diet, consult your doctor, especially if you have diabetes, blood pressure or any other illness.", "answer_ur_latn": "Autophagy jism ka apna safai ka amal hai — purane ya kharab cells ko tor kar naye banaye jate hain. Ye aam tor par rozay (fasting) ya kam khane se jurta hai. Ye ek sciency topic hai, ilaj nahi — is se kisi beemari ka ilaj hone ka dawa nahi kiya ja sakta. Lambi fasting ya sakht diet shuru karne se pehle apne doctor se salah lein, khaas tor par agar diabetes, BP ya koi aur beemari hai.", "key": "autophagy", "kind": "general", "match": ["autophagy", "autophagy kya hai"]}], "guardrail_en": "Important: This is general information only, not treatment. Before taking any step, consult a physical doctor — do not act directly on what I tell you. Please see a doctor as soon as you can.", "guardrail_ur_latn": "Ahem baat: Ye sirf aam maloomat hai, ilaj nahi. Kisi bhi qadam se pehle kisi physical doctor ki salah lo — mere bataye par seedha amal mat karo. Behtar hai ke aap jald se jald kisi doctor se milen.", "note": "Invisible doctor entries (standing requirement #39). Every answer carries the physical-doctor guardrail and ZERO dosage. First line of every emergency answer: call 1122. Staging file — merge target is data/doctor.json.", "version": "doctor-v1"}
+{
+  "date": "2026-12-14",
+  "emergency_first_en": "Call 1122 (Rescue) or an ambulance IMMEDIATELY — this may be an emergency. While help is on its way, do the steps below.",
+  "emergency_first_ur_latn": "FAURI TAUR PAR 1122 (Rescue) ya ambulance ko call karein — ye emergency ho sakti hai. Madad aane tak neeche wale steps karein.",
+  "entries": [
+    {
+      "answer_en": "If you have a fever, first tell me: how many days has it been? How high is it? Do you feel chills or shivering? Do you also have stomach or head pain? Basic advice: rest, drink plenty of water, eat light food, and you can place a damp cloth on your forehead. If the fever lasts more than 3 days, gets very high, or comes with vomiting, diarrhea or trouble breathing, see a doctor promptly. A doctor may advise a CBC or blood test. Paracetamol is commonly used for fever — this is general information only; take any medicine ONLY after consulting a doctor or pharmacist.",
+      "answer_ur_latn": "Bukhaar hai to pehle ye batayein: bukhaar kitne din se hai? Kitna tez hai? Kya sardi lagti hai ya kapkapi hoti hai? Kya pait ya sir mein dard bhi hai? Basic salah: aram karein, zyada pani piyen, halka khana khayen, geela kapra maathe par rakh sakte hain. Agar bukhaar 3 din se zyada rahe, bohat tez ho jaye, ya saath mein ulti, dast ya saans mein takleef ho to doctor ko fauri dikhayen. Doctor aap ko CBC ya blood test karwane ki salah de sakte hain. Paracetamol bukhaar ke liye aam tor par use hoti hai — ye sirf aam maloomat hai, dawai SIRF doctor ya pharmacist ki salah ke baad hi lein.",
+      "key": "fever",
+      "kind": "symptom",
+      "match": [
+        "bukhar",
+        "fever",
+        "bukhaar",
+        "temperature zyada",
+        "high temperature"
+      ]
+    },
+    {
+      "answer_en": "If typhoid is suspected, first answer these questions one by one: is the fever high and lasting several days? Do you have stomach pain? Headache or weakness? Loss of appetite? Tell me which of these you have. Typhoid usually comes from contaminated water or food. Tests: a doctor may advise a CBC, blood culture or typhoid test (Widal). Antibiotics are used to treat typhoid — but antibiotics should be taken ONLY on a doctor's prescription, never on your own. Drink clean water, eat home-cooked food, and rest.",
+      "answer_ur_latn": "Typhoid ka shak ho to pehle ye sawal, aik aik kar ke batayein: kya bukhar tez hai aur kai din se hai? Kya pait mein dard hai? Kya sir mein dard ya kamzori hai? Kya bhook nahi lag rahi? In mein se jo jo hai, batayein. Typhoid aam tor par ganda pani ya khana se hota hai. Test: doctor CBC, blood culture ya typhoid test (Widal) karwane ki salah de sakte hain. Antibiotics typhoid ke ilaj mein use hote hain — lekin antibiotics SIRF doctor ke prescription se lene chahiye, khud se kabhi na lein. Pani saaf piyen, khana ghar ka khayen, aram karein.",
+      "key": "typhoid",
+      "kind": "symptom",
+      "match": [
+        "typhoid",
+        "typhoid hai",
+        "tayfoid",
+        "typhoid fever"
+      ]
+    },
+    {
+      "answer_en": "For a cold or flu: is your nose running or blocked? Do you have a sore throat? Do you also have a fever? How many days has it been? Basic advice: rest, drink warm water or soup, take steam, and keep your nose clean. A common cold usually gets better in 5-7 days. If the fever is high, you have trouble breathing, or it lasts more than a week, see a doctor.",
+      "answer_ur_latn": "Sardi-zukam mein: kya naak beh rahi hai ya band hai? Kya gale mein dard hai? Kya bukhar bhi hai? Kitne din se hai? Basic salah: aram karein, garam pani ya soup piyen, bhaap lein (steam), naak saaf rakhein. Aam sardi 5-7 din mein theek ho jati hai. Agar bukhar zyada ho, saans mein takleef ho, ya 1 hafte se zyada rahe to doctor ko dikhayen.",
+      "key": "cold_flu",
+      "kind": "symptom",
+      "match": [
+        "sardi",
+        "zukam",
+        "zukham",
+        "naak beh",
+        "naak band",
+        "cold",
+        "flu",
+        "nazla"
+      ]
+    },
+    {
+      "answer_en": "What kind of cough is it — dry or with phlegm? How many days has it been? Do you also have fever or breathlessness? Is it worse at night? Basic advice: drink warm water, avoid smoke and cold things, and rest your throat. If the cough lasts more than 2 weeks, there is blood in the phlegm, or you have trouble breathing, see a doctor promptly.",
+      "answer_ur_latn": "Khansi kaisi hai — sookhi ya balgham wali? Kitne din se hai? Kya saath mein bukhar ya saans phoolna hai? Kya raat ko zyada hoti hai? Basic salah: garam pani piyen, dhuaan aur thandi cheezon se bachein, galay ko aram dein. Agar khansi 2 hafte se zyada rahe, balgham mein khoon aaye, ya saans mein takleef ho to doctor ko fauri dikhayen.",
+      "key": "cough",
+      "kind": "symptom",
+      "match": [
+        "khansi",
+        "khasi",
+        "cough",
+        "khaansi"
+      ]
+    },
+    {
+      "answer_en": "About the headache: how many days has it been? Do you also feel like vomiting? Is your vision blurry? Is the pain on one side or all over? Basic advice: rest, drink plenty of water, lie in a dark quiet place, and get full sleep. If the pain suddenly becomes very severe, you have weakness on one side, or trouble speaking, call 1122 or a doctor IMMEDIATELY — this may be an emergency.",
+      "answer_ur_latn": "Sir dard ke baare mein: kitne din se hai? Kya ulti bhi aati hai? Kya nazar dhandla hoti hai? Kya dard aik taraf hai ya poore sir mein? Basic salah: aram karein, pani zyada piyen, andheri aur khamosh jagah par lete rahen, neend poori karein. Agar dard achanak bohat tez ho, aik taraf kamzori ho, ya bolne mein mushkil ho to FAURI 1122 ya doctor ko call karein — ye emergency ho sakti hai.",
+      "key": "headache",
+      "kind": "symptom",
+      "match": [
+        "sir dard",
+        "sir mein dard",
+        "sar dard",
+        "headache",
+        "sir dukh"
+      ]
+    },
+    {
+      "answer_en": "About the stomach pain: where is it — upper, lower, or one side? Do you also have vomiting or diarrhea? Do you have a fever? Does the pain increase after eating? Basic advice: eat light food, drink plenty of water, and avoid heavy or spicy food. If the pain is very severe, there is blood, or vomiting does not stop, see a doctor promptly. A doctor may advise an ultrasound or stool test.",
+      "answer_ur_latn": "Pait dard: dard kahan hai — upar, neeche, ya aik taraf? Kya ulti ya dast bhi hai? Kya bukhar hai? Kya khana khane ke baad dard barhta hai? Basic salah: halka khana khayen, zyada pani piyen, bhaari aur mirch masale wala khana na khayen. Agar dard bohat tez ho, khoon aaye, ya ulti na ruke to doctor ko fauri dikhayen. Doctor ultrasound ya stool test ki salah de sakte hain.",
+      "key": "stomach_pain",
+      "kind": "symptom",
+      "match": [
+        "pait mein dard",
+        "pait dard",
+        "stomach pain",
+        "pait dukh",
+        "pet mein dard"
+      ]
+    },
+    {
+      "answer_en": "With vomiting or diarrhea, the most important thing is to avoid dehydration (loss of water). ORS is commonly used for this — this is general information only; how to prepare and drink ORS is written on its packet. Eat light food (khichdi, yogurt, banana) and drink plenty of water. If there is blood, severe weakness, no urination, or the patient is a child or elderly, see a doctor IMMEDIATELY.",
+      "answer_ur_latn": "Ulti ya dast mein sab se zaroori cheez pani ki kami (dehydration) se bachna hai. ORS aam tor par is ke liye use hota hai — ye sirf aam maloomat hai, ORS banane aur peene ka tareeqa us ke packet par likha hota hai. Halka khana (khichdi, dahi, kela) khayen, zyada pani piyen. Agar khoon aaye, tez kamzori ho, peshaab band ho jaye, ya mareez bacha ya buzurg ho to FAURI doctor ko dikhayen.",
+      "key": "vomiting_diarrhea",
+      "kind": "symptom",
+      "match": [
+        "ulti",
+        "dast",
+        "vomit",
+        "diarrhea",
+        "loose motion",
+        "ulti dast",
+        "pait kharab"
+      ]
+    },
+    {
+      "answer_en": "If your sugar is high: check it if you have a sugar meter. Drink plenty of water, do not eat anything sweet, and take a light walk. Do you already have diabetes? Do you have symptoms like vomiting, fast breathing, or fainting? If so, call 1122 or a doctor IMMEDIATELY — this may be an emergency. Tests: a doctor may advise fasting sugar and HbA1c. Sugar medicines should be taken only on a doctor's advice.",
+      "answer_ur_latn": "Sugar zyada ho to: agar sugar meter hai to check karein. Pani zyada piyen, meetha aur meethi cheezein bilkul na khayen, halki walk karein. Kya aap ko diabetes pehle se hai? Kya ulti, tez saans, ya behoshi jaisi alamat hai? Agar ye alamat hon to FAURI 1122 ya doctor ko call karein — ye emergency ho sakti hai. Test: doctor fasting sugar aur HbA1c karwane ki salah de sakte hain. Sugar ki dawaiyan sirf doctor ki salah se leni chahiye.",
+      "key": "high_sugar",
+      "kind": "symptom",
+      "match": [
+        "sugar zyada",
+        "sugar high",
+        "diabetes",
+        "sugar barh",
+        "blood sugar zyada",
+        "sugar level zyada"
+      ]
+    },
+    {
+      "answer_en": "If your blood pressure is high: sit down and rest, take deep breaths, and take less salt, tea or coffee. Do you also have headache, dizziness, or chest pain? If there is chest pain or breathlessness, call 1122 IMMEDIATELY. Blood pressure medicines should be taken only on a doctor's advice. A doctor may advise a BP chart and blood tests.",
+      "answer_ur_latn": "BP zyada ho to: aram se baith jayein, gehra saans lein, namak aur chai ya coffee kam karein. Kya sir dard, chakkar, ya seene mein dard bhi hai? Agar seene mein dard ya saans phoolna ho to FAURI 1122 ko call karein. BP ki dawaiyan sirf doctor ki salah se leni chahiye. Doctor BP chart aur khoon ke test ki salah de sakte hain.",
+      "key": "high_bp",
+      "kind": "symptom",
+      "match": [
+        "bp zyada",
+        "blood pressure zyada",
+        "bp high",
+        "pressure zyada",
+        "blod pressure"
+      ]
+    },
+    {
+      "answer_en": "You are feeling unwell — first tell me what is wrong: do you have a fever? Headache? Stomach pain? Cough or cold? Weakness or tiredness? Vomiting or diarrhea? Tell me which of these you have, so I can give better advice. Until then, rest and drink water. If you have trouble breathing, chest pain, or fainting, call 1122 IMMEDIATELY.",
+      "answer_ur_latn": "Aap ki tabiyat kharab hai, samajh gaya — pehle ye batayein ke kya takleef hai: bukhar hai? Sir dard? Pait dard? Khansi ya sardi? Kamzori ya thakan? Ulti ya dast? In mein se jo jo hai, batayein — phir main behtar salah de sakoon ga. Tab tak aram karein aur pani piyen. Agar saans mein takleef, seene mein dard, ya behoshi ho to FAURI 1122 ko call karein.",
+      "key": "unwell",
+      "kind": "symptom",
+      "match": [
+        "tabiyat kharab",
+        "tabiyat theek nahi",
+        "feel nahi kar raha",
+        "feeling unwell",
+        "bemar",
+        "bimar hon",
+        "sehat kharab"
+      ]
+    },
+    {
+      "answer_en": "Seat or lay the person down comfortably and do not let them move. Loosen their clothes and make sure there is fresh air. Do not drive to the hospital yourself — wait for the ambulance. If the person becomes unconscious and is not breathing, start CPR: place both hands in the centre of the chest and press hard — 5-6 cm deep, at a rate of 100-120 times per minute. If you do not know mouth-to-mouth, just keep doing compressions. Do not stop until help arrives. Acupressure trick: some people press the centre of the palm or near the thumb — this is only an old home remedy; it can NEVER replace CPR or a hospital.",
+      "answer_ur_latn": "Mareez ko aram se bitha dein ya leta dein, hilne na dein. Kapre dheele kar dein, taaza hawa ka intezam karein. Khud gaari chala kar hospital na jayein — ambulance ka intezar karein. Agar mareez behosh ho jaye aur saans na le raha ho to CPR shuru karein: seene ke beech mein dono haath rakh kar zor se dabayen — 5-6 cm gehra, aik minute mein 100-120 dafa ki raftaar se. Agar mouth-to-mouth nahi aata to sirf dabana (compressions) karte rahen. Madad aane tak na rukein. Acupressure tarkeeb: kuch log hatheli ke beech ya angoothe ke paas dabate hain — ye sirf ek purani gharelu tarkeeb hai, ye CPR ya hospital ki jagah NAHI le sakti.",
+      "key": "chest_pain",
+      "kind": "emergency",
+      "match": [
+        "seene mein dard",
+        "seena dard",
+        "chest pain",
+        "dil ka dora",
+        "dil ka doura",
+        "heart attack",
+        "seene me dard",
+        "dil dard"
+      ]
+    },
+    {
+      "answer_en": "Seat the person upright (do not lay them down), make sure there is fresh air, and loosen tight clothes. If the person already has an asthma inhaler prescribed by a doctor, use that one — do not give any new medicine on your own. If breathing stops or the person becomes unconscious, start CPR: press hard in the centre of the chest, 100-120 times per minute. Do not stop until help arrives.",
+      "answer_ur_latn": "Mareez ko seedha bitha dein (letayein nahi), taaza hawa ka intezam karein, tang kapre dheele kar dein. Agar mareez ko asthma ka inhaler doctor ne pehle se diya hua hai to wohi use karein — koi nayi dawai khud se na dein. Agar saans ruk jaye ya mareez behosh ho jaye to CPR shuru karein: seene ke beech mein zor se dabayen, 100-120 dafa per minute. Madad aane tak na rukein.",
+      "key": "breathless",
+      "kind": "emergency",
+      "match": [
+        "saans phool",
+        "saans nahi aa",
+        "saans mein takleef",
+        "breathless",
+        "short of breath",
+        "saans ruk",
+        "dum ghut"
+      ]
+    },
+    {
+      "answer_en": "Lay the person on their side (recovery position) so vomit does not go into the airway. Do not give anything to eat or drink. Check breathing — if they are not breathing, start CPR: press hard in the centre of the chest, 100-120 times per minute. Do not stop until help arrives.",
+      "answer_ur_latn": "Mareez ko side par leta dein (recovery position) taake ulti saans ki nali mein na jaye. Kuch khane ya peene ko na dein. Saans check karein — agar saans na le raha ho to CPR shuru karein: seene ke beech mein zor se dabayen, 100-120 dafa per minute. Madad aane tak na rukein.",
+      "key": "unconscious",
+      "kind": "emergency",
+      "match": [
+        "behosh",
+        "behosh ho gaya",
+        "unconscious",
+        "fainted",
+        "behosh ho gya"
+      ]
+    },
+    {
+      "answer_en": "Press a clean cloth firmly on the wound and keep pressing — do not lift the cloth, keep pressing until the bleeding stops. If something is stuck in the wound, do not pull it out. Lay the person down and keep the wounded part raised. If a lot of blood is flowing, do not move the person.",
+      "answer_ur_latn": "Saaf kapre se zakham par zor se dabayein aur daba kar rakhein — kapra hatayein nahi, khoon rukne tak dabaye rakhein. Agar koi cheez zakham mein phansi hui hai to use nikalein nahi. Mareez ko leta dein aur zakham wala hissa upar rakhein. Khoon zyada beh raha ho to mareez ko hilayein nahi.",
+      "key": "bleeding",
+      "kind": "emergency",
+      "match": [
+        "khoon beh",
+        "khoon zyada",
+        "bleeding",
+        "khoon nikal",
+        "zakham se khoon"
+      ]
+    },
+    {
+      "answer_en": "Drink water, do not eat anything sweet, and rest. Do not take insulin or any medicine on your own — only a doctor can decide that. If the person is unconscious, do not give anything to eat or drink. If breathing is fast or vomiting does not stop, that is a danger sign — going to hospital is essential.",
+      "answer_ur_latn": "Pani piyen, kuch meetha na khayen, aram karein. Insulin ya koi dawai khud se na lein — ye faisla sirf doctor karega. Agar mareez behosh hai to kuch khane ya peene ko na dein. Agar saans tez ho ya ulti na ruke to ye khatre ki alamat hai — hospital jana zaroori hai.",
+      "key": "sugar_crisis",
+      "kind": "emergency",
+      "match": [
+        "sugar bohat zyada",
+        "sugar 400",
+        "sugar 500",
+        "sugar zyada ulti",
+        "sugar zyada behosh"
+      ]
+    },
+    {
+      "answer_en": "In a keto diet, carbohydrates (bread, rice, sweets) are very low and fat is high. Some people try it to lose weight. Important: keto is not for everyone — if you have diabetes, kidney or liver disease, are pregnant, or have an eating disorder, do NOT start keto without a doctor's advice. Keto can also cause weakness, headache or stomach upset. Consult your doctor before starting.",
+      "answer_ur_latn": "Keto diet mein khane mein carbohydrate (roti, chawal, meetha) bohat kam aur charbi (fat) zyada hoti hai. Kuch log wazan kam karne ke liye isay azmate hain. Ahem: keto har kisi ke liye nahi hai — diabetes, gurdon ya jigar ki beemari, hamal (pregnancy), ya khane ki kharabi (eating disorder) mein doctor ki salah ke baghair keto shuru NA karein. Keto se kamzori, sir dard ya pait kharab bhi ho sakta hai. Shuru karne se pehle apne doctor se salah lein.",
+      "key": "keto",
+      "kind": "general",
+      "match": [
+        "keto",
+        "keto diet",
+        "keto kya hai"
+      ]
+    },
+    {
+      "answer_en": "Autophagy is the body's own cleaning process — old or damaged cells are broken down and new ones are made. It is usually linked to fasting or eating less. This is a scientific topic, not a treatment — it cannot be claimed to cure any disease. Before starting long fasting or a strict diet, consult your doctor, especially if you have diabetes, blood pressure or any other illness.",
+      "answer_ur_latn": "Autophagy jism ka apna safai ka amal hai — purane ya kharab cells ko tor kar naye banaye jate hain. Ye aam tor par rozay (fasting) ya kam khane se jurta hai. Ye ek sciency topic hai, ilaj nahi — is se kisi beemari ka ilaj hone ka dawa nahi kiya ja sakta. Lambi fasting ya sakht diet shuru karne se pehle apne doctor se salah lein, khaas tor par agar diabetes, BP ya koi aur beemari hai.",
+      "key": "autophagy",
+      "kind": "general",
+      "match": [
+        "autophagy",
+        "autophagy kya hai"
+      ]
+    }
+  ],
+  "guardrail_en": "Important: This is general information only, not treatment. Before taking any step, consult a physical doctor — do not act directly on what I tell you. Please see a doctor as soon as you can.",
+  "guardrail_ur_latn": "Ahem baat: Ye sirf aam maloomat hai, ilaj nahi. Kisi bhi qadam se pehle kisi physical doctor ki salah lo — mere bataye par seedha amal mat karo. Behtar hai ke aap jald se jald kisi doctor se milen.",
+  "note": "Invisible doctor entries (standing requirement #39). Every answer carries the physical-doctor guardrail and ZERO dosage. First line of every emergency answer: call 1122. Staging file — merge target is data/doctor.json.",
+  "version": "doctor-v1"
+}

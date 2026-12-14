@@ -52,6 +52,12 @@ _WEATHER_UR_RE = re.compile(
     r"([a-z][a-z ]+?) (?:ka|ki|ke) (?:mausam|mosam)\b"
     r"|([a-z][a-z ]+?) (?:ka|ki|ke) weather\b"
     r"|([a-z][a-z ]+?) (?:mein|main|me) (?:mausam|mosam)\b"
+    # Trailing city (discipline CD-SHORT-20, 2026-12-15): "Aaj mosam
+    # kaisa hai Lahore mein?" — the city comes AFTER the question.
+    # This alternative MUST precede the group-less "mausam kaisa
+    # hai" one below, or the engine takes that match first and the
+    # city is never captured.
+    r"|(?:mausam|mosam) (?:kaisa|kesa) hai (?:[a-z]+ )*?([a-z]+) (?:mein|main|me)\b"
     r"|(?:mausam|mosam) (?:kaisa|kesa|kaisa hai)\b")
 _WEATHER_BARE_RE = re.compile(
     r"^\s*((?:mausam|mosam) kaisa hai|(?:mausam|mosam) kesa hai|how is the weather|"
@@ -194,6 +200,102 @@ def get_rain(place: str, client=None):
     finally:
         if owned:
             http.close()
+
+
+def detect_tomorrow_question(message: str) -> bool:
+    """Tomorrow's weather — "Kal Lahore mein mosam kaisa hoga?" /
+    "Aur kal kaisa hoga?" (follow-up, city from history) / "What
+    will the weather be like tomorrow?". "Kal" + a weather word, or
+    "kal kaisa/kesa hoga" on its own (the weekday handler owns
+    "Kal kya hai?" — that is a DAY question, not weather, and does
+    not contain a weather word)."""
+    norm = (message or "").strip().lower()
+    if "tomorrow" in norm and re.search(
+            r"\b(weather|mosam|mausam|rain|barish|temperature)\b", norm):
+        return True
+    if "kal" not in norm:
+        return False
+    return bool(re.search(
+        r"\b(mosam|mausam|weather|barish|rain|temperature)\b", norm)
+        or re.search(r"\bkal\b[^.?!]{0,20}\b(kaisa|kesa)\s+(hoga|rahega)\b",
+                     norm))
+
+
+def get_tomorrow(place: str, client=None):
+    """Tomorrow's forecast for a place (Open-Meteo daily max/min
+    temperature + condition + rain probability). Returns a dict or
+    None. forecast_days=2, index 1 is tomorrow. The values come
+    only from the API response — never invented."""
+    deadline = time.monotonic() + config.RESEARCH_DEADLINE_S
+    http, owned = (client, False) if client is not None else (
+        http_client.make_client(config.RESEARCH_TIMEOUT_S), True)
+    try:
+        geo = _get_json(http, _GEO_URL,
+                        {"name": place, "count": 1, "language": "en",
+                         "format": "json"}, deadline)
+        if not geo or not geo.get("results"):
+            return None
+        loc = geo["results"][0]
+        fc = _get_json(http, _FORECAST_URL,
+                       {"latitude": loc["latitude"],
+                        "longitude": loc["longitude"],
+                        "daily": "temperature_2m_max,temperature_2m_min,"
+                                 "weather_code,"
+                                 "precipitation_probability_max",
+                        "forecast_days": 2,
+                        "timezone": "auto"}, deadline)
+        if not fc or not fc.get("daily"):
+            return None
+        daily = fc["daily"]
+        tmax = (daily.get("temperature_2m_max") or [None, None])[1]
+        tmin = (daily.get("temperature_2m_min") or [None, None])[1]
+        codes = daily.get("weather_code") or [None, None]
+        probs = daily.get("precipitation_probability_max") or [None, None]
+        if tmax is None and tmin is None and codes[1] is None:
+            return None
+        code = codes[1]
+        cond_en, cond_ur = _CONDITIONS.get(code, ("", "")) \
+            if code is not None else ("", "")
+        today = time.strftime("%Y-%m-%d", time.gmtime())
+        return {
+            "place": loc.get("name", place),
+            "country": loc.get("country", ""),
+            "temp_max_c": tmax,
+            "temp_min_c": tmin,
+            "condition_en": cond_en,
+            "condition_ur": cond_ur,
+            "rain_prob": probs[1],
+            "sources": [{"title": "Open-Meteo",
+                         "url": "https://open-meteo.com/",
+                         "published": today,
+                         "publisher": "Open-Meteo"}],
+        }
+    finally:
+        if owned:
+            http.close()
+
+
+def render_tomorrow(found: dict, lang: str) -> str:
+    """One short sentence: tomorrow's weather for the place."""
+    place = found.get("place", "")
+    cond = found.get("condition_ur") or found.get("condition_en") or ""
+    tmax = found.get("temp_max_c")
+    tmin = found.get("temp_min_c")
+    temp = ""
+    if tmax is not None and tmin is not None:
+        temp = f", {tmax}°C se {tmin}°C tak"
+    elif tmax is not None:
+        temp = f", zyada se zyada {tmax}°C"
+    if lang == "en":
+        return (f"Tomorrow in {place} the weather will be "
+                f"{found.get('condition_en') or 'similar'}"
+                f"{', high ' + str(tmax) + '°C' if tmax is not None else ''}"
+                f"{', low ' + str(tmin) + '°C' if tmin is not None else ''}.")
+    if lang == "ur":
+        return (f"کل {place} میں موسم {cond or 'ویسا ہی'} رہے گا"
+                f"{temp}۔")
+    return (f"Kal {place} mein mausam {cond or 'waisa hi'} rahega"
+            f"{temp}.")
 
 
 def get_weather(place: str, client=None):

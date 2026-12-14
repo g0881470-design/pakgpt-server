@@ -696,25 +696,25 @@ def render_weather(data: dict, lang: str):
     temp_part = f"{temp}°C" if temp is not None else "?"
     extra_en = ""
     if humidity is not None and wind is not None:
-        extra_en = f" Humidity {humidity}%, wind {wind} km/h."
+        extra_en = f", humidity {humidity}%, wind {wind} km/h."
     if lang == "en":
         cond = f" with {cond_en}" if cond_en else ""
-        return (f"The weather in {place} is {temp_part}{cond}."
-                f"{extra_en}")
+        return (f"The weather in {place} is {temp_part}{cond}"
+                f"{extra_en if extra_en else '.'}")
     if lang == "ur":
         cond = f"، {cond_ur}" if cond_ur else ""
         extra = ""
         if humidity is not None and wind is not None:
-            extra = f" نمی {humidity}%، ہوا {wind} km/h۔"
-        return f"{place} کا موسم {temp_part} ہے{cond}۔{extra}"
+            extra = f"، نمی {humidity}%، ہوا {wind} km/h"
+        return f"{place} کا موسم {temp_part} ہے{cond}{extra}۔"
     # Roman Urdu + Roman Pak codes.
     cond = f", {cond_ur}" if cond_ur else ""
     extra = ""
     if humidity is not None and wind is not None:
-        extra = f" Nami {humidity}%, hawa {wind} km/h."
+        extra = f", nami {humidity}%, hawa {wind} km/h"
     if lang == "ps-Latn":
-        return f"da {place} mausam {temp_part}{cond} {_IS[lang]}.{extra}"
-    return f"{place} ka mausam {temp_part} hai{cond}.{extra}"
+        return f"da {place} mausam {temp_part}{cond} {_IS[lang]}{extra}."
+    return f"{place} ka mausam {temp_part} hai{cond}{extra}."
 
 
 def render_rain(data: dict, lang: str):
