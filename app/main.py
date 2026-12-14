@@ -294,9 +294,11 @@ def learn_endpoint(req: LearnRequest, request: Request,
     _rate_limit(token, request)
     detected = detect_language(req.question)
     lang = reply_language(detected, req.language, req.question)
-    learn.queue_question(req.install_id, req.question, lang)
+    rec = learn.queue_question(req.install_id, req.question, lang)
     meta_log("learn", "queued=1")
-    return {"queued": True}
+    # K-1: a question dropped after redaction (nothing answerable
+    # left, or a scrub error) is NOT queued — say so honestly.
+    return {"queued": rec.get("status") == "pending_review"}
 
 
 @app.post("/v1/vision", summary="Understand a photo",

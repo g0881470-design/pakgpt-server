@@ -21,7 +21,13 @@ a storage swap, not a redesign.
 
 Record: {"install_id", "question", "language", "queued_at",
           "status": "pending_review", "verified": false,
-          "answer": null, "source": null}
+          "answer": null, "source": null,
+          "redacted": bool, "question_norm": str}
+The stored "question" is the REDACTED text (K-1, MEM-FIX-12):
+no forbidden span is ever queued unredacted, and the dedup key
+"question_norm" is derived from the redacted text. Legacy records
+written before K-1 carry no "redacted"/"question_norm" fields;
+readers derive the norm from the stored question.
 No chat history is stored here — only the queued question.
 """
 import json
@@ -29,6 +35,7 @@ import os
 import time
 
 from . import config
+from . import redact as redact_mod
 from . import safety as safety_mod
 
 # Round 2 durability: the queue used to live only at
@@ -83,30 +90,65 @@ def read_queue() -> list[dict]:
 
 
 def queue_question(install_id: str, question: str, language: str) -> dict:
+    # REDACT FIRST (K-1, MEM-FIX-12, parent decision 2026-12-14
+    # ~16:23 PKT): a forbidden span is NEVER queued unredacted.
+    # The redaction pass runs BEFORE the hacking check and BEFORE
+    # the queue write, so no field, dedup key, log line or panel
+    # view ever contains the raw span. The hacking check runs on
+    # the REDACTED text (a credential inside a hacking question
+    # cannot leak through the refusal record either). If redaction
+    # fails, the write is DROPPED (fail closed) — never raw.
+    # If nothing answerable is left after redaction (the question
+    # WAS only a phone number), nothing is queued at all.
+    try:
+        redacted, was_redacted, _patterns = redact_mod.redact_question(
+            question)
+    except Exception:
+        return {"install_id": install_id, "question": "",
+                "language": language, "status": "dropped_scrub_error",
+                "verified": False, "answer": None, "source": None,
+                "redacted": False, "question_norm": ""}
+    norm = " ".join(redacted.split()).lower()
     # HARD BAN — NO AI HACKER (owner's order 2026-12-13 ~21:43 PKT,
     # permanent): a hacking question is NEVER queued — it must not
     # reach the KB through the approval queue either. The caller
-    # ignores the return value, so a refusal record is safe.
-    if safety_mod.is_hacking_request(question):
-        return {"install_id": install_id, "question": question,
+    # ignores the return value, so a refusal record is safe. The
+    # refusal carries the REDACTED question, never the raw one.
+    if safety_mod.is_hacking_request(redacted):
+        return {"install_id": install_id, "question": redacted,
                 "language": language, "status": "refused_hacking",
-                "verified": False, "answer": None, "source": None}
-    # Dedup: the same question (case/space-insensitive) is already
-    # queued — return the existing record instead of appending a
-    # second copy.
-    norm = " ".join(question.split()).lower()
+                "verified": False, "answer": None, "source": None,
+                "redacted": was_redacted, "question_norm": norm}
+    if redact_mod.is_empty_after_scrub(redacted):
+        return {"install_id": install_id, "question": redacted,
+                "language": language,
+                "status": "dropped_empty_after_scrub",
+                "verified": False, "answer": None, "source": None,
+                "redacted": was_redacted, "question_norm": norm}
+    # Dedup: the same REDACTED question (case/space-insensitive)
+    # is already queued — return the existing record instead of
+    # appending a second copy. Two questions differing ONLY in the
+    # redacted span share a question_norm and dedup to ONE entry.
+    # Legacy records (written before K-1) carry no question_norm;
+    # their norm is derived from the stored question, as before.
     for existing in read_queue():
-        if " ".join(str(existing.get("question", "")).split()).lower() == norm:
+        existing_norm = existing.get("question_norm")
+        if existing_norm is None:
+            existing_norm = " ".join(
+                str(existing.get("question", "")).split()).lower()
+        if existing_norm == norm:
             return existing
     record = {
         "install_id": install_id,
-        "question": question,
+        "question": redacted,
         "language": language,
         "queued_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "status": "pending_review",
         "verified": False,
         "answer": None,
         "source": None,
+        "redacted": was_redacted,
+        "question_norm": norm,
     }
     path = queue_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
