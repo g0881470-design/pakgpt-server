@@ -1367,3 +1367,74 @@ def test_r9_wrong_answer_still_returns_diesel(monkeypatch):
     assert found is not None, found
     assert found["value"] == "Rs 328", found
     assert found["unit"] == "per litre", found
+
+
+# ---------------------------------------------------------------------------
+# ROUND 10 (2026-12-14 ~14:10 PKT) — diesel STILL Rs 332 live after
+# Rounds 7-9: the "from X to Y" pair rule only fires when "to"
+# FOLLOWS the old value, but live snippets also write it as
+# "down Rs4 to Rs328 from Rs332" / "reduced from Rs332" — the
+# "from" value with no "to" after it. Extended rule: a "from"
+# value is the old price whenever its clause is about a CHANGE
+# (down/reduced/cut/falls/...), even with no "to" after it.
+# ---------------------------------------------------------------------------
+def test_r10_from_value_in_change_clause_skipped():
+    """'Diesel down Rs4 to Rs328 from Rs332': 332 is old (change
+    clause), 328 is current. 'Reduced from Rs332' likewise."""
+    cands = prices_mod._candidates(
+        "Diesel down Rs4 to Rs328 from Rs332 per litre.",
+        commodity="diesel")
+    vals = [round(c[1], 2) for c in cands]
+    assert 332.0 not in vals, vals
+    assert 328.0 in vals, vals
+    cands = prices_mod._candidates(
+        "OGRA reduced diesel from Rs332 to Rs328 per litre today.",
+        commodity="diesel")
+    vals = [round(c[1], 2) for c in cands]
+    assert 332.0 not in vals, vals
+    assert 328.0 in vals, vals
+    # No change verb, no "to": still a price.
+    cands = prices_mod._candidates("Petrol starts from Rs313 per litre.",
+                                   commodity="petrol")
+    vals = [round(c[1], 2) for c in cands]
+    assert 313.0 in vals, vals
+
+
+def test_r10_live_style_diesel_returns_328(monkeypatch):
+    """The live payload shape that kept returning 332: the Tavily
+    answer says the OLD Rs 332; snippets carry both the pair form
+    AND the 'down ... from' form plus a Dec 11 'Rs 332 today'.
+    Must return Rs 328."""
+    from datetime import date as _date, timedelta as _td
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 332 per litre.",
+            "results": [
+                {"content": "Petrol falls from Rs315 to Rs313 per litre "
+                            "and diesel from Rs332 to Rs328.",
+                 "title": "t", "url": "https://x",
+                 "published_date": d(0)},
+                {"content": "Diesel down Rs4 to Rs328 from Rs332 "
+                            "per litre.",
+                 "title": "t2", "url": "https://y",
+                 "published_date": d(0)},
+                {"content": "High-speed diesel is Rs328 per litre.",
+                 "title": "t3", "url": "https://z",
+                 "published_date": d(2)},
+                {"content": "Diesel costs Rs 332 per litre today.",
+                 "title": "t4", "url": "https://w",
+                 "published_date": d(3)}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": d(0), "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 332 per litre.",
+        })]
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
