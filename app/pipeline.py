@@ -598,6 +598,13 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             # is conversation, never a dead end. (Owner's order
             # 2026-12-13 ~19:51 PKT: EVERY input gets a reply.)
             text = _pool_text("acknowledge", lang, history) or phrases.dont_know(lang)
+        elif intent == "nothing":
+            # "Kuch bhi nahi" — a conversational close, never the
+            # dead-end. (Phone failure 2026-12-14 ~06:05 PKT.)
+            text = _pool_text("nothing", lang, history) or phrases.dont_know(lang)
+        elif intent == "farewell":
+            # "Bye" / "Allah Hafiz" — a goodbye, never a dead end.
+            text = _pool_text("farewell", lang, history) or phrases.dont_know(lang)
         elif intent == "feelings":
             # "Main thak gaya hoon" / "Main udaas hoon" — empathy,
             # never a research topic or a dead end. The reply must
