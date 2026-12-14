@@ -309,7 +309,14 @@ def research_price(commodity: str, subject: str, client=None,
     # PKT, F-A: dollar came back "PKR 1", euro "PKR 0.76", diesel
     # "Rs 378" (true: ~Rs 277, ~Rs 302, Rs 328).
     min_pkr = 10.0 if commodity in ("dollar", "usd", "euro", "pound") else None
-    votes = {}  # (value, unit) -> [display, score, first_idx, evidence]
+    # votes: (value, unit) -> [display, score, first_idx, evidence,
+    # pub, n_texts, from_snippet]. A value is VERIFIED only if it
+    # appears in a verbatim result snippet (idx > 0) or in >= 2
+    # texts: a value stated ONLY by the generated Tavily answer is
+    # unverified (the answer can invent a number — live 2026-12-14
+    # ~11:47 PKT, FC-016: petrol "Rs 390.79", Bitcoin "$68,974" vs
+    # "$81,516" across runs, both wrong — true BTC ~$47,600).
+    votes = {}
     for idx, (text, pub) in enumerate(texts):
         clean = research.sanitize_fetched_text(text)
         seen = set()
@@ -330,11 +337,20 @@ def research_price(commodity: str, subject: str, client=None,
             weight += 2 if fresh else 0
             if key in votes:
                 votes[key][1] += weight
+                votes[key][5] += 1
+                votes[key][6] = votes[key][6] or idx > 0
             else:
-                votes[key] = [display, weight, idx, clean[:400], pub]
+                votes[key] = [display, weight, idx, clean[:400], pub,
+                              1, idx > 0]
+    # Verification filter: drop answer-only values. If nothing
+    # verified remains, return None (honest no-price) — never an
+    # unverified generated number.
+    verified = {k: v for k, v in votes.items()
+                if v[6] or v[5] >= 2}
     result = None
-    if votes:
-        best_key = max(votes, key=lambda k: (votes[k][1], -votes[k][2]))
+    if verified:
+        best_key = max(verified,
+                       key=lambda k: (verified[k][1], -verified[k][2]))
         # Headline-unit rule (gold/silver): a per-gram value is never
         # the headline quote when a per-ounce/per-tola value exists.
         # The fresh bonus can otherwise let a gram value that appears
@@ -343,12 +359,12 @@ def research_price(commodity: str, subject: str, client=None,
         if commodity in ("gold", "sona", "silver", "chandi"):
             _bval, bunit = best_key
             if bunit == "per gram":
-                ounces = {k: v for k, v in votes.items()
+                ounces = {k: v for k, v in verified.items()
                           if k[1] in ("per ounce", "per tola")}
                 if ounces:
                     best_key = max(ounces,
                                    key=lambda k: (ounces[k][1], -ounces[k][2]))
-        display, _score, _idx, evidence, pub = votes[best_key]
+        display, _score, _idx, evidence, pub, _n, _s = verified[best_key]
         _val, unit = best_key
         result = {"commodity": commodity, "value": display,
                   "unit": unit,
@@ -372,8 +388,14 @@ def research_price(commodity: str, subject: str, client=None,
                   # every price question dead-ended even though
                   # the lookup had succeeded).
                   "evidence": evidence}
-    cache.RESEARCH_CACHE.set(cache_key, dict(result) if result else {},
-                             PRICE_TTL_S)
+    # Only HITS are cached. A miss must never be cached: one cold
+    # start / Tavily timeout poisons the next 15 minutes with a
+    # dead-end for that commodity (live 2026-12-14 ~11:47 PKT,
+    # FC-016: the owner's gold question dead-ended again hours after
+    # a working deploy — a cached miss from a cold call). The next
+    # ask retries fresh on a warm server.
+    if result:
+        cache.RESEARCH_CACHE.set(cache_key, dict(result), PRICE_TTL_S)
     return result
 
 
