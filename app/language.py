@@ -281,7 +281,7 @@ def detect_language(text: str) -> str:
     # English. A genuinely English message always has a non-loanword
     # English word ("Write a song" -> "a", "Do it" -> "it"), so this
     # never flips one.
-    english_hits = [w for w in words
+    english_hits = [w for w in _words(_strip_proper_nouns(text))
                     if w in ENGLISH_WORDS and w not in _LOANWORDS]
     if roman_hits >= 1 and not english_hits:
         return "ur-Latn"
@@ -301,14 +301,43 @@ def is_roman_urdu(text: str) -> bool:
     return detect_language(text) == "ur-Latn"
 
 
+def _strip_proper_nouns(text: str) -> str:
+    """Remove multi-word proper nouns before counting English
+    function words (FC-086, 2026-12-14).
+
+    A proper noun is ONE unit: the "in" and "the" inside
+    "Rumble in the Jungle" are not an English sentence, and a
+    Roman Urdu reply naming the fight must not score as English
+    (live bug: the boxer record reply scored english_strength 2
+    on "in" + "the" alone and failed the Roman Urdu gate).
+    Only phrases that actually occur in KB answers are listed;
+    nothing else is stripped.
+    """
+    lowered = (text or "").lower()
+    for phrase in _PROPER_NOUN_PHRASES:
+        lowered = lowered.replace(phrase, " ")
+    return lowered
+
+
+_PROPER_NOUN_PHRASES = (
+    "rumble in the jungle",  # Muhammad Ali vs Foreman, 1974
+    "thrilla in manila",  # Muhammad Ali vs Frazier, 1975
+    "the greatest",  # Muhammad Ali's epithet
+)
+
+
 def english_strength(text: str) -> int:
     """How strongly English the message is: the count of English
     function words (loanwords excluded — "song" / "do" are everyday
     Roman Urdu too). 0 = no English evidence, 1 = one stray word
     ("is" is also the Roman Urdu word for "this"), 2+ = a real
     English sentence. Used by reply_language: a strong English
-    detection wins over a non-English hint (FL-01, 2026-12-14)."""
-    words = _words(text or "")
+    detection wins over a non-English hint (FL-01, 2026-12-14).
+
+    Function words inside a proper-noun phrase do not count
+    (FC-086: "Rumble in the Jungle" is one name, not a sentence).
+    """
+    words = _words(_strip_proper_nouns(text or ""))
     return sum(1 for w in words
                if w in ENGLISH_WORDS and w not in _LOANWORDS)
 
