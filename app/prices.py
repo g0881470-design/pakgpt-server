@@ -282,7 +282,12 @@ def _candidates(text: str, min_pkr: float | None = None,
         commodity word to the amount, inside its own clause — the
         price next to its own name, not a neighbour's price in the
         same snippet ("Petrol Rs 313, Diesel Rs 328": 328's nearest
-        word is diesel, so it gets no petrol bonus)."""
+        word is diesel, so it gets no petrol bonus). Words match
+        WHOLE-WORD only: substring matching made "rice" match
+        inside "price", so "Diesel price is Rs 332" scored False
+        — the nearest 'commodity word' was rice-in-price (live
+        2026-12-14 ~14:00 PKT: that false negative let the petrol
+        price Rs 313 win a diesel question)."""
         words = _COMMODITY_WORDS.get(commodity or "", ())
         if not words:
             return False
@@ -292,14 +297,16 @@ def _candidates(text: str, min_pkr: float | None = None,
             all_words.update(ws)
         best = None  # (distance, not_asked) — asked wins ties
         for w in all_words:
-            i = back.rfind(w)
-            if i >= 0:
-                cand = (len(back) - (i + len(w)), w not in words)
+            pat = re.compile(r"\b" + re.escape(w) + r"\b")
+            ms = list(pat.finditer(back))
+            if ms:
+                m = ms[-1]
+                cand = (len(back) - m.end(), w not in words)
                 if best is None or cand < best:
                     best = cand
-            j = fwd.find(w)
-            if j >= 0:
-                cand = (j, w not in words)
+            m = pat.search(fwd)
+            if m is not None:
+                cand = (m.start(), w not in words)
                 if best is None or cand < best:
                     best = cand
         return bool(best is not None and not best[1])
@@ -410,6 +417,24 @@ _UNIT_PREFERENCE = {
     "sona": {"per ounce": 2, "per tola": 2, "per 10 gram": 1},
     "silver": {"per ounce": 2, "per tola": 2},
     "chandi": {"per ounce": 2, "per tola": 2},
+}
+
+# A value with NO unit after it ("to Rs328.") is the same quote as
+# the same value WITH its unit ("Rs 328 per litre") — without this
+# the vote splits one price across two keys and a neighbour's price
+# can win between them (live 2026-12-14 ~14:00 PKT: diesel 328
+# split across "" and "per litre", petrol 313 won). The empty unit
+# normalises to the commodity's canonical unit for the VOTE KEY
+# only (the display stays as extracted; the returned unit becomes
+# the canonical one, which is what render_price prints). Only
+# commodities with one canonical quote: fuel is always per litre,
+# gold/silver always per ounce in news text (a per-gram value
+# always says "per gram" explicitly). FX/crypto and the rest keep
+# "" — they have no unit.
+_CANONICAL_UNIT = {
+    "petrol": "per litre", "diesel": "per litre",
+    "gold": "per ounce", "sona": "per ounce",
+    "silver": "per ounce", "chandi": "per ounce",
 }
 
 # Words that name each commodity near its price, for the
@@ -558,7 +583,11 @@ def research_price(commodity: str, subject: str, client=None,
         decay = _RECENCY_DECAY[min(age_days, len(_RECENCY_DECAY) - 1)]
         for display, val, unit, near_unit, fresh, stale, near_com in (
                 _candidates(clean, min_pkr, commodity)):
-            key = (round(val, 2), unit)
+            # A bare value votes under its canonical unit (see
+            # _CANONICAL_UNIT): "Rs328." and "Rs 328 per litre"
+            # are the same quote and must not split the vote.
+            key = (round(val, 2),
+                   unit or _CANONICAL_UNIT.get(commodity or "", ""))
             if key in seen:
                 continue
             seen.add(key)
