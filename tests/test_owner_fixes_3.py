@@ -2673,3 +2673,111 @@ def test_deploy_c_news_hit_rfc2822_dates_kept(monkeypatch):
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
     assert found["value"] == "Rs 323", found
+
+
+# ---------------------------------------------------------------------------
+# Round 8 (Deploy C, 2026-12-15 ~03:20 PKT): TIMESTAMP-FIRST for spot
+# metals — the vote counts TEXTS, so a stale Tavily crawl (many
+# pages, no timestamp, all ~$3,730) outvoted the one live gold quote
+# (Serper $3,656.90, 'as of December 14, 12:29 p.m. ET'). The value
+# from the text with the latest explicit intraday stamp (today or
+# yesterday) is served first; the general vote is only the fallback.
+# ---------------------------------------------------------------------------
+def test_deploy_c_intraday_stamp_parses():
+    """_intraday_stamp finds the latest explicit 'as of' / 'Last
+    updated' timestamp; undated text has no stamp."""
+    from datetime import date as _d
+    assert prices_mod._intraday_stamp(
+        "The current price of gold is $3,656.90 per troy ounce as of "
+        "December 14, 2026, 12:29 p.m. ET, down $72.90 today."
+    ) == (_d(2026, 12, 14), 12 * 60 + 29)
+    assert prices_mod._intraday_stamp(
+        "Gold is $3,768.32 per troy ounce as of 12:07 PM ET on "
+        "December 11, 2026."
+    ) == (_d(2026, 12, 11), 12 * 60 + 7)
+    assert prices_mod._intraday_stamp(
+        "Last updated: December 14, 2026 at 3:01 PM EST. Silver is "
+        "$41.96 per troy ounce right now."
+    ) == (_d(2026, 12, 14), 15 * 60 + 1)
+    assert prices_mod._intraday_stamp(
+        "As of Dec 14, 2026, 1:23:56 PM ET, gold is $3,665.66."
+    ) == (_d(2026, 12, 14), 13 * 60 + 23)
+    assert prices_mod._intraday_stamp(
+        "The live U.S. gold price is about $3,731.42 per troy ounce."
+    ) is None
+
+
+def test_deploy_c_timestamp_first_gold(monkeypatch):
+    """Gold: the general mix's many undated Tavily texts say
+    $3,730.84 (stale crawl) while ONE Serper snippet carries the
+    latest timestamped quote $3,656.90 (Dec 14, 12:29 PM ET). The
+    timestamped value must win — the vote alone picks $3,730.84."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Gold is $3,730.84 per troy ounce today.",
+        [("The live gold price is $3,730.84 per troy ounce.", today),
+         ("Gold $3,729.80 per troy ounce.", today),
+         ("Gold is $3,731.42 per troy ounce.", today),
+         ("The current price of gold is $3,656.90 per troy ounce as "
+          "of December 14, 2026, 12:29 p.m. ET, down $72.90 today.",
+          today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("gold", "gold price today")
+    assert found is not None, found
+    assert found["value"] == "$3,656.90", found
+
+
+def test_deploy_c_timestamp_first_silver(monkeypatch):
+    """Silver: the latest timestamped quote (Dec 14, 12:00 PM,
+    $41.83) beats the undated $44.20/$43.83 texts — it is the
+    verifiably current quote, inside the battery's +-1% band."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Silver is $44.20 per ounce today.",
+        [("Current Silver Price - $44.20 per Ounce.", today),
+         ("Silver is $43.83 per troy ounce.", today),
+         ("The current price of silver is $41.83 per troy ounce as "
+          "of December 14, 2026, 12:00 p.m. ET.", today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("silver", "silver price today")
+    assert found is not None, found
+    assert found["value"] == "$41.83", found
+
+
+def test_deploy_c_no_timestamp_falls_back_to_vote(monkeypatch):
+    """No text carries a current intraday stamp: timestamp-first
+    yields nothing and the general vote serves (gold $3,730.84
+    here — the vote path is unchanged, not broken)."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Gold is $3,730.84 per troy ounce today.",
+        [("The live gold price is $3,730.84 per troy ounce.", today),
+         ("Gold $3,729.80 per troy ounce.", today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("gold", "gold price today")
+    assert found is not None, found
+    assert found["value"] == "$3,730.84", found
+
+
+def test_deploy_c_old_timestamp_does_not_win(monkeypatch):
+    """A timestamped quote from Dec 11 must NOT beat today's
+    undated texts — timestamp-first only accepts today/yesterday
+    stamps; the general vote serves."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Gold is $3,730.84 per troy ounce today.",
+        [("The live gold price is $3,730.84 per troy ounce.", today),
+         ("Gold is $3,768.32 per troy ounce as of 12:07 PM ET on "
+          "December 11, 2026.", "2026-12-11")])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("gold", "gold price today")
+    assert found is not None, found
+    assert found["value"] == "$3,730.84", found

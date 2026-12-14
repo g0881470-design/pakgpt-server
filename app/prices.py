@@ -788,6 +788,76 @@ def _content_date(text: str):
     return max(found) if found else None
 
 
+def _intraday_stamp(text: str):
+    """The latest explicit intraday timestamp in a text, as
+    (date, minutes-since-midnight), or None. Spot-metal pages state
+    their quote with an 'as of' time ('as of December 14, 2026,
+    12:29 p.m. ET', 'as of 12:07 PM ET on December 11', 'Last
+    updated: December 14, 2026 at 3:01 PM EST'); a cached crawl from
+    hours ago states the same 'today' price with NO timestamp. For a
+    fast-moving spot, the explicitly timestamped quote is verifiably
+    current and the undated one may be a stale crawl — live
+    2026-12-15: gold's Tavily cluster ($3,730.84, no timestamp)
+    outvoted Serper's $3,656.90 ('as of December 14, 12:29 p.m. ET'),
+    the true current spot. Only full dates are accepted (a bare time
+    with no date cannot be placed); the time must carry AM/PM.
+    Returns the LATEST stamp in the text."""
+    from datetime import date as _date
+    best = None
+
+    def _mk(y, mon, d, h, mi, ap):
+        if mon is None:
+            return None
+        h = int(h)
+        if ap.upper() == "P" and h != 12:
+            h += 12
+        if ap.upper() == "A" and h == 12:
+            h = 0
+        try:
+            return (_date(int(y), mon, int(d)), h * 60 + int(mi))
+        except ValueError:
+            return None
+
+    head = text or ""
+    # 'as of December 14, 2026, 12:29 p.m. ET' / 'as of Dec 14, 2026,
+    # 1:23:56 PM ET'
+    for m in re.finditer(
+            r"as of\s+([A-Za-z]+)\s+(\d{1,2}),\s*(20\d{2}),?\s*"
+            r"(\d{1,2}):(\d{2})(?::\d{2})?\s*([AP])\.?M\.?",
+            head, re.IGNORECASE):
+        cand = _mk(m.group(3), _MONTH_NUM.get(m.group(1).lower()[:3]),
+                   m.group(2), m.group(4), m.group(5), m.group(6))
+        if cand and (best is None or cand > best):
+            best = cand
+    # 'as of 12:07 PM ET on December 11, 2026' — date within 40 chars
+    # after the time.
+    for m in re.finditer(
+            r"as of\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AP])\.?M\.?",
+            head, re.IGNORECASE):
+        dm = re.search(
+            r"([A-Za-z]+)\s+(\d{1,2})(?:,?\s*(20\d{2}))?",
+            head[m.end():m.end() + 40])
+        if not dm:
+            continue
+        cand = _mk(dm.group(3) or "2026",
+                   _MONTH_NUM.get(dm.group(1).lower()[:3]),
+                   dm.group(2), m.group(1), m.group(2), m.group(3))
+        if cand and (best is None or cand > best):
+            best = cand
+    # 'Last updated: December 14, 2026 at 3:01 PM EST' /
+    # 'Updated ... Dec 14, 2026, 11:56:14 AM ET'
+    for m in re.finditer(
+            r"(?:last updated|updated)[^0-9]{0,30}?"
+            r"([A-Za-z]+)\s+(\d{1,2}),\s*(20\d{2})\s*(?:at\s*)?"
+            r"(\d{1,2}):(\d{2})(?::\d{2})?\s*([AP])\.?M\.?",
+            head, re.IGNORECASE):
+        cand = _mk(m.group(3), _MONTH_NUM.get(m.group(1).lower()[:3]),
+                   m.group(2), m.group(4), m.group(5), m.group(6))
+        if cand and (best is None or cand > best):
+            best = cand
+    return best
+
+
 def _evidence_window(clean: str, val: float, display: str) -> str:
     """Evidence for the quality gate: the text AROUND the winning
     value, not the first 400 chars. The gate's claim-in-evidence
@@ -1293,6 +1363,29 @@ def research_price(commodity: str, subject: str, client=None,
 
     min_age = min((age for _t, _p, age in texts), default=None)
     result = None
+    # TIMESTAMP-FIRST FOR SPOT METALS (round 8): gold/silver move
+    # intraday, and the vote counts TEXTS — a stale Tavily crawl
+    # (many pages, no timestamp, all ~$3,730) outvotes the one live
+    # quote (Serper $3,656.90, 'as of December 14, 12:29 p.m. ET').
+    # The explicitly timestamped quote is verifiably current, so
+    # the value from the text with the LATEST intraday stamp (today
+    # or yesterday) is served first; the general vote is only the
+    # fallback when no text carries a current stamp. The generated
+    # answer (texts[0]) never participates — it can quote a
+    # timestamp from a stale result. Scoped to gold/silver only:
+    # fuel is news-first, FX/rates pages carry no intraday stamp.
+    if commodity in ("gold", "sona", "silver", "chandi"):
+        _stamped = []
+        for _i, (_t, _p, _age) in enumerate(texts):
+            if _i == 0:
+                continue  # generated answer: never a timestamp source
+            _s = _intraday_stamp(_t)
+            if _s is not None and (today - _s[0]).days in (0, 1):
+                _stamped.append((_s, _i))
+        if _stamped:
+            _latest = max(_s for _s, _i in _stamped)
+            _ts_texts = [texts[_i] for _s, _i in _stamped if _s == _latest]
+            result = _pick(_ts_texts, answer_first=False)
     # NEWS-FIRST (round 6): for fuel, the news vertical's verified
     # value is served before the general mix is even voted on — the
     # general mix is only the fallback when the news hit yields
