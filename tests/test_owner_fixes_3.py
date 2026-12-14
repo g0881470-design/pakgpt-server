@@ -1133,3 +1133,95 @@ def test_r6_live_style_gold_returns_price(monkeypatch):
     found = prices_mod.research_price("gold", "gold price today")
     assert found is not None, found
     assert "3,753.80" in found["value"], found
+
+
+# ---------------------------------------------------------------------------
+# ROUND 7 (2026-12-14 ~13:30 PKT) — diesel Rs 328 not returned LIVE:
+# the wrong Rs 353 was gone (honest no-price) but the correct Rs 328
+# was not extracted. Root cause, found by design: the per-result
+# freshness window was 1 day, but the Dec 12 OGRA revision (diesel
+# Rs 328) is still the current price on Mon Dec 14 — its articles
+# are 2 days old, so every snippet carrying Rs 328 was dropped,
+# leaving only the generated Tavily answer (unverified by design).
+# Two class fixes:
+#   (1) per-result window 1 day -> 3 days (PRICE_RESULT_MAX_AGE_DAYS)
+#       — covers a weekend hold; the vote's fresh/stale machinery
+#       (not the date filter) stops a genuinely old price winning;
+#   (2) current-date markers computed at runtime — the old hardcoded
+#       ("14 dec", "december 14", "dec 14") stopped matching the day
+#       after it was written.
+# ---------------------------------------------------------------------------
+def test_r7_two_day_old_revision_still_returns_price(monkeypatch):
+    """The exact live failure: Dec 12 articles (2 days old on Dec 14)
+    carry the current diesel price Rs 328; a November row carries
+    Rs 353. The 2-day-old revision must win; the November row must
+    lose on its stale marker. FAILS on the old 1-day window (the
+    snippets are dropped, only the answer remains, unverified)."""
+    from datetime import date as _date, timedelta as _td
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today()
+    two_days_ago = (today - _td(days=2)).strftime("%Y-%m-%d")
+    today_s = today.strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 328 per litre.",
+            "results": [
+                {"content": "High-speed diesel costs Rs 328 per litre "
+                            "from 12 December 2026.",
+                 "title": "t", "url": "https://x",
+                 "published_date": two_days_ago},
+                {"content": "Diesel was Rs 353 per litre in November.",
+                 "title": "t2", "url": "https://y",
+                 "published_date": two_days_ago}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today_s, "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 328 per litre.",
+        })]
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
+    assert found["unit"] == "per litre", found
+
+
+def test_r7_four_day_old_result_still_dropped(monkeypatch):
+    """The 3-day window is a bound, not an open door: a 4-day-old
+    result must still be dropped."""
+    from datetime import date as _date, timedelta as _td
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today()
+    four_days_ago = (today - _td(days=4)).strftime("%Y-%m-%d")
+    today_s = today.strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 328 per litre.",
+            "results": [
+                {"content": "High-speed diesel costs Rs 328 per litre.",
+                 "title": "t", "url": "https://x",
+                 "published_date": four_days_ago}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today_s, "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 328 per litre.",
+        })]
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is None, found
+
+
+def test_r7_current_date_markers_are_dynamic():
+    """Today's date in 'D Mon' form must count as a fresh marker —
+    computed at runtime, whatever today is (the old hardcoded
+    '14 dec' only ever matched Dec 14)."""
+    from datetime import date as _date
+    today = _date.today()
+    marker = "%d %s" % (today.day, today.strftime("%b").lower())
+    cands = prices_mod._candidates(
+        "Gold is $3,753.80 per ounce, %s." % marker, commodity="gold")
+    by_val = {round(c[1], 2): c[4] for c in cands}
+    assert by_val[3753.80] is True, by_val
