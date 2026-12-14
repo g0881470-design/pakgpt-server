@@ -441,6 +441,13 @@ def render_frame(frame):
 
 
 def main():
+    global DUST
+    # Fresh dust per render: the module-level DUST singleton carries
+    # particles with born frames from a previous render, so on
+    # render 2 their age (frame - born) goes NEGATIVE, the puff
+    # radius goes negative, and PIL raises ValueError (x1 < x0).
+    # This bit the live server's second U2 job in one process.
+    DUST = Dust()
     os.makedirs(FRAMES_DIR, exist_ok=True)
     t0 = time.time()
     kinematics = []
