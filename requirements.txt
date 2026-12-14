@@ -7,6 +7,9 @@ beautifulsoup4==4.12.3
 # (installed in the Dockerfile — tesseract-ocr + tesseract-ocr-urd).
 Pillow==11.0.0
 pytesseract==0.3.13
+# Video (owner order 2026-12-14 ~12:41 PKT): the own code renderer
+# draws frames with PIL + numpy; ffmpeg (Dockerfile) encodes.
+numpy==1.26.4
 # firebase-admin is OPTIONAL at runtime (guarded import in app/firestore_client.py).
 # It is only needed when FIRESTORE_ENABLED=1 and GOOGLE_APPLICATION_CREDENTIALS is set.
 # Local S1 runs use the bundled KB and do not need it.
