@@ -1438,3 +1438,129 @@ def test_r10_live_style_diesel_returns_328(monkeypatch):
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
     assert found["value"] == "Rs 328", found
+
+
+# ---------------------------------------------------------------------------
+# Deploy C (2026-12-14): recency-first price voting — F-A live 2/11.
+# The 3-day vote let Dec 11's old diesel Rs 332 outvote the Dec 12
+# revision Rs 328, and stale silver $57.69 outvote $43.69.
+# ---------------------------------------------------------------------------
+def _deploy_c_collect(answer, results):
+    """Fake Tavily hit shaped like the live mix: a stale generated
+    answer + snippets spanning the old price (Dec 11) -> revision
+    (Dec 12) -> current (Dec 13/14)."""
+    from datetime import date as _date
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        today = _date.today().strftime("%Y-%m-%d")
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": answer,
+            "results": [{"content": c, "title": "t", "url": "https://x",
+                         "published_date": d} for c, d in results],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": answer,
+        })]
+
+    return fake_collect
+
+
+def test_deploy_c_diesel_revision_beats_old_price(monkeypatch):
+    """Diesel: Dec 11 snippets + stale Tavily answer say Rs 332, the
+    Dec 12 revision says Rs 328. The NEWEST sources must win."""
+    fake = _deploy_c_collect(
+        "The price of high-speed diesel in Pakistan is Rs 332 per litre.",
+        [
+            ("Diesel price in Pakistan is Rs 332 per litre.", "2026-12-11"),
+            ("High-speed diesel costs Rs 332 per litre in Pakistan.", "2026-12-11"),
+            ("The government has reduced the price of high-speed diesel "
+             "by Rs 4, from Rs 332 to Rs 328 per litre, effective "
+             "December 12.", "2026-12-12"),
+            ("Diesel falls from Rs332 to Rs328 per litre.", "2026-12-12"),
+            ("Petrol Rs 313, Diesel Rs 328 per litre from today.", "2026-12-14"),
+            ("High speed diesel will now cost Rs 328 per litre.", "2026-12-13"),
+        ])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
+    assert found["unit"] == "per litre", found
+
+
+def test_deploy_c_silver_current_beats_stale(monkeypatch):
+    """Silver: stale $57.69 (Dec 12) vs current $43.69 (Dec 14).
+    The disagreement guard must not kill a price the newest
+    sources agree on."""
+    fake = _deploy_c_collect(
+        "Silver is trading at $57.69 per ounce today.",
+        [
+            ("Silver price today is $57.69 per ounce.", "2026-12-12"),
+            ("Silver fell to $43.69 per ounce on December 14, 2026.", "2026-12-14"),
+            ("Silver is $43.69 per ounce today.", "2026-12-14"),
+        ])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("silver", "silver price today")
+    assert found is not None, found
+    assert found["value"] == "$43.69", found
+    assert found["unit"] == "per ounce", found
+
+
+def test_deploy_c_trailing_comma_does_not_shift_clause():
+    """'Petrol Rs 313, Diesel Rs 328': the 313 match must end at the
+    digit — a swallowed trailing comma put 'Diesel' in 313's forward
+    window and gave petrol's price the diesel bonus."""
+    cands = prices_mod._candidates(
+        "Petrol Rs 313, Diesel Rs 328 per litre from today.", None, "diesel")
+    by_val = {c[1]: c for c in cands}
+    assert by_val[313.0][6] is False, cands  # near_commodity
+    assert by_val[328.0][6] is True, cands
+    assert by_val[313.0][2] == "", cands  # unit belongs to 328
+
+
+def test_deploy_c_change_amount_and_old_price_excluded():
+    """'reduced ... by Rs 4, from Rs 332 to Rs 328': neither the Rs 4
+    move nor the Rs 332 old price may vote — only Rs 328."""
+    cands = prices_mod._candidates(
+        "The government has reduced the price of high-speed diesel "
+        "by Rs 4, from Rs 332 to Rs 328 per litre, effective "
+        "December 12.", None, "diesel")
+    vals = [c[1] for c in cands]
+    assert vals == [328.0], cands
+
+
+def test_deploy_c_english_render_has_two_function_words():
+    """The English price reply must pass the language gate
+    (english_strength >= 2)."""
+    from app.language import english_strength
+    text = prices_mod.render_price(
+        {"commodity": "diesel", "value": "Rs 328", "unit": "per litre",
+         "date": "14 Dec 2026",
+         "sources": [{"publisher": "Tavily"}]}, "en")
+    assert text.startswith("The diesel price today is Rs 328 per litre."), text
+    assert english_strength(text) >= 2, text
+
+
+def test_deploy_c_multi_commodity_detect_and_render():
+    """F-A-11: 'petrol aur diesel dono' detects both in message
+    order and renders one combined reply with one date suffix."""
+    qs = prices_mod.detect_price_questions(
+        "Aaj petrol aur diesel dono ka rate batao")
+    assert qs == [("petrol", "petrol price Pakistan today"),
+                  ("diesel", "diesel price Pakistan today")], qs
+    assert prices_mod.detect_price_questions(
+        "Aaj diesel ka rate batao") == [
+            ("diesel", "diesel price Pakistan today")]
+    assert prices_mod.detect_price_question(
+        "Aaj gold ka price kia hy") == ("gold", "gold price today")
+    text = prices_mod.render_prices(
+        [{"commodity": "petrol", "value": "Rs 313", "unit": "per litre",
+          "date": "14 Dec 2026", "sources": [{"publisher": "Tavily"}]},
+         {"commodity": "diesel", "value": "Rs 328", "unit": "per litre",
+          "date": "14 Dec 2026", "sources": [{"publisher": "Tavily"}]}],
+        "ur-Latn")
+    assert text == ("Aaj petrol ka price Rs 313 per litre hai aur "
+                    "Aaj diesel ka price Rs 328 per litre hai. "
+                    "(14 Dec 2026 — Tavily)"), text

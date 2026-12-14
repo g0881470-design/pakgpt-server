@@ -1312,9 +1312,26 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # Never old headlines (step 10) and never the KB's "I do not
     # guess prices" entry (step 11). No fresh value -> an honest
     # in-language limitation, never headlines, never a guess.
-    price_q = prices_mod.detect_price_question(eff)
-    if price_q is not None:
-        _commodity, _subject = price_q
+    price_qs = prices_mod.detect_price_questions(eff)
+    if price_qs:
+        # Multi-commodity ("petrol aur diesel dono ka rate"): one
+        # lookup per commodity, one combined reply (Deploy C, F-A-11).
+        # Not all found -> fall through to the single-commodity path
+        # for the first commodity (unchanged behaviour).
+        if len(price_qs) > 1:
+            _found_list = [prices_mod.research_price(c, s)
+                           for c, s in price_qs]
+            if all(_found_list):
+                _sources = [src for f in _found_list
+                            for src in (f.get("sources") or [])]
+                _evidence = " ".join(f.get("evidence", "")
+                                     for f in _found_list)
+                return Retrieval(
+                    text=prices_mod.render_prices(_found_list, lang),
+                    confidence="partial", sources=_sources,
+                    origin="research_price", render="raw",
+                    claim=_found_list[0]["value"], evidence=_evidence)
+        _commodity, _subject = price_qs[0]
         found = prices_mod.research_price(_commodity, _subject)
         if found:
             # claim + evidence are MANDATORY here: stage 4

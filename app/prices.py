@@ -104,34 +104,48 @@ _UNITS = ["per ounce", "per tola", "per 10 gram", "per gram",
           "per kilogram", "per kg", "per litre", "per liter",
           "per barrel", "per share"]
 _AMOUNT_RE = re.compile(
-    r"\$\s*[\d,]+(?:\.\d{1,2})?"
-    r"|(?:Rs\.?|PKR\.?|PKR)\s*[\d,]+(?:\.\d{1,2})?"
-    r"|[\d,]+(?:\.\d{1,2})?\s*(?:rupees|Rs\.?)")
+    r"\$\s*[\d,]*\d(?:\.\d{1,2})?"
+    r"|(?:Rs\.?|PKR\.?|PKR)\s*[\d,]*\d(?:\.\d{1,2})?"
+    r"|[\d,]*\d(?:\.\d{1,2})?\s*(?:rupees|Rs\.?)")
 _UNIT_RE = re.compile(r"(per (?:ounce|tola|10 gram|gram|kilogram|kg|litre|liter|barrel|share))",
                       re.I)
 
 
-def detect_price_question(message: str):
-    """-> (commodity_key, search_subject) or None.
-
+def detect_price_questions(message: str):
+    """All commodities in a price question, in MESSAGE order:
+    "Aaj petrol aur diesel dono ka rate batao" -> [petrol, diesel].
     A price question is a commodity word + a price word, or a
     commodity + "aaj" + a question word ("Aaj gold kya hai" means
-    today's gold price in the owner's daily use)."""
+    today's gold price in the owner's daily use). Deduplicated by
+    search subject (gold/sona/sone are one lookup)."""
     low = (message or "").lower()
     words = set(re.findall(r"[a-z]+", low))
-    commodity = None
+    if not (words & _PRICE_WORDS
+            or ("aaj" in words and words & {"kya", "kia", "hai", "hy",
+                                            "kitna", "kitne", "kaun",
+                                            "kab"})):
+        return []
+    hits = []
     for key in COMMODITIES:
-        if re.search(r"\b" + re.escape(key) + r"\b", low):
-            commodity = key
-            break
-    if commodity is None:
-        return None
-    if words & _PRICE_WORDS:
-        return commodity, COMMODITIES[commodity][0]
-    if "aaj" in words and words & {"kya", "kia", "hai", "hy", "kitna",
-                                   "kitne", "kaun", "kab"}:
-        return commodity, COMMODITIES[commodity][0]
-    return None
+        m = re.search(r"\b" + re.escape(key) + r"\b", low)
+        if m:
+            hits.append((m.start(), key))
+    hits.sort()
+    out = []
+    seen_subjects = set()
+    for _pos, key in hits:
+        subject = COMMODITIES[key][0]
+        if subject in seen_subjects:
+            continue
+        seen_subjects.add(subject)
+        out.append((key, subject))
+    return out
+
+
+def detect_price_question(message: str):
+    """-> (commodity_key, search_subject) or None (first commodity)."""
+    qs = detect_price_questions(message)
+    return qs[0] if qs else None
 
 
 def _amount_value(amount: str) -> float | None:
@@ -160,10 +174,10 @@ def _amount_value(amount: str) -> float | None:
 # 0.0036 USD") — live 2026-12-14 ~08:20 PKT, F-A.
 _RATE_RE = re.compile(
     r"1\s*(?:USD|EUR|GBP|US Dollar|Euro|British Pound|dollar|euro|pound)"
-    r"\s*(?:=|equals?)\s*([\d,]+(?:\.\d+)?)\s*"
+    r"\s*(?:=|equals?)\s*([\d,]*\d(?:\.\d+)?)\s*"
     r"(?:PKR|Rs\.?|Pakistani Rupees?|Pakistan Rupees?|rupees)", re.I)
 _NUM_BEFORE_PKR_RE = re.compile(
-    r"([\d,]+(?:\.\d+)?)\s*(?:PKR|Pakistani Rupees?|Pakistan Rupees?)", re.I)
+    r"([\d,]*\d(?:\.\d+)?)\s*(?:PKR|Pakistani Rupees?|Pakistan Rupees?)", re.I)
 # Inverse rate: "1 PKR = 0.0036 USD" (converter pages state the rate
 # PKR->USD, not USD->PKR). The USD price is 1 / 0.0036 = Rs 277.78.
 # Without this, a dollar question whose sources only state the
@@ -241,7 +255,16 @@ def _candidates(text: str, min_pkr: float | None = None,
         r"|increased|decreased|higher|lower)\s+(by\s+)?$")
 
     def _is_change(start: int) -> bool:
-        return bool(_CHANGE_RE.search(_back(start, 15)))
+        if _CHANGE_RE.search(_back(start, 15)):
+            return True
+        # "by Rs N" after a change verb in the same clause is the
+        # MOVE, not the price: "reduced the price ... by Rs 4, from
+        # Rs 332 to Rs 328" — the Rs 4 must never vote (Deploy C:
+        # it voted under the canonical unit and tripped the
+        # disagreement guard, killing a correct price). A bare
+        # "by Rs N" with no change verb in the clause is still kept.
+        return (bool(re.search(r"\bby\s*$", _back(start, 10)))
+                and bool(_CHANGE_WORD_RE.search(_back(start, 60))))
 
     # The OLD value of a "from X to Y" price change: "diesel falls
     # from Rs332 to Rs328" — 332 is the PREVIOUS price, 328 is the
@@ -319,6 +342,14 @@ def _candidates(text: str, min_pkr: float | None = None,
         if not words:
             return False
         back, fwd = _back(start, 40), _fwd(end, 40)
+        # "and"/"aur" joins two clauses ("Petrol falls ... and diesel
+        # from ...") — commodity attribution must not cross it
+        # (Deploy C: petrol's Rs 313 got the diesel bonus because
+        # "diesel" sat 17 chars past "and", tying Rs 313 with the
+        # true Rs 328 in the freshest band and winning on insertion
+        # order). Split the windows at the conjunction first.
+        back = re.split(r"\band\b|\baur\b", back)[-1]
+        fwd = re.split(r"\band\b|\baur\b", fwd)[0]
         all_words = set()
         for ws in _COMMODITY_WORDS.values():
             all_words.update(ws)
@@ -590,145 +621,168 @@ def research_price(commodity: str, subject: str, client=None,
     # in a table is not today's Rs 328) — live 2026-12-14 ~08:20
     # PKT, F-A: dollar came back "PKR 1", euro "PKR 0.76", diesel
     # "Rs 378" (true: ~Rs 277, ~Rs 302, Rs 328).
-    min_pkr = 10.0 if commodity in ("dollar", "usd", "euro", "pound") else None
-    # votes: (value, unit) -> [display, score, first_idx, evidence,
-    # pub, n_texts, from_snippet, n_fresh, n_stale]. A value is
-    # VERIFIED only if it appears in a verbatim result snippet
-    # (idx > 0) or in >= 2 texts: a value stated ONLY by the
-    # generated Tavily answer is unverified (the answer can invent a
-    # number — live 2026-12-14 ~11:47 PKT, FC-016: petrol "Rs 390.79",
-    # Bitcoin "$68,974" vs "$81,516" across runs, both wrong — true
-    # BTC ~$47,600).
-    votes = {}
-    for idx, (text, pub, age_days) in enumerate(texts):
-        clean = research.sanitize_fetched_text(text)
-        seen = set()
-        # Recency decay (live 2026-12-14 ~13:46 PKT): the 3-day
-        # window admits the Dec 11 revision articles, where the OLD
-        # diesel price Rs 332 was still current — and "today" in a
-        # Dec 11 article is Dec 11's today, not ours. A value's
-        # vote is weighted by how fresh its TEXT is: today's texts
-        # count full, 1-day-old 0.8, 2-day-old 0.6, 3-day-old 0.4 —
-        # so the Dec 12 revision (Rs 328) outvotes the Dec 11 one
-        # (Rs 332) without dropping either. The fresh/stale
-        # machinery still decides ties inside one text.
-        decay = _RECENCY_DECAY[min(age_days, len(_RECENCY_DECAY) - 1)]
-        for display, val, unit, near_unit, fresh, stale, near_com in (
-                _candidates(clean, min_pkr, commodity)):
-            # A bare value votes under its canonical unit (see
-            # _CANONICAL_UNIT): "Rs328." and "Rs 328 per litre"
-            # are the same quote and must not split the vote.
-            key = (round(val, 2),
-                   unit or _CANONICAL_UNIT.get(commodity or "", ""))
-            if key in seen:
-                continue
-            seen.add(key)
-            weight = ((1 if idx == 0 else 2) + (1 if near_unit else 0))
-            # Canonical-unit bonus (gold: per ounce / per tola, not
-            # per gram — live 2026-12-14 ~08:55 PKT).
-            weight += _UNIT_PREFERENCE.get(commodity, {}).get(unit, 0)
-            # Current-price bonus (+2) vs history-row penalty (-5):
-            # a number stated as today's price beats a November row
-            # in a history table, and a history row must never win
-            # on snippet weight alone (live 2026-12-14 ~12:05 PKT:
-            # petrol "Rs 390.79", diesel "Rs 353").
-            weight += 2 if fresh else 0
-            weight -= 5 if stale else 0
-            # Commodity-proximity bonus (+2): the amount next to the
-            # ASKED commodity's name is the asked price — a snippet
-            # listing several prices ("Petrol Rs 313, Diesel Rs 328")
-            # must not hand diesel's price to a petrol question
-            # (live 2026-12-14 ~12:15 PKT).
-            weight += 2 if near_com else 0
-            # Recency decay applies to the whole vote (a stale value
-            # keeps its -5, just scaled — the penalty still bites).
-            weight *= decay
-            if key in votes:
-                votes[key][1] += weight
-                votes[key][5] += 1
-                votes[key][6] = votes[key][6] or idx > 0
-                votes[key][7] += 1 if fresh else 0
-                votes[key][8] += 1 if stale else 0
-            else:
-                votes[key] = [display, weight, idx, clean[:400], pub,
-                              1, idx > 0, 1 if fresh else 0,
-                              1 if stale else 0]
-    # Verification filter: drop answer-only values. If nothing
-    # verified remains, return None (honest no-price) — never an
-    # unverified generated number.
-    verified = {k: v for k, v in votes.items()
-                if v[6] or v[5] >= 2}
-    result = None
-    if verified:
-        best_key = max(verified,
-                       key=lambda k: (verified[k][1], -verified[k][2]))
-        # Headline-unit rule (gold/silver): a per-gram value is never
-        # the headline quote when a per-ounce/per-tola value exists.
-        # The fresh bonus can otherwise let a gram value that appears
-        # in every text outvote the ounce value (live 2026-12-14
-        # ~09:12 PKT battery: $120.11/gram beat $3,725.79/ounce).
-        if commodity in ("gold", "sona", "silver", "chandi"):
-            _bval, bunit = best_key
-            if bunit == "per gram":
-                ounces = {k: v for k, v in verified.items()
-                          if k[1] in ("per ounce", "per tola")}
-                if ounces:
-                    best_key = max(ounces,
-                                   key=lambda k: (ounces[k][1], -ounces[k][2]))
-        display, _score, _idx, evidence, pub, _n, _s, n_fresh, n_stale = (
-            verified[best_key])
-        # Stale-only winner: every verified occurrence of the winning
-        # value is a history row — no text states it as today's
-        # price. Serving it would be a WRONG price; the honest
-        # no-price reply beats a stale number (live 2026-12-14:
-        # petrol "Rs 390.79" / diesel "Rs 353" were the only
-        # snippet-backed values, both November rows). A value with
-        # no fresh AND no stale marker (e.g. an FX rate snippet
-        # "1 USD = 276.50 PKR") is served — a rate page states the
-        # current rate by nature.
-        if n_fresh == 0 and n_stale > 0:
-            return None
-        # Disagreement guard: when the verified values for the same
-        # unit disagree wildly, the sources contradict each other —
-        # the honest reply is no-price, never a coin flip (live
-        # 2026-12-14: BTC "$81,516" vs "$47,600" — a 71% spread —
-        # and both were snippet-backed). A normal day's spread
-        # (gold $3,714–$3,770, ~1.5%) never trips it. Stale-only
-        # values are EXCLUDED from the comparison: a history row
-        # ("November Rs 390.79") next to today's price ("Rs 313")
-        # is not a disagreement, it is a table — counting it would
-        # kill every correct price that shares a snippet with its
-        # own history.
-        same_unit = [k[0] for k in verified
-                     if k[1] == unit
-                     and not (verified[k][7] == 0 and verified[k][8] > 0)]
-        if len(same_unit) >= 2:
-            _lo, _hi = min(same_unit), max(same_unit)
-            if _lo > 0 and (_hi - _lo) / _lo > 0.15:
+    # RECENCY-FIRST VOTING (Deploy C, 2026-12-14): the current
+    # price is the one the NEWEST sources state — not the value
+    # mentioned most across a 3-day window (live: diesel Rs 332
+    # from Dec 11 articles outvoted the Dec 12 revision Rs 328;
+    # silver $57.69 outvoted $43.69 the same way). Vote first on
+    # the freshest band (freshest day + 1), widen only if it
+    # yields no verified value. The disagreement guard then
+    # compares only values from the same band, so an old price
+    # next to a new one is history, not a contradiction.
+    def _pick(pick_texts):
+        min_pkr = 10.0 if commodity in ("dollar", "usd", "euro", "pound") else None
+        # votes: (value, unit) -> [display, score, first_idx, evidence,
+        # pub, n_texts, from_snippet, n_fresh, n_stale]. A value is
+        # VERIFIED only if it appears in a verbatim result snippet
+        # (idx > 0) or in >= 2 texts: a value stated ONLY by the
+        # generated Tavily answer is unverified (the answer can invent a
+        # number — live 2026-12-14 ~11:47 PKT, FC-016: petrol "Rs 390.79",
+        # Bitcoin "$68,974" vs "$81,516" across runs, both wrong — true
+        # BTC ~$47,600).
+        votes = {}
+        for idx, (text, pub, age_days) in enumerate(pick_texts):
+            clean = research.sanitize_fetched_text(text)
+            seen = set()
+            # Recency decay (live 2026-12-14 ~13:46 PKT): the 3-day
+            # window admits the Dec 11 revision articles, where the OLD
+            # diesel price Rs 332 was still current — and "today" in a
+            # Dec 11 article is Dec 11's today, not ours. A value's
+            # vote is weighted by how fresh its TEXT is: today's texts
+            # count full, 1-day-old 0.8, 2-day-old 0.6, 3-day-old 0.4 —
+            # so the Dec 12 revision (Rs 328) outvotes the Dec 11 one
+            # (Rs 332) without dropping either. The fresh/stale
+            # machinery still decides ties inside one text.
+            decay = _RECENCY_DECAY[min(age_days, len(_RECENCY_DECAY) - 1)]
+            for display, val, unit, near_unit, fresh, stale, near_com in (
+                    _candidates(clean, min_pkr, commodity)):
+                # A bare value votes under its canonical unit (see
+                # _CANONICAL_UNIT): "Rs328." and "Rs 328 per litre"
+                # are the same quote and must not split the vote.
+                key = (round(val, 2),
+                       unit or _CANONICAL_UNIT.get(commodity or "", ""))
+                if key in seen:
+                    continue
+                seen.add(key)
+                weight = ((1 if idx == 0 else 2) + (1 if near_unit else 0))
+                # Canonical-unit bonus (gold: per ounce / per tola, not
+                # per gram — live 2026-12-14 ~08:55 PKT).
+                weight += _UNIT_PREFERENCE.get(commodity, {}).get(unit, 0)
+                # Current-price bonus (+2) vs history-row penalty (-5):
+                # a number stated as today's price beats a November row
+                # in a history table, and a history row must never win
+                # on snippet weight alone (live 2026-12-14 ~12:05 PKT:
+                # petrol "Rs 390.79", diesel "Rs 353").
+                weight += 2 if fresh else 0
+                weight -= 5 if stale else 0
+                # Commodity-proximity bonus (+2): the amount next to the
+                # ASKED commodity's name is the asked price — a snippet
+                # listing several prices ("Petrol Rs 313, Diesel Rs 328")
+                # must not hand diesel's price to a petrol question
+                # (live 2026-12-14 ~12:15 PKT).
+                weight += 2 if near_com else 0
+                # Recency decay applies to the whole vote (a stale value
+                # keeps its -5, just scaled — the penalty still bites).
+                weight *= decay
+                if key in votes:
+                    votes[key][1] += weight
+                    votes[key][5] += 1
+                    votes[key][6] = votes[key][6] or idx > 0
+                    votes[key][7] += 1 if fresh else 0
+                    votes[key][8] += 1 if stale else 0
+                else:
+                    votes[key] = [display, weight, idx, clean[:400], pub,
+                                  1, idx > 0, 1 if fresh else 0,
+                                  1 if stale else 0]
+        # Verification filter: drop answer-only values. If nothing
+        # verified remains, return None (honest no-price) — never an
+        # unverified generated number.
+        verified = {k: v for k, v in votes.items()
+                    if v[6] or v[5] >= 2}
+        result = None
+        if verified:
+            best_key = max(verified,
+                           key=lambda k: (verified[k][1], -verified[k][2]))
+            # Headline-unit rule (gold/silver): a per-gram value is never
+            # the headline quote when a per-ounce/per-tola value exists.
+            # The fresh bonus can otherwise let a gram value that appears
+            # in every text outvote the ounce value (live 2026-12-14
+            # ~09:12 PKT battery: $120.11/gram beat $3,725.79/ounce).
+            if commodity in ("gold", "sona", "silver", "chandi"):
+                _bval, bunit = best_key
+                if bunit == "per gram":
+                    ounces = {k: v for k, v in verified.items()
+                              if k[1] in ("per ounce", "per tola")}
+                    if ounces:
+                        best_key = max(ounces,
+                                       key=lambda k: (ounces[k][1], -ounces[k][2]))
+            # WINNER's unit for the disagreement guard below — NOT the
+            # loop-leaked `unit` (unit of the last candidate processed,
+            # Deploy C: the guard compared the wrong unit's values).
+            _val, unit = best_key
+            display, _score, _idx, evidence, pub, _n, _s, n_fresh, n_stale = (
+                verified[best_key])
+            # Stale-only winner: every verified occurrence of the winning
+            # value is a history row — no text states it as today's
+            # price. Serving it would be a WRONG price; the honest
+            # no-price reply beats a stale number (live 2026-12-14:
+            # petrol "Rs 390.79" / diesel "Rs 353" were the only
+            # snippet-backed values, both November rows). A value with
+            # no fresh AND no stale marker (e.g. an FX rate snippet
+            # "1 USD = 276.50 PKR") is served — a rate page states the
+            # current rate by nature.
+            if n_fresh == 0 and n_stale > 0:
                 return None
-        _val, unit = best_key
-        result = {"commodity": commodity, "value": display,
-                  "unit": unit,
-                  "date": newest.strftime("%d %b %Y") if newest else "",
-                  # The quality gate's no_invention rule requires
-                  # a "published" date on >= 1 source for any
-                  # research_* origin — without it the gate fails
-                  # the price reply (live 2026-12-14 ~08:15 PKT
-                  # follow-up: the claim fix alone was not enough).
-                  "sources": [{"title": pub or "Tavily",
-                               "publisher": pub or "Tavily",
-                               "published": newest.strftime("%Y-%m-%d")
-                               if newest else ""}],
-                  # The snippet the value came from: the pipeline
-                  # sets it as the Retrieval's evidence, so the
-                  # reasoning stage's research-claim guard
-                  # (stage 4) and the quality gate's
-                  # claim-in-evidence check can verify it. Without
-                  # this, stage 4 replaced the price reply with
-                  # the dead-end (live 2026-12-14 ~08:15 PKT:
-                  # every price question dead-ended even though
-                  # the lookup had succeeded).
-                  "evidence": evidence}
+            # Disagreement guard: when the verified values for the same
+            # unit disagree wildly, the sources contradict each other —
+            # the honest reply is no-price, never a coin flip (live
+            # 2026-12-14: BTC "$81,516" vs "$47,600" — a 71% spread —
+            # and both were snippet-backed). A normal day's spread
+            # (gold $3,714–$3,770, ~1.5%) never trips it. Stale-only
+            # values are EXCLUDED from the comparison: a history row
+            # ("November Rs 390.79") next to today's price ("Rs 313")
+            # is not a disagreement, it is a table — counting it would
+            # kill every correct price that shares a snippet with its
+            # own history.
+            same_unit = [k[0] for k in verified
+                         if k[1] == unit
+                         and not (verified[k][7] == 0 and verified[k][8] > 0)]
+            if len(same_unit) >= 2:
+                _lo, _hi = min(same_unit), max(same_unit)
+                if _lo > 0 and (_hi - _lo) / _lo > 0.15:
+                    return None
+            result = {"commodity": commodity, "value": display,
+                      "unit": unit,
+                      "date": newest.strftime("%d %b %Y") if newest else "",
+                      # The quality gate's no_invention rule requires
+                      # a "published" date on >= 1 source for any
+                      # research_* origin — without it the gate fails
+                      # the price reply (live 2026-12-14 ~08:15 PKT
+                      # follow-up: the claim fix alone was not enough).
+                      "sources": [{"title": pub or "Tavily",
+                                   "publisher": pub or "Tavily",
+                                   "published": newest.strftime("%Y-%m-%d")
+                                   if newest else ""}],
+                      # The snippet the value came from: the pipeline
+                      # sets it as the Retrieval's evidence, so the
+                      # reasoning stage's research-claim guard
+                      # (stage 4) and the quality gate's
+                      # claim-in-evidence check can verify it. Without
+                      # this, stage 4 replaced the price reply with
+                      # the dead-end (live 2026-12-14 ~08:15 PKT:
+                      # every price question dead-ended even though
+                      # the lookup had succeeded).
+                      "evidence": evidence}
+        return result
+
+    min_age = min((age for _t, _p, age in texts), default=None)
+    result = None
+    if min_age is not None:
+        for band_max in sorted({min_age + 1, min_age + 2,
+                                PRICE_RESULT_MAX_AGE_DAYS}):
+            result = _pick([t for t in texts if t[2] <= band_max])
+            if result is not None:
+                break
     # Only HITS are cached. A miss must never be cached: one cold
     # start / Tavily timeout poisons the next 15 minutes with a
     # dead-end for that commodity (live 2026-12-14 ~11:47 PKT,
@@ -740,19 +794,42 @@ def research_price(commodity: str, subject: str, client=None,
     return result
 
 
-def render_price(found: dict, lang: str) -> str:
-    """The price reply in the user's language, with today's date."""
+def _render_one(found: dict, lang: str) -> str:
+    """One commodity's price sentence, no date suffix."""
     _subject, name_ur, name_script = COMMODITIES[found["commodity"]]
     value = found["value"]
     unit = (" " + found["unit"]) if found.get("unit") else ""
+    if lang == "ur":
+        return f"آج {name_script} کی قیمت {value}{unit} ہے۔"
+    if lang == "en":
+        # "The X price today is ..." carries two function words
+        # ("the", "is") so the English reply passes the language
+        # gate; "Today's X price is ..." scored eng_strength 1
+        # (Deploy C, F-A-03/F-A-08).
+        return f"The {name_ur} price today is {value}{unit}."
+    return f"Aaj {name_ur} ka price {value}{unit} hai."
+
+
+def _suffix(found: dict) -> str:
     date_str = found.get("date") or ""
     src = (found.get("sources") or [{}])[0].get("publisher") or ""
-    suffix = f" ({date_str} — {src})" if date_str else ""
-    if lang == "ur":
-        return f"آج {name_script} کی قیمت {value}{unit} ہے۔{suffix}"
-    if lang == "en":
-        return f"Today's {name_ur} price is {value}{unit}.{suffix}"
-    return f"Aaj {name_ur} ka price {value}{unit} hai.{suffix}"
+    return f" ({date_str} — {src})" if date_str else ""
+
+
+def render_price(found: dict, lang: str) -> str:
+    """The price reply in the user's language, with today's date."""
+    return _render_one(found, lang) + _suffix(found)
+
+
+def render_prices(found_list: list, lang: str) -> str:
+    """Several commodities in one reply ("Aaj petrol aur diesel dono
+    ka rate batao"): one sentence per commodity, one date suffix
+    (Deploy C, F-A-11)."""
+    joiner = " and " if lang == "en" else (" اور " if lang == "ur"
+                                           else " aur ")
+    end = "۔" if lang == "ur" else "."
+    parts = [_render_one(f, lang).rstrip(".۔") for f in found_list]
+    return joiner.join(parts) + end + _suffix(found_list[0])
 
 
 def no_price_text(lang: str, commodity: str) -> str:
