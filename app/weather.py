@@ -71,6 +71,15 @@ def detect_weather_question(message: str):
     place None means "weather, but no city given" — the caller asks
     which city instead of guessing one."""
     norm = message.strip().lower()
+    # "kis mausam mein" is a SEASON question ("kis mausam mein gandum
+    # boi jati hai?"), not a weather question — the KB answers it.
+    # Round-8 merge live check 2026-12-14: the bare-"mausam" fallback
+    # below ate that question and the pipeline asked "Kis sheher ka
+    # mausam poochna hai?" instead. A real weather question never
+    # contains "kis mausam" or "mausam mein".
+    if re.search(r"\bkis mausam\b", norm) or \
+            re.search(r"\bmausam (?:mein|main|me)\b", norm):
+        return None
     if "mausam" in norm or "weather" in norm or "temperature" in norm \
             or "mosam" in norm:
         m = _WEATHER_EN_RE.search(norm)
