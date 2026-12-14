@@ -722,3 +722,214 @@ def test_fc_research_summary_translated_not_english_dump():
     assert "The price of gold" not in text, text
     assert "(Zariya: Tavily" in text, text
     assert gap is False, gap
+
+
+# ---------------------------------------------------------------------------
+# ROUND 4 (2026-12-14 ~12:05 PKT) — live re-run 27/33: dollar/euro
+# dead-end + petrol/diesel/BTC wrong values, all in the price path.
+# Root causes, found by tracing the live failures locally:
+#   (1) the quality gate's claim-in-evidence check did a raw substring
+#       match — the claim "Rs 276.50" never appears verbatim in a
+#       source that writes "276.50 PKR", so EVERY dollar/euro price
+#       died at the gate even though the lookup had succeeded;
+#   (2) a stale RESULT rides along inside a fresh hit (the hit-level
+#       freshness check only needs ONE fresh source) — BTC "$81,516";
+#   (3) history-table rows inside a fresh article ("Nov 2026:
+#       Rs 390.79") outvote today's price when today's price is only
+#       in the generated answer.
+# ---------------------------------------------------------------------------
+from app import quality as quality_mod
+
+
+def test_r4_gate_numeric_claim_label_differs():
+    """The gate must compare the NUMBER, not the display label:
+    'Rs 276.50' and '276.50 PKR' are the same fact."""
+    chk = quality_mod.check_no_contradiction
+    assert chk("", "1 USD = 276.50 PKR today.", "research_price",
+               "Rs 276.50") is True
+    assert chk("", "Gold $3,753.80 per ounce.", "research_price",
+               "$3,753.80") is True
+    # A number that is NOT in the evidence still fails.
+    assert chk("", "The price is 100.", "research_price",
+               "Rs 999.99") is False
+    # Name claims still use the verbatim substring rule.
+    assert chk("", "Pham Minh Chinh is the prime minister.",
+               "research_leader", "Pham Minh Chinh") is True
+    assert chk("", "Someone else is prime minister.",
+               "research_leader", "Pham Minh Chinh") is False
+    # Non-research origins are untouched by the gate.
+    assert chk("", "", "kb", "anything") is True
+
+
+def test_r4_candidates_stale_flags():
+    """_candidates flags history rows stale and today's price fresh.
+    Returns 6-tuples now: (display, value, unit, near_unit, fresh,
+    stale)."""
+    cands = prices_mod._candidates(
+        "Nov 2026: Rs 390.79 per litre | Dec 2026: Rs 313 per litre",
+        commodity="petrol")
+    by_val = {round(v, 2): (f, s) for _d, v, _u, _n, f, s in cands}
+    assert by_val[390.79] == (False, True), by_val
+    assert by_val[313.0] == (False, False), by_val
+    # December is the current month: a December value is never stale
+    # by name, and "from 12 December" is the CURRENT price's start
+    # date, not a history label.
+    cands = prices_mod._candidates(
+        "High-speed diesel costs Rs 328 per litre from 12 December.",
+        commodity="diesel")
+    assert cands[0][5] is False, cands
+    # "Dec 9 high" carries no today-marker, so it is not fresh —
+    # it loses a vote to a fresh-stated price (see the vote test).
+    cands = prices_mod._candidates("Dec 9 high $3,881 per ounce",
+                                   commodity="gold")
+    assert cands[0][4] is False, cands
+    cands = prices_mod._candidates("1 USD = 276.50 PKR",
+                                   commodity="dollar")
+    assert cands[0][4] is False and cands[0][5] is False, cands
+
+
+def _r4_hit(answer, results, today):
+    return [(0, "tavily", {
+        "origin": "tavily", "answer": answer, "results": results,
+        "sources": [{"title": "Tavily", "url": "https://x",
+                     "published": today, "publisher": "Tavily"}],
+        "evidence": "",
+    })]
+
+
+def test_r4_dollar_full_pipeline_survives_gate(monkeypatch):
+    """EXACT live failure (2026-12-14 ~12:02 PKT): 'Aaj dollar ka
+    rate kya hai?' dead-ended even though Tavily returns the rate —
+    the gate killed the correct price. Full pipeline, mocked
+    collect_sources, must return the price, never the dead-end."""
+    from datetime import date as _date
+    from app import pipeline as pipeline_mod
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return _r4_hit(
+            "1 USD = 276.50 PKR today.",
+            [{"content": "1 USD = 276.50 PKR. The US dollar to "
+                         "Pakistani rupee exchange rate is 276.50 today.",
+              "title": "USD/PKR", "url": "https://x",
+              "published_date": today}], today)
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    out = pipeline_mod.run("Aaj dollar ka rate kya hai?", "ur-Latn", [],
+                           install_id="test")
+    assert "276.50" in out["answer"], out
+    assert "Samajh nahi aaya" not in out["answer"], out
+    assert out["confidence"] == "partial", out
+
+
+def test_r4_euro_full_pipeline_survives_gate(monkeypatch):
+    """Same class as dollar: 'Euro ka rate kia hy?' dead-ended live."""
+    from datetime import date as _date
+    from app import pipeline as pipeline_mod
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return _r4_hit(
+            "1 EUR = 302.10 PKR today.",
+            [{"content": "1 EUR = 302.10 PKR. The euro to Pakistani "
+                         "rupee exchange rate is 302.10 today.",
+              "title": "EUR/PKR", "url": "https://x",
+              "published_date": today}], today)
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    out = pipeline_mod.run("Euro ka rate kia hy?", "ur-Latn", [],
+                           install_id="test")
+    assert "302.10" in out["answer"], out
+    assert "Samajh nahi aaya" not in out["answer"], out
+
+
+def test_r4_december_old_high_loses_to_fresh(monkeypatch):
+    """A December-old value ('Dec 9 high $3,881') has no
+    today-marker, so a fresh-stated price outvotes it — no stale
+    flag needed for December."""
+    from datetime import date as _date
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return _r4_hit(
+            "Gold is trading at $3,753.80 per ounce today.",
+            [{"content": "Gold is trading at $3,753.80 per ounce today.",
+              "title": "Gold now", "url": "https://x",
+              "published_date": today},
+             {"content": "Gold hit a Dec 9 high of $3,881 per ounce.",
+              "title": "Gold high", "url": "https://x",
+              "published_date": today}], today)
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("gold", "gold price today")
+    assert found is not None, found
+    assert "3,753.80" in found["value"], found
+
+
+def test_r4_history_table_only_returns_none(monkeypatch):
+    """Only history rows are snippet-backed (no text states today's
+    price) — the honest no-price reply beats a stale number."""
+    from datetime import date as _date
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return _r4_hit(
+            "Petrol prices in Pakistan: Nov 2026 Rs 390.79 per litre.",
+            [{"content": "Price history — Nov 2026: Rs 390.79 per litre, "
+                         "Oct 2026: Rs 378.50 per litre.",
+              "title": "Petrol history", "url": "https://x",
+              "published_date": today}], today)
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    assert prices_mod.research_price("petrol", "petrol price today") is None
+
+
+def test_r4_stale_result_excluded(monkeypatch):
+    """A stale RESULT (its own date is old) inside a fresh hit must
+    not contribute — BTC '$81,516' from a November result, '$47,600'
+    from today's result."""
+    from datetime import date as _date
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return _r4_hit(
+            "Bitcoin price today is $47,600.",
+            [{"content": "Bitcoin traded at $81,516.2 last month.",
+              "title": "BTC old", "url": "https://x",
+              "published_date": "2026-11-20"},
+             {"content": "Bitcoin price today is $47,600.",
+              "title": "BTC now", "url": "https://x",
+              "published_date": today}], today)
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("bitcoin", "bitcoin price today")
+    assert found is not None, found
+    assert "47,600" in found["value"], found
+
+
+def test_r4_fresh_beats_history_table(monkeypatch):
+    """Today's price stated in a snippet beats a November row in the
+    same fresh article."""
+    from datetime import date as _date
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return _r4_hit(
+            "Petrol price today is Rs 313 per litre.",
+            [{"content": "Petrol price today is Rs 313 per litre.",
+              "title": "Petrol now", "url": "https://x",
+              "published_date": today},
+             {"content": "Price history — Nov 2026: Rs 390.79 per litre.",
+              "title": "Petrol history", "url": "https://x",
+              "published_date": today}], today)
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("petrol", "petrol price today")
+    assert found is not None, found
+    assert found["value"] == "Rs 313", found
