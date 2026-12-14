@@ -3290,5 +3290,721 @@
  {
   "trigger": "sydney opera house kab khula kis ne banaya",
   "answer": "Sydney Opera House Australia mein hai aur 20 October 1973 ko khula tha. Is ke Danish architect Jørn Utzon the. Is ki safed chhat samundar mein tairte hue badbanon (sails) ya samundari seepiyon jaisi dikhti hai aur ye 2007 se UNESCO ki Aalmi Virsa fehrist mein hai."
+ },
+ {
+  "trigger": "shatranj chess where shuru hui thi",
+  "answer": "Shatranj ki shuruat Bharat se hui, jahan is ka qadeem naam 'Chaturanga' tha, taqreeban 6th century Isvi mein. Wahan se ye Iran gaya, jahan is ka naam 'Shatranj' para, aur phir poori duniya mein phail gaya."
+ },
+ {
+  "trigger": "shatranj kahan se shuru hui thi",
+  "answer": "Shatranj ki shuruat Bharat se hui, jahan is ka qadeem naam 'Chaturanga' tha, taqreeban 6th century Isvi mein. Wahan se ye Iran gaya, jahan is ka naam 'Shatranj' para, aur phir poori duniya mein phail gaya."
+ },
+ {
+  "trigger": "chess board par how many khane hote hain and har khiladi of paas how many mohre hote hain",
+  "answer": "Chess board par 64 khane hote hain (8 x 8). Har khiladi ke paas 16 mohre hote hain: 1 badshah (king), 1 wazir (queen), 2 rukh (rook), 2 ghore (knight), 2 oont (bishop) aur 8 pyade (pawn)."
+ },
+ {
+  "trigger": "chess board par kitne khane hote hain",
+  "answer": "Chess board par 64 khane hote hain (8 x 8). Har khiladi ke paas 16 mohre hote hain: 1 badshah (king), 1 wazir (queen), 2 rukh (rook), 2 ghore (knight), 2 oont (bishop) aur 8 pyade (pawn)."
+ },
+ {
+  "trigger": "checkmate lafz where aaya is and is of what matlab is",
+  "answer": "'Checkmate' Farsi ke 'Shah Mat' se aaya hai, jis ka matlab hai 'badshah laachar ho gaya'. Jab badshah par hamla ho aur woh kisi bhi chaal se bach na sake, to khel khatam aur hamla karne wala jeet jata hai."
+ },
+ {
+  "trigger": "checkmate from persian shah mat king helpless",
+  "answer": "'Checkmate' Farsi ke 'Shah Mat' se aaya hai, jis ka matlab hai 'badshah laachar ho gaya'. Jab badshah par hamla ho aur woh kisi bhi chaal se bach na sake, to khel khatam aur hamla karne wala jeet jata hai."
+ },
+ {
+  "trigger": "chess in most taqatwar mohra who sa is",
+  "answer": "Wazir (queen) sab se taqatwar mohra hai — ye seedha, tirchha, aage, peeche aur side mein kisi bhi taraf jitne chahe khane chal sakta hai. Is liye wazir ko bachana bohat zaroori hota hai."
+ },
+ {
+  "trigger": "chess queen kitne khane chal sakti hai",
+  "answer": "Wazir (queen) sab se taqatwar mohra hai — ye seedha, tirchha, aage, peeche aur side mein kisi bhi taraf jitne chahe khane chal sakta hai. Is liye wazir ko bachana bohat zaroori hota hai."
+ },
+ {
+  "trigger": "chess in ghora knight how chalta is",
+  "answer": "Ghora 'L' shape mein chalta hai — aik taraf 2 khane aur phir side mein 1 khana. Ye akela mohra hai jo doosre mohron ke upar se chhalang laga sakta hai."
+ },
+ {
+  "trigger": "ghora l shape 2 khane 1 khana chhalang",
+  "answer": "Ghora 'L' shape mein chalta hai — aik taraf 2 khane aur phir side mein 1 khana. Ye akela mohra hai jo doosre mohron ke upar se chhalang laga sakta hai."
+ },
+ {
+  "trigger": "castling in badshah and rukh aik sath how chalte hain",
+  "answer": "Castling aik khaas chaal hai jis mein badshah aur rukh aik hi baari mein chalte hain: badshah rukh ki taraf 2 khane chalta hai aur rukh us ke doosri taraf aa jata hai. Ye khel mein sirf aik dafa ho sakti hai aur badshah ko mehfooz jagah par le jane ke liye istemal hoti hai."
+ },
+ {
+  "trigger": "castling badshah 2 khane rukh doosri taraf",
+  "answer": "Castling aik khaas chaal hai jis mein badshah aur rukh aik hi baari mein chalte hain: badshah rukh ki taraf 2 khane chalta hai aur rukh us ke doosri taraf aa jata hai. Ye khel mein sirf aik dafa ho sakti hai aur badshah ko mehfooz jagah par le jane ke liye istemal hoti hai."
+ },
+ {
+  "trigger": "chess in stalemate what hota is",
+  "answer": "Stalemate tab hota hai jab khiladi ka badshah check mein na ho magar us ke paas koi qanooni chaal bachi na ho. Is soorat mein khel barabar (draw) ho jata hai — koi nahi jeetta."
+ },
+ {
+  "trigger": "chess mein stalemate kya hota hai",
+  "answer": "Stalemate tab hota hai jab khiladi ka badshah check mein na ho magar us ke paas koi qanooni chaal bachi na ho. Is soorat mein khel barabar (draw) ho jata hai — koi nahi jeetta."
+ },
+ {
+  "trigger": "ludo khel where aaya tha",
+  "answer": "Ludo Bharat ke qadeem khel 'Pachisi' se nikla hai, jo sadiyon pehle Bharat mein khela jata tha. Jadeed Ludo ko 1896 mein England mein Alfred Collier ne patent karaya tha."
+ },
+ {
+  "trigger": "saanp seedhi snakes and ladders khel kis liye banaya gaya tha",
+  "answer": "Saanp Seedhi Bharat mein 'Gyan Chauper' ke naam se aik taleemi khel tha — seedhiyan achhi aadaton ko upar le jati thin aur saanp buri aadaton ki saza dikhate the. Baad mein ye duniya bhar ka mashhoor bachon ka khel ban gaya."
+ },
+ {
+  "trigger": "saanp seedhi khel kis liye banaya gaya tha",
+  "answer": "Saanp Seedhi Bharat mein 'Gyan Chauper' ke naam se aik taleemi khel tha — seedhiyan achhi aadaton ko upar le jati thin aur saanp buri aadaton ki saza dikhate the. Baad mein ye duniya bhar ka mashhoor bachon ka khel ban gaya."
+ },
+ {
+  "trigger": "carrom khel where of is and is in who mohre hote hain",
+  "answer": "Carrom South Asia ka mashhoor khel hai, jo Pakistan aur Bharat mein bohat khela jata hai. Is mein 9 safed, 9 kale mohre aur aik laal 'queen' hoti hai; khiladi striker se mohre pocket mein dalte hain."
+ },
+ {
+  "trigger": "carrom south asia 9 white 9 black queen striker",
+  "answer": "Carrom South Asia ka mashhoor khel hai, jo Pakistan aur Bharat mein bohat khela jata hai. Is mein 9 safed, 9 kale mohre aur aik laal 'queen' hoti hai; khiladi striker se mohre pocket mein dalte hain."
+ },
+ {
+  "trigger": "dinosaur zameen par when rehte the and how many saal pehle khatam hue",
+  "answer": "Dinosaur taqreeban 23 crore saal pehle (lagbhag 230 million saal pehle) zameen par aaye aur taqreeban 16.5 crore saal tak raaj kiya. Taqreeban 6.6 crore saal pehle aik bara asteroid zameen se takraya jis se bare dinosaur khatam ho gaye."
+ },
+ {
+  "trigger": "dinosaur zameen par kab rehte the 230 million saal",
+  "answer": "Dinosaur taqreeban 23 crore saal pehle (lagbhag 230 million saal pehle) zameen par aaye aur taqreeban 16.5 crore saal tak raaj kiya. Taqreeban 6.6 crore saal pehle aik bara asteroid zameen se takraya jis se bare dinosaur khatam ho gaye."
+ },
+ {
+  "trigger": "argentinosaurus how much lamba and wazni tha",
+  "answer": "Argentinosaurus sab se bare dinosaurs mein se aik mana jata hai — taqreeban 35 se 40 meter lamba aur 80 se 100 ton wazni. Ye aik lambi gardan wala poda khor (herbivore) tha jo aaj ke Argentina mein rehta tha."
+ },
+ {
+  "trigger": "lambi gardan wala sab se bara dinosaur argentinosaurus",
+  "answer": "Argentinosaurus sab se bare dinosaurs mein se aik mana jata hai — taqreeban 35 se 40 meter lamba aur 80 se 100 ton wazni. Ye aik lambi gardan wala poda khor (herbivore) tha jo aaj ke Argentina mein rehta tha."
+ },
+ {
+  "trigger": "tyrannosaurus rex t rex how much largest tha and is of daant how the",
+  "answer": "T. rex taqreeban 12 se 13 meter lamba aur 8 se 9 ton wazni tha. Is ke munh mein 60 se zyada bare aur nokdar daant the, jab ke is ke agle haath bohat chhote the."
+ },
+ {
+  "trigger": "t rex kitna bara tha 12 meter",
+  "answer": "T. rex taqreeban 12 se 13 meter lamba aur 8 se 9 ton wazni tha. Is ke munh mein 60 se zyada bare aur nokdar daant the, jab ke is ke agle haath bohat chhote the."
+ },
+ {
+  "trigger": "dinosaur achanak kyun khatam ho gaye",
+  "answer": "Taqreeban 6.6 crore saal pehle taqreeban 10 kilometer chaura aik asteroid aaj ke Mexico ke qareeb gira. Is se gard-o-ghubar aur dhuaan phaila, mausam badal gaya aur bare dinosaur khatam ho gaye; sirf parinde (birds) bach gaye."
+ },
+ {
+  "trigger": "triceratops of sar par how many seeng the and ye what khata tha",
+  "answer": "Triceratops ke sar par 3 bare seeng the aur gardan ke peeche aik bari haddi ki dhal jaisi chadar thi. Ye taqreeban 9 meter lamba poda khor tha."
+ },
+ {
+  "trigger": "triceratops ke sar par kitne seeng the",
+  "answer": "Triceratops ke sar par 3 bare seeng the aur gardan ke peeche aik bari haddi ki dhal jaisi chadar thi. Ye taqreeban 9 meter lamba poda khor tha."
+ },
+ {
+  "trigger": "velociraptor asal in how much largest tha",
+  "answer": "Filmon mein dikhaye gaye Velociraptor se asal wala bohat chhota tha — taqreeban 1.8 meter lamba aur murgi se thora bara. Is ke jism par par (feathers) hote the aur ye tez daurta tha."
+ },
+ {
+  "trigger": "velociraptor asal mein kitna bara tha",
+  "answer": "Filmon mein dikhaye gaye Velociraptor se asal wala bohat chhota tha — taqreeban 1.8 meter lamba aur murgi se thora bara. Is ke jism par par (feathers) hote the aur ye tez daurta tha."
+ },
+ {
+  "trigger": "stegosaurus of peeth par what tha and ye how much largest tha",
+  "answer": "Stegosaurus taqreeban 9 meter lamba tha aur is ki peeth par bare plate (takhtiyan) lage hote the. Ye poda khor tha aur is ka dimagh is ke jism ke muqable mein bohat chhota tha."
+ },
+ {
+  "trigger": "plate wala dinosaur stegosaurus chhota dimagh",
+  "answer": "Stegosaurus taqreeban 9 meter lamba tha aur is ki peeth par bare plate (takhtiyan) lage hote the. Ye poda khor tha aur is ka dimagh is ke jism ke muqable mein bohat chhota tha."
+ },
+ {
+  "trigger": "longest gardan wale dinosaur how many about hote the",
+  "answer": "Lambi gardan wale sauropod dinosaur sab se bare zameeni janwar the. Diplodocus taqreeban 26 meter lamba tha aur Brachiosaurus taqreeban 22 meter lamba; ye darakhton ke patte khate the."
+ },
+ {
+  "trigger": "lambi gardan wale dinosaur kitne bare hote the",
+  "answer": "Lambi gardan wale sauropod dinosaur sab se bare zameeni janwar the. Diplodocus taqreeban 26 meter lamba tha aur Brachiosaurus taqreeban 22 meter lamba; ye darakhton ke patte khate the."
+ },
+ {
+  "trigger": "what aaj bhi dinosaur zinda hain",
+  "answer": "Ji haan, aik lehaz se — aaj ke parinde (birds) hi zinda dinosaur hain. Science ke mutabiq parinde chhote paron wale dinosaurs se nikle hain aur aaj duniya mein parindon ki 11,000 se zyada species hain."
+ },
+ {
+  "trigger": "dinosaur lafz kis ne banaya tha and is of what matlab is",
+  "answer": "'Dinosaur' lafz 1842 mein English scientist Richard Owen ne banaya tha. Ye Greek alfaz 'deinos' (khaufnak) aur 'sauros' (chhipkali) se bana hai, matlab 'khaufnak chhipkali'."
+ },
+ {
+  "trigger": "dinosaur lafz kis ne banaya tha",
+  "answer": "'Dinosaur' lafz 1842 mein English scientist Richard Owen ne banaya tha. Ye Greek alfaz 'deinos' (khaufnak) aur 'sauros' (chhipkali) se bana hai, matlab 'khaufnak chhipkali'."
+ },
+ {
+  "trigger": "kilometer lamba danyang kunshan pul kis mulk in is",
+  "answer": "Duniya ka sab se lamba pul China ka Danyang–Kunshan Grand Bridge hai — 164.8 kilometer lamba. Ye Beijing–Shanghai high-speed railway ka hissa hai aur 2011 mein khola gaya tha."
+ },
+ {
+  "trigger": "sab se lamba pul china mein hai 164.8 km",
+  "answer": "Duniya ka sab se lamba pul China ka Danyang–Kunshan Grand Bridge hai — 164.8 kilometer lamba. Ye Beijing–Shanghai high-speed railway ka hissa hai aur 2011 mein khola gaya tha."
+ },
+ {
+  "trigger": "world of most lambe suspension pul of span how much is",
+  "answer": "Turkey ka 1915 Çanakkale Bridge duniya ka sab se lamba suspension span rakhta hai — 2,023 meter. Ye 2022 mein khola gaya tha aur is se pehle Japan ka Akashi Kaikyo Bridge (1,991 meter) record holder tha."
+ },
+ {
+  "trigger": "sab se lamba suspension span 2023 meter turkey",
+  "answer": "Turkey ka 1915 Çanakkale Bridge duniya ka sab se lamba suspension span rakhta hai — 2,023 meter. Ye 2022 mein khola gaya tha aur is se pehle Japan ka Akashi Kaikyo Bridge (1,991 meter) record holder tha."
+ },
+ {
+  "trigger": "golden gate bridge where is and when bana tha",
+  "answer": "Golden Gate Bridge San Francisco, America mein hai aur 1937 mein khola gaya tha. Ye taqreeban 2,737 meter lamba suspension bridge hai aur is ka surkh-narangi rang 'International Orange' kehlata hai."
+ },
+ {
+  "trigger": "london of tower bridge when bana tha and is of khaasiyat what is",
+  "answer": "Tower Bridge 1894 mein bana tha. Is ki khaasiyat ye hai ke is ke beech wala hissa upar uth jata hai taake bare jahaz Thames darya se guzar sakein."
+ },
+ {
+  "trigger": "london ka tower bridge kab bana tha",
+  "answer": "Tower Bridge 1894 mein bana tha. Is ki khaasiyat ye hai ke is ke beech wala hissa upar uth jata hai taake bare jahaz Thames darya se guzar sakein."
+ },
+ {
+  "trigger": "millau viaduct how much tallest is",
+  "answer": "France ka Millau Viaduct 2004 mein khola gaya tha aur is ka sab se uncha mast 343 meter hai — ye Eiffel Tower se bhi uncha hai. Ye duniya ke sab se unche pulon mein se aik hai."
+ },
+ {
+  "trigger": "millau viaduct eiffel tower se uncha 343",
+  "answer": "France ka Millau Viaduct 2004 mein khola gaya tha aur is ka sab se uncha mast 343 meter hai — ye Eiffel Tower se bhi uncha hai. Ye duniya ke sab se unche pulon mein se aik hai."
+ },
+ {
+  "trigger": "sydney harbour bridge when bana tha and ise what kehte hain",
+  "answer": "Sydney Harbour Bridge 1932 mein khola gaya tha. Ye aik bara steel arch bridge hai aur is ki shakal ki wajah se ise 'Coathanger' (kapron ka hanger) bhi kehte hain."
+ },
+ {
+  "trigger": "sydney harbour bridge kab bana tha",
+  "answer": "Sydney Harbour Bridge 1932 mein khola gaya tha. Ye aik bara steel arch bridge hai aur is ki shakal ki wajah se ise 'Coathanger' (kapron ka hanger) bhi kehte hain."
+ },
+ {
+  "trigger": "brooklyn bridge when bana tha and kyun mashhoor is",
+  "answer": "Brooklyn Bridge 1883 mein khola gaya tha aur ye New York ke Manhattan aur Brooklyn ko jorta hai. Ye duniya ka pehla steel-wire suspension bridge tha aur us waqt duniya ka sab se lamba suspension bridge tha."
+ },
+ {
+  "trigger": "akashi kaikyo bridge where is and is of record what tha",
+  "answer": "Akashi Kaikyo Bridge Japan mein Kobe aur Awaji Island ko jorta hai aur 1998 mein khola gaya tha. Is ka main span 1,991 meter hai; ye 24 saal tak duniya ka sab se lamba suspension span raha, jab tak 2022 mein Çanakkale Bridge ne is ka record nahi tor diya. Is ki tameer ke doran 1995 ke Kobe zalzale ne is ke towers ko taqreeban 1 meter hila diya tha."
+ },
+ {
+  "trigger": "akashi kaikyo record 24 saal canakkale 2022",
+  "answer": "Akashi Kaikyo Bridge Japan mein Kobe aur Awaji Island ko jorta hai aur 1998 mein khola gaya tha. Is ka main span 1,991 meter hai; ye 24 saal tak duniya ka sab se lamba suspension span raha, jab tak 2022 mein Çanakkale Bridge ne is ka record nahi tor diya. Is ki tameer ke doran 1995 ke Kobe zalzale ne is ke towers ko taqreeban 1 meter hila diya tha."
+ },
+ {
+  "trigger": "howrah bridge of river in pillar kyun nahi is",
+  "answer": "Howrah Bridge (Rabindra Setu) 1943 mein bana tha aur ye Kolkata aur Howrah ko jorta hai. Ye aik cantilever bridge hai jis ke darya mein koi pillar nahi hai — poora pul kinaron se sahara leta hai."
+ },
+ {
+  "trigger": "howrah bridge darya mein pillar kyun nahi",
+  "answer": "Howrah Bridge (Rabindra Setu) 1943 mein bana tha aur ye Kolkata aur Howrah ko jorta hai. Ye aik cantilever bridge hai jis ke darya mein koi pillar nahi hai — poora pul kinaron se sahara leta hai."
+ },
+ {
+  "trigger": "venice of rialto bridge when bana tha",
+  "answer": "Rialto Bridge Venice, Italy mein Grand Canal par bana hai aur 1591 mein mukammal hua tha. Ye canal par bana sab se purana pathar ka pul hai aur is par dukanein bhi hain."
+ },
+ {
+  "trigger": "ibn battuta ne how much safar kiya tha and us of kitab of naam what is",
+  "answer": "Ibn Battuta ne 1325 se 1354 tak taqreeban 29 saal mein taqreeban 117,000 kilometer ka safar kiya — 40 se zyada aaj ke mulkon se guzre. Un ke safar ki kitab 'Rihla' kehlati hai."
+ },
+ {
+  "trigger": "ibn battuta ne kitna safar kiya tha",
+  "answer": "Ibn Battuta ne 1325 se 1354 tak taqreeban 29 saal mein taqreeban 117,000 kilometer ka safar kiya — 40 se zyada aaj ke mulkon se guzre. Un ke safar ki kitab 'Rihla' kehlati hai."
+ },
+ {
+  "trigger": "christopher columbus ne america when daryaft kiya tha",
+  "answer": "Columbus 12 October 1492 ko America pahuncha tha — woh Bharat ka samundari rasta dhoond raha tha magar Caribbean ke jaziron par utra. Us ke beday mein 3 jahaz the: Niña, Pinta aur Santa María."
+ },
+ {
+  "trigger": "vasco da gama ne bharat of samundari rasta when dhoonda tha",
+  "answer": "Vasco da Gama 1498 mein samundar ke raste Bharat ke sheher Calicut pahuncha tha. Us ne Africa ke gird ghoom kar Europe se Asia ka pehla samundari rasta khola tha."
+ },
+ {
+  "trigger": "vasco da gama europe asia samundari rasta",
+  "answer": "Vasco da Gama 1498 mein samundar ke raste Bharat ke sheher Calicut pahuncha tha. Us ne Africa ke gird ghoom kar Europe se Asia ka pehla samundari rasta khola tha."
+ },
+ {
+  "trigger": "world of first chakkar circumnavigation kis ne lagaya tha",
+  "answer": "Ferdinand Magellan ki muham 1519 mein Spain se nikli thi aur ye duniya ka pehla chakkar tha. Magellan khud 1521 mein Philippines mein mara gaya tha; us ke saathi Juan Sebastián Elcano ne 1522 mein aik jahaz 'Victoria' ke sath safar mukammal kiya."
+ },
+ {
+  "trigger": "duniya ka pehla chakkar kis ne lagaya tha",
+  "answer": "Ferdinand Magellan ki muham 1519 mein Spain se nikli thi aur ye duniya ka pehla chakkar tha. Magellan khud 1521 mein Philippines mein mara gaya tha; us ke saathi Juan Sebastián Elcano ne 1522 mein aik jahaz 'Victoria' ke sath safar mukammal kiya."
+ },
+ {
+  "trigger": "marco polo who tha and us ne where of safar kiya tha",
+  "answer": "Marco Polo aik Venetian tajir tha jo 1271 mein apne baap aur chacha ke sath China gaya tha aur 17 saal Kublai Khan ke darbar mein raha. 1295 mein wapas aa kar us ne apne safar ki kitab likhi, jis se Europe ko Asia ke bare mein bohat kuch maloom hua."
+ },
+ {
+  "trigger": "marco polo kaun tha kahan ka safar kiya tha",
+  "answer": "Marco Polo aik Venetian tajir tha jo 1271 mein apne baap aur chacha ke sath China gaya tha aur 17 saal Kublai Khan ke darbar mein raha. 1295 mein wapas aa kar us ne apne safar ki kitab likhi, jis se Europe ko Asia ke bare mein bohat kuch maloom hua."
+ },
+ {
+  "trigger": "zheng he who tha and us ne how many safar kiye the",
+  "answer": "Zheng He China ke Ming darbar ka aik Muslim admiral tha jis ne 1405 se 1433 tak 7 bare samundari safar kiye. Us ke bedon mein sainkron jahaz aur hazaaron aadmi hote the aur woh India, Arabia aur Africa ke mashriqi sahil tak gaya."
+ },
+ {
+  "trigger": "zheng he beda india arabia africa sahil",
+  "answer": "Zheng He China ke Ming darbar ka aik Muslim admiral tha jis ne 1405 se 1433 tak 7 bare samundari safar kiye. Us ke bedon mein sainkron jahaz aur hazaaron aadmi hote the aur woh India, Arabia aur Africa ke mashriqi sahil tak gaya."
+ },
+ {
+  "trigger": "america of naam kis of naam par rakha gaya tha",
+  "answer": "America ka naam Italian explorer Amerigo Vespucci ke naam par rakha gaya tha. 1507 mein aik German map banane wale ne us ke naam par naye bar-e-azam ko 'America' likh diya tha."
+ },
+ {
+  "trigger": "captain james cook ne what daryaft kiya tha",
+  "answer": "Captain James Cook ne 1768 se 1779 tak 3 safar kiye aur Australia ke mashriqi sahil aur New Zealand ka naqsha banaya. Woh 1779 mein Hawaii mein aik jhagre mein mara gaya tha."
+ },
+ {
+  "trigger": "south pole of race in amundsen ne scott ko how many din haraya tha",
+  "answer": "Roald Amundsen 14 December 1911 ko South Pole par pahunche the aur Robert Scott 17 January 1912 ko — Amundsen ne Scott ko taqreeban 35 din se haraya tha. Scott wapas aate hue raste mein mare gaye the."
+ },
+ {
+  "trigger": "south pole race amundsen scott 35 din farq",
+  "answer": "Roald Amundsen 14 December 1911 ko South Pole par pahunche the aur Robert Scott 17 January 1912 ko — Amundsen ne Scott ko taqreeban 35 din se haraya tha. Scott wapas aate hue raste mein mare gaye the."
+ },
+ {
+  "trigger": "columbus pehle america who pahuncha tha",
+  "answer": "Norse explorer Leif Erikson taqreeban 1000 Isvi mein North America pahuncha tha — Columbus se taqreeban 500 saal pehle. Us ne aaj ke Canada ke elaqe mein 'Vinland' naam ki basti banayi thi."
+ },
+ {
+  "trigger": "pahiya wheel when and where ijaad hua tha",
+  "answer": "Pahiya taqreeban 3500 qabal Maseeh mein Mesopotamia (aaj ke Iraq) mein ijaad hua tha. Pehle pahiye bartan banane ke liye istemal hote the; baad mein ye gaariyon aur rathon mein lagaye gaye."
+ },
+ {
+  "trigger": "pahiya kab aur kahan ijaad hua tha",
+  "answer": "Pahiya taqreeban 3500 qabal Maseeh mein Mesopotamia (aaj ke Iraq) mein ijaad hua tha. Pehle pahiye bartan banane ke liye istemal hote the; baad mein ye gaariyon aur rathon mein lagaye gaye."
+ },
+ {
+  "trigger": "kagaz pehli dafa kis cheez banaya gaya tha",
+  "answer": "Kagaz China mein 105 Isvi mein Cai Lun ne ijaad kiya tha. Us ne darakht ki chhaal, purane kapre aur machhli ke jaal se kagaz banaya tha; is se pehle log lakri, pathar ya chamre par likhte the."
+ },
+ {
+  "trigger": "kagaz pehli dafa kis cheez se banaya gaya",
+  "answer": "Kagaz China mein 105 Isvi mein Cai Lun ne ijaad kiya tha. Us ne darakht ki chhaal, purane kapre aur machhli ke jaal se kagaz banaya tha; is se pehle log lakri, pathar ya chamre par likhte the."
+ },
+ {
+  "trigger": "compass qutb numa where ijaad hua tha",
+  "answer": "Compass China mein taqreeban 2,000 saal pehle ijaad hua tha. Pehle ye aik chamche jaisa pathar hota tha jo hamesha janub ki taraf ishara karta tha; baad mein is se jahazranon ne samundar mein rasta dhoonda."
+ },
+ {
+  "trigger": "compass kahan ijaad hua tha",
+  "answer": "Compass China mein taqreeban 2,000 saal pehle ijaad hua tha. Pehle ye aik chamche jaisa pathar hota tha jo hamesha janub ki taraf ishara karta tha; baad mein is se jahazranon ne samundar mein rasta dhoonda."
+ },
+ {
+  "trigger": "barood pehle kis kaam in istemal hota tha",
+  "answer": "Barood 9th century mein China ke Tang daur mein ijaad hua tha, jab alchemists hamesha ki zindagi ki dawa dhoond rahe the. Pehle ye aatishbazi mein istemal hota tha; baad mein is se bandooqen aur topen bani thin."
+ },
+ {
+  "trigger": "barood pehle kis kaam mein istemal hota tha",
+  "answer": "Barood 9th century mein China ke Tang daur mein ijaad hua tha, jab alchemists hamesha ki zindagi ki dawa dhoond rahe the. Pehle ye aatishbazi mein istemal hota tha; baad mein is se bandooqen aur topen bani thin."
+ },
+ {
+  "trigger": "telephone par pehli call in what kaha gaya tha",
+  "answer": "Telephone Alexander Graham Bell ne 1876 mein ijaad kiya tha. Pehli saaf call mein unhon ne apne madadgar Thomas Watson se kaha tha: 'Mr. Watson, come here, I want to see you.'"
+ },
+ {
+  "trigger": "first telephone call bell 1876 watson come here",
+  "answer": "Telephone Alexander Graham Bell ne 1876 mein ijaad kiya tha. Pehli saaf call mein unhon ne apne madadgar Thomas Watson se kaha tha: 'Mr. Watson, come here, I want to see you.'"
+ },
+ {
+  "trigger": "electric bulb kis ne ijaad kiya tha and when",
+  "answer": "Thomas Edison ne 1879 mein pehla practical electric bulb banaya tha, jo ghanton tak jalta raha. Is se pehle bulb sirf chand minute chalte the; Edison ne carbon filament istemal kiya tha."
+ },
+ {
+  "trigger": "steam engine kis ne behtar banaya tha and is what badla",
+  "answer": "James Watt ne 1776 mein steam engine ko behtar banaya tha, jis se ye factoryon, trainon aur jahazon mein istemal hone laga. Is ijaad ne Industrial Revolution ko taqat di."
+ },
+ {
+  "trigger": "steam engine kis ne behtar banaya tha",
+  "answer": "James Watt ne 1776 mein steam engine ko behtar banaya tha, jis se ye factoryon, trainon aur jahazon mein istemal hone laga. Is ijaad ne Industrial Revolution ko taqat di."
+ },
+ {
+  "trigger": "pehli television par what dikhaya gaya tha and when",
+  "answer": "John Logie Baird ne 1926 mein pehli mechanical television ka kamyab muzahira kiya tha — unhon ne aik harkat karti shakl screen par dikhayi thi. Baad mein electronic television ne is ki jagah le li."
+ },
+ {
+  "trigger": "television pehli bar 1926 dikhayi gayi",
+  "answer": "John Logie Baird ne 1926 mein pehli mechanical television ka kamyab muzahira kiya tha — unhon ne aik harkat karti shakl screen par dikhayi thi. Baad mein electronic television ne is ki jagah le li."
+ },
+ {
+  "trigger": "marconi ne radio par first signal when bheja tha",
+  "answer": "Guglielmo Marconi ne December 1901 mein pehli dafa Atlantic Ocean ke paar radio signal bheja tha — England ke Cornwall se Canada ke Newfoundland tak 'S' harf bheja gaya tha."
+ },
+ {
+  "trigger": "marconi ne radio par pehla signal kab bheja tha",
+  "answer": "Guglielmo Marconi ne December 1901 mein pehli dafa Atlantic Ocean ke paar radio signal bheja tha — England ke Cornwall se Canada ke Newfoundland tak 'S' harf bheja gaya tha."
+ },
+ {
+  "trigger": "world of pehli website par what maloomat thi",
+  "answer": "Pehli website par World Wide Web project ke bare mein maloomat thi — ye 1991 mein Tim Berners-Lee ne CERN mein banayi thi aur is par bataya gaya tha ke web kaise kaam karta hai aur apna page kaise banaya jaye."
+ },
+ {
+  "trigger": "duniya ki pehli website par kya maloomat thi",
+  "answer": "Pehli website par World Wide Web project ke bare mein maloomat thi — ye 1991 mein Tim Berners-Lee ne CERN mein banayi thi aur is par bataya gaya tha ke web kaise kaam karta hai aur apna page kaise banaya jaye."
+ },
+ {
+  "trigger": "pythagoras theorem what is and ye kis kaam aata is",
+  "answer": "Pythagoras theorem kehta hai ke aik right-angled triangle mein hypotenuse ka square baaki do sides ke squares ke barabar hota hai: a2 + b2 = c2. Is se triangle ki teesri side maloom ki ja sakti hai."
+ },
+ {
+  "trigger": "pythagoras theorem se teesri side kaise nikalein",
+  "answer": "Pythagoras theorem kehta hai ke aik right-angled triangle mein hypotenuse ka square baaki do sides ke squares ke barabar hota hai: a2 + b2 = c2. Is se triangle ki teesri side maloom ki ja sakti hai."
+ },
+ {
+  "trigger": "euclid who tha and use geometry of baap kyun kehte hain",
+  "answer": "Euclid taqreeban 300 qabal Maseeh mein Misr ke sheher Alexandria mein rehte the. Unhon ne 'Elements' kitab likhi jis mein geometry ke usool tartib se likhe gaye; is kitab ko 2,000 saal se zyada tak parhaya gaya."
+ },
+ {
+  "trigger": "geometry ka baap kis ko kehte hain",
+  "answer": "Euclid taqreeban 300 qabal Maseeh mein Misr ke sheher Alexandria mein rehte the. Unhon ne 'Elements' kitab likhi jis mein geometry ke usool tartib se likhe gaye; is kitab ko 2,000 saal se zyada tak parhaya gaya."
+ },
+ {
+  "trigger": "algebra and algorithm alfaz where aaye hain",
+  "answer": "Dono alfaz Muslim mathematician Muhammad ibn Musa al-Khwarizmi se aaye hain, jo taqreeban 820 Isvi mein Baghdad mein kaam karte the. Un ki kitab 'al-Jabr' se 'algebra' lafz bana aur un ke naam se 'algorithm' lafz bana."
+ },
+ {
+  "trigger": "sifar kis ne ijaad kiya tha",
+  "answer": "Sifar ka concept Bharat (India) mein bana. 7th century Isvi mein mathematician Brahmagupta ne sifar ke istemal ke qawaneen likhe; wahan se ye Arab duniya aur phir Europe pahuncha."
+ },
+ {
+  "trigger": "zero number kahan se aaya",
+  "answer": "Sifar ka concept Bharat (India) mein bana. 7th century Isvi mein mathematician Brahmagupta ne sifar ke istemal ke qawaneen likhe; wahan se ye Arab duniya aur phir Europe pahuncha."
+ },
+ {
+  "trigger": "ramanujan of number kyun mashhoor is",
+  "answer": "1729 ko 'Hardy-Ramanujan number' kehte hain — ye sab se chhota number hai jo do mukhtalif tareeqon se do cubes ke sum ke tor par likha ja sakta hai (1 cube + 12 cube aur 9 cube + 10 cube). Ye baat Ramanujan ne hospital mein G. H. Hardy ko batayi thi."
+ },
+ {
+  "trigger": "ramanujan ka 1729 number kyun mashhoor hai",
+  "answer": "1729 ko 'Hardy-Ramanujan number' kehte hain — ye sab se chhota number hai jo do mukhtalif tareeqon se do cubes ke sum ke tor par likha ja sakta hai (1 cube + 12 cube aur 9 cube + 10 cube). Ye baat Ramanujan ne hospital mein G. H. Hardy ko batayi thi."
+ },
+ {
+  "trigger": "pi what hota is and is of value kitni is",
+  "answer": "Pi kisi bhi circle ke circumference aur diameter ka ratio hai; is ki value taqreeban 3.14159 hai. Pi aik irrational number hai — is ke decimal kabhi khatam nahi hote."
+ },
+ {
+  "trigger": "pi ki value kitni hai irrational number",
+  "answer": "Pi kisi bhi circle ke circumference aur diameter ka ratio hai; is ki value taqreeban 3.14159 hai. Pi aik irrational number hai — is ke decimal kabhi khatam nahi hote."
+ },
+ {
+  "trigger": "gauss ne bachpan in tak of numbers of sum how nikala tha",
+  "answer": "Chhote Gauss ne dekha ke 1+100=101, 2+99=101 — is tarah 50 jore bante hain, is liye sum 50 x 101 = 5050 hota hai. Gauss (1777-1855) ko 'mathematics ka shahzada' kaha jata hai."
+ },
+ {
+  "trigger": "gauss ne 1 se 100 tak sum kaise nikala",
+  "answer": "Chhote Gauss ne dekha ke 1+100=101, 2+99=101 — is tarah 50 jore bante hain, is liye sum 50 x 101 = 5050 hota hai. Gauss (1777-1855) ko 'mathematics ka shahzada' kaha jata hai."
+ },
+ {
+  "trigger": "aryabhata who tha and us ne what bataya tha",
+  "answer": "Aryabhata 476 Isvi mein Bharat mein paida hue. Unhon ne pi ki value 3.1416 batayi, zameen ke apne gird ghoomne ka zikr kiya aur sifar par mabni number system par kaam kiya."
+ },
+ {
+  "trigger": "aryabhata pi value zameen ghoomti hai",
+  "answer": "Aryabhata 476 Isvi mein Bharat mein paida hue. Unhon ne pi ki value 3.1416 batayi, zameen ke apne gird ghoomne ka zikr kiya aur sifar par mabni number system par kaam kiya."
+ },
+ {
+  "trigger": "archimedes of eureka waqia what tha",
+  "answer": "Archimedes (287-212 qabal Maseeh) ne nahate hue dekha ke pani mein duba hua jism apne wazan ke barabar pani bahar nikalta hai. Is usool se unhon ne sunehri taaj mein milawat pakdi aur khushi se 'Eureka' (mil gaya) chillate hue bahar nikle."
+ },
+ {
+  "trigger": "archimedes eureka golden crown buoyancy principle",
+  "answer": "Archimedes (287-212 qabal Maseeh) ne nahate hue dekha ke pani mein duba hua jism apne wazan ke barabar pani bahar nikalta hai. Is usool se unhon ne sunehri taaj mein milawat pakdi aur khushi se 'Eureka' (mil gaya) chillate hue bahar nikle."
+ },
+ {
+  "trigger": "fibonacci sequence what is",
+  "answer": "Fibonacci sequence mein har number pehle do numbers ka sum hota hai: 0, 1, 1, 2, 3, 5, 8, 13... Ye sequence 1202 mein Italian mathematician Leonardo Fibonacci ki kitab 'Liber Abaci' se mashhoor hui aur phoolon aur seepiyon mein bhi nazar aati hai."
+ },
+ {
+  "trigger": "fibonacci numbers har number do ka sum",
+  "answer": "Fibonacci sequence mein har number pehle do numbers ka sum hota hai: 0, 1, 1, 2, 3, 5, 8, 13... Ye sequence 1202 mein Italian mathematician Leonardo Fibonacci ki kitab 'Liber Abaci' se mashhoor hui aur phoolon aur seepiyon mein bhi nazar aati hai."
+ },
+ {
+  "trigger": "world of most zyada visited museum who sa is",
+  "answer": "Paris ka Louvre Museum duniya ka sab se zyada visited museum hai — har saal taqreeban 9 se 10 million log aate hain. Ye 1793 mein public museum bana tha aur is mein Leonardo da Vinci ki 'Mona Lisa' rakhi hai."
+ },
+ {
+  "trigger": "duniya ka sab se zyada visited museum kaun sa hai",
+  "answer": "Paris ka Louvre Museum duniya ka sab se zyada visited museum hai — har saal taqreeban 9 se 10 million log aate hain. Ye 1793 mein public museum bana tha aur is mein Leonardo da Vinci ki 'Mona Lisa' rakhi hai."
+ },
+ {
+  "trigger": "british museum when bana tha and is in what khaas is",
+  "answer": "British Museum 1753 mein bana tha aur 1759 mein awaam ke liye khola gaya tha — ye duniya ka pehla national public museum tha. Is mein 80 lakh se zyada ashya hain aur is ki permanent gallery mein dakhla muft hai."
+ },
+ {
+  "trigger": "british museum pehla national public museum london",
+  "answer": "British Museum 1753 mein bana tha aur 1759 mein awaam ke liye khola gaya tha — ye duniya ka pehla national public museum tha. Is mein 80 lakh se zyada ashya hain aur is ki permanent gallery mein dakhla muft hai."
+ },
+ {
+  "trigger": "smithsonian institution what is and when bana tha",
+  "answer": "Smithsonian Institution 1846 mein America mein bana tha aur ye duniya ka sab se bara museum aur research complex hai — is mein 19 museums aur aik National Zoo shamil hain."
+ },
+ {
+  "trigger": "vatican museums when bane the and in in what mashhoor is",
+  "answer": "Vatican Museums 1506 mein bane the. In mein sab se mashhoor Sistine Chapel hai, jis ki chhat par Michelangelo ne 1508 se 1512 tak mashhoor paintings banayi thin."
+ },
+ {
+  "trigger": "vatican museums mein kya mashhoor hai",
+  "answer": "Vatican Museums 1506 mein bane the. In mein sab se mashhoor Sistine Chapel hai, jis ki chhat par Michelangelo ne 1508 se 1512 tak mashhoor paintings banayi thin."
+ },
+ {
+  "trigger": "hermitage museum where is and how much largest is",
+  "answer": "Hermitage Museum St. Petersburg, Russia mein hai aur 1764 mein bana tha. Is mein 30 lakh se zyada ashya hain aur ye Winter Palace mein waqe hai."
+ },
+ {
+  "trigger": "hermitage museum russia 30 lakh ashya",
+  "answer": "Hermitage Museum St. Petersburg, Russia mein hai aur 1764 mein bana tha. Is mein 30 lakh se zyada ashya hain aur ye Winter Palace mein waqe hai."
+ },
+ {
+  "trigger": "metropolitan museum of art met when bana tha",
+  "answer": "Met 1870 mein New York mein bana tha. Is mein duniya bhar ki 20 lakh se zyada art ki ashya hain, jin mein Misr ke mandir ka aik poora hissa bhi shamil hai."
+ },
+ {
+  "trigger": "met 1870 new york 20 lakh art ashya",
+  "answer": "Met 1870 mein New York mein bana tha. Is mein duniya bhar ki 20 lakh se zyada art ki ashya hain, jin mein Misr ke mandir ka aik poora hissa bhi shamil hai."
+ },
+ {
+  "trigger": "cairo of egyptian museum in what mashhoor is",
+  "answer": "Egyptian Museum Cairo mein 1902 mein khola gaya tha. Is mein sab se mashhoor Tutankhamun ka sunehra mask aur khazana hai, jo 1922 mein us ki qabar se mila tha."
+ },
+ {
+  "trigger": "cairo ke egyptian museum mein kya mashhoor hai",
+  "answer": "Egyptian Museum Cairo mein 1902 mein khola gaya tha. Is mein sab se mashhoor Tutankhamun ka sunehra mask aur khazana hai, jo 1922 mein us ki qabar se mila tha."
+ },
+ {
+  "trigger": "library of congress in kitni ashya hain and ye when bani thi",
+  "answer": "America ki Library of Congress duniya ki sab se bari library hai — is mein 17 crore se zyada ashya hain, jin mein 4 crore se zyada kitabein shamil hain. Ye 1800 mein bani thi aur Washington D.C. mein hai."
+ },
+ {
+  "trigger": "library of congress mein kitni ashya hain",
+  "answer": "America ki Library of Congress duniya ki sab se bari library hai — is mein 17 crore se zyada ashya hain, jin mein 4 crore se zyada kitabein shamil hain. Ye 1800 mein bani thi aur Washington D.C. mein hai."
+ },
+ {
+  "trigger": "british library in what khaas is",
+  "answer": "British Library London mein hai aur 1973 mein British Museum se alag hui thi. Is mein taqreeban 17 crore ashya hain, jin mein 1215 ki Magna Carta ka aik nuskha bhi mehfooz hai."
+ },
+ {
+  "trigger": "british library mein kya khaas hai",
+  "answer": "British Library London mein hai aur 1973 mein British Museum se alag hui thi. Is mein taqreeban 17 crore ashya hain, jin mein 1215 ki Magna Carta ka aik nuskha bhi mehfooz hai."
+ },
+ {
+  "trigger": "national museum of pakistan in what rakha is and ye where is",
+  "answer": "National Museum of Pakistan Karachi mein hai aur 1950 mein bana tha. Is mein Mohenjo-daro aur Gandhara tehzeeb ki qadeem ashya, purane sikke aur Islami art ki namoonay rakhe hain."
+ },
+ {
+  "trigger": "national museum of pakistan mein kya rakha hai",
+  "answer": "National Museum of Pakistan Karachi mein hai aur 1950 mein bana tha. Is mein Mohenjo-daro aur Gandhara tehzeeb ki qadeem ashya, purane sikke aur Islami art ki namoonay rakhe hain."
+ },
+ {
+  "trigger": "nobel prize kis ne shuru kiya tha and kyun",
+  "answer": "Nobel Prize Swedish scientist aur dynamite ke mojid Alfred Nobel ne shuru kiya tha. Unhon ne 1895 mein apni wasiyat mein apni dolat ka bara hissa insaniyat ki khidmat karne walon ko inaam dene ke liye waqf kar diya tha."
+ },
+ {
+  "trigger": "nobel prize kis ne shuru kiya tha",
+  "answer": "Nobel Prize Swedish scientist aur dynamite ke mojid Alfred Nobel ne shuru kiya tha. Unhon ne 1895 mein apni wasiyat mein apni dolat ka bara hissa insaniyat ki khidmat karne walon ko inaam dene ke liye waqf kar diya tha."
+ },
+ {
+  "trigger": "pehle nobel prize of taqreeb in physics of inaam kis ko mila tha",
+  "answer": "Pehle Nobel Prize ki taqreeb 10 December 1901 ko Stockholm mein hui thi. Pehla Physics ka Nobel Wilhelm Röntgen ko X-rays ki daryaft par mila tha."
+ },
+ {
+  "trigger": "nobel prize pehli taqreeb stockholm 10 december 1901",
+  "answer": "Pehle Nobel Prize ki taqreeb 10 December 1901 ko Stockholm mein hui thi. Pehla Physics ka Nobel Wilhelm Röntgen ko X-rays ki daryaft par mila tha."
+ },
+ {
+  "trigger": "nobel prize kin kin shobon in diya jata is",
+  "answer": "Nobel Prize 6 shobon mein diya jata hai: Physics, Chemistry, Tib (Medicine), Adab (Literature), Aman (Peace) aur Economics. Economics ka inaam 1969 se shuru hua tha."
+ },
+ {
+  "trigger": "nobel prize kin shobon mein diya jata hai",
+  "answer": "Nobel Prize 6 shobon mein diya jata hai: Physics, Chemistry, Tib (Medicine), Adab (Literature), Aman (Peace) aur Economics. Economics ka inaam 1969 se shuru hua tha."
+ },
+ {
+  "trigger": "aman of nobel prize where diya jata is",
+  "answer": "Aman ka Nobel Prize Oslo, Norway mein diya jata hai, jab ke baaki 5 inaam Stockholm, Sweden mein diye jate hain. Ye farq Alfred Nobel ki wasiyat mein likha tha."
+ },
+ {
+  "trigger": "aman ka nobel norway mein kyun diya jata hai",
+  "answer": "Aman ka Nobel Prize Oslo, Norway mein diya jata hai, jab ke baaki 5 inaam Stockholm, Sweden mein diye jate hain. Ye farq Alfred Nobel ki wasiyat mein likha tha."
+ },
+ {
+  "trigger": "malala yousafzai ko nobel prize when and kis umar in mila tha",
+  "answer": "Malala Yousafzai ko 2014 mein Aman ka Nobel Prize mila tha, jab woh sirf 17 saal ki thin — woh Nobel Prize hasil karne wali duniya ki sab se kam umar shakhsiyat hain."
+ },
+ {
+  "trigger": "malala 17 saal sab se kam umar nobel winner",
+  "answer": "Malala Yousafzai ko 2014 mein Aman ka Nobel Prize mila tha, jab woh sirf 17 saal ki thin — woh Nobel Prize hasil karne wali duniya ki sab se kam umar shakhsiyat hain."
+ },
+ {
+  "trigger": "pakistan of pehle nobel prize winner who the",
+  "answer": "Dr Abdus Salam Pakistan ke pehle Nobel Prize winner the — unhen 1979 mein Physics ka Nobel Prize mila tha. Malala Yousafzai 2014 mein doosri Pakistani Nobel winner bani thin."
+ },
+ {
+  "trigger": "marie curie ko how many nobel prize mile the",
+  "answer": "Marie Curie ko do Nobel Prize mile the — 1903 mein Physics aur 1911 mein Chemistry ka. Woh pehli aurat thin jinhen Nobel Prize mila aur ab tak ki wahid shakhsiyat hain jinhen do mukhtalif sciences mein Nobel mila."
+ },
+ {
+  "trigger": "marie curie do nobel prize kaun se",
+  "answer": "Marie Curie ko do Nobel Prize mile the — 1903 mein Physics aur 1911 mein Chemistry ka. Woh pehli aurat thin jinhen Nobel Prize mila aur ab tak ki wahid shakhsiyat hain jinhen do mukhtalif sciences mein Nobel mila."
+ },
+ {
+  "trigger": "nobel prize jeetne wale ko kitni raqam milti is",
+  "answer": "Nobel Prize ki raqam waqt ke sath badalti rehti hai; 2026 mein har Nobel Prize ke sath taqreeban 12 million Swedish kronor diye gaye. Inaam ke sath aik gold medal aur diploma bhi milta hai."
+ },
+ {
+  "trigger": "nobel prize ki raqam kitni hoti hai",
+  "answer": "Nobel Prize ki raqam waqt ke sath badalti rehti hai; 2026 mein har Nobel Prize ke sath taqreeban 12 million Swedish kronor diye gaye. Inaam ke sath aik gold medal aur diploma bhi milta hai."
+ },
+ {
+  "trigger": "nobel prize har saal kis history ko diye jate hain",
+  "answer": "Nobel Prize har saal 10 December ko diye jate hain, jo Alfred Nobel ki barsi hai — un ki maut 10 December 1896 ko hui thi."
+ },
+ {
+  "trigger": "nobel prize taqreeb kab hoti hai",
+  "answer": "Nobel Prize har saal 10 December ko diye jate hain, jo Alfred Nobel ki barsi hai — un ki maut 10 December 1896 ko hui thi."
+ },
+ {
+  "trigger": "economics of nobel prize baaki nobels kis tarah mukhtalif is",
+  "answer": "Economics ka Nobel Prize Alfred Nobel ki wasiyat mein nahi tha — ise 1968 mein Sweden ke central bank Sveriges Riksbank ne apni 300th salgirah par shuru kiya tha aur pehli dafa 1969 mein diya gaya tha. Is ki raqam bhi bank ada karta hai."
+ },
+ {
+  "trigger": "economics nobel wasiyat mein nahi tha bank",
+  "answer": "Economics ka Nobel Prize Alfred Nobel ki wasiyat mein nahi tha — ise 1968 mein Sweden ke central bank Sveriges Riksbank ne apni 300th salgirah par shuru kiya tha aur pehli dafa 1969 mein diya gaya tha. Is ki raqam bhi bank ada karta hai."
+ },
+ {
+  "trigger": "jaisi karni waisi bharni kahawat of what matlab is",
+  "answer": "Is kahawat ka matlab hai ke insan jaisa kaam karta hai waisa hi phal pata hai — achha karo ge to achha milega, bura karo ge to bura. Ye insaaf aur amal ke nateeje ki taraf ishara karti hai."
+ },
+ {
+  "trigger": "jaisi karni waisi bharni amal ka nateeja",
+  "answer": "Is kahawat ka matlab hai ke insan jaisa kaam karta hai waisa hi phal pata hai — achha karo ge to achha milega, bura karo ge to bura. Ye insaaf aur amal ke nateeje ki taraf ishara karti hai."
+ },
+ {
+  "trigger": "jitni chadar utne paon phelao kahawat of what matlab is",
+  "answer": "Is kahawat ka matlab hai ke apni aamdani aur haisiyat ke mutabiq kharch karo — qarz le kar shaan dikhana nuqsan deh hai. Chadar chhoti ho to paon us ke andar hi rakhne chahiye."
+ },
+ {
+  "trigger": "jitni chadar utne paon ka matlab samjhayen",
+  "answer": "Is kahawat ka matlab hai ke apni aamdani aur haisiyat ke mutabiq kharch karo — qarz le kar shaan dikhana nuqsan deh hai. Chadar chhoti ho to paon us ke andar hi rakhne chahiye."
+ },
+ {
+  "trigger": "naach na jaane aangan tedha kahawat of what matlab is",
+  "answer": "Is kahawat ka matlab hai ke jo kaam nahi aata, us mein apni kamzori chhupane ke liye doosron ya halaat ko dosh dena. Aangan tedha nahi hota, naachne wale ko naach nahi aata."
+ },
+ {
+  "trigger": "khali bartan zyada bajta is kahawat of what matlab is",
+  "answer": "Is kahawat ka matlab hai ke jis ke paas ilm ya salahiyat kam hoti hai woh zyada shor machata hai, jab ke aqalmand aur qabil shakhs kam bolta hai. Khali bartan bajta zyada hai, bhara hua khamosh rehta hai."
+ },
+ {
+  "trigger": "aik teer do nishane kahawat of what matlab is",
+  "answer": "Is kahawat ka matlab hai ke aik hi koshish se do faide hasil karna. Jaise aik teer se do nishane lag jayein, waise hi aik kaam se do maqsad poore ho jayein."
+ },
+ {
+  "trigger": "dair aaye durust aaye kahawat of what matlab is",
+  "answer": "Is kahawat ka matlab hai ke der se sahi magar kaam durust ho jaye to behtar hai. Seekhna, sudharna ya achha kaam shuru karna kabhi bhi der nahi hoti."
+ },
+ {
+  "trigger": "dair aaye durust aaye better late than never",
+  "answer": "Is kahawat ka matlab hai ke der se sahi magar kaam durust ho jaye to behtar hai. Seekhna, sudharna ya achha kaam shuru karna kabhi bhi der nahi hoti."
+ },
+ {
+  "trigger": "chor of dadhi in tinka kahawat of what matlab is",
+  "answer": "Is kahawat ka matlab hai ke gunahgar apne jurm ke khauf se khud hi ghabra jata hai aur chhoti si baat par pakda jata hai. Chor ki dadhi mein tinka ho to woh khud hi usay chhupane ki koshish karta hai."
+ },
+ {
+  "trigger": "chor ki dadhi mein tinka kahawat ka matlab",
+  "answer": "Is kahawat ka matlab hai ke gunahgar apne jurm ke khauf se khud hi ghabra jata hai aur chhoti si baat par pakda jata hai. Chor ki dadhi mein tinka ho to woh khud hi usay chhupane ki koshish karta hai."
+ },
+ {
+  "trigger": "andha what chahe do aankhein kahawat of what matlab is",
+  "answer": "Is kahawat ka matlab hai ke insan ko wohi cheez sab se zyada chahiye hoti hai jis ki use sab se zyada kami ho. Andhe ko do aankhein mil jayein to us se bara inaam koi nahi."
+ },
+ {
+  "trigger": "andha kya chahe do aankhein blind man wishes for two eyes",
+  "answer": "Is kahawat ka matlab hai ke insan ko wohi cheez sab se zyada chahiye hoti hai jis ki use sab se zyada kami ho. Andhe ko do aankhein mil jayein to us se bara inaam koi nahi."
+ },
+ {
+  "trigger": "jis of lathi us of bhains kahawat of what matlab is",
+  "answer": "Is kahawat ka matlab hai ke taqatwar ki baat mani jati hai aur taqat ke zor par haq cheen liya jata hai. Jis ke paas lathi (taqat) hai, bhains bhi usi ki samjhi jati hai."
+ },
+ {
+  "trigger": "aamdani atthanni kharcha rupaiya kahawat of what matlab is",
+  "answer": "Is kahawat ka matlab hai ke aamdani se zyada kharch karna — aamdani atthanni (8 aane) aur kharcha aik rupaiya. Aisi aadat se insan qarz mein doob jata hai."
+ },
+ {
+  "trigger": "world in kul how many log english bolte hain",
+  "answer": "Taqreeban 1.5 arab (billion) log English bolte hain — ye duniya ki sab se zyada boli jane wali zuban hai kul bolne walon ke lehaz se. In mein sirf taqreeban 38 crore native speakers hain, baaki ne ise doosri zuban ke tor par seekha hai."
+ },
+ {
+  "trigger": "duniya mein kul kitne log english bolte hain",
+  "answer": "Taqreeban 1.5 arab (billion) log English bolte hain — ye duniya ki sab se zyada boli jane wali zuban hai kul bolne walon ke lehaz se. In mein sirf taqreeban 38 crore native speakers hain, baaki ne ise doosri zuban ke tor par seekha hai."
+ },
+ {
+  "trigger": "maadri language of tor par world of most largest language who si is",
+  "answer": "Mandarin Chinese maadri zuban ke tor par duniya ki sab se bari zuban hai — is ke taqreeban 94 crore (940 million) native speakers hain, zyada tar China mein."
+ },
+ {
+  "trigger": "maadri zuban duniya ki sab se bari zuban kaun si hai",
+  "answer": "Mandarin Chinese maadri zuban ke tor par duniya ki sab se bari zuban hai — is ke taqreeban 94 crore (940 million) native speakers hain, zyada tar China mein."
+ },
+ {
+  "trigger": "urdu world of kitni largest language is and how many log bolte hain",
+  "answer": "Urdu duniya ki 10 sab se zyada boli jane wali zubanon mein se aik hai — is ke kul taqreeban 23 crore (230 million) bolne wale hain, jin mein taqreeban 7 crore native speakers hain. Urdu Pakistan ki qaumi zuban hai."
+ },
+ {
+  "trigger": "urdu duniya ki kitni bari zuban hai",
+  "answer": "Urdu duniya ki 10 sab se zyada boli jane wali zubanon mein se aik hai — is ke kul taqreeban 23 crore (230 million) bolne wale hain, jin mein taqreeban 7 crore native speakers hain. Urdu Pakistan ki qaumi zuban hai."
+ },
+ {
+  "trigger": "world in kul kitni zubanein boli jati hain",
+  "answer": "Duniya mein taqreeban 7,000 zinda zubanein boli jati hain (Ethnologue ke mutabiq). In mein se aadhi se zyada zubanein sirf chand hazaar log bolte hain aur kai zubanein khatam hone ke khatre mein hain."
+ },
+ {
+  "trigger": "duniya mein kul kitni zubanein boli jati hain",
+  "answer": "Duniya mein taqreeban 7,000 zinda zubanein boli jati hain (Ethnologue ke mutabiq). In mein se aadhi se zyada zubanein sirf chand hazaar log bolte hain aur kai zubanein khatam hone ke khatre mein hain."
+ },
+ {
+  "trigger": "spanish bolne wale zyada tar where rehte hain",
+  "answer": "Spanish taqreeban 56 crore log bolte hain, jin mein taqreeban 48.5 crore native speakers hain. Ye 20 mulkon ki sarkari zuban hai, zyada tar Latin America aur Spain mein."
+ },
+ {
+  "trigger": "hindi bolne walon of tadad kitni is",
+  "answer": "Hindi taqreeban 61 crore log bolte hain, jin mein taqreeban 34.5 crore native speakers hain. Ye Bharat ki sab se zyada boli jane wali zuban hai."
+ },
+ {
+  "trigger": "arabic language where where boli jati is",
+  "answer": "Arabic ko taqreeban 30 crore se zyada log bolte hain aur ye 26 mulkon ki sarkari zuban hai. Quran ki zuban hone ki wajah se ye duniya bhar ke Musalmanon ke liye khaas ahmiyat rakhti hai."
+ },
+ {
+  "trigger": "arabic spoken middle east north africa 26 countries",
+  "answer": "Arabic ko taqreeban 30 crore se zyada log bolte hain aur ye 26 mulkon ki sarkari zuban hai. Quran ki zuban hone ki wajah se ye duniya bhar ke Musalmanon ke liye khaas ahmiyat rakhti hai."
+ },
+ {
+  "trigger": "french language kin mulkon in boli jati is",
+  "answer": "French taqreeban 30 crore log bolte hain aur ye 29 mulkon ki sarkari zuban hai — France, Canada, Belgium aur Africa ke kai mulkon mein boli jati hai."
+ },
+ {
+  "trigger": "french spoken france canada belgium africa 29 countries",
+  "answer": "French taqreeban 30 crore log bolte hain aur ye 29 mulkon ki sarkari zuban hai — France, Canada, Belgium aur Africa ke kai mulkon mein boli jati hai."
+ },
+ {
+  "trigger": "isharon of language sign language what hoti is",
+  "answer": "Sign language woh zuban hai jo haathon ke isharon, chehre ke expressions aur jism ki harkat se boli jati hai — ye sunne se mehroom logon ki zuban hai. Har mulk ki apni sign language hoti hai, jaise Pakistan Sign Language aur American Sign Language."
+ },
+ {
+  "trigger": "pakistan sign language american sign language",
+  "answer": "Sign language woh zuban hai jo haathon ke isharon, chehre ke expressions aur jism ki harkat se boli jati hai — ye sunne se mehroom logon ki zuban hai. Har mulk ki apni sign language hoti hai, jaise Pakistan Sign Language aur American Sign Language."
+ },
+ {
+  "trigger": "esperanto language kis ne and kyun banayi thi",
+  "answer": "Esperanto 1887 mein Polish doctor L. L. Zamenhof ne banayi thi. Is ka maqsad duniya bhar ke logon ko aik aasan aur ghair-janibdar mushtarka zuban dena tha taake mukhtalif mulkon ke log aasani se baat kar sakein."
+ },
+ {
+  "trigger": "esperanto zuban kis ne banayi thi",
+  "answer": "Esperanto 1887 mein Polish doctor L. L. Zamenhof ne banayi thi. Is ka maqsad duniya bhar ke logon ko aik aasan aur ghair-janibdar mushtarka zuban dena tha taake mukhtalif mulkon ke log aasani se baat kar sakein."
  }
 ]
