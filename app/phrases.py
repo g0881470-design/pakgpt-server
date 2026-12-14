@@ -14,6 +14,7 @@ the caller falls back to the honest limitation in that language
 the request itself was English.
 """
 from .phrases_data import LANGS, PHRASES
+import re
 
 PAK_LANGS = LANGS  # pa, pa-Latn, sd, sd-Latn, ps, ps-Latn, bal, bal-Latn, skr, skr-Latn
 # Bengali (owner order 2026-12-13 ~20:55 PKT) has no Android-app
@@ -80,6 +81,23 @@ def phrase(kind: str, lang: str):
     if table is None or lang not in LANGS:
         return None
     return table[lang]
+
+
+def greet(lang: str, message: str = ""):
+    """Greeting reply in `lang`, matching the input script.
+
+    Punjabi has two scripts: Gurmukhi ("pa") and Shahmukhi. A
+    Shahmukhi input must get a Shahmukhi reply, never Gurmukhi —
+    the "pa" GREET variant is Gurmukhi, and a Gurmukhi reply to a
+    Shahmukhi user is a wrong-language reply (Round 5 real-conv
+    C7T1). The Shahmukhi variant lives under the "pa-shah" data
+    key in the GREET table (a data key, not a language code).
+    Returns None for languages with no GREET phrase (en/ur-Latn/ur
+    use the conversational pools instead).
+    """
+    if lang == "pa" and re.search(r"[\u0600-\u06FF]", message or ""):
+        return PHRASES.get("GREET", {}).get("pa-shah")
+    return phrase("GREET", lang)
 
 
 # ---------------------------------------------------------------------------
@@ -261,12 +279,13 @@ _HONEST_LIMITATION_2 = {
     # second HONEST answer, never a deflection.
     "en": ("I don't have an answer for this one yet either — I'm still "
            "learning. I've noted it too — please ask again later, or "
-           "ask me something else."),
-    "ur-Latn": ("Is ka jawab bhi mere paas abhi nahi hai — main is par "
-                "bhi seekh raha hoon, aap ka sawal note kar liya hai. "
-                "Aap dobara pooch sakte hain, ya koi aur sawal poochein."),
-    "ur": ("اس کا جواب بھی میرے پاس ابھی نہیں ہے — میں اس پر بھی سیکھ "
-           "رہا ہوں۔ آپ دوبارہ پوچھ سکتے ہیں۔"),
+           "ask me something else, like cricket, Pakistan, or health."),
+    "ur-Latn": ("Us sawal ka jawab mere paas abhi bhi nahi hai — main us par "
+                "seekh raha hoon, aap ka sawal note kar liya hai. "
+                "Aap dobara pooch sakte hain, ya koi aur sawal poochein, "
+                "jaise cricket, Pakistan, ya sehat ke baare mein."),
+    "ur": ("اس سوال کا جواب بھی میرے پاس ابھی نہیں ہے — میں اس پر سیکھ "
+           "رہا ہوں۔ آپ دوبارہ پوچھ سکتے ہیں، یا کوئی اور سوال پوچھیں، جیسے کرکٹ، پاکستان، یا صحت کے بارے میں۔"),
 }
 
 _ACKNOWLEDGE = {
@@ -321,14 +340,22 @@ _HONEST_LIMITATION = {
     # learning (the pipeline queues unknown factual questions — see
     # pipeline.py), and the user can ask again or ask something else.
     # NEVER emit this as a "research is happening" claim.
+    # Reworded 2026-12-14 (FL-03 fix case item 4): the template is now
+    # the approved learning form PLUS a concrete offer ("jaise
+    # cricket, Pakistan, ya sehat ke baare mein") — a limitation must
+    # never be a bare dead end. The ur-Latn text also avoids the
+    # counted English word "is" ("Is ka jawab..." scored
+    # english_strength 1-2 and tripped the purity gate).
     "en": ("I don't have a verified answer for that yet. I've noted "
            "your question so I can learn it — please ask again later, "
-           "or ask me something else."),
-    "ur-Latn": ("Is ka jawab mere paas abhi nahi hai. Main ne aap ka "
+           "or ask me something else, like cricket, Pakistan, or "
+           "health."),
+    "ur-Latn": ("Us sawal ka jawab mere paas abhi nahi hai. Main ne aap ka "
                 "sawal seekhne ke liye note kar liya hai — aap dobara "
-                "pooch sakte hain, ya koi aur sawal poochein."),
-    "ur": ("اس کا جواب میرے پاس ابھی نہیں ہے۔ میں نے آپ کا سوال سیکھنے "
-           "کے لیے نوٹ کر لیا ہے — آپ دوبارہ پوچھ سکتے ہیں۔"),
+                "pooch sakte hain, ya koi aur sawal poochein, jaise "
+                "cricket, Pakistan, ya sehat ke baare mein."),
+    "ur": ("اس سوال کا جواب میرے پاس ابھی نہیں ہے۔ میں نے آپ کا سوال سیکھنے "
+           "کے لیے نوٹ کر لیا ہے — آپ دوبارہ پوچھ سکتے ہیں، یا کوئی اور سوال پوچھیں، جیسے کرکٹ، پاکستان، یا صحت کے بارے میں۔"),
 }
 
 _CLARIFY = {
