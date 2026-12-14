@@ -650,9 +650,15 @@ def test_detect_language_inconclusive_returns_other():
     Roman Urdu user typing 'ok' got an English reply even though
     the app sent language='ur-Latn'."""
     from app import language as _lang
-    for word in ("ok", "okay", "haan", "achha", "accha", "ji",
-                 "France", "bbbb"):
+    for word in ("ok", "okay", "achha", "accha", "France", "bbbb"):
         assert _lang.detect_language(word) == "other", word
+    # Casual battery 2026-12-14: "haan" / "ji" / "han" / "sahi" /
+    # "bas" / "Allah Hafiz" ARE Roman Urdu words — they are markers
+    # now, so they detect as Roman Urdu even with no client hint
+    # (before this they were "other" and came back English).
+    for word in ("haan", "ji", "han", "sahi", "bas", "Allah Hafiz",
+                 "Kuch bhii nahii", "Kia baat hy"):
+        assert _lang.detect_language(word) == "ur-Latn", word
     # Positive signals still detect confidently.
     assert _lang.detect_language("What is the capital of France?") == "en"
     assert _lang.detect_language("Kaisy Hain aap") == "ur-Latn"
