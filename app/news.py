@@ -56,6 +56,7 @@ def fetch_news(topic: str = "", lang: str = "en", limit: int = 10):
     Cached 15 minutes per (topic, lang, limit): repeat news questions
     answer from memory in milliseconds. The 48h filter ran at fetch
     time, so a 15-minute-old cache is still fresh."""
+    topic = topic or ""  # a None topic is the general feed, not a crash.
     cache_key = f"news:{topic.lower().strip()}:{lang}:{limit}"
     cached = cache_mod.NEWS_CACHE.get(cache_key)
     if cached is not None:
