@@ -79,7 +79,7 @@ def new_job_id() -> str:
 
 def create_job(install_id: str, scene_id: str, prompt: str, language: str,
                duration_s: int, voice_id, music: str,
-               client_version=None) -> dict:
+               client_version=None, scene_params=None) -> dict:
     os.makedirs(jobs_dir(), exist_ok=True)
     now = _now_iso()
     job = {
@@ -92,6 +92,7 @@ def create_job(install_id: str, scene_id: str, prompt: str, language: str,
         "voice_id": voice_id,
         "music": music,
         "audio": None,  # normalised at render (scene default)
+        "scene_params": scene_params,  # dynamic scenes only (Stage 2)
         "status": "queued",
         "progress": {"stage": "queued", "stage_label": "In the queue",
                      "frames_done": 0, "frames_total": 0, "percent": None},
@@ -271,9 +272,18 @@ def _mark_failed(job: dict, why: str = "") -> dict:
 
 def render_job(job_id: str) -> dict:
     """Run one job end to end (worker thread, or called directly
-    in tests). Returns the final job record."""
+    in tests). Returns the final job record.
+
+    Registered scenes (U2) render via video_renderer/render_clip1.py
+    (the proven path). Dynamic scenes (scene_id "dyn_...") render
+    via video_renderer/render_prompt.py with the job's scene_params
+    — a NEW video per prompt, never a replay (Stage 2, owner order
+    2026-12-14 ~13:12 PKT)."""
+    from .video_prompt import scene_summary
     from .video_renderer import render_clip1
+    from .video_renderer.render_prompt import PromptRenderer
     from .video_renderer.verify_clip1 import verify_clip
+    from .video_renderer.verify_generic import verify_generic
 
     job = load_job(job_id)
     if job is None or job.get("status") != "queued":
@@ -285,6 +295,11 @@ def render_job(job_id: str) -> dict:
     master_path = os.path.join(fdir, "master.mp4")
     out_path = os.path.join(fdir, "video.mp4")
     os.makedirs(frames_dir, exist_ok=True)
+    duration_s = int(job.get("duration_s") or 6)
+    n_frames = 24 * duration_s
+    is_dynamic = str(job.get("scene_id", "")).startswith("dyn_")
+    params = job.get("scene_params") or {}
+    motion = params.get("motion", "walk") if is_dynamic else "walk"
 
     def _timed_out() -> bool:
         try:
@@ -300,17 +315,20 @@ def render_job(job_id: str) -> dict:
         job["status"] = "rendering"
         job["progress"] = {"stage": "rendering",
                            "stage_label": "Drawing frames",
-                           "frames_done": 0, "frames_total": 144,
+                           "frames_done": 0, "frames_total": n_frames,
                            "percent": 0}
         save_job(job)
-        render_clip1.FRAMES_DIR = frames_dir
-        render_clip1.KIN_PATH = kin_path
-        render_clip1.OUT_DIR = fdir
         err: list = []
 
         def _run():
             try:
-                render_clip1.main()
+                if is_dynamic:
+                    PromptRenderer(params).main(frames_dir, kin_path)
+                else:
+                    render_clip1.FRAMES_DIR = frames_dir
+                    render_clip1.KIN_PATH = kin_path
+                    render_clip1.OUT_DIR = fdir
+                    render_clip1.main()
             except Exception as exc:  # noqa: BLE001 - worker must not die
                 err.append(exc)
 
@@ -320,14 +338,14 @@ def render_job(job_id: str) -> dict:
             done = len([f for f in os.listdir(frames_dir)
                         if f.endswith(".png")]) if os.path.isdir(frames_dir) else 0
             job["progress"]["frames_done"] = done
-            job["progress"]["percent"] = int(done * 100 / 144) if done else 0
+            job["progress"]["percent"] = int(done * 100 / n_frames) if done else 0
             save_job(job)
             if _timed_out():
                 return _mark_failed(job, "render timeout")
             th.join(timeout=2)
         if err:
             return _mark_failed(job, "renderer: %r" % (err[0],))
-        job["progress"]["frames_done"] = 144
+        job["progress"]["frames_done"] = n_frames
         job["progress"]["percent"] = 100
         save_job(job)
         # --- 2. encode clean master -----------------------------------
@@ -341,10 +359,15 @@ def render_job(job_id: str) -> dict:
         job["status"] = "verifying"
         job["progress"] = {"stage": "verifying",
                            "stage_label": "Checking the video",
-                           "frames_done": 144, "frames_total": 144,
+                           "frames_done": n_frames, "frames_total": n_frames,
                            "percent": None}
         save_job(job)
-        verdict = verify_clip(frames_dir, master_path, kin_path)
+        if is_dynamic and motion != "walk":
+            verdict = verify_generic(frames_dir, master_path, kin_path,
+                                     n_frames, float(duration_s))
+        else:
+            verdict = verify_clip(frames_dir, master_path, kin_path,
+                                  n_frames, float(duration_s))
         if verdict["verdict"] != "pass":
             return _mark_failed(
                 job, "verifier: " + "; ".join(
@@ -368,11 +391,11 @@ def render_job(job_id: str) -> dict:
         expires = ready_at + timedelta(hours=RETENTION_HOURS)
         job["status"] = "ready"
         job["progress"] = {"stage": "ready", "stage_label": "Ready",
-                           "frames_done": 144, "frames_total": 144,
+                           "frames_done": n_frames, "frames_total": n_frames,
                            "percent": 100}
         job["result"] = {
             "video_url": "/v1/video/%s/download" % job_id,
-            "duration_s": 6,
+            "duration_s": duration_s,
             "resolution": "1280x720",
             "fps": 24,
             "codec": "h264",
@@ -383,6 +406,9 @@ def render_job(job_id: str) -> dict:
                        "foot_slide_px": verdict["foot_slide_px"],
                        "flicker_max_jump_pct": verdict["flicker_max_jump_pct"]},
         }
+        if is_dynamic:
+            job["result"]["dynamic"] = True
+            job["result"]["scene_summary"] = scene_summary(params)
         job["audio"] = "silent"
         save_job(job)
         _RENDER_DURATIONS.append(time.time() - t0)
