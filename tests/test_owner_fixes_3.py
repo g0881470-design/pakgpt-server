@@ -1069,3 +1069,67 @@ def test_r5_clause_boundary_flags():
     by_val = {round(c[1], 2): (c[4], c[5]) for c in cands}
     assert by_val[378.0] == (False, True), by_val
     assert by_val[328.0] == (True, False), by_val
+
+
+# ---------------------------------------------------------------------------
+# ROUND 6 (2026-12-14 ~12:45 PKT) — gold went no-price LIVE minutes
+# after the 33/33 battery: the server had restarted (empty price
+# cache) and fresh Tavily snippets say "Gold fell $15.20 per ounce
+# to $3,753.80" — the $15.20 CHANGE was extracted as a "per ounce"
+# candidate and the disagreement guard saw a 99.6% spread and
+# returned NO price. Two class fixes:
+#   (1) change amounts are skipped ("fell/rose/down/up $X" is a
+#       move, never the price);
+#   (2) a "." is a clause separator only when it is NOT a decimal
+#       point — the decimal in "$15.20" cut the clause window and
+#       hid "Gold" from the proximity check.
+# ---------------------------------------------------------------------------
+def test_r6_change_amount_skipped():
+    cands = prices_mod._candidates(
+        "Gold fell $15.20 per ounce to $3,753.80 as markets opened today.",
+        commodity="gold")
+    vals = [round(c[1], 2) for c in cands]
+    assert 15.20 not in vals, vals
+    assert 3753.80 in vals, vals
+    # "up to $X" is a price, not a change.
+    cands = prices_mod._candidates("Gold up to $3,800 per ounce today.",
+                                   commodity="gold")
+    assert any(round(c[1], 2) == 3800.0 for c in cands), cands
+    # "Petrol up Rs 5" is a move, not the price.
+    cands = prices_mod._candidates("Petrol up Rs 5 per litre today.",
+                                   commodity="petrol")
+    assert all(round(c[1], 2) != 5.0 for c in cands), cands
+
+
+def test_r6_decimal_does_not_cut_clause():
+    """The decimal in '$15.20' must not cut the clause window:
+    $3,753.80 still sees 'Gold' for the proximity bonus."""
+    cands = prices_mod._candidates(
+        "Gold fell $15.20 per ounce to $3,753.80 as markets opened today.",
+        commodity="gold")
+    by_val = {round(c[1], 2): c[6] for c in cands}
+    assert by_val[3753.80] is True, by_val
+
+
+def test_r6_live_style_gold_returns_price(monkeypatch):
+    """The exact live-style snippet set that returned no-price
+    must now return the price."""
+    from datetime import date as _date
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return _r4_hit(
+            "Gold is trading at $3,753.80 per ounce today.",
+            [{"content": "Gold fell $15.20 per ounce to $3,753.80 as "
+                         "markets opened today.",
+              "title": "t", "url": "https://x",
+              "published_date": today},
+             {"content": "Gold price today: $3,753.80 per ounce.",
+              "title": "t2", "url": "https://y",
+              "published_date": today}], today)
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("gold", "gold price today")
+    assert found is not None, found
+    assert "3,753.80" in found["value"], found
