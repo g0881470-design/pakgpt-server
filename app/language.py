@@ -45,6 +45,7 @@ ROMAN_URDU_WORDS = {
     # "hy" is the common Roman Urdu spelling of "hai" ("kia baat hy").
     "kuch", "kuchh", "bhi", "bhii", "nahii", "nahin", "hy",
     "gussa", "naraz", "maaf", "sorry", "latifa", "joke", "kahani", "geet",
+    "gaana", "gana", "banao", "bnao",
     "kaisa", "lagta", "chahiye", "chahta", "chahti", "karna", "hona",
     "pakistan", "urdu", "sindh", "punjab", "lahore", "karachi",
     # Short function words that mark Roman Urdu in short questions
@@ -55,7 +56,8 @@ ROMAN_URDU_WORDS = {
     # ("Allhamdulliah" alone has no other Roman Urdu marker).
     "alhamdulillah", "alhamdulliah", "allhamdulliah", "mashallah",
     "mashaallah", "jazakallah", "subhanallah", "inshallah",
-    "assalamualaikum", "salam", "walaikum", "aoa",
+    "assalamualaikum", "assalam", "alaikum", "salaam",
+    "salam", "walaikum", "aoa",
     # Short acknowledgements / farewells typed alone ("han", "sahi",
     # "bas", "ji", "Allah Hafiz") — each must detect as Roman Urdu on
     # its own (casual battery 2026-12-14: they detected as "other"
@@ -80,7 +82,15 @@ ROMAN_URDU_WORDS = {
 # (it has no Roman marker, so the loanword rule never fires).
 _LOANWORDS = {"song", "poem", "joke", "story", "motivational", "geet",
               "shayari", "nazm", "kahani", "film", "movie", "video",
-              "photo", "do"}
+              "photo", "do",
+              # "to" is the Roman Urdu particle for "then/so" ("Ye geet
+              # to bas teri hi ada hai") — it appears constantly in
+              # Roman Urdu text and must not count as English evidence
+              # (GANA-14, 2026-12-14: a pure Roman Urdu lyrics reply
+              # scored english_strength 2 on "to" x2). Same class as
+              # "is" (also Roman Urdu for "this") — "is" stays counted
+              # only because it is genuinely ambiguous; "to" is not.
+              "to"}
 
 ENGLISH_GREETINGS = {"hi", "hello", "hey", "good morning", "good evening",
                      "good afternoon", "how are you", "how's it going"}
@@ -156,8 +166,18 @@ ARABIC_SCRIPT_LETTERS = {
 ARABIC_SCRIPT_WORDS = {
     "sd": {"آهيان", "ڪيئن", "توهان", "مونکي", "ٻيو", "مهرباني", "ڪنداسين"},
     "ps": {"څنګه", "زه", "یم", "مننه", "کولی", "شم"},
-    "bal": {"چونے", "ترا", "من", "وش", "ہاں", "بکن", "گپ"},
+    # Balochi: "ہاں" is NOT distinctive — it is the everyday Punjabi /
+    # Urdu word for "yes" ("ہاں بھائی، کنک دی فصل تیار اے" detected as
+    # Balochi on "ہاں" alone and came back as a Dari reply, Round 4
+    # C7T2). Balochi needs "بکن" / "گپ" / "چونے" to claim a message.
+    "bal": {"چونے", "ترا", "من", "وش", "بکن", "گپ"},
     "skr": {"تساں", "کیویں", "میڈا", "کریسوں", "ہور", "گالھ"},
+    # Punjabi Shahmukhi: "سوہنا موسم", "کھیت", "کنک", "وڈھائی" — the
+    # C7 conversation (Round 4) has no Urdu function word ("ہے" /
+    # "ہیں" are Urdu; Punjabi uses "اے"), so it fell to "ur" and then
+    # to Balochi on "ہاں". Punjabi markers claim it first.
+    "pa": {"سوہنا", "کھیت", "کنک", "وڈھائی", "اج", "توں", "ہن",
+           "جاواں", "ملاں", "سویرے", "کھیتی", "دل کر رہا"},
     "ur": {"ہے", "ہیں", "میں", "کا", "کی", "کو", "سے", "اور", "نہیں"},
 }
 
@@ -183,7 +203,7 @@ def _score_roman_pak(words: list, text_lower: str) -> dict:
 def _detect_arabic_script(text: str) -> str:
     """Arabic-script text: score distinctive letters + marker words.
     Ties and no-signal default to 'ur' (the dominant case)."""
-    scores = {"sd": 0, "ps": 0, "bal": 0, "skr": 0, "ur": 0}
+    scores = {"sd": 0, "ps": 0, "bal": 0, "skr": 0, "pa": 0, "ur": 0}
     for lang, letters in ARABIC_SCRIPT_LETTERS.items():
         for ch in text:
             if ch in letters:
@@ -274,18 +294,40 @@ def is_roman_urdu(text: str) -> bool:
     return detect_language(text) == "ur-Latn"
 
 
-def reply_language(detected: str, hint: str | None) -> str:
+def english_strength(text: str) -> int:
+    """How strongly English the message is: the count of English
+    function words (loanwords excluded — "song" / "do" are everyday
+    Roman Urdu too). 0 = no English evidence, 1 = one stray word
+    ("is" is also the Roman Urdu word for "this"), 2+ = a real
+    English sentence. Used by reply_language: a strong English
+    detection wins over a non-English hint (FL-01, 2026-12-14)."""
+    words = _words(text or "")
+    return sum(1 for w in words
+               if w in ENGLISH_WORDS and w not in _LOANWORDS)
+
+
+def reply_language(detected: str, hint: str | None,
+                   text: str | None = None) -> str:
     """The reply language is the user's language.
+
+    FL-01 (2026-12-14): the DETECTED input language is the reply
+    language for that turn — a confident detection always wins over
+    the client's hint, because the hint is the app's setting and the
+    message is what the user actually typed. The hint only decides
+    inconclusive cases ("other" detection, or a weak one-word
+    English greeting from a Roman Urdu user: bare "Hi" / "Hello"
+    carries no English function word, so the hint wins; "Hi, how
+    are you?" has three and the detection wins).
 
     A non-English detection always wins: a Roman Urdu marker, or a
     different script, is strong evidence the user is speaking that
-    language. An English detection does NOT win over a non-English
-    hint: Roman Urdu speakers greet and chat in English words all
-    the time ("Hi, how are you?", "good morning"), and the app's
-    language setting (the hint) is the chat's language. 100-question
-    battery #2 (2026-12-13): "Hi, how are you?" in a ur-Latn chat
-    got an English reply because 'en' detection beat the hint. The
-    hint is also used when detection is inconclusive ("other")."""
+    language. An English detection wins over a non-English hint only
+    when it is STRONG (2+ English function words) — a single "is"
+    is also Roman Urdu ("Is ka matlab kya hai?"), so one hit never
+    flips a Roman Urdu chat to English. 100-question battery #2
+    (2026-12-13): "Hi, how are you?" in a ur-Latn chat got an
+    English reply because 'en' detection beat the hint. The hint is
+    also used when detection is inconclusive ("other")."""
     supported = ("en", "ur-Latn", "ur", "ar", "hi",
                  "pa", "pa-Latn", "sd", "sd-Latn", "ps", "ps-Latn",
                  "bal", "bal-Latn", "skr", "skr-Latn",
@@ -298,7 +340,7 @@ def reply_language(detected: str, hint: str | None) -> str:
     # "ہے". When the client's hint names one of those languages, the
     # hint breaks the tie: the app knows the user's language setting.
     # A POSITIVE detection (distinctive letters/words) still wins.
-    if detected == "ur" and hint in ("sd", "ps", "bal", "skr"):
+    if detected == "ur" and hint in ("sd", "ps", "bal", "skr", "pa"):
         return hint
     # "ar" is the same kind of inconclusive: Arabic script with no
     # Urdu markers is genuine Arabic OR a Pak language with no
@@ -308,6 +350,14 @@ def reply_language(detected: str, hint: str | None) -> str:
         return hint
     if detected in supported and detected != "en":
         return detected
+    if detected == "en":
+        # Strong English wins over a non-English hint (FL-01);
+        # weak English (a bare greeting, one stray word) does not.
+        if text is not None and english_strength(text) >= 2:
+            return "en"
+        if hint in supported:
+            return hint
+        return "en"
     if hint in supported:
         return hint
     if detected in supported:
