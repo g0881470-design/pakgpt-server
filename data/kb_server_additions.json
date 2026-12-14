@@ -1826,5 +1826,673 @@
  {
   "trigger": "harappa kab daryaft hua",
   "answer": "Harappa ki qadeem tehzeeb 1921 mein daryaft hui thi, jab Daya Ram Sahni ki nigrani mein wahan khudai shuru hui. Harappa Wadi-e-Sindh ki tehzeeb ke baray shehron mein se aik hai, jo takreeban 4,500 saal purani hai."
+ },
+ {
+  "trigger": "aik unit bijli what murad is and watt of is what talluq is",
+  "answer": "Bijli ka 1 unit 1 kilowatt-hour (kWh) ke barabar hota hai, matlab 1,000 watt ki cheez 1 ghanta chale to 1 unit bijli kharch hoti hai. Aap ka bill inhi units par banta hai: jitne zyada unit, utna zyada bill."
+ },
+ {
+  "trigger": "1 unit bijli kitni hoti hai",
+  "answer": "Bijli ka 1 unit 1 kilowatt-hour (kWh) ke barabar hota hai, matlab 1,000 watt ki cheez 1 ghanta chale to 1 unit bijli kharch hoti hai. Aap ka bill inhi units par banta hai: jitne zyada unit, utna zyada bill."
+ },
+ {
+  "trigger": "bijli of bill par likhi purani and nayi reading apne unit how maloom karein",
+  "answer": "Bill par meter ki purani aur nayi reading likhi hoti hai; dono ka farq woh unit hain jo aap ne us mahine istemal kiye. Us ke neeche unit ke hisaab se bijli ki qeemat, phir fixed charges aur sarkari taxes jud kar kul raqam banti hai. Bill par due date zaroor dekhein taake jurmana na lage."
+ },
+ {
+  "trigger": "electricity bill meter reading difference units used",
+  "answer": "Bill par meter ki purani aur nayi reading likhi hoti hai; dono ka farq woh unit hain jo aap ne us mahine istemal kiye. Us ke neeche unit ke hisaab se bijli ki qeemat, phir fixed charges aur sarkari taxes jud kar kul raqam banti hai. Bill par due date zaroor dekhein taake jurmana na lage."
+ },
+ {
+  "trigger": "load shedding kyun hoti is",
+  "answer": "Load shedding is liye hoti hai ke bijli ki talab (demand) us ki farahmi (supply) se zyada ho jaye. Garmiyon mein AC aur pankhon ki wajah se talab barh jati hai, jabke bijli ghar poori bijli bana nahi paate ya bijli ki chori aur line losses bhi wajah banti hain. Is ke ilawa marammat (maintenance) ke waqt bhi bijli band ki jati hai."
+ },
+ {
+  "trigger": "bijli kyun jati hai pakistan",
+  "answer": "Load shedding is liye hoti hai ke bijli ki talab (demand) us ki farahmi (supply) se zyada ho jaye. Garmiyon mein AC aur pankhon ki wajah se talab barh jati hai, jabke bijli ghar poori bijli bana nahi paate ya bijli ki chori aur line losses bhi wajah banti hain. Is ke ilawa marammat (maintenance) ke waqt bhi bijli band ki jati hai."
+ },
+ {
+  "trigger": "solar panel ghar par lagana how rehta is",
+  "answer": "Ghar par solar panel lagane se din mein bijli ka bill kam ho sakta hai, kyunke panel dhoop se bijli banate hain. Ache panel taqreeban 25 saal chalte hain. Pakistan mein net metering ke zariye bachi hui bijli wapas grid ko di ja sakti hai. Lagwane se pehle chhat ki jagah, panel ki quality aur lagat ka andaza zaroor lagayein."
+ },
+ {
+  "trigger": "ghar par solar lagane ke fayde",
+  "answer": "Ghar par solar panel lagane se din mein bijli ka bill kam ho sakta hai, kyunke panel dhoop se bijli banate hain. Ache panel taqreeban 25 saal chalte hain. Pakistan mein net metering ke zariye bachi hui bijli wapas grid ko di ja sakti hai. Lagwane se pehle chhat ki jagah, panel ki quality aur lagat ka andaza zaroor lagayein."
+ },
+ {
+  "trigger": "ghar of liye ups lena behtar is ya inverter and dono in waqt of what farq is",
+  "answer": "UPS aur inverter dono bijli jane par battery se bijli dete hain, farq waqt aur istimal ka hai. UPS foran (bina rukawat) bijli deta hai aur aam tor par computer jaisi cheezon ke liye thode waqt ke liye hota hai. Inverter zyada der tak bijli deta hai aur poore ghar ke pankhe aur roshni chala sakta hai, lekin is ke switch hone mein halki si der lag sakti hai."
+ },
+ {
+  "trigger": "ghar ke liye ups ya inverter kaun sa behtar",
+  "answer": "UPS aur inverter dono bijli jane par battery se bijli dete hain, farq waqt aur istimal ka hai. UPS foran (bina rukawat) bijli deta hai aur aam tor par computer jaisi cheezon ke liye thode waqt ke liye hota hai. Inverter zyada der tak bijli deta hai aur poore ghar ke pankhe aur roshni chala sakta hai, lekin is ke switch hone mein halki si der lag sakti hai."
+ },
+ {
+  "trigger": "pakistan in bijli how many volt of hoti is",
+  "answer": "Pakistan mein gharon mein bijli 220 volt, 50 hertz (Hz) par milti hai. Is liye Pakistan mein istemal hone wale zyada tar aalat 220 volt ke hisaab se bane hote hain. Bahar se laya gaya 110 volt ka aala baghair step-down transformer ke na chalayein, warna kharab ho sakta hai."
+ },
+ {
+  "trigger": "bijli voltage pakistan",
+  "answer": "Pakistan mein gharon mein bijli 220 volt, 50 hertz (Hz) par milti hai. Is liye Pakistan mein istemal hone wale zyada tar aalat 220 volt ke hisaab se bane hote hain. Bahar se laya gaya 110 volt ka aala baghair step-down transformer ke na chalayein, warna kharab ho sakta hai."
+ },
+ {
+  "trigger": "bijli of jhatka lage to what karna chahiye",
+  "answer": "Pehle bijli ka main switch ya plug band karein; shaks ko haath se na chhuein jab tak bijli band na ho, warna aap ko bhi jhatka lag sakta hai. Phir lakri jaisi ghair-mauassil cheez se taar hata kar shaks ko alag karein aur foran 1122 par call karein. Jhatka shadeed ho to shaks ko hospital le jayein, chahe woh hosh mein ho."
+ },
+ {
+  "trigger": "ghar of bijli of kharcha kam karne of liye rozana what aadatain apnayein",
+  "answer": "Bijli bachane ke liye LED bulb istemal karein, kamre se nikalte waqt pankha aur roshni band karein, aur fridge ka darwaza baar baar na kholein. AC ko 26 degree par chalayein aur bekaar charger plug mein na chhodein. Chhoti aadatain mahine ke bill mein wazeh farq daal deti hain."
+ },
+ {
+  "trigger": "bijli kharcha kam karna ghar",
+  "answer": "Bijli bachane ke liye LED bulb istemal karein, kamre se nikalte waqt pankha aur roshni band karein, aur fridge ka darwaza baar baar na kholein. AC ko 26 degree par chalayein aur bekaar charger plug mein na chhodein. Chhoti aadatain mahine ke bill mein wazeh farq daal deti hain."
+ },
+ {
+  "trigger": "meter reader bill banane of liye meter par what dekhta is",
+  "answer": "Bijli ka meter aap ke ghar mein istemal hone wali bijli ki miqdaar naapta hai aur use unit (kWh) mein gin ta hai. Har mahine meter reader purani aur nayi reading ka farq nikaal kar bill banata hai. Naye digital meter khud reading dikhate hain aur kabhi kabhi ghar baithe bhi parhe ja sakte hain."
+ },
+ {
+  "trigger": "electricity meter reading monthly bill how calculated",
+  "answer": "Bijli ka meter aap ke ghar mein istemal hone wali bijli ki miqdaar naapta hai aur use unit (kWh) mein gin ta hai. Har mahine meter reader purani aur nayi reading ka farq nikaal kar bill banata hai. Naye digital meter khud reading dikhate hain aur kabhi kabhi ghar baithe bhi parhe ja sakte hain."
+ },
+ {
+  "trigger": "bijli of shikayat where darj karayein",
+  "answer": "Bijli band hone, kharab taar ya zyada bill ki shikayat ke liye apni bijli company (jaise LESCO, IESCO, K-Electric) ki helpline 118 par call karein. Agar masla hal na ho to Wafaqi Mohtasib (Federal Ombudsman) ki helpline 1055 par shikayat darj karayi ja sakti hai. Shikayat karte waqt apna bill ya reference number saath rakhein."
+ },
+ {
+  "trigger": "bijli band ki shikayat number",
+  "answer": "Bijli band hone, kharab taar ya zyada bill ki shikayat ke liye apni bijli company (jaise LESCO, IESCO, K-Electric) ki helpline 118 par call karein. Agar masla hal na ho to Wafaqi Mohtasib (Federal Ombudsman) ki helpline 1055 par shikayat darj karayi ja sakti hai. Shikayat karte waqt apna bill ya reference number saath rakhein."
+ },
+ {
+  "trigger": "present simple tense what hota is",
+  "answer": "Present simple tense rozana ki aadat, sach aur aam baat ke liye use hota hai, jaise 'I eat breakfast every day' ya 'The sun rises in the east'. He, she ya it ke sath verb mein s ya es lagta hai, jaise 'He plays cricket'. Sawal mein do ya does istemal hota hai."
+ },
+ {
+  "trigger": "past simple tense how banta is",
+  "answer": "Past simple tense guzre hue kaam ke liye use hota hai, jaise 'I watched a film yesterday'. Aam verb ke aakhir mein ed lagta hai, jaise play-played, lekin kuch verb badal jate hain, jaise go-went aur eat-ate. Is tense ke sath yesterday, last night ya ago jaisay lafz aate hain."
+ },
+ {
+  "trigger": "past tense banane ka tareeqa",
+  "answer": "Past simple tense guzre hue kaam ke liye use hota hai, jaise 'I watched a film yesterday'. Aam verb ke aakhir mein ed lagta hai, jaise play-played, lekin kuch verb badal jate hain, jaise go-went aur eat-ate. Is tense ke sath yesterday, last night ya ago jaisay lafz aate hain."
+ },
+ {
+  "trigger": "a an and the when use karte hain",
+  "answer": "A aur an kisi aik aam cheez ke liye use hote hain: an us lafz se pehle aata hai jo vowel ki awaz se shuru ho, jaise an apple, aur a baqi ke liye, jaise a book. The us cheez ke liye use hota hai jis ka pata ho ya jo pehle zikr ho chuki ho, jaise the book on the table."
+ },
+ {
+  "trigger": "i am agree kehna sahi is ya i agree",
+  "answer": "'I am agree' ghalat hai; sahi jumla 'I agree' hai, kyunke agree aik verb hai aur is ke sath am nahi lagta. Isi tarah 'I am understand' ki jagah 'I understand' aur 'I am know' ki jagah 'I know' kehna chahiye. Am sirf adjective ya noun ke sath lagta hai, jaise 'I am happy'."
+ },
+ {
+  "trigger": "i agree ya i am agree",
+  "answer": "'I am agree' ghalat hai; sahi jumla 'I agree' hai, kyunke agree aik verb hai aur is ke sath am nahi lagta. Isi tarah 'I am understand' ki jagah 'I understand' aur 'I am know' ki jagah 'I know' kehna chahiye. Am sirf adjective ya noun ke sath lagta hai, jaise 'I am happy'."
+ },
+ {
+  "trigger": "waqt batate waqt in on and at in who sa when lagta is",
+  "answer": "In bade waqt aur jagah ke liye use hota hai, jaise in 2026, in December, in Lahore. On din aur tareekh ke liye, jaise on Monday, on 14 August. At chhoti aur muqarrar waqt ya jagah ke liye, jaise at 5 o'clock, at home. Waqt ke liye yaad rakhein: in mahina, on din, at ghanta."
+ },
+ {
+  "trigger": "prepositions time in month on day at o clock",
+  "answer": "In bade waqt aur jagah ke liye use hota hai, jaise in 2026, in December, in Lahore. On din aur tareekh ke liye, jaise on Monday, on 14 August. At chhoti aur muqarrar waqt ya jagah ke liye, jaise at 5 o'clock, at home. Waqt ke liye yaad rakhein: in mahina, on din, at ghanta."
+ },
+ {
+  "trigger": "active and passive voice in what farq is",
+  "answer": "Active voice mein kaam karne wala pehle aata hai, jaise 'Ali wrote a letter'. Passive voice mein kaam pehle aata hai aur karne wala baad mein ya chhup jata hai, jaise 'A letter was written by Ali'. Passive aksar tab use hota hai jab kaam zyada ahem ho ya karne wala maloom na ho."
+ },
+ {
+  "trigger": "active aur passive voice mein kya farq hai",
+  "answer": "Active voice mein kaam karne wala pehle aata hai, jaise 'Ali wrote a letter'. Passive voice mein kaam pehle aata hai aur karne wala baad mein ya chhup jata hai, jaise 'A letter was written by Ali'. Passive aksar tab use hota hai jab kaam zyada ahem ho ya karne wala maloom na ho."
+ },
+ {
+  "trigger": "english in there is and there are when use hote hain",
+  "answer": "Aik cheez ke liye 'there is' aur zyada cheezon ke liye 'there are' use hota hai, jaise 'There is a book on the table' aur 'There are many books on the table'. Sawal poochte waqt 'Is there' aur 'Are there' lagta hai, jaise 'Is there a pen in your bag?'"
+ },
+ {
+  "trigger": "there is aur there are kab use hote hain",
+  "answer": "Aik cheez ke liye 'there is' aur zyada cheezon ke liye 'there are' use hota hai, jaise 'There is a book on the table' aur 'There are many books on the table'. Sawal poochte waqt 'Is there' aur 'Are there' lagta hai, jaise 'Is there a pen in your bag?'"
+ },
+ {
+  "trigger": "english pronunciation how behtar karein",
+  "answer": "Pronunciation behtar karne ke liye English sunain aur bolne walon ki naqal kar ke zor se dohrayein. Mushkil lafzon ko hisson mein tod kar bolein aur apni awaz record kar ke sunain. Roz 10 minute ki mashq se chand hafton mein farq nazar aata hai; sharmana chhodein aur bolte rahein."
+ },
+ {
+  "trigger": "direct and indirect speech in what farq is",
+  "answer": "Direct speech mein kisi ke lafz waisay ke waisay likhe jate hain, jaise He said, 'I am busy'. Indirect speech mein wohi baat apne lafzon mein batayi jati hai aur tense badal jata hai, jaise He said that he was busy. Direct mein quotation marks lagte hain, indirect mein nahi."
+ },
+ {
+  "trigger": "direct aur indirect speech mein kya farq hai",
+  "answer": "Direct speech mein kisi ke lafz waisay ke waisay likhe jate hain, jaise He said, 'I am busy'. Indirect speech mein wohi baat apne lafzon mein batayi jati hai aur tense badal jata hai, jaise He said that he was busy. Direct mein quotation marks lagte hain, indirect mein nahi."
+ },
+ {
+  "trigger": "interview in apna introduction english in how dein",
+  "answer": "Interview mein introduction chhota aur saaf hona chahiye: pehle apna naam, phir taleem, phir maharat aur tajurba batayein. Misal: 'My name is Ali. I have done my graduation in computer science. I have two years of experience in office work.' Aakhir mein is nokri mein dilchaspi batayein. Pehle se mashq kar ke jayein."
+ },
+ {
+  "trigger": "self introduction interview english example name education",
+  "answer": "Interview mein introduction chhota aur saaf hona chahiye: pehle apna naam, phir taleem, phir maharat aur tajurba batayein. Misal: 'My name is Ali. I have done my graduation in computer science. I have two years of experience in office work.' Aakhir mein is nokri mein dilchaspi batayein. Pehle se mashq kar ke jayein."
+ },
+ {
+  "trigger": "stephen hawking who tha",
+  "answer": "Stephen Hawking (1942-2018) aik English physicist tha jis ne black holes par mashhoor kaam kiya. Us ki kitab A Brief History of Time (1988) duniya bhar mein bohat maqbool hui. Woh wheelchair par thay aur computer ki madad se boltay thay, lekin is ke bawajood unhon ne science mein bari khidmaat anjaam di."
+ },
+ {
+  "trigger": "isaac newton ne what kiya tha",
+  "answer": "Isaac Newton (1643-1727) aik English scientist tha jis ne gravity (kashish-e-saql) aur harkat ke teen qawaneen pesh kiye. Us ki kitab Principia (1687) ne modern physics ki bunyad rakhi. Kehte hain ke seb girta dekh kar us ke zehen mein gravity ka khayal aaya tha."
+ },
+ {
+  "trigger": "marie curie who thi",
+  "answer": "Marie Curie (1867-1934) aik Polish-French scientist thi jo do dafa Nobel Prize jeetne wali pehli shakhsiyat thi: 1903 mein Physics aur 1911 mein Chemistry ka Nobel. Us ne radium aur polonium daryaft kiye aur radioactivity par kaam kiya, jis se cancer ke ilaj mein bhi madad mili."
+ },
+ {
+  "trigger": "dr abdus salam who the",
+  "answer": "Dr Abdus Salam (1926-1996) Pakistan ke mashhoor physicist the aur Pakistan ke pehle aur ab tak ke wahid science Nobel Prize jeetne wale hain. Unhen 1979 ka Physics ka Nobel Prize electroweak theory par mila tha. Woh Punjab ke sheher Jhang mein paida hue the."
+ },
+ {
+  "trigger": "abdus salam nobel prize 1979 pakistan physicist",
+  "answer": "Dr Abdus Salam (1926-1996) Pakistan ke mashhoor physicist the aur Pakistan ke pehle aur ab tak ke wahid science Nobel Prize jeetne wale hain. Unhen 1979 ka Physics ka Nobel Prize electroweak theory par mila tha. Woh Punjab ke sheher Jhang mein paida hue the."
+ },
+ {
+  "trigger": "alexander fleming ne what daryaft kiya tha",
+  "answer": "Alexander Fleming aik Scottish scientist tha jis ne 1928 mein penicillin daryaft ki, jo duniya ki pehli antibiotic thi. Is dawa se lakhon zindagiyan bachi hain. Is daryaft par use 1945 mein Nobel Prize mila tha."
+ },
+ {
+  "trigger": "al khwarizmi who tha",
+  "answer": "Al-Khwarizmi (taqreeban 780-850) aik Muslim mathematician tha jis ki kitab se algebra ka naam nikla aur us ke naam se lafz algorithm bana. Us ne Hindu-Arabic ginon ko bhi maghribi duniya tak pahunchaane mein aham kirdar ada kiya. Woh Baghdad ke Bait-ul-Hikmah se wabasta tha."
+ },
+ {
+  "trigger": "ibn al haytham who tha",
+  "answer": "Ibn al-Haytham (965-1040) aik Muslim scientist tha jise optics (roshni ki science) ka baap mana jata hai. Us ki kitab Kitab al-Manazir mein aankh aur roshni par kaam tha aur us ne tajurbay par mabni science ka tareeqa istemal kiya. Woh Basra mein paida hua tha aur Misr mein kaam karta raha."
+ },
+ {
+  "trigger": "galileo galilei who tha",
+  "answer": "Galileo Galilei (1564-1642) aik Italian scientist tha jis ne doorbeen (telescope) ko behtar kar ke Jupiter ke chaand aur chaand ki satah ko dekha. Us ne ye saboot diya ke Zameen suraj ke gird ghoomti hai, jis ki wajah se us waqt ke logon ne us ki mukhalifat ki thi."
+ },
+ {
+  "trigger": "charles darwin ne what nazariya diya tha",
+  "answer": "Charles Darwin (1809-1882) aik English scientist tha jis ne evolution ka nazariya pesh kiya. Us ki kitab On the Origin of Species (1859) mein bataya gaya ke jandar waqt ke sath natural selection se badalte hain. Is nazariye ki bunyad us ke Beagle jahaz ke safar ke mashahide thay."
+ },
+ {
+  "trigger": "jalne par fori tor par what karna chahiye",
+  "answer": "Jalne wali jagah ko foran thande behtay hue pani ke neeche kam se kam 20 minute tak rakhein. Barf, makhan ya toothpaste na lagayein. Thanda karne ke baad jale par cling film ya saaf kapra halka sa rakh dein aur shadeed jalan ho to 1122 par call karein. Ye aam maloomat hain, doctor ki salah len."
+ },
+ {
+  "trigger": "burn first aid cool water 20 minutes",
+  "answer": "Jalne wali jagah ko foran thande behtay hue pani ke neeche kam se kam 20 minute tak rakhein. Barf, makhan ya toothpaste na lagayein. Thanda karne ke baad jale par cling film ya saaf kapra halka sa rakh dein aur shadeed jalan ho to 1122 par call karein. Ye aam maloomat hain, doctor ki salah len."
+ },
+ {
+  "trigger": "khoon beh raha ho to what karna chahiye",
+  "answer": "Zakham par saaf kapra ya patti rakh kar mazbooti se dabayein aur dabao barqarar rakhein. Khoon wala hissa dil se uncha rakhein. Kapra khoon se bhar jaye to use hatayein nahi, us ke upar aur kapra rakh dein. Khoon na ruke ya zakham gehra ho to foran 1122 par call karein."
+ },
+ {
+  "trigger": "how to stop bleeding first aid",
+  "answer": "Zakham par saaf kapra ya patti rakh kar mazbooti se dabayein aur dabao barqarar rakhein. Khoon wala hissa dil se uncha rakhein. Kapra khoon se bhar jaye to use hatayein nahi, us ke upar aur kapra rakh dein. Khoon na ruke ya zakham gehra ho to foran 1122 par call karein."
+ },
+ {
+  "trigger": "kaan in gaya hua pani bahar how nikalein",
+  "answer": "Kaan mein pani chala jaye to sar ko usi taraf jhukayein jis kaan mein pani hai aur halke se uchlein, taake pani bahar nikal jaye. Kaan mein ungli ya earbud andar tak na daalein, is se pani aur andar ja sakta hai. Dard ho, kaan band lage ya sunai kam ho to doctor ko dikhayein."
+ },
+ {
+  "trigger": "water in ear how to remove tilt head",
+  "answer": "Kaan mein pani chala jaye to sar ko usi taraf jhukayein jis kaan mein pani hai aur halke se uchlein, taake pani bahar nikal jaye. Kaan mein ungli ya earbud andar tak na daalein, is se pani aur andar ja sakta hai. Dard ho, kaan band lage ya sunai kam ho to doctor ko dikhayein."
+ },
+ {
+  "trigger": "bacha koi chhoti cheez nigal le to what karna chahiye",
+  "answer": "Bacha koi chhoti cheez nigal le to ghabrayein nahi aur use khaansne dein. Munh mein ungli daal kar cheez nikaalne ki koshish na karein jab tak woh saaf nazar na aaye. Saans band ho, sikka ya battery nigla ho to foran hospital jayein ya 1122 par call karein."
+ },
+ {
+  "trigger": "child swallowed object what to do hospital",
+  "answer": "Bacha koi chhoti cheez nigal le to ghabrayein nahi aur use khaansne dein. Munh mein ungli daal kar cheez nikaalne ki koshish na karein jab tak woh saaf nazar na aaye. Saans band ho, sikka ya battery nigla ho to foran hospital jayein ya 1122 par call karein."
+ },
+ {
+  "trigger": "koi behosh ho jaye to what karna chahiye",
+  "answer": "Behosh shaks ko pehlu ke bal (recovery position) lita dein taake saans ki naali khuli rahe aur ulti andar na jaye. Kapre dheele kar dein aur us ke paas rahein. Agar woh 1-2 minute mein hosh mein na aaye ya saans theek na ho to foran 1122 par call karein. Munh mein kuch na daalein."
+ },
+ {
+  "trigger": "unconscious person first aid steps",
+  "answer": "Behosh shaks ko pehlu ke bal (recovery position) lita dein taake saans ki naali khuli rahe aur ulti andar na jaye. Kapre dheele kar dein aur us ke paas rahein. Agar woh 1-2 minute mein hosh mein na aaye ya saans theek na ho to foran 1122 par call karein. Munh mein kuch na daalein."
+ },
+ {
+  "trigger": "fracture ho jaye to mutasira hisse ko how sahara dein",
+  "answer": "Haddi toot jaye to mutasira hisse ko bilkul na hilaayein aur takiye ya kapron se sahara dein taake woh seedha rahe. Khoon beh raha ho to saaf kapre se dabayein aur foran hospital jayein ya 1122 par call karein. Haddi ko khud seedha karne ki koshish na karein."
+ },
+ {
+  "trigger": "broken bone fracture first aid do not move",
+  "answer": "Haddi toot jaye to mutasira hisse ko bilkul na hilaayein aur takiye ya kapron se sahara dein taake woh seedha rahe. Khoon beh raha ho to saaf kapre se dabayein aur foran hospital jayein ya 1122 par call karein. Haddi ko khud seedha karne ki koshish na karein."
+ },
+ {
+  "trigger": "moch aane par what karna chahiye",
+  "answer": "Moch aane par us hisse ko aaram dein, us par 15-20 minute ke liye barf ya thanda kapra rakhein, halki patti bandhein aur hissa uncha rakhein. Dard zyada ho, soojan barhe ya chalna mushkil ho to doctor ko dikhayein. Garam sek pehle din na lagayein."
+ },
+ {
+  "trigger": "ankle sprain first aid",
+  "answer": "Moch aane par us hisse ko aaram dein, us par 15-20 minute ke liye barf ya thanda kapra rakhein, halki patti bandhein aur hissa uncha rakhein. Dard zyada ho, soojan barhe ya chalna mushkil ho to doctor ko dikhayein. Garam sek pehle din na lagayein."
+ },
+ {
+  "trigger": "kutte of kaatne par zakham ko kis tarah dho kar hospital when jayein",
+  "answer": "Kutta kaat le to zakham ko sabun aur behtay hue pani se 15 minute tak dhoyein, phir saaf patti bandhein aur foran hospital jayein. Doctor rabies (pagal kutte ke kaatne ki bimari) se bachao ka teeka laga sakta hai, is liye der na karein. Kutte ko pakarne ki koshish na karein."
+ },
+ {
+  "trigger": "dog bite first aid wash soap rabies vaccine",
+  "answer": "Kutta kaat le to zakham ko sabun aur behtay hue pani se 15 minute tak dhoyein, phir saaf patti bandhein aur foran hospital jayein. Doctor rabies (pagal kutte ke kaatne ki bimari) se bachao ka teeka laga sakta hai, is liye der na karein. Kutte ko pakarne ki koshish na karein."
+ },
+ {
+  "trigger": "shehad of makkhi kaat le to what karna chahiye",
+  "answer": "Makkhi ka dank agar nazar aaye to use nakhun ya card se ragad kar nikaal dein, chimti se na khenchein. Jagah ko sabun aur pani se dho kar thanda kapra rakhein. Saans lene mein takleef, chehre ki soojan ya chakkar aaye to foran hospital jayein, ye allergy ki nishani ho sakti hai."
+ },
+ {
+  "trigger": "bee sting first aid remove sting",
+  "answer": "Makkhi ka dank agar nazar aaye to use nakhun ya card se ragad kar nikaal dein, chimti se na khenchein. Jagah ko sabun aur pani se dho kar thanda kapra rakhein. Saans lene mein takleef, chehre ki soojan ya chakkar aaye to foran hospital jayein, ye allergy ki nishani ho sakti hai."
+ },
+ {
+  "trigger": "jism par tezab gir jaye to what karna chahiye",
+  "answer": "Jism par tezab gir jaye to foran mutasira kapre utaar dein aur jagah ko saaf behtay hue pani se kam se kam 20 minute tak dhoyein. Tezab aankh mein jaye to aankh ko bhi pani se dhoyein aur foran hospital jayein ya 1122 par call karein. Tezab par koi cream ya cheez na lagayein."
+ },
+ {
+  "trigger": "chemical burn skin first aid",
+  "answer": "Jism par tezab gir jaye to foran mutasira kapre utaar dein aur jagah ko saaf behtay hue pani se kam se kam 20 minute tak dhoyein. Tezab aankh mein jaye to aankh ko bhi pani se dhoyein aur foran hospital jayein ya 1122 par call karein. Tezab par koi cream ya cheez na lagayein."
+ },
+ {
+  "trigger": "bijli of socket ko bachon mehfooz how banayein",
+  "answer": "Bijli ke socket par safety cover lagayein taake bacha us mein ungli ya koi cheez na daal sake. Kharab ya dheela socket foran theek karwayein aur bijli ki taar ko bachon ki pahunch se door rakhein. Bachon ko samjhayein ke socket se khelna khatarnak hai."
+ },
+ {
+  "trigger": "lpg cylinder ko ghar in rakhne of sahi jagah who si is",
+  "answer": "Gas cylinder hamesha seedha khara rakhein aur use hawa-daar jagah par rakhein. Pipe aur regulator ko waqt par check karein aur purani ya phati hui pipe badal dein. Cylinder ke paas kabhi aag, sigret ya khula shola na ho. Cylinder khatam ho to valve band kar ke mehfooz jagah rakhein."
+ },
+ {
+  "trigger": "cylinder kahan rakhein ghar mein",
+  "answer": "Gas cylinder hamesha seedha khara rakhein aur use hawa-daar jagah par rakhein. Pipe aur regulator ko waqt par check karein aur purani ya phati hui pipe badal dein. Cylinder ke paas kabhi aag, sigret ya khula shola na ho. Cylinder khatam ho to valve band kar ke mehfooz jagah rakhein."
+ },
+ {
+  "trigger": "gas geyser what khatra ho sakta is",
+  "answer": "Gas geyser se sab se bara khatra carbon monoxide gas ka hai, jo bina boo aur bina rang ke hoti hai aur band kamre mein jaan-lewa ho sakti hai. Geyser ko kabhi band bathroom ke andar na lagayein aur jahan lagaya ho wahan hawa aane ka rasta zaroor ho. Neend ya chakkar aaye to foran bahar nikal kar taaza hawa lein."
+ },
+ {
+  "trigger": "short circuit aag lag jaye to what karna chahiye",
+  "answer": "Bijli se aag lage to pehle main switch band karein aur kabhi pani na daalein, kyunke pani bijli mein jhatka de sakta hai. Chhoti aag ho to kambal ya khushk mitti se bujhane ki koshish karein. Aag barh jaye to foran sab bahar niklein aur 1122 par call karein."
+ },
+ {
+  "trigger": "chhote bachon ko ghar in kis cheez bachayein",
+  "answer": "Chhote bachon ko bijli ke socket, dawaiyan, tez dhaar wali cheezein aur chhoti cheezein jo woh nigal sakte hain, un se door rakhein. Seedhiyon par gate lagayein aur garam pani, chulha aur keet-nashak dawaiyan un ki pahunch se bahar rakhein. Bachon ko kabhi akele paani ke paas na chhodein."
+ },
+ {
+  "trigger": "chhote bachon ko ghar mein kis cheez se bachayein",
+  "answer": "Chhote bachon ko bijli ke socket, dawaiyan, tez dhaar wali cheezein aur chhoti cheezein jo woh nigal sakte hain, un se door rakhein. Seedhiyon par gate lagayein aur garam pani, chulha aur keet-nashak dawaiyan un ki pahunch se bahar rakhein. Bachon ko kabhi akele paani ke paas na chhodein."
+ },
+ {
+  "trigger": "ghar in aag bujhane wala cylinder how use karein",
+  "answer": "Aag bujhane wale cylinder ko PASS tareeqe se use karein: P - pin khenchein, A - nozzle ko aag ki jad ki taraf karein, S - handle dabayein, S - nozzle ko dayein bayein ghumayein. Hamesha aag se mehfooz faasle par khade ho kar aur bahar nikalne ke raste ki taraf munh kar ke istemal karein. Barri aag par khud bujhane ki koshish na karein, 1122 bulayein."
+ },
+ {
+  "trigger": "fire extinguisher use karne ka tareeqa",
+  "answer": "Aag bujhane wale cylinder ko PASS tareeqe se use karein: P - pin khenchein, A - nozzle ko aag ki jad ki taraf karein, S - handle dabayein, S - nozzle ko dayein bayein ghumayein. Hamesha aag se mehfooz faasle par khade ho kar aur bahar nikalne ke raste ki taraf munh kar ke istemal karein. Barri aag par khud bujhane ki koshish na karein, 1122 bulayein."
+ },
+ {
+  "trigger": "dawaiyan ghar in how rakhein",
+  "answer": "Dawaiyan thandi aur khushk jagah par, bachon ki pahunch se door rakhein. Har dawa ki expiry date waqt par check karein aur purani dawa phenk dein. Dawaiyan hamesha un ke asal dibbe par naam likh kar rakhein taake ghalti na ho. Doctor ki salah ke baghair kisi aur ki dawa na lein."
+ },
+ {
+  "trigger": "dawaiyan ghar mein kaise rakhein",
+  "answer": "Dawaiyan thandi aur khushk jagah par, bachon ki pahunch se door rakhein. Har dawa ki expiry date waqt par check karein aur purani dawa phenk dein. Dawaiyan hamesha un ke asal dibbe par naam likh kar rakhein taake ghalti na ho. Doctor ki salah ke baghair kisi aur ki dawa na lein."
+ },
+ {
+  "trigger": "buzurgon ko ghar in girne how bachayein",
+  "answer": "Buzurgon ke girne se bachane ke liye seedhiyon aur bathroom mein handle lagayein, farsh par phisalne wale qaleen na bichhayein aur raat mein roshni ka intezam rakhein. Bathroom mein non-slip mat bichhayein aur buzurgon ko munasib chappal pehnayein. Kamzori ya chakkar ho to doctor se rabta karein."
+ },
+ {
+  "trigger": "old age fall safety ghar",
+  "answer": "Buzurgon ke girne se bachane ke liye seedhiyon aur bathroom mein handle lagayein, farsh par phisalne wale qaleen na bichhayein aur raat mein roshni ka intezam rakhein. Bathroom mein non-slip mat bichhayein aur buzurgon ko munasib chappal pehnayein. Kamzori ya chakkar ho to doctor se rabta karein."
+ },
+ {
+  "trigger": "smoke alarm kyun lagana chahiye",
+  "answer": "Smoke alarm aag ke dhuein ko foran pehchan kar zor se bajta hai, khaas tor par raat mein jab sab so rahe hon. Ye aag lagne ki khabar jaldi de kar ghar walon ko bahar nikalne ka waqt deta hai. Har manzil par aik alarm lagayein aur us ki battery waqt par badlein."
+ },
+ {
+  "trigger": "aag ka alarm ghar mein",
+  "answer": "Smoke alarm aag ke dhuein ko foran pehchan kar zor se bajta hai, khaas tor par raat mein jab sab so rahe hon. Ye aag lagne ki khabar jaldi de kar ghar walon ko bahar nikalne ka waqt deta hai. Har manzil par aik alarm lagayein aur us ki battery waqt par badlein."
+ },
+ {
+  "trigger": "ghar in emergency numbers where likhne chahiye",
+  "answer": "Emergency numbers fridge par ya us jagah likhein jahan sab ghar wale aasani se dekh sakein aur har mobile mein bhi save karein. Pakistan mein ahem number hain: 1122 Rescue, 15 Police, 115 Edhi ambulance, 16 Fire brigade, 130 Motorway Police aur 118 bijli shikayat. Bachon ko bhi ye number yaad karwayein."
+ },
+ {
+  "trigger": "emergency numbers pakistan list",
+  "answer": "Emergency numbers fridge par ya us jagah likhein jahan sab ghar wale aasani se dekh sakein aur har mobile mein bhi save karein. Pakistan mein ahem number hain: 1122 Rescue, 15 Police, 115 Edhi ambulance, 16 Fire brigade, 130 Motorway Police aur 118 bijli shikayat. Bachon ko bhi ye number yaad karwayein."
+ },
+ {
+  "trigger": "pakistan in driving licence kis umar in banta is",
+  "answer": "Pakistan mein car ya motorcycle ka driving licence 18 saal ki umar mein banta hai aur is ke liye CNIC zaroori hota hai. Pehle learner permit milta hai, phir test pass karne par asal licence banta hai. Punjab mein 16 se 17 saal ke larke 125cc tak ki motorcycle ke liye juvenile permit le sakte hain."
+ },
+ {
+  "trigger": "licence banane ki umar pakistan",
+  "answer": "Pakistan mein car ya motorcycle ka driving licence 18 saal ki umar mein banta hai aur is ke liye CNIC zaroori hota hai. Pehle learner permit milta hai, phir test pass karne par asal licence banta hai. Punjab mein 16 se 17 saal ke larke 125cc tak ki motorcycle ke liye juvenile permit le sakte hain."
+ },
+ {
+  "trigger": "motorway par gari kharab ho jaye to what karna chahiye",
+  "answer": "Motorway par gari kharab ho jaye to hazard light jala kar gari ko kinare hard shoulder par rokein. Musafir gari se bahar nikal kar mehfooz jagah khade hon aur National Highways and Motorway Police ki helpline 130 par call karein."
+ },
+ {
+  "trigger": "motorway par gari kharab ho jaye to kya karein",
+  "answer": "Motorway par gari kharab ho jaye to hazard light jala kar gari ko kinare hard shoulder par rokein. Musafir gari se bahar nikal kar mehfooz jagah khade hon aur National Highways and Motorway Police ki helpline 130 par call karein."
+ },
+ {
+  "trigger": "traffic light of rangon of matlab what is",
+  "answer": "Traffic light mein laal batti ka matlab hai ruk jayein, peeli batti ka matlab hai rukne ki tayyari karein, aur hari batti ka matlab hai ja sakte hain. Peeli batti par tez raftaar se nikalne ki koshish na karein, ye khatarnak hota hai. Paid al chalne walon ko bhi batti ka khayal rakhna chahiye."
+ },
+ {
+  "trigger": "traffic light red yellow green meaning",
+  "answer": "Traffic light mein laal batti ka matlab hai ruk jayein, peeli batti ka matlab hai rukne ki tayyari karein, aur hari batti ka matlab hai ja sakte hain. Peeli batti par tez raftaar se nikalne ki koshish na karein, ye khatarnak hota hai. Paid al chalne walon ko bhi batti ka khayal rakhna chahiye."
+ },
+ {
+  "trigger": "seat belt kyun pehnni chahiye",
+  "answer": "Seat belt hadse mein aap ko seat se bandhe rakhti hai aur shadeed zakham ya gaari se bahar girne se bachati hai. Pakistan mein agle seat par bethne walon ke liye seat belt pehnna zaroori hai. Bachon ko hamesha peeche bitha kar un ke liye munasib child seat istemal karein."
+ },
+ {
+  "trigger": "seat belt law pakistan",
+  "answer": "Seat belt hadse mein aap ko seat se bandhe rakhti hai aur shadeed zakham ya gaari se bahar girne se bachati hai. Pakistan mein agle seat par bethne walon ke liye seat belt pehnna zaroori hai. Bachon ko hamesha peeche bitha kar un ke liye munasib child seat istemal karein."
+ },
+ {
+  "trigger": "bike par peeche bethne wale ko what khayal rakhna chahiye",
+  "answer": "Bike par peeche bethne wale ko bhi helmet pehnna chahiye, chalak ko mazbooti se pakarna chahiye aur paon footrest par rakhne chahiye. Dheela dupatta ya chadar peeche ki taraf na latkaye, warna woh pehiye mein phans sakta hai."
+ },
+ {
+  "trigger": "dhund in gari how chalani chahiye",
+  "answer": "Dhund mein gari aahista chalani chahiye, fog light ya low beam istemal karein aur high beam na lagayein, kyunke woh dhund mein wapas chamakti hai. Aage wali gari se zyada faasla rakhein aur overtake na karein. Agar dhund bohat zyada ho to gari kinare roshni jala kar khari kar dein aur intezar karein."
+ },
+ {
+  "trigger": "fog mein driving tips",
+  "answer": "Dhund mein gari aahista chalani chahiye, fog light ya low beam istemal karein aur high beam na lagayein, kyunke woh dhund mein wapas chamakti hai. Aage wali gari se zyada faasla rakhein aur overtake na karein. Agar dhund bohat zyada ho to gari kinare roshni jala kar khari kar dein aur intezar karein."
+ },
+ {
+  "trigger": "traffic police roke to what karna chahiye",
+  "answer": "Traffic police roke to gari aahista kinare rokein aur apna licence aur gari ke kagaz dikhayein. Bahaas na karein aur police ki hidayat par amal karein. Agar challan mile to raseed lein aur jurmana waqt par ada karein."
+ },
+ {
+  "trigger": "pedestrian ko sadak par what khayal rakhna chahiye",
+  "answer": "Paid al chalne walon ko footpath par chalna chahiye aur sadak paar karte waqt zebra crossing istemal karni chahiye. Sadak paar karne se pehle dono taraf dekhein aur mobile phone par baat karte hue sadak paar na karein. Bachon ka haath pakad kar chalein aur raat mein halke rang ke kapre pehnein taake nazar aayein."
+ },
+ {
+  "trigger": "motorway par madad of liye kis number par call karein",
+  "answer": "Motorway ya qomi shahrah par hadsa, gari kharab hone ya madad ke liye National Highways and Motorway Police ki helpline 130 par call karein. Ye call muft hoti hai. Call karte waqt apni jagah (motorway ka naam aur kilometer) batayein taake madad jaldi pahunche."
+ },
+ {
+  "trigger": "nashay in gari chalana kyun mana is",
+  "answer": "Nashay mein gari chalana is liye mana hai ke nasha dimagh ki raftaar aur faisla karne ki salahiyat ko sust kar deta hai, jis se hadse ka khatra kai guna barh jata hai. Pakistan mein ye qanoon ke khilaf hai aur is par bhari jurmana aur qaid ho sakti hai. Agar nasha kiya ho to gari na chalayein, kisi aur se chalwayein."
+ },
+ {
+  "trigger": "drink driving illegal reaction slow danger",
+  "answer": "Nashay mein gari chalana is liye mana hai ke nasha dimagh ki raftaar aur faisla karne ki salahiyat ko sust kar deta hai, jis se hadse ka khatra kai guna barh jata hai. Pakistan mein ye qanoon ke khilaf hai aur is par bhari jurmana aur qaid ho sakti hai. Agar nasha kiya ho to gari na chalayein, kisi aur se chalwayein."
+ },
+ {
+  "trigger": "mirza ghalib who tha",
+  "answer": "Mirza Ghalib (1797-1869) Urdu ke sab se bare shairon mein se hai. Us ka Diwan-e-Ghalib Urdu adab ki sab se mashhoor kitabon mein se hai aur us ki ghazlein aaj bhi parhi aur gaayi jati hain. Woh Delhi mein rehta tha aur us ki shayari mein zindagi, mohabbat aur falsafe ki gehraai hai."
+ },
+ {
+  "trigger": "mir taqi mir who tha",
+  "answer": "Mir Taqi Mir (1723-1810) Urdu ghazal ke pehle bare ustaad mane jate hain aur unhen 'Khuda-e-Sukhan' kaha jata hai. Woh Delhi mein rehte the aur un ki ghazlon mein dard aur saada zuban ki gehraai hai. Ghalib ne bhi Mir ki shayari ki tareef ki thi."
+ },
+ {
+  "trigger": "josh malihabadi who the",
+  "answer": "Josh Malihabadi (1898-1982) Urdu ke mashhoor shair the jinhon ne josh aur inqilabi jazbe ki shayari likhi, is liye unhen 'Shair-e-Inqilab' kaha jata hai. Un ki mashhoor kitab 'Shola-o-Shabnam' hai. Woh Malihabad mein paida hue aur baad mein Pakistan mein rehne lage."
+ },
+ {
+  "trigger": "momin khan momin who tha",
+  "answer": "Momin Khan Momin (1800-1852) Delhi ke mashhoor ghazal-go shair the. Un ki mashhoor ghazal 'Woh jo hum mein tum mein qaraar tha' aaj bhi suni jati hai. Ghalib ne bhi Momin ki shayari ki tareef ki thi."
+ },
+ {
+  "trigger": "jaun elia who the",
+  "answer": "Jaun Elia (1931-2002) Urdu ke mashhoor shair the jo apni nayi aur jurat-mand shayari ke liye jane jate hain. Woh Amroha mein paida hue aur Pakistan aane ke baad Karachi mein rehte rahe. Un ki mashhoor kitabon mein 'Shayad' aur 'Yaani' hain aur un ke sher aaj bhi naujawanon mein bohat maqbool hain."
+ },
+ {
+  "trigger": "jaun elia 1931 2002 shayad urdu poet karachi",
+  "answer": "Jaun Elia (1931-2002) Urdu ke mashhoor shair the jo apni nayi aur jurat-mand shayari ke liye jane jate hain. Woh Amroha mein paida hue aur Pakistan aane ke baad Karachi mein rehte rahe. Un ki mashhoor kitabon mein 'Shayad' aur 'Yaani' hain aur un ke sher aaj bhi naujawanon mein bohat maqbool hain."
+ },
+ {
+  "trigger": "ghazal of har sher alag mazmoon par kyun ho sakta is jabke nazm in aik hi mazmoon hota is",
+  "answer": "Ghazal mein har sher apni jagah mukammal hota hai aur har sher ka mazmoon alag ho sakta hai, lekin qafiya aur radeef aik jaisi rehti hai. Nazm mein poori nazm aik hi mazmoon par hoti hai aur us ke sher aik doosre se jure hote hain. Ghazal mein aam tor par 5 se 15 sher hote hain."
+ },
+ {
+  "trigger": "nazm mein sher jure hote hain",
+  "answer": "Ghazal mein har sher apni jagah mukammal hota hai aur har sher ka mazmoon alag ho sakta hai, lekin qafiya aur radeef aik jaisi rehti hai. Nazm mein poori nazm aik hi mazmoon par hoti hai aur us ke sher aik doosre se jure hote hain. Ghazal mein aam tor par 5 se 15 sher hote hain."
+ },
+ {
+  "trigger": "shayari in takhallus what hota is",
+  "answer": "Takhallus shair ka woh naam hota hai jo woh apni shayari mein istemal karta hai, jaise Ghalib, Mir aur Faiz. Aam tor par shair apne takhallus ko ghazal ke aakhri sher mein istemal karta hai, jis se parhne wale ko pata chalta hai ke ye ghazal kis ki hai."
+ },
+ {
+  "trigger": "takhallus pen name poet ghalib mir faiz last couplet",
+  "answer": "Takhallus shair ka woh naam hota hai jo woh apni shayari mein istemal karta hai, jaise Ghalib, Mir aur Faiz. Aam tor par shair apne takhallus ko ghazal ke aakhri sher mein istemal karta hai, jis se parhne wale ko pata chalta hai ke ye ghazal kis ki hai."
+ },
+ {
+  "trigger": "urdu dayein taraf kyun likhi jati is and is of khat what kehlata is",
+  "answer": "Urdu Nastaliq khat mein likhi jati hai aur ye dayein se bayein ki taraf likhi jati hai. Nastaliq aik khubsurat khat hai jo Farsi aur Arabi khat se nikla hai. Aaj kal computer aur mobile par bhi Nastaliq font mein Urdu likhi aur parhi jati hai."
+ },
+ {
+  "trigger": "urdu dayein taraf se kyun likhi jati hai",
+  "answer": "Urdu Nastaliq khat mein likhi jati hai aur ye dayein se bayein ki taraf likhi jati hai. Nastaliq aik khubsurat khat hai jo Farsi aur Arabi khat se nikla hai. Aaj kal computer aur mobile par bhi Nastaliq font mein Urdu likhi aur parhi jati hai."
+ },
+ {
+  "trigger": "monsoon of barish pakistan in kis mahine shuru hoti is and where zyada hoti is",
+  "answer": "Pakistan mein monsoon aam tor par July se September tak aata hai, jab samundar se num hawayein mulk mein daakhil hoti hain. Is doran shadeed barish hoti hai jo faslon ke liye faida-mand hoti hai, lekin zyada barish se sailaab bhi aa sakta hai. Monsoon ki barish ka zyada hissa Punjab aur Sindh mein hota hai."
+ },
+ {
+  "trigger": "monsoon barish kahan zyada hoti hai pakistan",
+  "answer": "Pakistan mein monsoon aam tor par July se September tak aata hai, jab samundar se num hawayein mulk mein daakhil hoti hain. Is doran shadeed barish hoti hai jo faslon ke liye faida-mand hoti hai, lekin zyada barish se sailaab bhi aa sakta hai. Monsoon ki barish ka zyada hissa Punjab aur Sindh mein hota hai."
+ },
+ {
+  "trigger": "lahore in smog kyun banti is",
+  "answer": "Lahore mein smog sardiyon mein banti hai jab gariyon ka dhuan, factoryon ka dhuan aur khaition mein fasal jalane ka dhuan thandi hawa mein phans jata hai. Thandi hawa ke neeche dabne se dhuan upar nahi ja sakta aur hawa mein dhool ke saath mil kar smog ban jata hai. Is se aankhon aur saans ki takleef hoti hai."
+ },
+ {
+  "trigger": "lahore mein smog kyun banti hai",
+  "answer": "Lahore mein smog sardiyon mein banti hai jab gariyon ka dhuan, factoryon ka dhuan aur khaition mein fasal jalane ka dhuan thandi hawa mein phans jata hai. Thandi hawa ke neeche dabne se dhuan upar nahi ja sakta aur hawa mein dhool ke saath mil kar smog ban jata hai. Is se aankhon aur saans ki takleef hoti hai."
+ },
+ {
+  "trigger": "garmi of lehar in what karna chahiye",
+  "answer": "Garmi ki lehar (heatwave) mein din ke garam waqt, khaas tor par dopahar mein, bahar nikalne se parhez karein aur saaya mein rahein. Pani zyada piyen, halke rang ke kapre pehnein aur sar dhamp kar rakhein. Chakkar, ulti ya shadeed sar dard ho to foran thandi jagah jayein aur doctor ya 1122 se rabta karein."
+ },
+ {
+  "trigger": "heatwave safety drink water shade avoid noon sun",
+  "answer": "Garmi ki lehar (heatwave) mein din ke garam waqt, khaas tor par dopahar mein, bahar nikalne se parhez karein aur saaya mein rahein. Pani zyada piyen, halke rang ke kapre pehnein aur sar dhamp kar rakhein. Chakkar, ulti ya shadeed sar dard ho to foran thandi jagah jayein aur doctor ya 1122 se rabta karein."
+ },
+ {
+  "trigger": "in pakistan in sailaab kyun aaya tha",
+  "answer": "2022 mein Pakistan mein record monsoon barish hui aur garmiyon mein glaciers bhi tezi se pighle, jis se daryaon mein pani bhar gaya aur bara sailaab aaya. Is sailaab se 3 crore se zyada log mutasir hue aur lakhon ghar tabah hue. Mahireen ke mutabiq climate change ne is barish ko aur shadeed bana diya tha."
+ },
+ {
+  "trigger": "2022 mein pakistan mein sailaab kyun aaya tha",
+  "answer": "2022 mein Pakistan mein record monsoon barish hui aur garmiyon mein glaciers bhi tezi se pighle, jis se daryaon mein pani bhar gaya aur bara sailaab aaya. Is sailaab se 3 crore se zyada log mutasir hue aur lakhon ghar tabah hue. Mahireen ke mutabiq climate change ne is barish ko aur shadeed bana diya tha."
+ },
+ {
+  "trigger": "pakistan in how many mausam hote hain",
+  "answer": "Pakistan mein aam tor par 4 mausam hote hain: bahar (March-April), garmi (May-August), khizaan (September-November) aur sardi (December-February). Monsoon barish garmi ke mausam mein aati hai. Shumali ilaqon mein sardi zyada shadeed aur lambi hoti hai, jabke Sindh aur Balochistan mein garmi zyada parti hai."
+ },
+ {
+  "trigger": "pakistan four seasons spring summer autumn winter",
+  "answer": "Pakistan mein aam tor par 4 mausam hote hain: bahar (March-April), garmi (May-August), khizaan (September-November) aur sardi (December-February). Monsoon barish garmi ke mausam mein aati hai. Shumali ilaqon mein sardi zyada shadeed aur lambi hoti hai, jabke Sindh aur Balochistan mein garmi zyada parti hai."
+ },
+ {
+  "trigger": "subah of waqt maidanon in dhund zyada kyun hoti is",
+  "answer": "Sardiyon mein dhund is liye banti hai ke thandi hawa mein mojood namii zameen ke qareeb thandi ho kar chhoti chhoti boondon mein badal jati hai. Ye aam tor par subah ke waqt aur maidanon mein zyada hoti hai, jaise Punjab ke maidanon mein. Suraj nikalne par hawa garam hoti hai aur dhund khatam ho jati hai."
+ },
+ {
+  "trigger": "dhund subah zyada kyun hoti hai",
+  "answer": "Sardiyon mein dhund is liye banti hai ke thandi hawa mein mojood namii zameen ke qareeb thandi ho kar chhoti chhoti boondon mein badal jati hai. Ye aam tor par subah ke waqt aur maidanon mein zyada hoti hai, jaise Punjab ke maidanon mein. Suraj nikalne par hawa garam hoti hai aur dhund khatam ho jati hai."
+ },
+ {
+  "trigger": "rain gauge in barish of miqdaar kis unit in naapi jati is",
+  "answer": "Barish rain gauge naam ke aale se naapi jati hai, jo aik khula bartan hota hai jis mein barish ka pani jama hota hai. Barish ki miqdaar millimeter mein batayi jati hai, jaise 10 mm barish ka matlab hai ke zameen par 10 mm uncha pani khara hota. Pakistan mein mosamiat ka idara is aale se rozana barish naapta hai."
+ },
+ {
+  "trigger": "rain gauge kaam kaise karta hai",
+  "answer": "Barish rain gauge naam ke aale se naapi jati hai, jo aik khula bartan hota hai jis mein barish ka pani jama hota hai. Barish ki miqdaar millimeter mein batayi jati hai, jaise 10 mm barish ka matlab hai ke zameen par 10 mm uncha pani khara hota. Pakistan mein mosamiat ka idara is aale se rozana barish naapta hai."
+ },
+ {
+  "trigger": "climate change pakistan ko what khatra is",
+  "answer": "Climate change se Pakistan ko glaciers pighalne, shadeed barish aur sailaab, garmi ki lehron aur pani ki kami ka khatra hai. Pakistan duniya mein climate change se sab se zyada mutasir honay walay mulkon mein se hai, halanke is ki greenhouse gas ki paidawar duniya mein bohat kam hai. Is liye darakht lagana aur pani bachana bohat zaroori hai."
+ },
+ {
+  "trigger": "aandhi aane par what karna chahiye",
+  "answer": "Aandhi aane par bahar na niklein aur ghar ki khirkiyan band kar dein. Darakht ya bijli ke khambe ke neeche khade na hon, kyunke woh gir sakte hain. Gari chala rahe hon to use kinare rok kar aandhi guzarne ka intezar karein."
+ },
+ {
+  "trigger": "aandhi mein kya karein",
+  "answer": "Aandhi aane par bahar na niklein aur ghar ki khirkiyan band kar dein. Darakht ya bijli ke khambe ke neeche khade na hon, kyunke woh gir sakte hain. Gari chala rahe hon to use kinare rok kar aandhi guzarne ka intezar karein."
+ },
+ {
+  "trigger": "pakistan in barf where parti is",
+  "answer": "Pakistan mein barf sardiyon mein shumali ilaqon mein parti hai, jaise Gilgit-Baltistan, Swat, Kaghan, Naran aur Azad Kashmir. Murree mein bhi har saal barf parti hai aur sardiyon mein wahan barf dekhne ke liye log jate hain. Barf aam tor par December se February tak parti hai."
+ },
+ {
+  "trigger": "snowfall pakistan murree northern areas winter",
+  "answer": "Pakistan mein barf sardiyon mein shumali ilaqon mein parti hai, jaise Gilgit-Baltistan, Swat, Kaghan, Naran aur Azad Kashmir. Murree mein bhi har saal barf parti hai aur sardiyon mein wahan barf dekhne ke liye log jate hain. Barf aam tor par December se February tak parti hai."
+ },
+ {
+  "trigger": "mount everest of unchai meter is ye mountain kis mulk of sarhad par is",
+  "answer": "Duniya ka sab se uncha pahar Mount Everest hai, jo Nepal aur China ki sarhad par Himalaya mein hai. Is ki unchai 8,849 meter hai. Is par pehli dafa 1953 mein Edmund Hillary aur Tenzing Norgay ne charhai ki thi."
+ },
+ {
+  "trigger": "mount everest nepal china sarhad par hai",
+  "answer": "Duniya ka sab se uncha pahar Mount Everest hai, jo Nepal aur China ki sarhad par Himalaya mein hai. Is ki unchai 8,849 meter hai. Is par pehli dafa 1953 mein Edmund Hillary aur Tenzing Norgay ne charhai ki thi."
+ },
+ {
+  "trigger": "nile river how much lamba is and kis ocean in girta is",
+  "answer": "Duniya ka sab se lamba darya Nile hai, jo taqreeban 6,650 kilometer lamba hai aur Africa se behta hua Mediterranean Sea mein girta hai. Amazon darya is se thoda chhota mana jata hai, lekin us mein pani sab se zyada behta hai."
+ },
+ {
+  "trigger": "nile darya lamba kitna hai mediterranean girta hai",
+  "answer": "Duniya ka sab se lamba darya Nile hai, jo taqreeban 6,650 kilometer lamba hai aur Africa se behta hua Mediterranean Sea mein girta hai. Amazon darya is se thoda chhota mana jata hai, lekin us mein pani sab se zyada behta hai."
+ },
+ {
+  "trigger": "sahara registan how many mulkon in phaila is and how much largest is",
+  "answer": "Duniya ka sab se bara garam registan Sahara hai, jo Shamali Africa mein taqreeban 92 lakh marabba kilometer par phaila hai aur 11 mulkon mein hai. Duniya ka sab se bara registan kul mila kar Antarctica hai, lekin woh barf wala sard registan hai."
+ },
+ {
+  "trigger": "sahara garam registan kitna bara",
+  "answer": "Duniya ka sab se bara garam registan Sahara hai, jo Shamali Africa mein taqreeban 92 lakh marabba kilometer par phaila hai aur 11 mulkon mein hai. Duniya ka sab se bara registan kul mila kar Antarctica hai, lekin woh barf wala sard registan hai."
+ },
+ {
+  "trigger": "pacific ocean world of kul samundari raqbe of how much hissa is",
+  "answer": "Duniya ka sab se bara samundar Pacific Ocean hai, jo duniya ke kul samundari raqbe ka taqreeban aik tihai hai. Ye sab se gehra samundar bhi hai; is ki sab se gehri jagah Mariana Trench taqreeban 11,000 meter gehri hai."
+ },
+ {
+  "trigger": "pacific sab se gehra samundar",
+  "answer": "Duniya ka sab se bara samundar Pacific Ocean hai, jo duniya ke kul samundari raqbe ka taqreeban aik tihai hai. Ye sab se gehra samundar bhi hai; is ki sab se gehri jagah Mariana Trench taqreeban 11,000 meter gehri hai."
+ },
+ {
+  "trigger": "russia how many marabba kilometer par phaila is and is in how many time zone hain",
+  "answer": "Duniya ka sab se bara mulk Russia hai, jo taqreeban 1 crore 71 lakh marabba kilometer par phaila hai aur Europe aur Asia dono mein hai. Is ke baad Canada aur China aate hain. Russia mein 11 time zone hain, duniya mein sab se zyada."
+ },
+ {
+  "trigger": "russia time zone kitne hain",
+  "answer": "Duniya ka sab se bara mulk Russia hai, jo taqreeban 1 crore 71 lakh marabba kilometer par phaila hai aur Europe aur Asia dono mein hai. Is ke baad Canada aur China aate hain. Russia mein 11 time zone hain, duniya mein sab se zyada."
+ },
+ {
+  "trigger": "vatican city how many marabba kilometer par is and is of aabadi kitni is",
+  "answer": "Duniya ka sab se chhota mulk Vatican City hai, jo Italy ke sheher Rome ke andar hai aur sirf 0.44 marabba kilometer par phaila hai. Is ki aabadi taqreeban 800 afraad hai aur ye Roman Catholic Church ka markaz hai."
+ },
+ {
+  "trigger": "vatican city rome inside smallest country population",
+  "answer": "Duniya ka sab se chhota mulk Vatican City hai, jo Italy ke sheher Rome ke andar hai aur sirf 0.44 marabba kilometer par phaila hai. Is ki aabadi taqreeban 800 afraad hai aur ye Roman Catholic Church ka markaz hai."
+ },
+ {
+  "trigger": "lake baikal kitni gehri is and is in world of taaze pani of how much hissa is",
+  "answer": "Duniya ki sab se gehri jheel Lake Baikal hai, jo Russia ke Siberia mein hai aur 1,642 meter gehri hai. Ye duniya ki sab se purani jheelon mein se hai aur is mein duniya ke ghair-jame hue taaza pani ka taqreeban paanchwan hissa hai."
+ },
+ {
+  "trigger": "baikal duniya ki sab se gehri jheel",
+  "answer": "Duniya ki sab se gehri jheel Lake Baikal hai, jo Russia ke Siberia mein hai aur 1,642 meter gehri hai. Ye duniya ki sab se purani jheelon mein se hai aur is mein duniya ke ghair-jame hue taaza pani ka taqreeban paanchwan hissa hai."
+ },
+ {
+  "trigger": "angel falls venezuela in kis mountain girti is and is of unchai kitni is",
+  "answer": "Duniya ki sab se unchi aabshaar Angel Falls hai, jo Venezuela mein hai aur kul 979 meter unchi hai, jis mein aik hi chhalang 807 meter ki hai. Ye Canaima National Park mein Auyan-tepui pahar se girti hai."
+ },
+ {
+  "trigger": "angel falls canaima national park",
+  "answer": "Duniya ki sab se unchi aabshaar Angel Falls hai, jo Venezuela mein hai aur kul 979 meter unchi hai, jis mein aik hi chhalang 807 meter ki hai. Ye Canaima National Park mein Auyan-tepui pahar se girti hai."
+ },
+ {
+  "trigger": "greenland how much largest is and ye kis mulk of under is",
+  "answer": "Duniya ka sab se bara jazeera Greenland hai, jo taqreeban 21 lakh 60 hazaar marabba kilometer par phaila hai aur Denmark ke under aik khud-mukhtar ilaqa hai. Australia is se bara hai lekin use bar-e-azam mana jata hai, jazeera nahi."
+ },
+ {
+  "trigger": "greenland kitna bara hai denmark autonomous",
+  "answer": "Duniya ka sab se bara jazeera Greenland hai, jo taqreeban 21 lakh 60 hazaar marabba kilometer par phaila hai aur Denmark ke under aik khud-mukhtar ilaqa hai. Australia is se bara hai lekin use bar-e-azam mana jata hai, jazeera nahi."
+ },
+ {
+  "trigger": "world in kul how many bar e azam hain",
+  "answer": "Duniya mein kul 7 bar-e-azam hain: Asia, Africa, North America, South America, Antarctica, Europe aur Australia. In mein sab se bara Asia hai aur sab se chhota Australia hai. Asia mein duniya ki aadhi se zyada aabadi rehti hai."
+ },
+ {
+  "trigger": "seven continents names asia africa largest asia",
+  "answer": "Duniya mein kul 7 bar-e-azam hain: Asia, Africa, North America, South America, Antarctica, Europe aur Australia. In mein sab se bara Asia hai aur sab se chhota Australia hai. Asia mein duniya ki aadhi se zyada aabadi rehti hai."
+ },
+ {
+  "trigger": "pehli aalmi jang how many saal chali and is in how many log mare gaye",
+  "answer": "Pehli Jang-e-Azeem 1914 se 1918 tak hui thi. Ye duniya ki pehli bari jang thi jis mein Europe ke bare mulk aur un ke ittihadi shamil hue. Is jang mein taqreeban 1 crore 70 lakh log mare gaye aur is ke baad duniya ka naqsha badal gaya."
+ },
+ {
+  "trigger": "pehli jang mein kitne log mare",
+  "answer": "Pehli Jang-e-Azeem 1914 se 1918 tak hui thi. Ye duniya ki pehli bari jang thi jis mein Europe ke bare mulk aur un ke ittihadi shamil hue. Is jang mein taqreeban 1 crore 70 lakh log mare gaye aur is ke baad duniya ka naqsha badal gaya."
+ },
+ {
+  "trigger": "sarajevo in june ko what hua tha jis pehli jang e azeem shuru hui",
+  "answer": "Pehli Jang-e-Azeem ka fori sabab 28 June 1914 ko Sarajevo mein Austria ke wali-e-ahd Archduke Franz Ferdinand ka qatal tha. Is ke baad ittihadon ki zanjeer ki wajah se aik ke baad aik mulk jang mein shamil hota gaya aur jang poori duniya mein phail gayi."
+ },
+ {
+  "trigger": "wwi trigger assassination archduke sarajevo",
+  "answer": "Pehli Jang-e-Azeem ka fori sabab 28 June 1914 ko Sarajevo mein Austria ke wali-e-ahd Archduke Franz Ferdinand ka qatal tha. Is ke baad ittihadon ki zanjeer ki wajah se aik ke baad aik mulk jang mein shamil hota gaya aur jang poori duniya mein phail gayi."
+ },
+ {
+  "trigger": "november ko what hua and versailles of muahida when hua",
+  "answer": "Pehli Jang-e-Azeem 11 November 1918 ko armistice (jang-bandi) se khatam hui. Us ke baad 28 June 1919 ko Treaty of Versailles par dastakhat hue, jis mein Germany par bhari jurmana aur pabandiyan lagayi gayein. Jang ke baad 1920 mein League of Nations bhi banayi gayi taake aage jangein roki ja sakein."
+ },
+ {
+  "trigger": "wwi armistice 11th hour 11th day treaty versailles",
+  "answer": "Pehli Jang-e-Azeem 11 November 1918 ko armistice (jang-bandi) se khatam hui. Us ke baad 28 June 1919 ko Treaty of Versailles par dastakhat hue, jis mein Germany par bhari jurmana aur pabandiyan lagayi gayein. Jang ke baad 1920 mein League of Nations bhi banayi gayi taake aage jangein roki ja sakein."
+ },
+ {
+  "trigger": "september ko germany ne kis mulk par hamla kiya tha",
+  "answer": "Doosri Jang-e-Azeem 1 September 1939 ko shuru hui jab Germany ne Poland par hamla kiya. Is ke do din baad Britain aur France ne Germany ke khilaf jang ka elan kar diya. Ye jang 6 saal tak chali aur duniya ki sab se tabah-kun jang sabit hui."
+ },
+ {
+  "trigger": "germany poland par hamla wwii shuru",
+  "answer": "Doosri Jang-e-Azeem 1 September 1939 ko shuru hui jab Germany ne Poland par hamla kiya. Is ke do din baad Britain aur France ne Germany ke khilaf jang ka elan kar diya. Ye jang 6 saal tak chali aur duniya ki sab se tabah-kun jang sabit hui."
+ },
+ {
+  "trigger": "pearl harbor par hamla when hua tha",
+  "answer": "Pearl Harbor par hamla 7 December 1941 ko hua jab Japan ne America ke Hawaii mein mojood bahri adde par achanak hamla kiya. Is hamle ke baad America Doosri Jang-e-Azeem mein shamil ho gaya. Is din ko America ki tareekh mein aik aham din mana jata hai."
+ },
+ {
+  "trigger": "pearl harbor attack 7 december 1941 japan america",
+  "answer": "Pearl Harbor par hamla 7 December 1941 ko hua jab Japan ne America ke Hawaii mein mojood bahri adde par achanak hamla kiya. Is hamle ke baad America Doosri Jang-e-Azeem mein shamil ho gaya. Is din ko America ki tareekh mein aik aham din mana jata hai."
+ },
+ {
+  "trigger": "d day what tha",
+  "answer": "D-Day 6 June 1944 ko hua jab Ittehadi fauj (Allied forces) ne France ke Normandy sahil par bari charhai ki. Is din aik lakh se zyada fauji samundar ke raste France mein utre aur Germany ke qabze ke khilaf Europe ki aazadi ki ladai ka aghaaz hua. D-Day ko Doosri Jang-e-Azeem ka aik faisla-kun din mana jata hai."
+ },
+ {
+  "trigger": "hiroshima and nagasaki par atom bomb when giraya gaya tha",
+  "answer": "America ne 6 August 1945 ko Hiroshima aur 9 August 1945 ko Nagasaki par atom bomb giraya. Ye duniya mein pehli aur ab tak ki aakhri dafa thi jab jang mein atom bomb istemal hua. Is ke kuch din baad Japan ne haar maan li aur Doosri Jang-e-Azeem khatam ho gayi."
+ },
+ {
+  "trigger": "japan ne september ko what kiya tha jis doosri jang e azeem khatam hui",
+  "answer": "Doosri Jang-e-Azeem 2 September 1945 ko khatam hui jab Japan ne baqaida haar maan li aur surrender par dastakhat kiye. Europe mein jang 8 May 1945 ko Germany ke haar manne se pehle hi khatam ho chuki thi. Is jang mein 7 se 8 crore log mare gaye thay."
+ },
+ {
+  "trigger": "japan surrender 1945 germany surrendered may 1945",
+  "answer": "Doosri Jang-e-Azeem 2 September 1945 ko khatam hui jab Japan ne baqaida haar maan li aur surrender par dastakhat kiye. Europe mein jang 8 May 1945 ko Germany ke haar manne se pehle hi khatam ho chuki thi. Is jang mein 7 se 8 crore log mare gaye thay."
+ },
+ {
+  "trigger": "united nations aqwaam e muttahida when bani thi",
+  "answer": "United Nations 24 October 1945 ko Doosri Jang-e-Azeem ke baad bani thi taake duniya mein aman qayam ho aur mulkon ke darmiyan jangein roki ja sakein. Is ka headquarter New York mein hai aur aaj is ke 193 rukan mulk hain. Pakistan 1947 mein is ka rukan bana tha."
+ },
+ {
+  "trigger": "united nations kab bani thi",
+  "answer": "United Nations 24 October 1945 ko Doosri Jang-e-Azeem ke baad bani thi taake duniya mein aman qayam ho aur mulkon ke darmiyan jangein roki ja sakein. Is ka headquarter New York mein hai aur aaj is ke 193 rukan mulk hain. Pakistan 1947 mein is ka rukan bana tha."
+ },
+ {
+  "trigger": "league of nations what thi",
+  "answer": "League of Nations 1920 mein Pehli Jang-e-Azeem ke baad bani thi taake mulkon ke darmiyan aman qayam ho. Lekin ye Doosri Jang-e-Azeem ko rokne mein nakaam rahi, kyunke America is ka rukan nahi bana aur is ke paas faisle naafiz karne ki taaqat nahi thi. 1945 mein is ki jagah United Nations ne le li."
  }
 ]
