@@ -109,6 +109,13 @@ _ROMAN_STOP = {
     "na", "si", "sa", "toh", "bhi", "aur", "ya", "hai", "hain",
     "ho", "liye", "taraf", "pehle", "baad", "aahista", "jaldi",
     "der", "thoda", "thora", "boht", "bht", "zara", "kaisa", "kesi",
+    # English greeting/filler adjectives (C10T1, 2026-12-14): "Good
+    # morning! ... what did you eat?" echoed "Good" as its lead
+    # keyword ("I understand what you mean about Good") — an
+    # adjective is never a topic noun. Time words are not topics
+    # either (same logic as "aaj"/"kal"/"din"/"raat" above).
+    "good", "great", "nice", "morning", "evening",
+    "today", "tonight", "yesterday", "tomorrow",
 }
 _SCRIPT_STOP = {
     "بھائی", "بھائی", "جان", "کیا", "کیسا", "کیسے", "کہاں", "کب",
@@ -196,7 +203,13 @@ def extract_keywords(message: str, history: list | None = None) -> list:
 # ---------------------------------------------------------------------------
 
 def _has(text: str, words) -> bool:
-    low = " " + text.lower() + " "
+    # Punctuation-normalised word match (C10T1, 2026-12-14): the old
+    # space-padding missed "chai," (comma attached) so the food
+    # topic never fired and the reply fell back to the generic lead
+    # with the greeting adjective "good" as its keyword. Non-word
+    # characters become spaces first, so "chai," matches "chai".
+    low = " " + re.sub(r"[^a-z0-9\u0600-\u06ff ]", " ",
+                       (text or "").lower()) + " "
     return any((" " + w + " ") in low for w in words)
 
 
