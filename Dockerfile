@@ -13,8 +13,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Vision (Round 2): Tesseract OCR for /v1/vision — no key, no paid
 # service. eng is the default; urd reads Urdu-script text in photos.
+# Video (owner order 2026-12-14 ~12:41 PKT): ffmpeg encodes the own
+# code renderer's frames (H.264) and burns in the logo watermark.
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
-        tesseract-ocr tesseract-ocr-urd \
+        tesseract-ocr tesseract-ocr-urd ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 COPY app/ ./app/
