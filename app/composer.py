@@ -187,7 +187,10 @@ _STORY_UR = [
      "{ask}"),
 ]
 _ASK = {
-    "ur-Latn": "Kaisa laga? Koi aur topic par sunao?",
+    # "topic" is an English word — it pushed a Roman Urdu lyrics
+    # reply to english_strength 2 (GANA-14, 2026-12-14). "cheez"
+    # is the Roman Urdu word for the same thing.
+    "ur-Latn": "Kaisa laga? Koi aur cheez par sunao?",
     "en": "How did you like it? Shall I write one on another topic?",
     "ur": "کیسا لگا؟ کوئی اور موضوع بتائیں؟",
 }
