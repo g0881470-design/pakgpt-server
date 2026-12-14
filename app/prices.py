@@ -161,20 +161,39 @@ def _candidates(text: str, min_pkr: float | None = None,
     def _fresh(pos: int) -> bool:
         window = text[max(0, pos - 60):pos + 60].lower()
         return any(m in window for m in _CURRENT_MARKERS)
+
+    def _stale(pos: int) -> bool:
+        """True when a history marker sits near the amount: a
+        past-month name ("Nov 2026: Rs 390.79"), "last month" /
+        "previous". A value stated for another date is a history
+        row, never today's price — no matter how fresh the article
+        carrying it is. The BACKWARD window is short (30 chars):
+        in a table, the previous row's month ("Nov 2026: Rs 390.79
+        | Dec 2026: Rs 313") must not stain the next row's value.
+        December is never stale by name (it is the current month);
+        a December-old value ("Dec 9 high") loses on the
+        fresh-context bonus instead — "from 12 December" is a
+        start date of the CURRENT price, not a history label."""
+        back = text[max(0, pos - 30):pos].lower()
+        fwd = text[pos:pos + 60].lower()
+        return bool(_PAST_MONTH_RE.search(back)
+                    or _PAST_MONTH_RE.search(fwd))
     for m in _RATE_RE.finditer(text):
         val = _amount_value(m.group(1))
         if val is None or val <= 0:
             continue
         if min_pkr is not None and val < min_pkr:
             continue
-        out.append((f"Rs {m.group(1)}", val, "", True, _fresh(m.start())))
+        out.append((f"Rs {m.group(1)}", val, "", True, _fresh(m.start()),
+                    _stale(m.start())))
     for m in _NUM_BEFORE_PKR_RE.finditer(text):
         val = _amount_value(m.group(1))
         if val is None or val <= 0:
             continue
         if min_pkr is not None and val < min_pkr:
             continue
-        out.append((f"Rs {m.group(1)}", val, "", True, _fresh(m.start())))
+        out.append((f"Rs {m.group(1)}", val, "", True, _fresh(m.start()),
+                    _stale(m.start())))
     if commodity in ("dollar", "usd", "euro", "pound"):
         for m in _INVERSE_RATE_RE.finditer(text):
             cur = m.group(2).upper()
@@ -187,7 +206,8 @@ def _candidates(text: str, min_pkr: float | None = None,
             if rate <= 0:
                 continue
             val = round(1.0 / rate, 2)
-            out.append((f"Rs {val}", val, "", True, _fresh(m.start())))
+            out.append((f"Rs {val}", val, "", True, _fresh(m.start()),
+                        _stale(m.start())))
     for m in _AMOUNT_RE.finditer(text):
         amt = m.group(0).strip()
         val = _amount_value(amt)
@@ -217,7 +237,8 @@ def _candidates(text: str, min_pkr: float | None = None,
             display = "Rs " + re.sub(r"[^\d.]", "", amt.replace(",", ""))
         else:
             display = amt
-        out.append((display, val, unit, bool(unit_m), _fresh(m.start())))
+        out.append((display, val, unit, bool(unit_m), _fresh(m.start()),
+                    _stale(m.start())))
     return out
 
 
@@ -263,6 +284,22 @@ _UNIT_PREFERENCE = {
 _CURRENT_MARKERS = ("today", "now", "current", "latest", "aaj",
                     "effective", "14 dec", "december 14", "dec 14")
 
+# Words that mark a value as a HISTORY-TABLE row, not today's price:
+# a fresh article can carry last month's prices in a table (live
+# 2026-12-14 ~12:05 PKT: petrol came back "Rs 390.79" and diesel
+# "Rs 353" — November rows inside a fresh article). A past-month
+# name, or December with a day that is not today ("Dec 9 high"),
+# next to the amount means the number belongs to another date.
+# "May" is left out (it is a modal verb in English prose) and
+# December is never stale by name (it is the current month — a
+# December-old value loses on the fresh-context bonus, and
+# "from 12 December" is the CURRENT price's start date, not a
+# history label).
+_PAST_MONTH_RE = re.compile(
+    r"\b(jan|january|feb|february|mar|march|apr|april|jun|june|jul|july"
+    r"|aug|august|sep|september|oct|october|nov|november)\b"
+    r"|last month|last week|last year|previous")
+
 
 def research_price(commodity: str, subject: str, client=None,
                    deadline: float | None = None):
@@ -294,6 +331,16 @@ def research_price(commodity: str, subject: str, client=None,
         if hit.get("answer"):
             texts.append((hit["answer"], publisher))
         for res in hit.get("results") or []:
+            # A stale RESULT inside a fresh hit must not contribute:
+            # the hit-level check above only needs ONE fresh source,
+            # so an old article's snippet rides along (live
+            # 2026-12-14: Bitcoin "$81,516" from an old result in a
+            # fresh hit). A result with its own date older than a
+            # day is dropped; an undated result stays (unverifiable).
+            rd = parse_date(res.get("published_date")
+                            or res.get("published"))
+            if rd is not None and (today - rd).days > 1:
+                continue
             t = res.get("content") or res.get("snippet") or ""
             if t.strip():
                 texts.append((t, publisher))
@@ -310,17 +357,18 @@ def research_price(commodity: str, subject: str, client=None,
     # "Rs 378" (true: ~Rs 277, ~Rs 302, Rs 328).
     min_pkr = 10.0 if commodity in ("dollar", "usd", "euro", "pound") else None
     # votes: (value, unit) -> [display, score, first_idx, evidence,
-    # pub, n_texts, from_snippet]. A value is VERIFIED only if it
-    # appears in a verbatim result snippet (idx > 0) or in >= 2
-    # texts: a value stated ONLY by the generated Tavily answer is
-    # unverified (the answer can invent a number — live 2026-12-14
-    # ~11:47 PKT, FC-016: petrol "Rs 390.79", Bitcoin "$68,974" vs
-    # "$81,516" across runs, both wrong — true BTC ~$47,600).
+    # pub, n_texts, from_snippet, n_fresh, n_stale]. A value is
+    # VERIFIED only if it appears in a verbatim result snippet
+    # (idx > 0) or in >= 2 texts: a value stated ONLY by the
+    # generated Tavily answer is unverified (the answer can invent a
+    # number — live 2026-12-14 ~11:47 PKT, FC-016: petrol "Rs 390.79",
+    # Bitcoin "$68,974" vs "$81,516" across runs, both wrong — true
+    # BTC ~$47,600).
     votes = {}
     for idx, (text, pub) in enumerate(texts):
         clean = research.sanitize_fetched_text(text)
         seen = set()
-        for display, val, unit, near_unit, fresh in _candidates(
+        for display, val, unit, near_unit, fresh, stale in _candidates(
                 clean, min_pkr, commodity):
             key = (round(val, 2), unit)
             if key in seen:
@@ -330,18 +378,23 @@ def research_price(commodity: str, subject: str, client=None,
             # Canonical-unit bonus (gold: per ounce / per tola, not
             # per gram — live 2026-12-14 ~08:55 PKT).
             weight += _UNIT_PREFERENCE.get(commodity, {}).get(unit, 0)
-            # Current-price bonus: the value stated as today's price
-            # beats a November row in a history table (live
-            # 2026-12-14 ~09:12 PKT: petrol "Rs 390.79", diesel
-            # "Rs 353" — both old prices from a fresh article).
+            # Current-price bonus (+2) vs history-row penalty (-5):
+            # a number stated as today's price beats a November row
+            # in a history table, and a history row must never win
+            # on snippet weight alone (live 2026-12-14 ~12:05 PKT:
+            # petrol "Rs 390.79", diesel "Rs 353").
             weight += 2 if fresh else 0
+            weight -= 5 if stale else 0
             if key in votes:
                 votes[key][1] += weight
                 votes[key][5] += 1
                 votes[key][6] = votes[key][6] or idx > 0
+                votes[key][7] += 1 if fresh else 0
+                votes[key][8] += 1 if stale else 0
             else:
                 votes[key] = [display, weight, idx, clean[:400], pub,
-                              1, idx > 0]
+                              1, idx > 0, 1 if fresh else 0,
+                              1 if stale else 0]
     # Verification filter: drop answer-only values. If nothing
     # verified remains, return None (honest no-price) — never an
     # unverified generated number.
@@ -364,7 +417,19 @@ def research_price(commodity: str, subject: str, client=None,
                 if ounces:
                     best_key = max(ounces,
                                    key=lambda k: (ounces[k][1], -ounces[k][2]))
-        display, _score, _idx, evidence, pub, _n, _s = verified[best_key]
+        display, _score, _idx, evidence, pub, _n, _s, n_fresh, n_stale = (
+            verified[best_key])
+        # Stale-only winner: every verified occurrence of the winning
+        # value is a history row — no text states it as today's
+        # price. Serving it would be a WRONG price; the honest
+        # no-price reply beats a stale number (live 2026-12-14:
+        # petrol "Rs 390.79" / diesel "Rs 353" were the only
+        # snippet-backed values, both November rows). A value with
+        # no fresh AND no stale marker (e.g. an FX rate snippet
+        # "1 USD = 276.50 PKR") is served — a rate page states the
+        # current rate by nature.
+        if n_fresh == 0 and n_stale > 0:
+            return None
         _val, unit = best_key
         result = {"commodity": commodity, "value": display,
                   "unit": unit,
