@@ -16,6 +16,7 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
+from app import video_api as api_mod
 from app import video_jobs as jobs_mod
 from app import video_scenes as scenes_mod
 from app.main import app
@@ -40,6 +41,10 @@ U2 = {
 def _jobs_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("VIDEO_JOBS_DIR", str(tmp_path / "jobs"))
     monkeypatch.setenv("VIDEO_WORKER_ENABLED", "0")
+    # The submit limiter is process-global (10/hour per IP); reset it
+    # per test so video tests stay independent in one pytest run.
+    api_mod._submit_limiter._token_hits.clear()
+    api_mod._submit_limiter._ip_hits.clear()
     yield
 
 
