@@ -118,8 +118,34 @@ _WHATS_UP = {
     # "Bhai q ab kia hogya hy" / "kya hua" — a casual "what happened?"
     # is a greeting of its own, never a KB question.
     "en": "Nothing much — all good here! What happened on your side? Tell me, what's up?",
-    "ur-Latn": "Kuch nahi Bhai Jan, sab theek hai! Aap sunao, kya hua? Kya baat hai?",
+    # A list, so a repeated check-in rotates. First variant is the
+    # owner's own wording for "Kia baat hy?" (2026-12-14 ~06:05 PKT).
+    "ur-Latn": ["Kuch khaas nahi Bhai Jan, bas aap batao — kya poochna hai?",
+                "Kuch nahi Bhai Jan, sab theek hai! Aap sunao, kya hua? Kya baat hai?"],
     "ur": "کچھ نہیں، سب ٹھیک ہے! آپ سناؤ، کیا ہوا؟",
+}
+
+_NOTHING = {
+    # "Kuch bhi nahi" — a conversational close ("nothing"), never a
+    # question. Phone-proven 2026-12-14 ~06:05 PKT: it got the English
+    # dead-end. Warm close + an open question back, in the user's
+    # language. A list, so a repeated "kuch nahi" rotates.
+    "en": ["No problem at all! I'm here whenever you need anything.",
+           "Got it — take your time! Just let me know when you want to chat."],
+    "ur-Latn": ["Theek hai Bhai Jan, koi baat nahi — jab kuch poochna ho to bata dena.",
+                "Koi baat nahi Bhai Jan! Main yahin hoon — jab chaho, baat kar lena."],
+    "ur": ["ٹھیک ہے، کوئی بات نہیں — جب کچھ پوچھنا ہو تو بتا دینا۔",
+           "کوئی بات نہیں! میں یہیں ہوں — جب چاہو، بات کر لینا۔"],
+}
+
+_FAREWELL = {
+    # "Bye" / "Allah Hafiz" — a goodbye, never a dead end.
+    "en": ["Goodbye! Take care — I'll be here whenever you need me.",
+           "See you soon! Have a great day."],
+    "ur-Latn": ["Allah Hafiz Bhai Jan! Phir milte hain — apna khayal rakhna.",
+                "Khuda Hafiz Bhai Jan! Jab chaho, main yahin hoon."],
+    "ur": ["اللہ حافظ! پھر ملتے ہیں — اپنا خیال رکھنا۔",
+           "خدا حافظ! جب چاہو، میں یہیں ہوں۔"],
 }
 
 _PRAISE = {
@@ -363,6 +389,8 @@ _POOLS = {
     "doing": _DOING,
     "negated_learn": _NEGATED_LEARN,
     "whats_up": _WHATS_UP,
+    "nothing": _NOTHING,
+    "farewell": _FAREWELL,
     "honest_limitation": _HONEST_LIMITATION,
     "honest_limitation_2": _HONEST_LIMITATION_2,
     "clarify": _CLARIFY,
@@ -392,6 +420,7 @@ def pool(kind: str, lang: str):
                    "clarify": "DONT_KNOW", "unresolved_ref": "DONT_KNOW",
                    "joke": "JOKE", "quote": "MOTIV",
                    "whats_up": "HOW_ARE_YOU", "doing": "HOW_ARE_YOU",
+                   "nothing": "HOW_ARE_YOU", "farewell": "HOW_ARE_YOU",
                    "negated_learn": "DONT_KNOW"}
         key = mapping.get(kind)
         if key is None:
