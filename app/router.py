@@ -223,6 +223,14 @@ _LIFE = ["bukhaar", "dard", "sar", "neend", "doctor", "sehat",
         "band", "kharab", "ghar", "kaam", "khet", "fasal", "match",
         "bowling", "cricket", "chai", "khaali", "maidan", "naya",
         "purana", "bech", "loon", "lena", "dost", "chacha", "ami",
+        # English meal words — C10T1 (live Round 5, 2026-12-14):
+        # "Good morning! I had a very nice breakfast today,
+        # parathas with chai, what did you eat?" went to Tavily
+        # research and dumped breakfast articles in English.
+        # "what did you eat" is a personal meal question, never a
+        # fact — it needs a life word + advice shape to fire 1e19(b).
+        "eat", "ate", "eaten", "breakfast", "lunch", "dinner",
+        "drink", "drank",
         # Feelings — a feelings statement is a personal-life turn,
         # never research ("Main udaas hoon" must not get a film
         # article; "Main thak gaya hoon" must get aram/thakawat).
@@ -246,10 +254,15 @@ _ADVICE = ["konsa", "konsi", "kaunsa", "kaunsi", "kya karna chahiye",
 # "kya khaya" (what did you eat — a conversational meal question)
 # and "kaise ... karun/karein" ("neend kaise behtar karein?",
 # "ghar par kaise madad karoon?") are strong too — they ask for
-# personal advice, never a fact.
+# personal advice, never a fact. English twins (C10T1, live Round 5,
+# 2026-12-14): "what did you eat" / "what did you have" / "what did
+# you drink" / "have you eaten" / "did you eat" — a question about
+# the assistant's own meal, never a research subject.
 _ADVICE_STRONG = [a for a in _ADVICE
                   if a not in ("konsa", "konsi", "kaunsa", "kaunsi")] \
-    + ["kya khaya", "kya khaya tha"]
+    + ["kya khaya", "kya khaya tha", "what did you eat",
+       "what did you have", "what did you drink", "have you eaten",
+       "did you eat"]
 _ADVICE_STRONG_RE = re.compile(
     r"\bkaise\b[^.?!]{0,40}\b(karun|karoon|karein|karon|kare|karen)\b")
 _ADVICE_STRONG_SCRIPT_RE = re.compile(

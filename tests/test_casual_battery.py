@@ -30,6 +30,8 @@ client = TestClient(app)
 DEAD_ENDS = (
     "I don't have a verified answer",
     "Is ka jawab mere paas abhi nahi hai",
+    "Us sawal ka jawab mere paas abhi nahi hai",
+    "Us sawal ka jawab mere paas abhi bhi nahi hai",
     "Samajh nahi aaya",
     "I didn't quite catch that",
     "don't know everything",
@@ -105,6 +107,35 @@ def test_casual_battery_http(message, category, intent, roman):
         assert dead not in ans, (message, ans)
     if roman:
         assert _is_roman_urdu(ans), (message, ans)
+
+
+def test_meal_question_is_chat_not_research():
+    # C10T1 (live Round 5, 2026-12-14): "Good morning! I had a very
+    # nice breakfast today, parathas with chai, what did you eat?"
+    # went to Tavily and dumped breakfast articles in English.
+    # "what did you eat" is a personal meal question about the
+    # assistant — CHAT, never research. Same for the short forms.
+    for m in ["Good morning! I had a very nice breakfast today, "
+              "parathas with chai, what did you eat?",
+              "what did you eat today?",
+              "what did you have for lunch?",
+              "have you eaten breakfast?"]:
+        d = route(m, "en", [])
+        assert d.category == "CASUAL_CONVERSATION", (m, d)
+        assert d.intent == "chat", (m, d)
+        r = client.post("/v1/answer",
+                        json={"install_id": TOKEN, "message": m,
+                              "history": []},
+                        headers={"Authorization": f"Bearer {TOKEN}"})
+        assert r.status_code == 200, m
+        data = r.json()
+        assert data["category"] == "CASUAL_CONVERSATION", (m, data)
+        ans = data["answer"]
+        for dead in DEAD_ENDS:
+            assert dead not in ans, (m, ans)
+        assert "Tavily" not in ans, (m, ans)
+        assert "sources mention" not in ans.lower(), (m, ans)
+        assert "the sources" not in ans.lower(), (m, ans)
 
 
 def test_owner_phrases_exact():
