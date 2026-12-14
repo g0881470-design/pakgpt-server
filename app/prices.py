@@ -874,26 +874,57 @@ def research_price(commodity: str, subject: str, client=None,
     if deadline is None:
         deadline = time.monotonic() + 10
     hits = search.collect_sources(subject, client=client, deadline=deadline)
-    # NEWS-TOPIC HIT (Deploy C round 5, 2026-12-15): the general mix
-    # cannot source a same-day OGRA revision — stale SEO pages
-    # outrank the hours-old news articles (diesel Rs 323: ZERO texts
-    # in the live debug2 mix). Tavily's news vertical ranks by
-    # recency, so the revision articles enter the mix here. Its
-    # generated answer is stripped: the answer is a summary, and a
-    # value stated only by it must stay unverified (it would sit at
-    # idx > 0 and look like a verbatim snippet). Only its verbatim
-    # result snippets enter the vote. Failure/empty is silent — the
-    # general mix still works. Guarded by remaining deadline.
-    if time.monotonic() < deadline - 2:
+    today = _today_pkt()
+    # NEWS-FIRST FOR FUEL (Deploy C round 6, 2026-12-15): the
+    # general mix cannot source a same-day OGRA revision — stale
+    # tracker pages outrank the hours-old news articles, and the
+    # round-5 news hit (commodity subject, voted in with the general
+    # mix) still lost: live, diesel returned Rs 332 and petrol
+    # Rs 313 even though the news hit fired (Tavily calls 8 = 4
+    # subjects x 2). The probe showed why: the news hit DOES carry
+    # the revision ("diesel will now cost Rs323... petrol Rs311",
+    # Dec 14) but as ONE text against many stale tracker texts, and
+    # the petrol-subject news hit did not even contain Rs 311. Fuel
+    # prices are set by official OGRA notifications announced as
+    # news, so for petrol/diesel the news vertical is PRIMARY: one
+    # combined query ("petrol diesel price Pakistan today" — the
+    # revision article mentions both fuels, and the probe showed the
+    # combined query surfaces it for both) is tried first, and its
+    # verified value is served; the general mix is only the fallback.
+    # The news hit is FUEL-ONLY now: for gold/silver it added stale
+    # Dec-11/12 values ($43.93 silver, $3,708/$3,738 gold) that
+    # compete with the general mix's live market pages — spot metals
+    # are sourced from market pages, not news.
+    news_texts = []
+    if commodity in ("petrol", "diesel") and time.monotonic() < deadline - 2:
         try:
-            news_hit = search.tavily_search_news(subject, client=client)
+            news_hit = search.tavily_search_news(
+                "petrol diesel price Pakistan today", client=client)
         except Exception:
             news_hit = None
         if news_hit:
             news_hit = dict(news_hit)
-            news_hit["answer"] = None
-            hits.append((0, "tavily-news", news_hit))
-    today = _today_pkt()
+            news_hit["answer"] = None  # generated summary: never a
+            # verbatim snippet (a value stated only by it stays
+            # unverified — round 5).
+            _ndates = [parse_date(s.get("published"))
+                       for s in news_hit.get("sources") or []]
+            _ndates = [d for d in _ndates if d is not None]
+            if _ndates and min((today - d).days for d in _ndates) <= 1:
+                for _res in news_hit.get("results") or []:
+                    _t = _res.get("content") or _res.get("snippet") or ""
+                    _rd = parse_date(_res.get("published_date")
+                                     or _res.get("published"))
+                    if _rd is None:
+                        _rd = _content_date(_t)
+                    if (_rd is not None
+                            and (today - _rd).days > PRICE_RESULT_MAX_AGE_DAYS):
+                        continue
+                    if _t.strip():
+                        news_texts.append((
+                            _t, "Tavily News",
+                            max(0, (today - _rd).days)
+                            if _rd is not None else 1))
     newest = None
     texts = []  # (text, publisher, age_days) from fresh hits only
     for _prio, _origin, hit in hits:
@@ -953,7 +984,16 @@ def research_price(commodity: str, subject: str, client=None,
     # yields no verified value. The disagreement guard then
     # compares only values from the same band, so an old price
     # next to a new one is history, not a contradiction.
-    def _pick(pick_texts, require_canonical=True):
+    def _pick(pick_texts, require_canonical=True, answer_first=True):
+        # answer_first: True for the general mix, whose texts[0] is
+        # the generated Tavily answer (weight 1, never a snippet, its
+        # date labels never supersede). False for the news-first
+        # call, whose texts are ALL verbatim snippets — the news
+        # answer was stripped before building them, so idx 0 there
+        # IS a snippet (round 6: with answer_first=True the single
+        # revision snippet sat at idx 0, looked like the generated
+        # answer, failed verification as answer-only, and news-first
+        # silently fell through to the stale general mix).
         min_pkr = 10.0 if commodity in ("dollar", "usd", "euro", "pound") else None
         # votes: (value, unit) -> [display, score, first_idx, evidence,
         # pub, n_texts, from_snippet, n_fresh, n_stale]. A value is
@@ -997,7 +1037,7 @@ def research_price(commodity: str, subject: str, client=None,
             clean = research.sanitize_fetched_text(text)
             cands = _candidates(clean, min_pkr, commodity)
             cand_lists.append((idx, text, pub, age_days, clean, cands))
-            if idx == 0:
+            if idx == 0 and answer_first:
                 continue  # generated answer: labels do not count
             for c in cands:
                 if len(c) > 7 and c[7] is not None:
@@ -1047,7 +1087,8 @@ def research_price(commodity: str, subject: str, client=None,
                 key = (round(val, 2),
                        unit or _CANONICAL_UNIT.get(commodity or "", ""),
                        currency)
-                weight = ((1 if idx == 0 else 2) + (1 if near_unit else 0))
+                weight = ((1 if idx == 0 and answer_first else 2)
+                          + (1 if near_unit else 0))
                 # Canonical-unit bonus (gold: per ounce / per tola, not
                 # per gram — live 2026-12-14 ~08:55 PKT).
                 weight += _UNIT_PREFERENCE.get(commodity, {}).get(unit, 0)
@@ -1088,14 +1129,16 @@ def research_price(commodity: str, subject: str, client=None,
                 if key in votes:
                     votes[key][1] += weight
                     votes[key][5] += 1
-                    votes[key][6] = votes[key][6] or idx > 0
+                    votes[key][6] = (votes[key][6]
+                                     or idx > 0 or not answer_first)
                     votes[key][7] += 1 if fresh else 0
                     votes[key][8] += 1 if stale else 0
                     votes[key][9] += 1 if near_com else 0
                 else:
                     votes[key] = [display, weight, idx,
                                   _evidence_window(clean, val, display),
-                                  pub, 1, idx > 0, 1 if fresh else 0,
+                                  pub, 1, idx > 0 or not answer_first,
+                                  1 if fresh else 0,
                                   1 if stale else 0, 1 if near_com else 0]
         # Verification filter: drop answer-only values. If nothing
         # verified remains, return None (honest no-price) — never an
@@ -1250,7 +1293,13 @@ def research_price(commodity: str, subject: str, client=None,
 
     min_age = min((age for _t, _p, age in texts), default=None)
     result = None
-    if min_age is not None:
+    # NEWS-FIRST (round 6): for fuel, the news vertical's verified
+    # value is served before the general mix is even voted on — the
+    # general mix is only the fallback when the news hit yields
+    # nothing (no revision article, or its _pick returns None).
+    if news_texts:
+        result = _pick(news_texts, answer_first=False)
+    if result is None and min_age is not None:
         _bands = sorted({min_age + 1, min_age + 2,
                          PRICE_RESULT_MAX_AGE_DAYS})
         for _i, band_max in enumerate(_bands):

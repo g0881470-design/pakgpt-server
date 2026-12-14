@@ -2466,15 +2466,153 @@ def test_deploy_c_tavily_news_topic_payload(monkeypatch):
     assert seen["json"]["search_depth"] == "basic", seen["json"]
 
 
-def test_debug_news_endpoint_requires_token():
-    """TEMPORARY diagnostic endpoint: without the exact token it
-    404s (and never calls Tavily)."""
+def test_debug_news_endpoint_removed():
+    """The temporary /v1/_debug_news diagnostic (Deploy C round 5)
+    was removed in round 6 — it must 404, never serve the mix."""
     from fastapi.testclient import TestClient
     from app.main import app
     c = TestClient(app, raise_server_exceptions=False)
     assert c.get("/v1/_debug_news",
-                 params={"subject": "diesel price Pakistan today"}
-                 ).status_code == 404
-    assert c.get("/v1/_debug_news",
                  params={"subject": "diesel price Pakistan today",
-                         "token": "wrong"}).status_code == 404
+                         "token": "0f6b22e8-2001-4adf-91f9-469ded75dc66"}
+                 ).status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Round 6 (Deploy C, 2026-12-15 ~02:40 PKT): NEWS-FIRST for fuel —
+# the round-5 news hit fired live (Tavily calls 8 = 4 subjects x 2)
+# yet diesel still returned Rs 332 and petrol Rs 313: the probe
+# showed the news hit carries the revision as ONE text against many
+# stale tracker texts, and the petrol-subject news hit did not even
+# contain Rs 311. Fuel prices are OGRA notifications announced as
+# news, so for petrol/diesel the news vertical is PRIMARY (one
+# combined query, tried first); the general mix is only the fallback.
+# The news hit is fuel-only now: for gold/silver it added stale
+# Dec-11/12 values ($43.93 silver, $3,708/$3,738 gold) that compete
+# with the general mix's live market pages.
+# ---------------------------------------------------------------------------
+_REVISION_SNIPPET = ("Following the revision, diesel will now cost "
+                     "Rs323 per litre, down from Rs328, while petrol "
+                     "will be sold at Rs311 per litre, according to a "
+                     "notification issued")
+
+
+def test_deploy_c_fuel_news_uses_combined_query(monkeypatch):
+    """For a fuel question the news hit is fetched with ONE combined
+    query ('petrol diesel price Pakistan today') — the revision
+    article mentions both fuels, and the live probe showed the
+    combined query surfaces it for both, while the petrol-subject
+    query did not contain Rs 311 at all."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    seen = {}
+
+    def fake_news(q, client=None):
+        seen["q"] = q
+        return None
+
+    fake = _deploy_c_collect(
+        "Diesel price in Pakistan is Rs 332 per litre.",
+        [("Diesel price in Pakistan is Rs 332 per litre.", today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    monkeypatch.setattr(prices_mod.search, "tavily_search_news", fake_news)
+    prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert seen["q"] == "petrol diesel price Pakistan today", seen
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    prices_mod.research_price("petrol", "petrol price Pakistan today")
+    assert seen["q"] == "petrol diesel price Pakistan today", seen
+
+
+def test_deploy_c_fuel_news_first_beats_general_diesel(monkeypatch):
+    """Diesel: the general mix says Rs 332 in the answer AND three
+    snippets (round 5's vote loses this 4-to-1); the news hit's ONE
+    revision snippet must win because news is tried FIRST for fuel."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Diesel price in Pakistan is Rs 332 per litre.",
+        [("Diesel price in Pakistan is Rs 332 per litre.", today),
+         ("High-speed diesel costs Rs 332 per litre.", today),
+         ("OGRA: diesel Rs 332 per litre.", today)])
+    news = _deploy_c_news_hit(
+        "Diesel is now Rs 323 per litre.",
+        [(_REVISION_SNIPPET, today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    monkeypatch.setattr(prices_mod.search, "tavily_search_news",
+                        lambda q, client=None: news)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 323", found
+
+
+def test_deploy_c_fuel_news_first_beats_general_petrol(monkeypatch):
+    """Petrol: the general mix says Rs 313 in the answer AND three
+    snippets; the news hit's ONE revision snippet (which also
+    mentions diesel Rs328 'down from') must return Rs 311 — the
+    Rs 328 in that sentence is diesel's old price, not petrol's."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Petrol price in Pakistan is Rs 313 per litre.",
+        [("Petrol is Rs 313 per litre today.", today),
+         ("Petrol Rs 313, diesel Rs 328, effective 12 December.", today),
+         ("PSO: petrol Rs 313 per litre.", today)])
+    news = _deploy_c_news_hit(
+        "Petrol price cut by Rs 2 per litre.",
+        [(_REVISION_SNIPPET, today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    monkeypatch.setattr(prices_mod.search, "tavily_search_news",
+                        lambda q, client=None: news)
+    found = prices_mod.research_price("petrol", "petrol price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 311", found
+
+
+def test_deploy_c_fuel_news_stale_falls_back_to_general(monkeypatch):
+    """If the news hit's results are all too old (Dec 11, age 4 >
+    3-day window), news_texts is empty and the general mix serves —
+    no crash, no no-price when the general mix has a value."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Diesel price in Pakistan is Rs 328 per litre.",
+        [("Diesel price in Pakistan is Rs 328 per litre.", today),
+         ("OGRA: diesel Rs 328 per litre.", today)])
+    news = _deploy_c_news_hit(
+        "Diesel is now Rs 323 per litre.",
+        [(_REVISION_SNIPPET, "2026-12-11")])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    monkeypatch.setattr(prices_mod.search, "tavily_search_news",
+                        lambda q, client=None: news)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
+
+
+def test_deploy_c_news_hit_not_called_for_metals(monkeypatch):
+    """The news hit is fuel-only: for silver it must NOT be called
+    (it added stale $43.93/$46.90 values live) — the general mix's
+    live market pages are the source for spot metals."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    calls = []
+
+    def fake_news(q, client=None):
+        calls.append(q)
+        return None
+
+    fake = _deploy_c_collect(
+        "Silver is $42.05 per ounce today.",
+        [("Silver is $42.05 per ounce today.", today),
+         ("Silver spot $42.05 per troy ounce.", today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    monkeypatch.setattr(prices_mod.search, "tavily_search_news", fake_news)
+    found = prices_mod.research_price("silver", "silver price today")
+    assert calls == [], calls
+    assert found is not None, found
+    assert found["value"] == "$42.05", found

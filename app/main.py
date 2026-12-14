@@ -251,34 +251,6 @@ def health():
     }
 
 
-# TEMPORARY DIAGNOSTIC (Deploy C round 5, 2026-12-15): dumps the raw
-# Tavily NEWS-topic hit for a price subject — the news hit fired live
-# (Tavily calls 8 = 4 subjects x 2) yet diesel still returned Rs 332
-# and petrol Rs 313, so the news hit's actual content must be seen:
-# did it carry 323/311 at all, or lose the vote? Token-gated with a
-# fresh random UUID, used once from this shell, never shared; REMOVE
-# this endpoint in the very next commit, immediately after the probe.
-# It returns public web-search results only — no user data, no keys.
-_DEBUG_NEWS_TOKEN = "0f6b22e8-2001-4adf-91f9-469ded75dc66"
-
-
-@app.get("/v1/_debug_news")
-def debug_news(subject: str = "", token: str = ""):
-    if token != _DEBUG_NEWS_TOKEN or not subject:
-        raise HTTPException(status_code=404, detail="Not Found")
-    hit = search_mod.tavily_search_news(subject)
-    if not hit:
-        return {"subject": subject, "hit": None}
-    return {"subject": subject, "hit": {
-        "origin": hit.get("origin"),
-        "answer": hit.get("answer"),
-        "results": [{"content": (r.get("content") or ""),
-                     "published_date": r.get("published_date")}
-                    for r in (hit.get("results") or [])],
-        "sources": hit.get("sources") or [],
-    }}
-
-
 @app.post("/v1/answer")
 def answer(req: AnswerRequest, request: Request,
            authorization: str | None = Header(default=None)):
