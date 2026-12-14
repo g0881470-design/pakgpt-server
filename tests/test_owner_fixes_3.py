@@ -2175,3 +2175,30 @@ def test_deploy_c_silver_supersession_beats_old_outlier(monkeypatch):
     val = float(found["value"].replace("$", "").replace(",", ""))
     assert 41.0 <= val <= 45.0, found
     assert found["unit"] == "per ounce", found
+
+
+def test_deploy_c_answer_date_label_does_not_poison_band(monkeypatch):
+    """REGRESSION (live 2026-12-15 ~01:00 PKT, round 3): diesel
+    and silver returned no-price although the mix held the right
+    values. Cause: the supersession pre-scan pooled the newest
+    day label across ALL texts, including the generated Tavily
+    answer — and the answer attached TODAY's date to a stale
+    number ("Rs 335.86 as of December 15"). That label made
+    every snippet value stale-only, and the answer's own value
+    was then dropped as unverified, so _pick returned None.
+    The newest label now comes from snippets only, so the
+    answer's label cannot poison the band: this mix must return
+    Rs 323, never None."""
+    from datetime import timedelta as _td
+    today = prices_mod._today_pkt()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+    dstr = lambda n: (today - _td(days=n)).strftime("%d %B")
+    fake = _deploy_c_collect(
+        f"Diesel price in Pakistan is Rs 335.86 per litre as of {dstr(0)}.",
+        [(f"Daily revisions: {dstr(1)} diesel Rs323 per litre; "
+          f"{dstr(5)} petrol Rs311 diesel Rs328 per litre.", d(1))])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 323", found

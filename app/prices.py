@@ -887,12 +887,26 @@ def research_price(commodity: str, subject: str, client=None,
         # stale because Dec-15 labels exist, while Rs 311/323
         # (Dec 15) are current. A value with no day label is
         # never stale by this rule.
+        # The newest label comes from SNIPPETS ONLY (idx > 0) —
+        # never from the generated Tavily answer (idx 0). The
+        # answer can attach today's date to a STALE number
+        # ("Diesel Rs 328 as of December 15"), and that label
+        # poisoned the whole band: every snippet value went
+        # stale-only and the answer's own value was then dropped
+        # as unverified, so diesel/silver returned no-price live
+        # (round 3, 2026-12-15 ~01:00 PKT). The answer is the
+        # least trusted text by design — weight 1, and the
+        # verification filter below drops answer-only values —
+        # so its date labels must not supersede snippet values
+        # either.
         cand_lists = []
         newest_day = None
         for idx, (text, pub, age_days) in enumerate(pick_texts):
             clean = research.sanitize_fetched_text(text)
             cands = _candidates(clean, min_pkr, commodity)
             cand_lists.append((idx, text, pub, age_days, clean, cands))
+            if idx == 0:
+                continue  # generated answer: labels do not count
             for c in cands:
                 if len(c) > 7 and c[7] is not None:
                     newest_day = c[7] if newest_day is None else max(
