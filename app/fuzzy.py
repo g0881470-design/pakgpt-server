@@ -52,6 +52,14 @@ CANONICAL = {
     # --- Greetings / Islamic phrases, every spelling users type. ---
     "assalamualikum": "assalamualaikum",
     "salamualikum": "assalamualaikum",
+    # FC-070 (2026-12-14): "asslam" is the everyday Roman Urdu spelling
+    # of the greeting reply — it matched nothing, so "Walaikum asslam
+    # brother" fell to a web-research dump about the greeting itself.
+    # "wsalam" is the common contraction of "walaikum assalam".
+    "asslam": "assalam", "aslam": "assalam", "assalaam": "assalam",
+    "wsalam": "walaikum assalam", "wslam": "walaikum assalam",
+    "waalaikum": "walaikum", "wlaikum": "walaikum",
+    "walikum": "walaikum", "waleikum": "walaikum",
     "alhamdulliah": "alhamdulillah",
     "allhamdulliah": "alhamdulillah",
     "alhamdullilah": "alhamdulillah",

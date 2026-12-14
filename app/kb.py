@@ -28,7 +28,12 @@ _STOPWORDS = {
     "is", "it", "its", "does", "do", "did", "can", "you", "your",
     "mujhe", "bata", "do", "zara", "karo",
     "kaun", "sa", "si", "konsa", "kaunsa", "kaunsi",
-    "kahan", "kab", "kaise", "kitna", "kitne",
+    "kahan", "kab", "kaise", "kitna", "kitne", "kitni",
+    # FC-069 (2026-12-14): "kitni" was the ONLY "how much/many" form
+    # missing here — it survived as a content token and inflated wrong
+    # entries' topic overlap. "much"/"many" are question words too:
+    # they dilute the 0.4 coverage guard ("K2 kitna uncha hai?" ->
+    # {k2, much, tallest}) without ever being the topic.
     # Round 2: Roman Urdu question words are stopwords too — "kaun
     # sa" IS "which", "kab" IS "when", "kahan" IS "where", "kaise"
     # IS "how", "kitna/kitne" IS "how much/many". Without them a
@@ -44,6 +49,7 @@ _STOPWORDS = {
     "will", "would", "should", "could", "may", "might", "shall",
     "not", "no", "there", "here", "i", "we", "he", "she", "they",
     "his", "her", "their", "our", "my", "this", "that", "vs", "more",
+    "much", "many",  # question words ("how much/many") — never the topic
     "most",  # quantifier, never a content word ("sab se bara" -> "most largest")
 }
 
@@ -67,6 +73,12 @@ _SUPERLATIVES = {
     "best", "worst", "fastest", "slowest", "heaviest", "lightest",
     "richest", "poorest", "first", "last", "greatest", "widest",
     "narrowest", "strongest", "weakest", "most", "least",
+    # FC-069 (2026-12-14): the Roman forms of the same adjectives.
+    # "unchi"/"unchai" in a Roman trigger counted as a TOPIC token, so
+    # the Kilimanjaro Roman entry beat the Everest entry on generic
+    # words. They describe HOW big, not WHAT it is — in either language.
+    "uncha", "unchi", "unchai", "bara", "bari", "lambi", "lamba",
+    "chhota", "chhoti",
 }
 _SCOPE_WORDS = {"world", "earth"}  # generic scope, not a topic noun
 
@@ -110,9 +122,23 @@ def load_kb() -> list:
             additions = []
         seen = {e["trigger"].lower() for e in _KB}
         for entry in additions:
-            if entry["trigger"].lower() not in seen:
-                seen.add(entry["trigger"].lower())
+            key = entry["trigger"].lower()
+            if key not in seen:
+                seen.add(key)
                 _KB.append(entry)
+            elif entry.get("answer_ur_latn"):
+                # FC-069 (2026-12-14): variant-only addition — the
+                # bundled entry exists but has no Roman Urdu answer
+                # (Kilimanjaro/Nanga Parbat/Everest/K2 height entries
+                # match no render_kb_answer template, so Roman Urdu
+                # questions leaked English). Merge the variant into
+                # the bundled entry instead of skipping it.
+                for existing in _KB:
+                    if existing["trigger"].lower() == key \
+                            and not existing.get("answer_ur_latn"):
+                        existing["answer_ur_latn"] = \
+                            entry["answer_ur_latn"]
+                        break
         # LIVE Firestore KB (Admin Panel + app share this collection):
         # entries the owner adds in the Admin Panel become answerable
         # by the server too. Firestore off => bundled KB only, and a
@@ -246,8 +272,15 @@ def search(question: str, top_n: int = 1):
         # content ("What about Joke economy?" -> {joke, economy})
         # still must not steal it.
         if len(t_tokens) == 1 and len(entry["trigger"].split()) > 1:
+            # FC-069 (2026-12-14): the "extra content" check must
+            # ignore superlatives — they describe HOW big, not WHAT
+            # it is. "K2 kitna uncha hai?" -> {k2, tallest}: "tallest"
+            # is not extra content about a different thing, so the
+            # 'what is k2' entry (t_tokens {k2}) must still match.
+            # Without this, a single-token subject + any superlative
+            # adjective dead-ends ("tallest" matches no K2 trigger).
             if ((" " + entry["trigger"].lower() + " ") not in q_norm
-                    and not q_tokens <= t_tokens):
+                    and not (q_tokens - _SUPERLATIVES) <= t_tokens):
                 continue
         if len(t_tokens) == 1 and len(q_tokens) > 4:
             continue

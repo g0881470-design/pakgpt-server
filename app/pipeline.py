@@ -62,7 +62,14 @@ TRANSLATE = {
     # still lands on the largest-X entry, which is the same answer a
     # Roman Urdu speaker means by "bara shehar / bara samandar".
     "bara": "largest", "bari": "largest", "sab": "most", "se": "",
-    "uncha": "tallest", "pahar": "mountain",
+    "uncha": "tallest", "unchi": "tallest", "pahar": "mountain",
+    # FC-069 (2026-12-14): "unchai" (height) was never translated, so
+    # "Mount Everest ki unchai kitni hai?" became "mount everest of
+    # unchai kitni is" and the English entry "mount everest height"
+    # could not match at full strength — the Kilimanjaro Roman entry
+    # won on generic words instead. "unchai" -> "height" fixes the
+    # match; "unchi" -> "tallest" is its adjective twin.
+    "unchai": "height",
     "lambi": "longest", "darya": "river",
     "shehar": "city", "garam": "hot", "sehra": "desert",
     "qomi": "national", "janwar": "animal", "parinda": "bird",
@@ -75,7 +82,12 @@ TRANSLATE = {
     "masjid": "mosque", "mandir": "temple", "girja": "church",
     "kal": "yesterday", "kaun": "who", "jeeta": "won", "haara": "lost",
     "kaunsa": "which", "konsa": "which", "kaunsi": "which",
-    "kitne": "how many", "kitna": "how much", "kahan": "where",
+    "kitne": "how many", "kitna": "how much", "kitni": "how much",
+    "kahan": "where",
+    # FC-069 (2026-12-14): "kitni" (feminine "how much/many") was never
+    # translated, unlike "kitna"/"kitne" — it survived as a junk token
+    # that inflated wrong entries' topic overlap ("kitni" matched the
+    # Kilimanjaro/Sutherland Roman triggers).
     "kab": "when", "kaise": "how", "kya": "what", "hai": "is",
     "batao": "", "btao": "", "mujhe": "", "meri": "", "mera": "",
     # NOTE: "naam"/"tumhara"/"tera" are deliberately NOT translated:
@@ -657,7 +669,11 @@ def _to_english_topic(text: str) -> str:
     # Spelling tolerance (owner order 2026-12-13 ~20:58 PKT): a
     # misspelled word is canonicalized BEFORE translation, so
     # "Tumhra nam kya hai?" still reaches the "naam" KB entries.
-    words = re.findall(r"[a-z]+", fuzzy_mod.canonicalize(text))
+    words = re.findall(r"[a-z0-9]+", fuzzy_mod.canonicalize(text))
+    # FC-069 (2026-12-14): "[a-z]+" dropped digits, so "K2" became "k"
+    # and NO K2 entry could ever match — "K2 ki unchai kitni hai?"
+    # fell to Sutherland Falls on generic words. canonicalize already
+    # preserves digits (its regex only matches letters).
     # FC-059 (2026-12-14): "bandy" translates to "person" ONLY
     # when it is the Roman Urdu common noun. With a proper-noun
     # marker ("Bandy Incorporated", "bandy sport"), it stays

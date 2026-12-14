@@ -58,6 +58,10 @@ ROMAN_URDU_WORDS = {
     "mashaallah", "jazakallah", "subhanallah", "inshallah",
     "assalamualaikum", "assalam", "alaikum", "salaam",
     "salam", "walaikum", "aoa",
+    "asslam", "aslam", "wsalam", "wslam",
+    # FC-070 (2026-12-14): "asslam" / "wsalam" spellings — without them
+    # a lone "wsalam" detected as English and its dead-end came back
+    # in English.
     # Short acknowledgements / farewells typed alone ("han", "sahi",
     # "bas", "ji", "Allah Hafiz") — each must detect as Roman Urdu on
     # its own (casual battery 2026-12-14: they detected as "other"

@@ -50,6 +50,11 @@ _GREETING_SCRIPT_RE = re.compile(
 
 _GREETING = [
     "hello", "hi", "hey", "salam", "assalamualaikum", "assalam",
+    # FC-070 (2026-12-14): "asslam" is the everyday Roman Urdu spelling
+    # of the greeting reply; "wsalam" the contraction. Without them the
+    # greeting-opener remainder check and the GREETING score both miss,
+    # and "Walaikum asslam brother" falls to web research.
+    "asslam", "aslam", "assalaam", "wsalam", "wslam",
     "assalam o alaikum", "salaam", "salaam o alaikum", "aoa",
     "good morning", "good evening", "good afternoon", "how are you",
     "kaisay ho", "kaisa hai", "kaisy hain", "kya haal", "kia haal",
@@ -678,7 +683,12 @@ _SUBJECT_STRIP = {
     "ko", "mein", "main", "me", "par", "per", "tak", "bhi", "toh",
     "to", "hi", "ya", "aur", "ne", "na", "tha", "thi", "the", "hai",
     "hain", "ho", "hu", "hun", "hoga", "hogi", "hota", "hoti", "hote",
-    "hua", "hui", "hogya", "bhai", "jan", "ab", "mujhe", "mera",
+    "hua", "hui", "hogya", "bhai", "jan", "brother", "bro", "ab",
+    "mujhe", "mera",
+    # FC-070 (2026-12-14): "brother"/"bro" are address terms, like
+    # "bhai"/"jan" — a message whose only leftover word after greeting
+    # stripping is an address term carries no factual subject, so
+    # "Walaikum asslam brother" is a greeting, not a research subject.
     "meri", "mere", "tum", "aap", "tu", "tera", "teri", "yeh", "ye",
     "wo", "woh", "is", "us", "iska", "iski", "uska", "uski",
     "what", "who", "which", "when", "where", "how", "why", "whose",

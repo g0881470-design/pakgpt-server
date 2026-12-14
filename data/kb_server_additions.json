@@ -8885,5 +8885,35 @@
     "trigger": "who is imran khan",
     "answer": "Imran Khan is a former cricketer who led Pakistan to win the 1992 Cricket World Cup, and later became the Prime Minister of Pakistan (2018–2022).",
     "answer_ur_latn": "Imran Khan — woh cricketer thay jinhon ne Pakistan ko 1992 ka Cricket World Cup jitwaya, aur baad mein Pakistan ke Wazeer-e-Azam bane (2018–2022)."
+  },
+  {
+    "trigger": "mount everest height",
+    "answer": "Mount Everest is 8,849 metres high, making it the highest mountain in the world, located on the Nepal-China border.",
+    "answer_ur_latn": "Mount Everest 8,849 meter uncha hai — ye duniya ka sab se uncha pahar hai, Nepal aur China ki sarhad par hai."
+  },
+  {
+    "trigger": "k2 mountain height",
+    "answer": "K2 is 8,611 metres high, making it the second-highest mountain in the world after Mount Everest.",
+    "answer_ur_latn": "K2 8,611 meter uncha hai — ye duniya ka doosra sab se uncha pahar hai, Mount Everest ke baad."
+  },
+  {
+    "trigger": "what is k2",
+    "answer": "K2 (8,611 m) is the second-highest mountain in the world, in Gilgit-Baltistan, Pakistan. It is called the 'Savage Mountain' because it is very hard to climb.",
+    "answer_ur_latn": "K2 8,611 meter uncha hai — ye duniya ka doosra sab se uncha pahar hai, Gilgit-Baltistan, Pakistan mein hai. Isay 'Savage Mountain' kaha jata hai."
+  },
+  {
+    "trigger": "mount kilimanjaro",
+    "answer": "Mount Kilimanjaro (5,895 m) in Tanzania is the highest mountain in Africa.",
+    "answer_ur_latn": "Mount Kilimanjaro Tanzania mein hai aur 5,895 meter uncha hai — Africa ki sab se unchi choti hai."
+  },
+  {
+    "trigger": "nanga parbat",
+    "answer": "Nanga Parbat (8,126 m) is the ninth-highest mountain in the world, in Gilgit-Baltistan. It is called the 'Killer Mountain'.",
+    "answer_ur_latn": "Nanga Parbat (8,126 m) duniya ka nawaan sab se uncha pahar hai, Gilgit-Baltistan mein hai. Isay 'Killer Mountain' kaha jata hai."
+  },
+  {
+    "trigger": "mount elbrus",
+    "answer": "Mount Elbrus (5,642 m) in Russia is the highest mountain in Europe.",
+    "answer_ur_latn": "Mount Elbrus Russia ke Caucasus paharon mein hai aur 5,642 meter uncha hai — Europe ki sab se unchi choti hai."
   }
 ]
