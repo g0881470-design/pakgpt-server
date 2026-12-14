@@ -63,7 +63,24 @@ ROMAN_URDU_WORDS = {
     "han", "haan", "sahi", "bas", "ji", "allah", "hafiz", "khuda",
     # Repeat-topic words ("Woh wala topic dobara samjhao").
     "dobara", "woh", "wala",
+    # Common Roman Urdu REQUEST words ("Mujhy aik song likh kr do"
+    # detected as English before these: only "mujhy" hit, and the
+    # 6-word message missed the 1-hit-short rule — live 2026-12-14
+    # ~08:55 PKT, F-B: the song came back in English). These words
+    # never appear in an English sentence, so they are safe markers.
+    "aik", "ek", "likh", "likho", "kr", "kar", "de", "na",
 }
+
+# English LOANWORDS routine in Roman Urdu chat: "song", "poem",
+# "joke", "do" (the verb "give" — "likh kr do", "bata do"). They
+# are English words, so they must NOT count as English evidence
+# when a Roman Urdu marker is present — otherwise "Mujhy aik song
+# likh kr do" detects as English on the word "do" alone. They are
+# NOT added to ROMAN_URDU_WORDS: "Write a song" must stay English
+# (it has no Roman marker, so the loanword rule never fires).
+_LOANWORDS = {"song", "poem", "joke", "story", "motivational", "geet",
+              "shayari", "nazm", "kahani", "film", "movie", "video",
+              "photo", "do"}
 
 ENGLISH_GREETINGS = {"hi", "hello", "hey", "good morning", "good evening",
                      "good afternoon", "how are you", "how's it going"}
@@ -231,6 +248,16 @@ def detect_language(text: str) -> str:
     # 2+ Roman Urdu markers, or 1 marker + short message, => Roman Urdu.
     if roman_hits >= 2 or (roman_hits == 1 and len(words) <= 4):
         return "ur-Latn"
+    # Loanword rule (live 2026-12-14 ~08:55 PKT, F-B): a message with
+    # a Roman Urdu marker whose ONLY English evidence is loanwords
+    # ("song", "poem", "do" — the verb "give") is Roman Urdu, not
+    # English. A genuinely English message always has a non-loanword
+    # English word ("Write a song" -> "a", "Do it" -> "it"), so this
+    # never flips one.
+    english_hits = [w for w in words
+                    if w in ENGLISH_WORDS and w not in _LOANWORDS]
+    if roman_hits >= 1 and not english_hits:
+        return "ur-Latn"
     # Round 2b: English needs a POSITIVE signal too. A message with
     # no marker in any language ("ok", "haan", "achha", "France") is
     # inconclusive — it returns "other" so the client's language hint
@@ -238,7 +265,7 @@ def detect_language(text: str) -> str:
     # "en" for every marker-less message, so a Roman Urdu user typing
     # "ok" got an English reply even though the app sent
     # language="ur-Latn".
-    if any(w in ENGLISH_WORDS for w in words):
+    if english_hits:
         return "en"
     return "other"
 
