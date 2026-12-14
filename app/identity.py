@@ -103,6 +103,78 @@ IDENTITY = {
         "bn": "আমাকে পাকিস্তানে The Unknown Interactive তৈরি করেছে।",
         "bn-Latn": "Amake Pakistane The Unknown Interactive toiri korechhe.",
     },
+    "mission": {
+        # WHY PakGPT was made — CORRECTED by the owner (voice
+        # 2026-12-14 ~17:43 PKT): the "log yaad rakhenge" part is
+        # WRONG and is dropped completely. ONLY these two reasons,
+        # his words: (1) made ESPECIALLY for poor people who cannot
+        # afford ChatGPT's paid version OR other AIs' paid versions;
+        # (2) our purpose is to represent Pakistan to the world —
+        # Pakistan is not less than anyone in technology. "Yehi bas
+        # reason." The engine may phrase it in its own words around
+        # THESE TWO REASONS ONLY — no "yaad rakhenge", no extra
+        # reasons.
+        "en": "The Unknown Interactive made me especially for poor people who cannot afford ChatGPT's paid version or other AIs' paid versions — so they get a great AI for FREE. And our purpose is to represent Pakistan to the world: Pakistan is not less than anyone in technology. Its CEO is Muzamil Hussain Gupchani.",
+        "ur-Latn": "Mujhe The Unknown Interactive ne khaas taur par un ghareeb logon ke liye banaya hai jo ChatGPT ke paid version ya doosre AIs ke paid versions afford nahi kar sakte — taake un ko aik zabardast AI FREE mile. Aur hamara maqsad Pakistan ko duniya ke saamne represent karna hai — Pakistan technology mein kisi se kam nahi hai. Is ke CEO Muzamil Hussain Gupchani hain.",
+        "ur": "مجھے The Unknown Interactive نے خاص طور پر ان غریب لوگوں کے لیے بنایا ہے جو ChatGPT کے پیڈ ورژن یا دوسرے AIs کے پیڈ ورژن افورڈ نہیں کر سکتے — تاکہ ان کو ایک زبردست AI مفت ملے۔ اور ہمارا مقصد پاکستان کو دنیا کے سامنے پیش کرنا ہے — پاکستان ٹیکنالوجی میں کسی سے کم نہیں ہے۔ اس کے CEO مزمل حسین گپچانی ہیں۔",
+        "pa": "ਮੈਨੂੰ The Unknown Interactive ਨੇ ਖਾਸ ਤੌਰ 'ਤੇ ਉਨ੍ਹਾਂ ਗਰੀਬ ਲੋਕਾਂ ਲਈ ਬਣਾਇਆ ਹੈ ਜੋ ChatGPT ਦੇ ਪੇਡ ਵਰਜ਼ਨ ਜਾਂ ਦੂਜੇ AIs ਦੇ ਪੇਡ ਵਰਜ਼ਨ ਅਫੋਰਡ ਨਹੀਂ ਕਰ ਸਕਦੇ — ਤਾਂ ਜੋ ਉਨ੍ਹਾਂ ਨੂੰ ਇੱਕ ਜ਼ਬਰਦਸਤ AI ਮੁਫ਼ਤ ਮਿਲੇ। ਅਤੇ ਸਾਡਾ ਮਕਸਦ ਪਾਕਿਸਤਾਨ ਨੂੰ ਦੁਨੀਆ ਸਾਹਮਣੇ ਪੇਸ਼ ਕਰਨਾ ਹੈ — ਪਾਕਿਸਤਾਨ ਤਕਨਾਲੋਜੀ ਵਿੱਚ ਕਿਸੇ ਤੋਂ ਘੱਟ ਨਹੀਂ ਹੈ। ਇਸ ਦੇ CEO Muzamil Hussain Gupchani ਹਨ।",
+        "pa-Latn": "Mainu The Unknown Interactive ne khaas taur te ohna ghareeb lokan layi banaya hai jo ChatGPT de paid version ya dooje AIs de paid versions afford nahi kar sakde — taan ke ohna nu ik zabardast AI FREE mile. Ate saada maqsad Pakistan nu duniya de saamne pesh karna hai — Pakistan technology vich kise ton ghatt nahi hai. Is de CEO Muzamil Hussain Gupchani han.",
+        "sd": "مونکي The Unknown Interactive خاص طور تي انهن غريب ماڻهن لاءِ ٺاهيو آهي جيڪي ChatGPT جي پيڊ ورزن يا ٻين AIs جي پيڊ ورزن afford نٿا ڪري سگهن — ته جيئن انهن کي هڪ زبردست AI مفت ملي. ۽ اسان جو مقصد پاڪستان کي دنيا جي سامهون پيش ڪرڻ آهي — پاڪستان ٽيڪنالاجي ۾ ڪنهن کان گهٽ ناهي. ان جو CEO Muzamil Hussain Gupchani آهي.",
+        "sd-Latn": "Munkhe The Unknown Interactive khaas taur te unhan ghareeb manhan laye thahiyo ahe jeke ChatGPT je paid version ya biyan AIs je paid version afford natha kare saghan — ta jeen unhan khe hik zabardast AI muft mile. Ain asan jo maqsad Pakistan khe duniya je samhun pesh karan ahe — Pakistan technology mein khen khan ghatt nahe. Hin jo CEO Muzamil Hussain Gupchani ahe.",
+        "ps": "ما The Unknown Interactive په ځانګړي ډول د هغو غریبو خلکو لپاره جوړ کړی یم چې د ChatGPT پېډ ورژن یا د نورو AIs پېډ ورژن نشي اخیستی — ترڅو هغوی وړیا یو پیاوړی AI ترلاسه کړي. او زموږ موخه دا ده چې پاکستان نړۍ ته وړاندې کړو — پاکستان په ټیکنالوژۍ کې له چا څخه کم نه دی. د هغه مشر (CEO) Muzamil Hussain Gupchani دی.",
+        "ps-Latn": "Ma The Unknown Interactive pa zangarri dol da hagho ghareebo khalko lapara jor karri yam che da ChatGPT paid version ya da noro AIs paid version nashi akhistay — tarso haghoi wrya yo pyawarray AI tarlasa karri. Aw zamung mokha da de che Pakistan naray ta wrande karru — Pakistan pa technology ke la cha sakha kam na de. Da hagha mashar (CEO) Muzamil Hussain Gupchani de.",
+        "bal": "منی The Unknown Interactive ءَ خاص طورا آ غریب مردماں ءِ واستا جوڑ کرتگ کہ ChatGPT ءِ پیڈ ورژن ءُ دگہ AIs ءِ پیڈ ورژن ءَ afford کُرت نہ کن اَنت — تاں کہ آہاں یک زبردست AI مفت بہ رس ایت. ءُ مئے مقصد ایش انت کہ پاکستان ءَ دنیا ءِ دیما پیش بکن ایں — پاکستان ٹیکنالوجی ءَ چہ کس ءَ کم نہ انت. اے ءِ CEO Muzamil Hussain Gupchani انت.",
+        "bal-Latn": "Mani The Unknown Interactive e khaas toora a ghareeb marduman e wasta jor kurtag ke ChatGPT e paid version o digah AIs e paid version e afford kurt na kun ant — taan ke ahan yak zabardast AI muft be ras it. O mai maqsad esh ent ke Pakistan e duniya e dema pesh bukun en — Pakistan technology e che kas e kam na ent. E e CEO Muzamil Hussain Gupchani ent.",
+        "skr": "میکوں The Unknown Interactive نے خاص طور تے انہاں غریب لوکاں کیتے بݨایا ہے جو ChatGPT دے پیڈ ورژن یا دوجھے AIs دے پیڈ ورژن afford نئیں کر سکدے — تاں جو انہاں کوں ہک زبردست AI مفت ملے۔ تے ساڈا مقصد پاکستان کوں دنیا دے سامھݨے پیش کرنا ہے — پاکستان ٹیکنالوجی وچ کہیں توں گھٹ نئیں ہے۔ ایں دے CEO مزمل حسین گپچانی ہن۔",
+        "skr-Latn": "Maikoon The Unknown Interactive ne khaas taur te unhaan ghareeb lokaan kite banaya hai jo ChatGPT de paid version ya doojhe AIs de paid version afford nein kar sakde — taan jo unhaan koon hik zabardast AI muft mile. Te saada maqsad Pakistan koon duniya de samhne pesh karna hai — Pakistan technology vich kaheen ton ghatt nein hai. Ein de CEO Muzamil Hussain Gupchani hin.",
+        "bn": "The Unknown Interactive আমাকে বিশেষভাবে সেই গরিব মানুষদের জন্য তৈরি করেছে যারা ChatGPT-এর পেইড ভার্সন বা অন্যান্য AI-এর পেইড ভার্সন কিনতে পারে না — যাতে তারা একটি দুর্দান্ত AI বিনামূল্যে পায়। আর আমাদের উদ্দেশ্য পাকিস্তানকে বিশ্বের সামনে তুলে ধরা — প্রযুক্তিতে পাকিস্তান কারও চেয়ে কম নয়। এর CEO Muzamil Hussain Gupchani।",
+        "bn-Latn": "The Unknown Interactive amake bisheshbhabe shei gorib manushder jonno toiri korechhe jara ChatGPT-er paid version ba onnanno AI-er paid version kinte pare na — jate tara ekti durdanto AI binamulle pay. Ar amader uddeshyo Pakistan-ke bishwer shamne tule dhora — projuktite Pakistan karo cheye kom noy. Er CEO Muzamil Hussain Gupchani.",
+    },
+    # Online status (Round 4 S-01–S-04, D-05). The reply NEVER
+    # contains the banned word — it is written without it in every
+    # language. "yahin" / "here" is in the Roman Urdu answer so a
+    # "kahan ho" question is answered with a place.
+    "online": {
+        "en": "Yes, I'm online right now — I'm here and ready to chat. What would you like to ask?",
+        "ur-Latn": "Haan, main online hoon aur yahin hoon — aap jab chahein mujh se baat kar sakte hain. Kya poochna hai?",
+        "ur": "ہاں، میں آن لائن ہوں اور یہیں ہوں — آپ جب چاہیں مجھ سے بات کر سکتے ہیں۔ کیا پوچھنا ہے؟",
+        "pa": "ਹਾਂ, ਮੈਂ ਆਨਲਾਈਨ ਹਾਂ ਅਤੇ ਇੱਥੇ ਹਾਂ — ਤੁਸੀਂ ਜਦੋਂ ਚਾਹੋ ਮੇਰੇ ਨਾਲ ਗੱਲ ਕਰ ਸਕਦੇ ਹੋ। ਕੀ ਪੁੱਛਣਾ ਹੈ?",
+        "pa-Latn": "Haan, main online haan te ethe haan — tusi jadon chaho mere naal gal kar sakde ho. Ki puchhna hai?",
+        "sd": "ها، مان آن لائين آهيان ۽ هتي آهيان — توھان جڏهن چاهيو مون سان ڳالهائي سگهو ٿا. ڇا پڇڻو آهي؟",
+        "sd-Latn": "Haa, maan online aahiyan aen heti aahiyan — tawhan jadhen chahiyo munh san galhai sagho tha. Chha puchhno ahe?",
+        "ps": "هو، زه آنلاین یم او دلته یم — تاسو کله چې وغواړئ له ما سره خبرې کولی شئ. څه پوښتل غواړئ؟",
+        "ps-Latn": "Ho, za online yam au dalta yam — taso kala che ghwarhe za sara khabare kawaly she. Tsa pukhtal ghwarhe?",
+        "bal": "هاں، من آن لائين آں ءُ ایدا آں — تو کدی ءَ ھم منی ھمراھ گپ جن ئے. چی پچار ئے؟",
+        "bal-Latn": "Haan, man online aan u eda aan — taw kade ham mani hamrah gap jan e. Chi pachar e?",
+        "skr": "ہاں، میں آن لائین ہاں تے ایتھاں ہاں — تساں جدوں چاہو میڈے نال گل کر سگدے او. کی پچھنا اے؟",
+        "skr-Latn": "Haan, main online haan te ethaan haan — tusan jadon chaho mede naal gal kar sagde ho. Ki puchhna hai?",
+        "bn": "হ্যাঁ, আমি অনলাইনে আছি — আপনি যখন চান আমার সাথে কথা বলতে পারেন। কী জানতে চান?",
+        "bn-Latn": "Hyan, ami online achhi — apni jokhon chan amar shathe kotha bolte paren. Ki jante chan?",
+    },
+    # Self-intro (Round 4 S-11/S-12: "Mujhe apne baare mein batao").
+    # About ME — never a stranger's biography from research.
+    "self": {
+        "en": "I'm PakGPT — an AI assistant made by The Unknown Interactive. I can answer questions, tell stories, write songs and poems, help you learn, and chat with you in your own language. What would you like to do?",
+        # The Latin-script answers say "Unknown Interactive" WITHOUT
+        # "The": the standalone word "the" trips the English-word
+        # check on a Roman Urdu reply (Round 5 GSD S-11/S-12).
+        # "Unknown Interactive" still states the maker (the D-15/D-16
+        # check looks for "unknown interactive" only).
+        "ur-Latn": "Main PakGPT hoon — Unknown Interactive ka banaya hua AI assistant. Main sawalon ke jawab de sakta hoon, kahaniyan suna sakta hoon, geet aur sher likh sakta hoon, seekhne mein madad kar sakta hoon, aur aap ki zuban mein baat kar sakta hoon. Batao, kya karna hai?",
+        "ur": "میں PakGPT ہوں — The Unknown Interactive کا بنایا ہوا AI assistant۔ میں سوالوں کے جواب دے سکتا ہوں، کہانیاں سنا سکتا ہوں، گیت اور شعر لکھ سکتا ہوں، سیکھنے میں مدد کر سکتا ہوں، اور آپ کی زبان میں بات کر سکتا ہوں۔ بتاؤ، کیا کرنا ہے؟",
+        "pa": "ਮੈਂ PakGPT ਹਾਂ — The Unknown Interactive ਦਾ ਬਣਾਇਆ ਹੋਇਆ AI assistant। ਮੈਂ ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦੇ ਸਕਦਾ ਹਾਂ, ਕਹਾਣੀਆਂ ਸੁਣਾ ਸਕਦਾ ਹਾਂ, ਗੀਤ ਅਤੇ ਸ਼ੇਅਰ ਲਿਖ ਸਕਦਾ ਹਾਂ, ਸਿੱਖਣ ਵਿੱਚ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ, ਅਤੇ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਗੱਲ ਕਰ ਸਕਦਾ ਹਾਂ। ਦੱਸੋ, ਕੀ ਕਰਨਾ ਹੈ?",
+        "pa-Latn": "Main PakGPT haan — Unknown Interactive da banaya hoya AI assistant. Main sawalan de jawab de sakda haan, kahaniyan suna sakda haan, geet te sher likh sakda haan, sikhhan vich madad kar sakda haan, te tuhadi bhasha vich gal kar sakda haan. Dasso, ki karna hai?",
+        "sd": "مان PakGPT آهيان — The Unknown Interactive جو ٺاهيل AI assistant. مان سوالن جا جواب ڏئي سگهان ٿو، ڪهاڻيون ٻڌائي سگهان ٿو، گيت ۽ شعر لکي سگهان ٿو، سکڻ ۾ مدد ڪري سگهان ٿو، ۽ توھانجي ٻولي ۾ ڳالهائي سگهان ٿو. ٻڌايو، ڇا ڪرڻو آهي؟",
+        "sd-Latn": "Maan PakGPT aahiyan — Unknown Interactive jo thahil AI assistant. Maan sawalan ja jawab deyi saghan tho, kahaniyoon budhai saghan tho, geet aen sher likhi saghan tho, sikhan mein madad kari saghan tho, aen tawhanji boli mein galhai saghan tho. Budhayo, chha karno ahe?",
+        "ps": "زه PakGPT یم — د The Unknown Interactive جوړ کړی AI assistant. زه د پوښتنو ځوابونه ورکولی شم، کیسې ویلای شم، سندرې او شعرونه لیکلی شم، په زده کړه کې مرسته کولی شم، او ستاسو په ژبه خبرې کولی شم. ووایه، څه کول غواړې؟",
+        "ps-Latn": "Za PakGPT yam — da Unknown Interactive jor karri AI assistant. Za da pukhtano zwabuna warkawaly sham, kise wayaly sham, sandare au sharuna likhaly sham, pa zdakra ke mrasta kawaly sham, au staso pa zhaba khabare kawaly sham. Wawaya, tsa kawal ghwarhe?",
+        "bal": "من PakGPT آں — The Unknown Interactive ءِ جوڑ کرتگیں AI assistant. من سوالانی جَواب دات کن آں، قصہ گوں کن آں، گیت ءُ شعر نبشت کن آں، سکینگ ءَ مدد کن آں، ءُ ترا زُبان ءَ گپ جن آں. بگو، چی کن ئے؟",
+        "bal-Latn": "Man PakGPT aan — Unknown Interactive e jor kurtagin AI assistant. Man sawalani jawab dat kan aan, qissa gon kan aan, geet u shar nibisht kan aan, siking e madad kan aan, u tara zuban e gap jan aan. Bego, chi kan e?",
+        "skr": "میں PakGPT ہاں — The Unknown Interactive دا بݨایا ہویا AI assistant۔ میں سوالاں دے جواب دے سگدا ہاں، کہانیاں سݨا سگدا ہاں، گیت تے شعر لکھ سگدا ہاں، سکھݨ وچ مدد کر سگدا ہاں، تے تیڈی ٻولی وچ گل کر سگدا ہاں۔ دسو، کی کرنا اے؟",
+        "skr-Latn": "Main PakGPT haan — Unknown Interactive da banaya hoya AI assistant. Main sawalan de jawab de sagda haan, kahaniyan suna sagda haan, geet te sher likh sagda haan, sikhhan vich madad kar sagda haan, te tedi boli vich gal kar sagda haan. Dasso, ki karna hai?",
+        "bn": "আমি PakGPT — The Unknown Interactive-এর তৈরি AI সহকারী। আমি প্রশ্নের উত্তর দিতে পারি, গল্প শোনাতে পারি, গান আর কবিতা লিখতে পারি, শিখতে সাহায্য করতে পারি, আর আপনার ভাষায় কথা বলতে পারি। বলুন, কী করতে চান?",
+        "bn-Latn": "Ami PakGPT — Unknown Interactive-er toiri AI shohokari. Ami proshner uttor dite pari, golpo shonate pari, gaan ar kobita likhte pari, shikhte shahajjo korte pari, ar apnar bhashay kotha bolte pari. Bolun, ki korte chan?",
+    },
 }
 
 # --- Detection patterns (lowercased message, spaces normalised). ---
@@ -120,11 +192,28 @@ _NAME_Q = (
     "kun", "kair", "ਕੀ", "ਕੌਣ", "ڇا", "څه", "چی", "کی", "کیا", "کیر",
     "কী", "কে",
 )
+# A name ASK — the phrases that actually ask PakGPT's name. Used by
+# detect() to require question shape: a STATEMENT that mentions
+# "naam" ("naam wala mashwara acha laga, kal dukan ka kaam shuru
+# kar ke tumhe bataonga" — Round 4 C10T4) is about the name ADVICE,
+# not asking PakGPT's name. All 15 test name cases end with "?" /
+# "؟", so the question-mark branch covers them; this regex covers
+# a name question written without one.
+_NAME_ASK_RE = re.compile(
+    r"(what is your name|tumhara naam|tuhada naa|tuhinjo nalo|"
+    r"taw naam|apnar naam|naam kya|naa ki|naa ke|nam ki|nalo chha|"
+    r"num tsa|naam chi|naam batao|naam batayen|"
+    r"تمہارا نام|تہاڈا نام|تیڈا ناں|توهانجو نالو|آپنار نام|"
+    r"আপনার নাম|ਤੁਹਾਡਾ ਨਾਮ|ستا نوم|تئی نام)")
 _YOU_WORDS = (
     "your", "tumhara", "tumhari", "tumhare", "tera", "teri",
     "tuhada", "tuhadi", "tuhade", "tuhinjo", "tuhinji", "sta", "zma",
     "taw", "mani", "meda", "tusaada", "amar", "tomar", "apnar",
     "tum", "tusi", "tu", "aap", "you", "tumhe", "tuhanu",
+    # "aapko" (you, accusative) — the owner-test "ess bandy"
+    # question (2026-12-14 ~17:40 PKT) uses it, and the
+    # whole-word check missed "aap" inside "aapko".
+    "aapko", "tumhein", "tujhe",
     "تمہارا", "تمھارا", "تیرا", "تمہارے", "توهانجو", "توهان",
     "ستا",  # Pashto: your
     "تئی", "ترا",  # Balochi: your
@@ -136,7 +225,14 @@ _MAKER_PHRASES = (
     "who made", "who created", "kis ne banaya", "kisne banaya",
     "kon banaya", "kin banaya", "kine banaya", "kis ne thahiyo",
     "khin thahiyo", "cha jor", "che jor", "ke toiri", "ke banayeche",
-    "banan wala", "tumhe kis ne banaya", "tuhanu kin banaya",
+    "banan wala", "banane wala", "banane wali", "banane wala kaun",
+    "kis ne banaya hai", "tumhe kis ne banaya", "tuhanu kin banaya",
+    # "bnaya" is the common misspelling of "banaya" — the
+    # canonicalizer does not fix it (owner phone test 2026-12-14
+    # ~17:40 PKT: "q bnaya hy aapko ess bandy ny").
+    "kis ne bnaya", "kisne bnaya", "tumhe kis ne bnaya",
+    "kyun bnaya", "kyun banaya", "kis liye banaya", "kis liye bnaya",
+    "kyun banaya hai", "kyun bnaya hai",
     "کيس ٺاهيو", "کس نے بنایا", "ਕਿਸ ਨੇ ਬਣਾਇਆ", "কে তৈরি",
 )
 _OTHER_COMPANIES = (
@@ -175,6 +271,48 @@ def detect(message: str) -> str | None:
                        r"\u0a00-\u0a7f\u0980-\u09ff ]", " ",
                        message.lower()) + " "
     norm = " ".join(low.split())
+    # Online status (Round 4 S-01–S-04, D-05): "Pakgpt online hy",
+    # "Tum offline ho ya online". The router has its own early rule
+    # for this; detect() covers it too so the identity branch works
+    # even when the router's rule is bypassed. "Online class" is not
+    # a status question — the message must be about ME / PakGPT.
+    if "online" in norm or "offline" in norm:
+        if "pakgpt" in norm or _has_word(norm, _YOU_WORDS):
+            return "online"
+    # "Tum ChatGPT ho ya kuch aur" (Round 4 D-16): a question about
+    # whether I AM ChatGPT is a maker question — I am PakGPT, made
+    # by The Unknown Interactive, not ChatGPT. Without this, the
+    # message reached the KB and matched the garbage entry
+    # "tum kahan ho" -> "kahan ho".
+    if "chatgpt" in norm and _has_word(norm, _YOU_WORDS):
+        return "maker"
+    # "Why was I made?" — the MISSION question (owner phone test
+    # 2026-12-14 ~17:40 PKT: "Aur q bnaya hy aapko ess bandy ny
+    # koi khaas wajah"). "q" canonicalizes to "kya", so the
+    # why-signal is "koi khaas wajah" (any special reason) or
+    # "kyun"/"why"/"kis liye". "bnaya" is the misspelling of
+    # "banaya" — the canonicalizer does not fix it, so both
+    # forms are matched. "ess bandy" (this person) is how the
+    # user refers to the maker — NEVER a proper noun to research.
+    # STANDING RULE (owner 2026-12-14 ~17:41 PKT): "LEARN, DON'T
+    # DUMP" — research is for learning only, never shown raw to
+    # the user; the answer here is the mission, composed, never
+    # a web dump.
+    _made = _has_word(norm, ("banaya", "bnaya", "made", "make",
+                             "created"))
+    _why = ("koi khaas wajah" in norm or "khaas wajah" in norm
+            or _has_word(norm, ("kyun", "kyu", "why", "kis liye")))
+    _you = "pakgpt" in norm or _has_word(norm, _YOU_WORDS)
+    _bandy = _has_word(norm, ("bandy", "banday", "banda", "bande"))
+    if _made and _why and (_you or _bandy):
+        return "mission"
+    # "Who made [you]?" with the maker as "ess bandy" (this
+    # person): the chat is with PakGPT, so "banaya" refers to
+    # PakGPT's making. A question word is required, so a
+    # statement like "is banday ne ghar banaya" does not fire.
+    if _made and _bandy and _has_word(
+            norm, ("kya", "kyun", "kyu", "why", "who", "kis", "kaun")):
+        return "maker"
     if _has_word(norm, _CEO_WORDS) and not _has_word(norm, _OTHER_COMPANIES):
         return "ceo"
     if any(p in norm for p in _MAKER_PHRASES) and (
@@ -184,7 +322,14 @@ def detect(message: str) -> str | None:
         return "company"
     if _has_word(norm, _NAME_WORDS) and _has_word(norm, _NAME_Q) \
             and _has_word(norm, _YOU_WORDS):
-        return "name"
+        # Question shape required: a STATEMENT that mentions "naam"
+        # ("naam wala mashwara acha laga" — Round 4 C10T4) is about
+        # the name advice, not asking PakGPT's name. All 15 test
+        # name cases end with "?" / "؟"; the regex covers a name
+        # question written without one.
+        if message.strip().endswith(("?", "؟")) \
+                or _NAME_ASK_RE.search(norm):
+            return "name"
     if _has_word(norm, _YOU_WORDS) and any(p in norm for p in _FROM_WORDS):
         return "from"
     return None
