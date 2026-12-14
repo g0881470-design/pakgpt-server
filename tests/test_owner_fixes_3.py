@@ -2464,3 +2464,17 @@ def test_deploy_c_tavily_news_topic_payload(monkeypatch):
     assert seen["json"]["topic"] == "news", seen["json"]
     assert seen["json"]["max_results"] == 5, seen["json"]
     assert seen["json"]["search_depth"] == "basic", seen["json"]
+
+
+def test_debug_news_endpoint_requires_token():
+    """TEMPORARY diagnostic endpoint: without the exact token it
+    404s (and never calls Tavily)."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app, raise_server_exceptions=False)
+    assert c.get("/v1/_debug_news",
+                 params={"subject": "diesel price Pakistan today"}
+                 ).status_code == 404
+    assert c.get("/v1/_debug_news",
+                 params={"subject": "diesel price Pakistan today",
+                         "token": "wrong"}).status_code == 404
