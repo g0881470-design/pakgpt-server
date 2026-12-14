@@ -62,6 +62,10 @@ _RECENCY_DECAY = (1.0, 0.8, 0.6, 0.4)
 COMMODITIES = {
     "gold": ("gold price today", "sona", "سونا"),
     "sona": ("gold price today", "sona", "سونا"),
+    # FL-05 (2026-12-14): "sone" is the oblique form ("Aaj 1 tola
+    # sone ka rate kya hai?", "Sone ka aaj ka bhav kya hai?") — the
+    # \bsona\b regex never matched it, so both dead-ended as GK.
+    "sone": ("gold price today", "sona", "سونا"),
     "dollar": ("US dollar to PKR exchange rate today", "dollar", "ڈالر"),
     "usd": ("US dollar to PKR exchange rate today", "dollar", "ڈالر"),
     "euro": ("euro to PKR exchange rate today", "euro", "یورو"),
@@ -131,7 +135,17 @@ def detect_price_question(message: str):
 
 
 def _amount_value(amount: str) -> float | None:
-    num = re.sub(r"[^\d.]", "", amount.replace(",", ""))
+    """The numeric value of an amount string. The currency prefix
+    is stripped FIRST, with its optional dot: Pakistani sources
+    write "Rs.332" (Rs + full stop), and stripping only the letters
+    left ".332" — float(".332") is 0.332, so diesel came back as
+    "Rs .332" (33 paisa) instead of Rs 332. (Deploy C, live
+    2026-12-14.) The dot after Rs/PKR is punctuation, never a
+    decimal point — it is removed with the prefix."""
+    s = (amount or "").strip()
+    s = re.sub(r"^(?:rs|pkr)\.?\s*", "", s, flags=re.I)
+    s = re.sub(r"^\$\s*", "", s)
+    num = re.sub(r"[^\d.]", "", s.replace(",", ""))
     try:
         return float(num)
     except ValueError:
@@ -390,7 +404,12 @@ def _candidates(text: str, min_pkr: float | None = None,
         if amt.startswith("$"):
             display = "$" + amt[1:].replace(" ", "")
         elif is_pkr:
-            display = "Rs " + re.sub(r"[^\d.]", "", amt.replace(",", ""))
+            # The display is formatted FROM the parsed value, never
+            # re-stripped from the raw string: "Rs.332" re-stripped
+            # gave "Rs .332" (the dot after Rs survived). The value
+            # is the single source of truth for the display.
+            display = "Rs " + (f"{val:g}" if val == int(val)
+                               else f"{val:.2f}")
         else:
             display = amt
         out.append((display, val, unit, bool(unit_m),
