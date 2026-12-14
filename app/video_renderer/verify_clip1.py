@@ -30,13 +30,18 @@ import numpy as np
 from PIL import Image
 
 
-def verify_clip(frames_dir: str, mp4_path: str, kin_path: str) -> dict:
+def verify_clip(frames_dir: str, mp4_path: str, kin_path: str,
+                expected_frames: int = 144,
+                expected_duration: float = 6.0) -> dict:
     """Run V1–V7 on a rendered clip. Returns:
     {"verdict": "pass"|"fail", "foot_slide_px": float,
      "flicker_max_jump_pct": float, "checks": [(name, passed, detail)]}.
     Never raises for a bad clip — a failing gate is a "fail"
     verdict, not an exception. (Missing files / ffprobe errors do
-    raise — those are server errors, not gate failures.)"""
+    raise — those are server errors, not gate failures.)
+    expected_frames / expected_duration default to the U2 clip
+    (144 / 6.0 s); dynamic walk scenes pass their own values —
+    the gates are the same, only the length differs."""
     results = []  # (name, passed, detail)
 
     def check(name, passed, detail):
@@ -51,7 +56,8 @@ def verify_clip(frames_dir: str, mp4_path: str, kin_path: str) -> dict:
         sizes.add(os.path.getsize(p))
         with open(p, "rb") as fh:
             hashes.add(hashlib.md5(fh.read()).hexdigest())
-    check("V1 frame count = 144", len(names) == 144,
+    check("V1 frame count = %d" % expected_frames,
+          len(names) == expected_frames,
           "%d PNG frames" % len(names))
     check("V1 all frames non-identical",
           len(hashes) == len(names) and len(sizes) > 1,
@@ -64,7 +70,8 @@ def verify_clip(frames_dir: str, mp4_path: str, kin_path: str) -> dict:
          "-of", "json", mp4_path]))
     st = probe["streams"][0]
     fmt = probe["format"]
-    check("V2 duration 6.0 s", abs(float(fmt["duration"]) - 6.0) < 0.01,
+    check("V2 duration %.1f s" % expected_duration,
+          abs(float(fmt["duration"]) - expected_duration) < 0.01,
           "%s s" % fmt["duration"])
     check("V2 resolution 1280x720",
           st["width"] == 1280 and st["height"] == 720,
@@ -73,7 +80,8 @@ def verify_clip(frames_dir: str, mp4_path: str, kin_path: str) -> dict:
     check("V2 codec H.264 yuv420p",
           st["codec_name"] == "h264" and st["pix_fmt"] == "yuv420p",
           "%s / %s" % (st["codec_name"], st["pix_fmt"]))
-    check("V2 frame count 144", int(st["nb_frames"]) == 144,
+    check("V2 frame count %d" % expected_frames,
+          int(st["nb_frames"]) == expected_frames,
           "%s frames" % st["nb_frames"])
     size_b = int(fmt["size"])
     check("V2 file size sane", 50000 < size_b < 5000000,
@@ -150,9 +158,12 @@ def verify_clip(frames_dir: str, mp4_path: str, kin_path: str) -> dict:
           screen_travel > 400,
           "root screen-x %.0f -> %.0f px (drift %.0f px left-to-right)"
           % (kin[0]["root_screen_x"], kin[-1]["root_screen_x"], screen_travel))
-    check("V7 steps: >= 6 full steps visible (U2 case-specific)",
-          contacts >= 6,
-          "%d foot contacts in 6 s (6 walk cycles = 12 steps)" % contacts)
+    check("V7 steps: >= %d full steps visible (one per second)"
+          % int(expected_duration),
+          contacts >= int(expected_duration),
+          "%d foot contacts in %.0f s (%d walk cycles = %d steps)"
+          % (contacts, expected_duration, int(expected_duration),
+             2 * int(expected_duration)))
 
     all_pass = all(p for _, p, _ in results)
     return {
