@@ -1110,5 +1110,721 @@
  {
   "trigger": "australia ka capital aur prime minister kaun hai",
   "answer": "Australia ka darul hakumat Canberra hai. 2026 mein Australia ke Wazir-e-Azam Anthony Albanese hain; riyasat ke sarbarah ke tor par King Charles III hain."
+ },
+ {
+  "trigger": "haleem ghar par how banate hain",
+  "answer": "Haleem banane ke liye gosht, gehun, daal chana, daal masoor aur daal moong ko pani mein ubal kar naram karein, phir gosht ko resha karein aur sab ko aik sath ghont kar gaarha karein. Upar se adrak, hari mirch, hara dhania, lemon aur pyaaz daal kar pesh karein. Haleem ko aahista aanch par pakana behtar hota hai."
+ },
+ {
+  "trigger": "ghar par haleem banane ka tareeqa",
+  "answer": "Haleem banane ke liye gosht, gehun, daal chana, daal masoor aur daal moong ko pani mein ubal kar naram karein, phir gosht ko resha karein aur sab ko aik sath ghont kar gaarha karein. Upar se adrak, hari mirch, hara dhania, lemon aur pyaaz daal kar pesh karein. Haleem ko aahista aanch par pakana behtar hota hai."
+ },
+ {
+  "trigger": "chapli kabab how banate hain",
+  "answer": "Chapli kabab ke liye qeema mein kutti hui hari mirch, tamatar, pyaaz, dhania, anar dana aur garam masala mila kar gol aur chapte kabab banayein. Inhein sarson ke tel ya ghee mein dono taraf se sek lein aur naan aur raita ke sath pesh karein. Ye Peshawar ka mashhoor khana hai."
+ },
+ {
+  "trigger": "chapli kabab banane ka tareeqa",
+  "answer": "Chapli kabab ke liye qeema mein kutti hui hari mirch, tamatar, pyaaz, dhania, anar dana aur garam masala mila kar gol aur chapte kabab banayein. Inhein sarson ke tel ya ghee mein dono taraf se sek lein aur naan aur raita ke sath pesh karein. Ye Peshawar ka mashhoor khana hai."
+ },
+ {
+  "trigger": "sajji what hoti is and how banai jati is",
+  "answer": "Sajji Balochistan ka mashhoor khana hai, jis mein pura bakra ya murghi namak aur halke masalon ke sath aag par sek kar pakaya jata hai. Ise aam tor par chawal ke sath pesh kiya jata hai aur is ki khasiyat is ka saada aur asli zaiqa hota hai."
+ },
+ {
+  "trigger": "sajji recipe balochistan",
+  "answer": "Sajji Balochistan ka mashhoor khana hai, jis mein pura bakra ya murghi namak aur halke masalon ke sath aag par sek kar pakaya jata hai. Ise aam tor par chawal ke sath pesh kiya jata hai aur is ki khasiyat is ka saada aur asli zaiqa hota hai."
+ },
+ {
+  "trigger": "kheer how banate hain",
+  "answer": "Kheer banane ke liye doodh mein bhige hue chawal daal kar aahista aanch par pakayein, jab doodh gaarha ho jaye to cheeni aur ilaichi daal dein. Thanda kar ke upar se badam aur pista daal kar pesh karein. Kheer ko pakate waqt chamcha chalate rehna zaroori hota hai taake neeche na lage."
+ },
+ {
+  "trigger": "ghar par kheer banane ka tareeqa",
+  "answer": "Kheer banane ke liye doodh mein bhige hue chawal daal kar aahista aanch par pakayein, jab doodh gaarha ho jaye to cheeni aur ilaichi daal dein. Thanda kar ke upar se badam aur pista daal kar pesh karein. Kheer ko pakate waqt chamcha chalate rehna zaroori hota hai taake neeche na lage."
+ },
+ {
+  "trigger": "sarson of saag how banate hain",
+  "answer": "Sarson ka saag banane ke liye sarson ke patte, palak aur bathu ko ubal kar bareek pees lein, phir makhan aur adrak lehsun ke tarke ke sath pakayein. Saag ko aam tor par makki ki roti aur makhan ke sath khaya jata hai aur ye Punjab ka sardiyon ka mashhoor khana hai."
+ },
+ {
+  "trigger": "saag banane ka tareeqa",
+  "answer": "Sarson ka saag banane ke liye sarson ke patte, palak aur bathu ko ubal kar bareek pees lein, phir makhan aur adrak lehsun ke tarke ke sath pakayein. Saag ko aam tor par makki ki roti aur makhan ke sath khaya jata hai aur ye Punjab ka sardiyon ka mashhoor khana hai."
+ },
+ {
+  "trigger": "aam of achar ghar par how banate hain",
+  "answer": "Aam ka achar banane ke liye kachche aam ko tukron mein kaat kar namak aur haldi laga kar dhoop mein sukha lein, phir rai, saunf, kalonji aur sarson ke tel ke masale mila kar martaban mein bhar dein. Achar ko 1-2 hafte dhoop mein rakhne se is ka zaiqa tayyar hota hai aur ye mahinon tak chalta hai."
+ },
+ {
+  "trigger": "ghar par achar banane ka tareeqa",
+  "answer": "Aam ka achar banane ke liye kachche aam ko tukron mein kaat kar namak aur haldi laga kar dhoop mein sukha lein, phir rai, saunf, kalonji aur sarson ke tel ke masale mila kar martaban mein bhar dein. Achar ko 1-2 hafte dhoop mein rakhne se is ka zaiqa tayyar hota hai aur ye mahinon tak chalta hai."
+ },
+ {
+  "trigger": "karahi gosht how banate hain",
+  "answer": "Karahi gosht banane ke liye gosht ko ghee ya tel mein adrak lehsun ke sath bhunein, phir tamatar, hari mirch aur namak daal kar tez aanch par pakayein. Jab gosht gal jaye aur tel upar aa jaye to hara dhania aur adrak daal kar pesh karein. Karahi mein dahi nahi dala jata, is ka zaiqa tamatar se banta hai."
+ },
+ {
+  "trigger": "chicken karahi recipe",
+  "answer": "Karahi gosht banane ke liye gosht ko ghee ya tel mein adrak lehsun ke sath bhunein, phir tamatar, hari mirch aur namak daal kar tez aanch par pakayein. Jab gosht gal jaye aur tel upar aa jaye to hara dhania aur adrak daal kar pesh karein. Karahi mein dahi nahi dala jata, is ka zaiqa tamatar se banta hai."
+ },
+ {
+  "trigger": "seekh kabab ghar par how banate hain",
+  "answer": "Seekh kabab ke liye qeema mein pyaaz, hari mirch, dhania, garam masala aur kacha papita ya kachri mila kar seekh par laga lein aur koyle ya grill par sek lein. Qeema zyada geela na ho warna seekh se gir jayega, is liye pyaaz ka pani nichod kar milayein."
+ },
+ {
+  "trigger": "seekh kabab banane ka tareeqa",
+  "answer": "Seekh kabab ke liye qeema mein pyaaz, hari mirch, dhania, garam masala aur kacha papita ya kachri mila kar seekh par laga lein aur koyle ya grill par sek lein. Qeema zyada geela na ho warna seekh se gir jayega, is liye pyaaz ka pani nichod kar milayein."
+ },
+ {
+  "trigger": "daal mash how banate hain",
+  "answer": "Daal mash banane ke liye daal ko 2-3 ghante bhigo kar ubal lein, phir ghee mein lehsun, pyaaz aur tamatar ka tarka laga kar daal mila dein. Upar se garam masala, hari mirch aur hara dhania daal kar roti ke sath pesh karein. Daal mash ko zyada nahi galana chahiye, dana saabit rehna behtar hota hai."
+ },
+ {
+  "trigger": "daal mash fry tareeqa",
+  "answer": "Daal mash banane ke liye daal ko 2-3 ghante bhigo kar ubal lein, phir ghee mein lehsun, pyaaz aur tamatar ka tarka laga kar daal mila dein. Upar se garam masala, hari mirch aur hara dhania daal kar roti ke sath pesh karein. Daal mash ko zyada nahi galana chahiye, dana saabit rehna behtar hota hai."
+ },
+ {
+  "trigger": "aalu gosht how banate hain",
+  "answer": "Aalu gosht banane ke liye gosht ko pyaaz, adrak lehsun aur masalon ke sath bhun kar galne tak pakayein, phir aalu daal kar mazeed pakayein jab tak aalu naram ho jayein. Upar se hara dhania daal kar roti ya chawal ke sath pesh karein. Ye Pakistan ke gharon ka sab se aam salan hai."
+ },
+ {
+  "trigger": "fridge refrigerator khana how thanda rakhta is",
+  "answer": "Fridge ke andar aik khaas gas (refrigerant) bar bar gas aur maaye mein badalti hai. Andar se garmi soakh kar bahar nikali jati hai, jis se andar ka darja hararat kam ho jata hai aur khana thanda rehta hai. Isi liye fridge ke peeche wala hissa garam mehsoos hota hai."
+ },
+ {
+  "trigger": "how does refrigerator work",
+  "answer": "Fridge ke andar aik khaas gas (refrigerant) bar bar gas aur maaye mein badalti hai. Andar se garmi soakh kar bahar nikali jati hai, jis se andar ka darja hararat kam ho jata hai aur khana thanda rehta hai. Isi liye fridge ke peeche wala hissa garam mehsoos hota hai."
+ },
+ {
+  "trigger": "bijli lightning how banti is",
+  "answer": "Bijli tab banti hai jab toofani badal ke andar barf ke chhote tukre aur pani ke qatray aik dusre se takrate hain, jis se badal ke aik hisse mein musbat aur dusre mein manfi charge jama ho jata hai. Jab charge ka farq bohat barh jata hai to bijli ki chamak aur garaj paida hoti hai."
+ },
+ {
+  "trigger": "how is lightning formed",
+  "answer": "Bijli tab banti hai jab toofani badal ke andar barf ke chhote tukre aur pani ke qatray aik dusre se takrate hain, jis se badal ke aik hisse mein musbat aur dusre mein manfi charge jama ho jata hai. Jab charge ka farq bohat barh jata hai to bijli ki chamak aur garaj paida hoti hai."
+ },
+ {
+  "trigger": "badal safed kyun nazar aate hain",
+  "answer": "Badal is liye safed nazar aate hain ke un mein maujood pani ke chhote qatray Suraj ki roshni ke tamam rangon ko barabar bikher dete hain, jis se roshni safed dikhti hai. Jab badal bohat ghane ho jayein to roshni andar tak nahi pahunchti aur badal salate (grey) nazar aane lagte hain."
+ },
+ {
+  "trigger": "why are clouds white",
+  "answer": "Badal is liye safed nazar aate hain ke un mein maujood pani ke chhote qatray Suraj ki roshni ke tamam rangon ko barabar bikher dete hain, jis se roshni safed dikhti hai. Jab badal bohat ghane ho jayein to roshni andar tak nahi pahunchti aur badal salate (grey) nazar aane lagte hain."
+ },
+ {
+  "trigger": "badal garajna thunder kyun hota is",
+  "answer": "Badal is liye garajte hain ke bijli ki chamak apne aas paas ki hawa ko achanak bohat garam kar deti hai, jis se hawa tez phailti hai aur aik zor ki awaz paida hoti hai. Isi liye pehle bijli nazar aati hai aur phir garaj sunai deti hai, kyunke roshni awaz se zyada tez chalti hai."
+ },
+ {
+  "trigger": "why does thunder happen",
+  "answer": "Badal is liye garajte hain ke bijli ki chamak apne aas paas ki hawa ko achanak bohat garam kar deti hai, jis se hawa tez phailti hai aur aik zor ki awaz paida hoti hai. Isi liye pehle bijli nazar aati hai aur phir garaj sunai deti hai, kyunke roshni awaz se zyada tez chalti hai."
+ },
+ {
+  "trigger": "ocean in jwaar and bhaata tides kyun aate hain",
+  "answer": "Samundar mein jwaar aur bhaata Chand ki kashish-e-saql ki wajah se aate hain. Chand ka khinchao samundar ke pani ko apni taraf khinchta hai, jis se aik taraf pani chadh jata hai aur dusri taraf utar jata hai. Suraj ki kashish bhi is mein thoda hissa dalti hai."
+ },
+ {
+  "trigger": "samundar mein jwaar bhaata kyun aata hai",
+  "answer": "Samundar mein jwaar aur bhaata Chand ki kashish-e-saql ki wajah se aate hain. Chand ka khinchao samundar ke pani ko apni taraf khinchta hai, jis se aik taraf pani chadh jata hai aur dusri taraf utar jata hai. Suraj ki kashish bhi is mein thoda hissa dalti hai."
+ },
+ {
+  "trigger": "zameen gol is is of saboot what is",
+  "answer": "Zameen ke gol hone ka aik saada saboot ye hai ke door se aane wala jahaz pehle sirf is ka upar wala hissa nazar aata hai aur phir aahista aahista pura jahaz dikhta hai. Chand grahan mein Zameen ka saya bhi gol nazar aata hai aur khala se li gayi tasveerein bhi Zameen ko gol dikhati hain."
+ },
+ {
+  "trigger": "proof earth is round",
+  "answer": "Zameen ke gol hone ka aik saada saboot ye hai ke door se aane wala jahaz pehle sirf is ka upar wala hissa nazar aata hai aur phir aahista aahista pura jahaz dikhta hai. Chand grahan mein Zameen ka saya bhi gol nazar aata hai aur khala se li gayi tasveerein bhi Zameen ko gol dikhati hain."
+ },
+ {
+  "trigger": "barish how banti is",
+  "answer": "Suraj ki garmi se samundar, jheelon aur zameen ka pani bhaap ban kar upar uthta hai aur thanda ho kar badal banta hai. Jab badal mein pani ke qatray itne bhari ho jate hain ke hawa unhein rok nahi sakti, to wo barish ki shakal mein neeche girte hain. Isi ko aabi chakar (water cycle) kehte hain."
+ },
+ {
+  "trigger": "how is rain formed water cycle",
+  "answer": "Suraj ki garmi se samundar, jheelon aur zameen ka pani bhaap ban kar upar uthta hai aur thanda ho kar badal banta hai. Jab badal mein pani ke qatray itne bhari ho jate hain ke hawa unhein rok nahi sakti, to wo barish ki shakal mein neeche girte hain. Isi ko aabi chakar (water cycle) kehte hain."
+ },
+ {
+  "trigger": "aawaz khala space in kyun nahi sunai deti",
+  "answer": "Aawaz ko safar karne ke liye hawa ya kisi mawaad ki zaroorat hoti hai, kyunke ye hawa ke zarrat ki harkat se aage barhti hai. Khala mein hawa nahi hoti, is liye wahan aawaz safar nahi kar sakti aur khala mein khamoshi hoti hai."
+ },
+ {
+  "trigger": "why no sound in space",
+  "answer": "Aawaz ko safar karne ke liye hawa ya kisi mawaad ki zaroorat hoti hai, kyunke ye hawa ke zarrat ki harkat se aage barhti hai. Khala mein hawa nahi hoti, is liye wahan aawaz safar nahi kar sakti aur khala mein khamoshi hoti hai."
+ },
+ {
+  "trigger": "sabun soap mail how saaf karta is",
+  "answer": "Sabun ke aik taraf pani se dosti hoti hai aur dusri taraf tel aur mail se. Sabun tel aur mail ko chhote hisson mein tod kar pani mein mila deta hai, jis se mail jild ya kapre se alag ho kar pani ke sath beh jata hai. Isi liye sabun se haath dhona sirf pani se behtar hai."
+ },
+ {
+  "trigger": "sabun se hath kyun saaf hote hain",
+  "answer": "Sabun ke aik taraf pani se dosti hoti hai aur dusri taraf tel aur mail se. Sabun tel aur mail ko chhote hisson mein tod kar pani mein mila deta hai, jis se mail jild ya kapre se alag ho kar pani ke sath beh jata hai. Isi liye sabun se haath dhona sirf pani se behtar hai."
+ },
+ {
+  "trigger": "magnet maqnatisi lohe ko how khinchta is",
+  "answer": "Magnet ke andar chhote chhote maqnatisi hisse aik hi rukh mein tarteeb paate hain, jis se is ke gird aik maqnatisi medaan banta hai. Ye medaan lohe jaisi cheezon ko apni taraf khinchta hai. Magnet ke do siron ko shumaal (north) aur junoob (south) kehte hain, aur mukhalif sire aik dusre ko khinchte hain."
+ },
+ {
+  "trigger": "hafte in kitni warzish exercise karni chahiye",
+  "answer": "World Health Organization ke mutabiq baaligh afrad ko hafte mein takreeban 150 minute halki-phulki warzish karni chahiye, jaise roz 30 minute tez paidal chalna. Is ke sath hafte mein 2 din pathon ki warzish bhi faida mand hoti hai. Koi nayi warzish shuru karne se pehle, khaas tor par kisi bimari ki surat mein, doctor se mashwara karein."
+ },
+ {
+  "trigger": "exercise kitni zaroori hai",
+  "answer": "World Health Organization ke mutabiq baaligh afrad ko hafte mein takreeban 150 minute halki-phulki warzish karni chahiye, jaise roz 30 minute tez paidal chalna. Is ke sath hafte mein 2 din pathon ki warzish bhi faida mand hoti hai. Koi nayi warzish shuru karne se pehle, khaas tor par kisi bimari ki surat mein, doctor se mashwara karein."
+ },
+ {
+  "trigger": "zyada namak khane what nuqsan hota is",
+  "answer": "Zyada namak khane se blood pressure barh sakta hai, jo dil aur gurdon ke liye nuqsan-deh hota hai. Is liye khane mein namak kam rakhna aur dibba-band ya tayyar khanon ka namak dekh kar khana behtar hota hai. Blood pressure ya dil se mutaliq masle par doctor se mashwara karein."
+ },
+ {
+  "trigger": "salt blood pressure nuqsan",
+  "answer": "Zyada namak khane se blood pressure barh sakta hai, jo dil aur gurdon ke liye nuqsan-deh hota hai. Is liye khane mein namak kam rakhna aur dibba-band ya tayyar khanon ka namak dekh kar khana behtar hota hai. Blood pressure ya dil se mutaliq masle par doctor se mashwara karein."
+ },
+ {
+  "trigger": "haddiyan mazboot rakhne of liye what khana chahiye",
+  "answer": "Haddiyan mazboot rakhne ke liye doodh, dahi, paneer, hari sabziyan aur daal jaisi cheezein faida mand hoti hain, kyunke in mein calcium hota hai. Rozana warzish aur dhoop bhi haddiyon ke liye achi hoti hai. Haddiyon ke dard ya kamzori par doctor se mashwara karein."
+ },
+ {
+  "trigger": "haddiyan mazboot kaise karein",
+  "answer": "Haddiyan mazboot rakhne ke liye doodh, dahi, paneer, hari sabziyan aur daal jaisi cheezein faida mand hoti hain, kyunke in mein calcium hota hai. Rozana warzish aur dhoop bhi haddiyon ke liye achi hoti hai. Haddiyon ke dard ya kamzori par doctor se mashwara karein."
+ },
+ {
+  "trigger": "aankhon ko screen how bachayein qanoon what is",
+  "answer": "20-20-20 qanoon kehta hai ke har 20 minute screen dekhne ke baad 20 second ke liye 20 feet (takreeban 6 meter) door dekhein. Is se aankhon ki thakawat kam hoti hai. Screen ki roshni kam rakhna, aankhein jhapkana aur waqfa lena bhi madad karta hai. Aankh mein musalsal dard ho to doctor se mashwara karein."
+ },
+ {
+  "trigger": "20-20-20 rule eyes screen",
+  "answer": "20-20-20 qanoon kehta hai ke har 20 minute screen dekhne ke baad 20 second ke liye 20 feet (takreeban 6 meter) door dekhein. Is se aankhon ki thakawat kam hoti hai. Screen ki roshni kam rakhna, aankhein jhapkana aur waqfa lena bhi madad karta hai. Aankh mein musalsal dard ho to doctor se mashwara karein."
+ },
+ {
+  "trigger": "neend na aaye to what karna chahiye",
+  "answer": "Neend na aaye to roz aik hi waqt par sone ki aadat banayein, sone se pehle mobile aur tez roshni se door rahein aur halka sa garm doodh ya kitab parhna madad kar sakta hai. Din mein zyada chai ya coffee aur der tak sone se bhi neend kharab hoti hai. Neend ka masla musalsal rahe to doctor se mashwara karein."
+ },
+ {
+  "trigger": "what to do if cannot sleep",
+  "answer": "Neend na aaye to roz aik hi waqt par sone ki aadat banayein, sone se pehle mobile aur tez roshni se door rahein aur halka sa garm doodh ya kitab parhna madad kar sakta hai. Din mein zyada chai ya coffee aur der tak sone se bhi neend kharab hoti hai. Neend ka masla musalsal rahe to doctor se mashwara karein."
+ },
+ {
+  "trigger": "zehni sehat mental health of khayal how rakhein",
+  "answer": "Zehni sehat ka khayal rakhne ke liye poori neend lein, rozana halki warzish karein, apne doston aur ghar walon se baat karein aur waqt par khana khayein. Agar pareshani ya udaasi musalsal rahe to kisi bharosemand shakhs ya doctor se baat karna behtar hota hai. Madad mangna kamzori nahi hoti."
+ },
+ {
+  "trigger": "how to take care of mental health",
+  "answer": "Zehni sehat ka khayal rakhne ke liye poori neend lein, rozana halki warzish karein, apne doston aur ghar walon se baat karein aur waqt par khana khayein. Agar pareshani ya udaasi musalsal rahe to kisi bharosemand shakhs ya doctor se baat karna behtar hota hai. Madad mangna kamzori nahi hoti."
+ },
+ {
+  "trigger": "pait dard ho to what karna chahiye",
+  "answer": "Halka pait dard ho to aaram karein, halka khana khayein aur pani peeyein. Zyada masaledar khana ya bhari khana pait dard barha sakta hai. Agar dard bohat tez ho, ulti ya bukhar ke sath ho, ya 2 din se zyada rahe to doctor se mashwara karein. Bina doctor ke mashware ke kisi aur ki dawa na lein."
+ },
+ {
+  "trigger": "what to do for stomach pain",
+  "answer": "Halka pait dard ho to aaram karein, halka khana khayein aur pani peeyein. Zyada masaledar khana ya bhari khana pait dard barha sakta hai. Agar dard bohat tez ho, ulti ya bukhar ke sath ho, ya 2 din se zyada rahe to doctor se mashwara karein. Bina doctor ke mashware ke kisi aur ki dawa na lein."
+ },
+ {
+  "trigger": "sehatmand nashta how hota is",
+  "answer": "Sehatmand nashta mein doodh ya dahi, anda, roti ya daliya aur phal shamil hote hain. Aisa nashta din bhar ki tawajjo aur taqat ke liye madad karta hai. Nashta chhod dena aam tor par faida mand nahi hota. Kisi khaas khane ya parhez ke liye doctor ya mahir-e-ghiza se mashwara karein."
+ },
+ {
+  "trigger": "subah nashta kya khana chahiye",
+  "answer": "Sehatmand nashta mein doodh ya dahi, anda, roti ya daliya aur phal shamil hote hain. Aisa nashta din bhar ki tawajjo aur taqat ke liye madad karta hai. Nashta chhod dena aam tor par faida mand nahi hota. Kisi khaas khane ya parhez ke liye doctor ya mahir-e-ghiza se mashwara karein."
+ },
+ {
+  "trigger": "chai ya coffee zyada peena sehat of liye how is",
+  "answer": "Chai ya coffee munasib miqdar mein peena aam tor par theek hota hai, lekin zyada peene se neend kharab ho sakti hai, dil ki dhadkan tez ho sakti hai aur pait mein tezabiyat ho sakti hai. Din mein 2-3 cup se zyada na peena aur raat ko der se na peena behtar hota hai. Kisi bimari ki surat mein doctor se mashwara karein."
+ },
+ {
+  "trigger": "zyada chai peene ke nuqsan",
+  "answer": "Chai ya coffee munasib miqdar mein peena aam tor par theek hota hai, lekin zyada peene se neend kharab ho sakti hai, dil ki dhadkan tez ho sakti hai aur pait mein tezabiyat ho sakti hai. Din mein 2-3 cup se zyada na peena aur raat ko der se na peena behtar hota hai. Kisi bimari ki surat mein doctor se mashwara karein."
+ },
+ {
+  "trigger": "css exam dene of liye umar of had what is",
+  "answer": "CSS exam ke liye umar ki had aam tor par 21 se 30 saal hai, jabke kuch makhsoos categories ke liye 2 saal ki riayat bhi mil sakti hai. Ye exam Federal Public Service Commission (FPSC) har saal leta hai aur is ke liye kam az kam graduation ki degree zaroori hoti hai. Tafseel ke liye FPSC ki taza sharaet dekhna behtar hai."
+ },
+ {
+  "trigger": "css exam umar ki had",
+  "answer": "CSS exam ke liye umar ki had aam tor par 21 se 30 saal hai, jabke kuch makhsoos categories ke liye 2 saal ki riayat bhi mil sakti hai. Ye exam Federal Public Service Commission (FPSC) har saal leta hai aur is ke liye kam az kam graduation ki degree zaroori hoti hai. Tafseel ke liye FPSC ki taza sharaet dekhna behtar hai."
+ },
+ {
+  "trigger": "pms and css exam in what farq is",
+  "answer": "CSS exam wafaqi mulazmaton ke liye hota hai aur ise FPSC leti hai, jabke PMS exam soobai mulazmaton ke liye hota hai aur ise soobai Public Service Commission, masalan PPSC, leti hai. CSS pass karne wala wafaqi mehkamon mein aur PMS pass karne wala soobai mehkamon mein kaam karta hai."
+ },
+ {
+  "trigger": "difference pms css exam pakistan",
+  "answer": "CSS exam wafaqi mulazmaton ke liye hota hai aur ise FPSC leti hai, jabke PMS exam soobai mulazmaton ke liye hota hai aur ise soobai Public Service Commission, masalan PPSC, leti hai. CSS pass karne wala wafaqi mehkamon mein aur PMS pass karne wala soobai mehkamon mein kaam karta hai."
+ },
+ {
+  "trigger": "pakistan army in officer banne of liye pma long course what is",
+  "answer": "PMA Long Course Pakistan Military Academy Kakul mein officer ki tarbiyat ka course hai. Is mein dakhla Inter ke baad ISSB test aur medical ke zariye milta hai, aur kamyab cadet 2 saal ki tarbiyat ke baad Second Lieutenant ban kar Army mein officer banta hai. Tafseel ke liye Pakistan Army ki website par taza sharaet dekhein."
+ },
+ {
+  "trigger": "army officer kaise bane pakistan",
+  "answer": "PMA Long Course Pakistan Military Academy Kakul mein officer ki tarbiyat ka course hai. Is mein dakhla Inter ke baad ISSB test aur medical ke zariye milta hai, aur kamyab cadet 2 saal ki tarbiyat ke baad Second Lieutenant ban kar Army mein officer banta hai. Tafseel ke liye Pakistan Army ki website par taza sharaet dekhein."
+ },
+ {
+  "trigger": "pakistan in doctor banne of liye mbbs of baad what zaroori hota is",
+  "answer": "MBBS ke baad doctor ko Pakistan Medical and Dental Council (PMDC) se registration karwana aur aik saal ki house job karna hoti hai. Is ke baad wo amli tor par doctor ke tor par kaam kar sakta hai, aur specialist banne ke liye FCPS ya MS/MD ki mazeed taleem karni hoti hai."
+ },
+ {
+  "trigger": "pakistan mein doctor banne ka tareeqa",
+  "answer": "MBBS ke baad doctor ko Pakistan Medical and Dental Council (PMDC) se registration karwana aur aik saal ki house job karna hoti hai. Is ke baad wo amli tor par doctor ke tor par kaam kar sakta hai, aur specialist banne ke liye FCPS ya MS/MD ki mazeed taleem karni hoti hai."
+ },
+ {
+  "trigger": "pakistan in engineer banne of liye pec registration kyun zaroori is",
+  "answer": "Pakistan Engineering Council (PEC) se registration engineer ki pehchan aur qanooni haisiyat ke liye zaroori hai. PEC se manzoor shuda degree ke baad graduate engineer ke tor par registration milti hai, aur sarkari ya baray projects par kaam ke liye aksar registered engineer hona shart hoti hai."
+ },
+ {
+  "trigger": "pec registration kyun zaroori hai",
+  "answer": "Pakistan Engineering Council (PEC) se registration engineer ki pehchan aur qanooni haisiyat ke liye zaroori hai. PEC se manzoor shuda degree ke baad graduate engineer ke tor par registration milti hai, aur sarkari ya baray projects par kaam ke liye aksar registered engineer hona shart hoti hai."
+ },
+ {
+  "trigger": "chartered accountant ca pakistan in how bante hain",
+  "answer": "Pakistan mein Chartered Accountant banne ke liye Institute of Chartered Accountants of Pakistan (ICAP) ka course karna hota hai, jis mein imtehanat aur aik firm mein amal (articleship) shamil hoti hai. CA mukammal karne mein aam tor par kayi saal lagte hain aur ye mulk ki buland tareen accountancy ki degree mani jati hai."
+ },
+ {
+  "trigger": "ca banne ke liye kya karna hota hai",
+  "answer": "Pakistan mein Chartered Accountant banne ke liye Institute of Chartered Accountants of Pakistan (ICAP) ka course karna hota hai, jis mein imtehanat aur aik firm mein amal (articleship) shamil hoti hai. CA mukammal karne mein aam tor par kayi saal lagte hain aur ye mulk ki buland tareen accountancy ki degree mani jati hai."
+ },
+ {
+  "trigger": "nursing in dakhla lene of liye what taleem darkar hoti is",
+  "answer": "Nursing mein dakhle ke liye aam tor par Matric (Science) ya FSc Pre-Medical darkar hoti hai. BSc Nursing 4 saal ka course hota hai aur kuch colleges diploma bhi karwate hain. Course mukammal karne ke baad Pakistan Nursing and Midwifery Council se registration karwana zaroori hota hai."
+ },
+ {
+  "trigger": "nursing dakhla taleem kya chahiye",
+  "answer": "Nursing mein dakhle ke liye aam tor par Matric (Science) ya FSc Pre-Medical darkar hoti hai. BSc Nursing 4 saal ka course hota hai aur kuch colleges diploma bhi karwate hain. Course mukammal karne ke baad Pakistan Nursing and Midwifery Council se registration karwana zaroori hota hai."
+ },
+ {
+  "trigger": "pakistan freelancing shuru how karein",
+  "answer": "Freelancing shuru karne ke liye pehle aik hunar seekhein jaise likhna, design, video editing ya programming, phir Fiverr ya Upwork par profile banayein aur chhote kaamon se shuru karein. Pakistan mein freelancers ki payment aam tor par bank ya Payoneer jaisi khidmat se milti hai. Kamyabi ke liye waqt, mehnat aur achi rating zaroori hoti hai."
+ },
+ {
+  "trigger": "pakistan in teacher banne of liye b ed what hota is",
+  "answer": "B.Ed (Bachelor of Education) ustadon ki peshawarana degree hai, jo taleem dene ke tareeqe, nisaab aur bachaon ki nafsiyat sikhata hai. Pakistan mein sarkari school mein teacher ki mulazmat ke liye aksar B.Ed ya is ke barabar ki degree darkar hoti hai."
+ },
+ {
+  "trigger": "bed degree teacher pakistan",
+  "answer": "B.Ed (Bachelor of Education) ustadon ki peshawarana degree hai, jo taleem dene ke tareeqe, nisaab aur bachaon ki nafsiyat sikhata hai. Pakistan mein sarkari school mein teacher ki mulazmat ke liye aksar B.Ed ya is ke barabar ki degree darkar hoti hai."
+ },
+ {
+  "trigger": "bank in job of liye what taleem and imtehan hota is",
+  "answer": "Bank mein job ke liye aam tor par graduation ki degree darkar hoti hai, aur aksar bank apna test aur interview lete hain. State Bank aur baray bank Management Trainee Officer (MTO) ke program bhi chalate hain, jin mein test, group discussion aur interview shamil hota hai."
+ },
+ {
+  "trigger": "banking job ke liye kya chahiye",
+  "answer": "Bank mein job ke liye aam tor par graduation ki degree darkar hoti hai, aur aksar bank apna test aur interview lete hain. State Bank aur baray bank Management Trainee Officer (MTO) ke program bhi chalate hain, jin mein test, group discussion aur interview shamil hota hai."
+ },
+ {
+  "trigger": "bachat of qanoon what is",
+  "answer": "50/30/20 qanoon kehta hai ke apni aamdani ka 50% zarooriyat (khana, kiraya, bijli), 30% khwahishat (tafreeh, kharidari) aur 20% bachat ya qarz ki adaigi par kharch karein. Ye sirf aik rehnuma usool hai; har shakhs apni aamdani ke hisab se is mein tabdeeli kar sakta hai."
+ },
+ {
+  "trigger": "zakat of sharah kitni is",
+  "answer": "Zakat ki sharah aam tor par kul bachat aur maal par 2.5% hai, jab ye nisaab ki had tak pahunche aur is par aik saal guzar jaye. Zakat ke tafseeli masail aur nisaab ki had ke liye apne maslak ke mutabiq kisi mufti ya aalim se mashwara karein."
+ },
+ {
+  "trigger": "current account and savings account in what farq is",
+  "answer": "Current account rozana ke lein-dein ke liye hota hai aur is par aam tor par munafa nahi milta, lekin is mein jitni marzi dafa paise nikal sakte hain. Savings account bachat ke liye hota hai aur bank is par munafa deta hai, lekin is se paise nikalne par kuch sharaet ho sakti hain."
+ },
+ {
+  "trigger": "bank in locker what hota is and kis liye use hota is",
+  "answer": "Bank locker aik chhota mehfooz dabba hota hai jo bank mein kiraye par milta hai aur is mein zewar, kagazat aur qeemti cheezein rakhi jati hain. Locker kholne ke liye bank ki chabi aur aap ki pehchan dono darkar hoti hain. Is ka kiraya locker ke size aur bank ke hisab se badalta hai."
+ },
+ {
+  "trigger": "bank locker pakistan use",
+  "answer": "Bank locker aik chhota mehfooz dabba hota hai jo bank mein kiraye par milta hai aur is mein zewar, kagazat aur qeemti cheezein rakhi jati hain. Locker kholne ke liye bank ki chabi aur aap ki pehchan dono darkar hoti hain. Is ka kiraya locker ke size aur bank ke hisab se badalta hai."
+ },
+ {
+  "trigger": "state bank of pakistan what karta is",
+  "answer": "State Bank of Pakistan mulk ka markazi bank hai. Ye rupay ke note jari karta hai, bankon ki nigrani karta hai, mulk ki monetary policy banata hai aur qeematon mein istehkam ke liye policy rate tay karta hai. Is ka head office Karachi mein hai."
+ },
+ {
+  "trigger": "rupay of qadar currency value kyun girti is",
+  "answer": "Rupay ki qadar tab girti hai jab dollar ki talab zyada aur rupay ki talab kam ho, masalan daramad (import) barh jaye ya mulk mein dollar kam aaye. Mehangai aur siyasi ghair-yaqeeni bhi is par asar dalte hain. Rupay ki qadar girne se bahar se aane wali cheezein mehngi ho jati hain."
+ },
+ {
+  "trigger": "currency devalue kyun hoti hai",
+  "answer": "Rupay ki qadar tab girti hai jab dollar ki talab zyada aur rupay ki talab kam ho, masalan daramad (import) barh jaye ya mulk mein dollar kam aaye. Mehangai aur siyasi ghair-yaqeeni bhi is par asar dalte hain. Rupay ki qadar girne se bahar se aane wali cheezein mehngi ho jati hain."
+ },
+ {
+  "trigger": "otp ya bank of code kisi share kyun nahi karna chahiye",
+  "answer": "OTP aik dafa ka khufia code hota hai jo sirf aap ke liye hota hai. Bank kabhi call ya message par OTP nahi mangta, is liye jo shakhs OTP mange wo aksar dhokebaaz hota hai. OTP share karne se aap ke account se paise nikal sakte hain. Kisi bhi shak par foran apne bank ki helpline par rabta karein."
+ },
+ {
+  "trigger": "otp share kyun nahi karna chahiye",
+  "answer": "OTP aik dafa ka khufia code hota hai jo sirf aap ke liye hota hai. Bank kabhi call ya message par OTP nahi mangta, is liye jo shakhs OTP mange wo aksar dhokebaaz hota hai. OTP share karne se aap ke account se paise nikal sakte hain. Kisi bhi shak par foran apne bank ki helpline par rabta karein."
+ },
+ {
+  "trigger": "achanak kharch of liye bachat kyun zaroori is",
+  "answer": "Achanak kharch, jaise bimari ya gari kharab hona, kisi bhi waqt aa sakta hai. Agar pehle se thodi bachat alag rakhi ho to aise waqt mein qarz nahi lena parta. Is liye mahana aamdani ka aik chhota hissa alag rakhna aik achi aadat hai, aur ise asaan se nikalne wali jagah rakhna behtar hota hai."
+ },
+ {
+  "trigger": "emergency saving kyun karein",
+  "answer": "Achanak kharch, jaise bimari ya gari kharab hona, kisi bhi waqt aa sakta hai. Agar pehle se thodi bachat alag rakhi ho to aise waqt mein qarz nahi lena parta. Is liye mahana aamdani ka aik chhota hissa alag rakhna aik achi aadat hai, aur ise asaan se nikalne wali jagah rakhna behtar hota hai."
+ },
+ {
+  "trigger": "paise bachane of aasan tareeqe what hain",
+  "answer": "Paise bachane ke aasan tareeqe ye hain: tankhwah milte hi bachat alag rakhein, ghair-zaroori kharidari se pehle aik din soch lein, khana ghar par banayein aur bijli aur pani zaya na karein. Chhoti bachat bhi waqt ke sath bari raqam ban jati hai."
+ },
+ {
+  "trigger": "easy ways to save money pakistan",
+  "answer": "Paise bachane ke aasan tareeqe ye hain: tankhwah milte hi bachat alag rakhein, ghair-zaroori kharidari se pehle aik din soch lein, khana ghar par banayein aur bijli aur pani zaya na karein. Chhoti bachat bhi waqt ke sath bari raqam ban jati hai."
+ },
+ {
+  "trigger": "sood interest what hota is",
+  "answer": "Sood wo izafi raqam hoti hai jo qarz lene wala qarz dene wale ko asal raqam ke sath wapis karta hai. Masalan agar 100 rupay qarz par 10 rupay sood ho to kul 110 rupay wapis karne honge. Bank mein jama raqam par bhi munafa ya sood milta hai, jis ki sharah waqt aur bank ke hisab se badalti hai."
+ },
+ {
+  "trigger": "what is interest on loan",
+  "answer": "Sood wo izafi raqam hoti hai jo qarz lene wala qarz dene wale ko asal raqam ke sath wapis karta hai. Masalan agar 100 rupay qarz par 10 rupay sood ho to kul 110 rupay wapis karne honge. Bank mein jama raqam par bhi munafa ya sood milta hai, jis ki sharah waqt aur bank ke hisab se badalti hai."
+ },
+ {
+  "trigger": "pakistan of paanch meter unchi chotiyan who si hain",
+  "answer": "Pakistan mein duniya ki 14 chotiyon mein se paanch 8,000 meter se unchi hain: K2 (8,611 m), Nanga Parbat (8,126 m), Gasherbrum I (8,080 m), Broad Peak (8,051 m) aur Gasherbrum II (8,035 m). In mein se chaar Karakoram mein aur Nanga Parbat Himalaya mein hai."
+ },
+ {
+  "trigger": "k2 nanga parbat gasherbrum broad peak list",
+  "answer": "Pakistan mein duniya ki 14 chotiyon mein se paanch 8,000 meter se unchi hain: K2 (8,611 m), Nanga Parbat (8,126 m), Gasherbrum I (8,080 m), Broad Peak (8,051 m) aur Gasherbrum II (8,035 m). In mein se chaar Karakoram mein aur Nanga Parbat Himalaya mein hai."
+ },
+ {
+  "trigger": "river e sindh where nikalta is and where ja kar girta is",
+  "answer": "Darya-e-Sindh Tibet se nikalta hai, Gilgit-Baltistan aur Punjab se guzar kar Sindh se hota hua Thatta ke qareeb Arab Sagar mein girta hai. Is ki kul lambai takreeban 3,180 kilometer hai aur ye Pakistan ki sab se lambi aur ahem nadi hai."
+ },
+ {
+  "trigger": "darya sindh kahan se nikalta hai",
+  "answer": "Darya-e-Sindh Tibet se nikalta hai, Gilgit-Baltistan aur Punjab se guzar kar Sindh se hota hua Thatta ke qareeb Arab Sagar mein girta hai. Is ki kul lambai takreeban 3,180 kilometer hai aur ye Pakistan ki sab se lambi aur ahem nadi hai."
+ },
+ {
+  "trigger": "river e sutlej where aata is and pakistan in where behta is",
+  "answer": "Darya-e-Sutlej Tibet se nikalta hai aur Punjab mein dakhil ho kar Bahawalpur ke ilaqe se guzarta hua Panjnad ke qareeb Darya-e-Sindh mein milta hai. Ye Punjab ke paanch daryon mein se aik hai aur is par Islam Barrage aur Sulemanki Barrage banaye gaye hain."
+ },
+ {
+  "trigger": "darya sutlej kahan se aata hai",
+  "answer": "Darya-e-Sutlej Tibet se nikalta hai aur Punjab mein dakhil ho kar Bahawalpur ke ilaqe se guzarta hua Panjnad ke qareeb Darya-e-Sindh mein milta hai. Ye Punjab ke paanch daryon mein se aik hai aur is par Islam Barrage aur Sulemanki Barrage banaye gaye hain."
+ },
+ {
+  "trigger": "tharparkar zila of markaz headquarter who sa sheher is",
+  "answer": "Tharparkar zila ka markaz Mithi sheher hai. Ye Thar registan ke andar waqe hai aur Tharparkar zila ka intezami aur tijarati markaz mana jata hai."
+ },
+ {
+  "trigger": "tharparkar ka markaz kaun sa sheher hai",
+  "answer": "Tharparkar zila ka markaz Mithi sheher hai. Ye Thar registan ke andar waqe hai aur Tharparkar zila ka intezami aur tijarati markaz mana jata hai."
+ },
+ {
+  "trigger": "derawar qila where is and kis registan in waqe is",
+  "answer": "Derawar Qila Cholistan registan mein hai, jo Bahawalpur, Punjab mein waqe hai. Ye qila Cholistan ki sab se mashhoor tareekhi nishani hai aur is ki unchi deewarein registan mein door se nazar aati hain."
+ },
+ {
+  "trigger": "cholistan mein qila kaun sa hai",
+  "answer": "Derawar Qila Cholistan registan mein hai, jo Bahawalpur, Punjab mein waqe hai. Ye qila Cholistan ki sab se mashhoor tareekhi nishani hai aur is ki unchi deewarein registan mein door se nazar aati hain."
+ },
+ {
+  "trigger": "babusar top where is and how much buland is",
+  "answer": "Babusar Top Kaghan wadi aur Chilas ke darmiyan hai aur samundar ki satah se takreeban 4,173 meter buland hai. Ye Naran se Chilas jane ka rasta hai aur garmiyon mein khula rehta hai, jabke sardiyon mein barf ki wajah se band ho jata hai."
+ },
+ {
+  "trigger": "babusar pass naran chilas",
+  "answer": "Babusar Top Kaghan wadi aur Chilas ke darmiyan hai aur samundar ki satah se takreeban 4,173 meter buland hai. Ye Naran se Chilas jane ka rasta hai aur garmiyon mein khula rehta hai, jabke sardiyon mein barf ki wajah se band ho jata hai."
+ },
+ {
+  "trigger": "attabad jheel how bani thi",
+  "answer": "Attabad Jheel 2010 mein Hunza mein aik baray pahari tod (landslide) se bani thi. Pahar girne se Darya-e-Hunza ka rasta band ho gaya aur peeche pani jama ho kar aik lambi jheel ban gayi, jis se Attabad gaon aur Karakoram Highway ka aik hissa pani mein doob gaya tha."
+ },
+ {
+  "trigger": "attabad lake formed landslide 2010",
+  "answer": "Attabad Jheel 2010 mein Hunza mein aik baray pahari tod (landslide) se bani thi. Pahar girne se Darya-e-Hunza ka rasta band ho gaya aur peeche pani jama ho kar aik lambi jheel ban gayi, jis se Attabad gaon aur Karakoram Highway ka aik hissa pani mein doob gaya tha."
+ },
+ {
+  "trigger": "makran sahil coast where where tak is",
+  "answer": "Makran sahil Karachi se shuru ho kar Iran ki sarhad tak jata hai aur is ki lambai takreeban 750 kilometer hai. Is sahil par Gwadar, Pasni aur Ormara jaisi bandargahen aur Kund Malir jaisa mashhoor sahil waqe hai."
+ },
+ {
+  "trigger": "makran coast length karachi iran",
+  "answer": "Makran sahil Karachi se shuru ho kar Iran ki sarhad tak jata hai aur is ki lambai takreeban 750 kilometer hai. Is sahil par Gwadar, Pasni aur Ormara jaisi bandargahen aur Kund Malir jaisa mashhoor sahil waqe hai."
+ },
+ {
+  "trigger": "saiful muluk jheel ocean kitni buland is",
+  "answer": "Saiful Muluk Jheel samundar ki satah se takreeban 3,224 meter buland hai. Ye Kaghan wadi mein Naran ke qareeb hai aur Malika Parbat ke saaye mein waqe hai. Is jheel ke bare mein aik mashhoor pari aur shahzade ki lok kahani bhi hai."
+ },
+ {
+  "trigger": "saiful muluk height metres",
+  "answer": "Saiful Muluk Jheel samundar ki satah se takreeban 3,224 meter buland hai. Ye Kaghan wadi mein Naran ke qareeb hai aur Malika Parbat ke saaye mein waqe hai. Is jheel ke bare mein aik mashhoor pari aur shahzade ki lok kahani bhi hai."
+ },
+ {
+  "trigger": "khyber pass where is and how much lamba is",
+  "answer": "Khyber Pass (Khyber Darra) Peshawar se Afghanistan ki taraf jane wala tareekhi pahari rasta hai aur is ki lambai takreeban 53 kilometer hai. Sadiyon se ye rasta tajiron, faujon aur qafilon ke liye Pakistan aur Afghanistan ke darmiyan ahem guzargah raha hai."
+ },
+ {
+  "trigger": "khyber pass kahan hai",
+  "answer": "Khyber Pass (Khyber Darra) Peshawar se Afghanistan ki taraf jane wala tareekhi pahari rasta hai aur is ki lambai takreeban 53 kilometer hai. Sadiyon se ye rasta tajiron, faujon aur qafilon ke liye Pakistan aur Afghanistan ke darmiyan ahem guzargah raha hai."
+ },
+ {
+  "trigger": "jahangir khan ne how many british open jeete thay",
+  "answer": "Jahangir Khan ne squash mein 10 dafa British Open jeeta tha, jo aik record hai. Unhon ne 1982 se 1991 tak lagatar 10 British Open jeete aur is doran is tournament mein aik bhi match nahi hara."
+ },
+ {
+  "trigger": "jahangir khan 10 british open titles",
+  "answer": "Jahangir Khan ne squash mein 10 dafa British Open jeeta tha, jo aik record hai. Unhon ne 1982 se 1991 tak lagatar 10 British Open jeete aur is doran is tournament mein aik bhi match nahi hara."
+ },
+ {
+  "trigger": "marathon daur how many kilometer of hoti is",
+  "answer": "Marathon daur 42.195 kilometer (26.2 mile) ki hoti hai. Ye fasla 1908 ke London Olympics se tay hua tha aur aaj duniya bhar ki marathon isi fasle par hoti hain. Is se chhoti daur ko half marathon kehte hain, jo takreeban 21 kilometer ki hoti hai."
+ },
+ {
+  "trigger": "marathon kitni lambi hoti hai",
+  "answer": "Marathon daur 42.195 kilometer (26.2 mile) ki hoti hai. Ye fasla 1908 ke London Olympics se tay hua tha aur aaj duniya bhar ki marathon isi fasle par hoti hain. Is se chhoti daur ko half marathon kehte hain, jo takreeban 21 kilometer ki hoti hai."
+ },
+ {
+  "trigger": "football in offside of qanoon what is",
+  "answer": "Football mein offside tab hota hai jab aik khiladi ko gaind mile aur us waqt wo mukhalif team ke goal ke qareeb, gaind aur dusre aakhri defender se aage ho. Offside hone par mukhalif team ko indirect free kick milti hai. Apni aadhi taraf ya goal kick par offside nahi hota."
+ },
+ {
+  "trigger": "tennis in grand slam who tournament hote hain",
+  "answer": "Tennis mein chaar Grand Slam tournament hote hain: Australian Open, French Open, Wimbledon aur US Open. Ye saal ke sab se baray tournament hote hain aur in mein jeetna khiladi ke liye sab se bara aizaz mana jata hai. In mein se Wimbledon ghaas par aur French Open mitti par khela jata hai."
+ },
+ {
+  "trigger": "hockey in card of nizam what is",
+  "answer": "Hockey mein ghalti par khiladi ko card dikhaya jata hai: green card par khiladi 2 minute ke liye bahar beth ta hai, yellow card par kam az kam 5 minute ke liye bahar hota hai, aur red card par khiladi ko match se bahar kar diya jata hai. Card ka maqsad khel mein nazm rakhna hota hai."
+ },
+ {
+  "trigger": "hockey green yellow red card rules",
+  "answer": "Hockey mein ghalti par khiladi ko card dikhaya jata hai: green card par khiladi 2 minute ke liye bahar beth ta hai, yellow card par kam az kam 5 minute ke liye bahar hota hai, aur red card par khiladi ko match se bahar kar diya jata hai. Card ka maqsad khel mein nazm rakhna hota hai."
+ },
+ {
+  "trigger": "squash in scoring of nizam what is",
+  "answer": "Squash mein aam tor par 11 point ka game hota hai aur jo khiladi pehle 11 point bana le wo game jeet jata hai, lekin 10-10 par 2 point ka farq zaroori hota hai. Match aam tor par best of 5 games hota hai, matlab 3 games jeetne wala match jeet jata hai."
+ },
+ {
+  "trigger": "squash match kitne games ka hota hai",
+  "answer": "Squash mein aam tor par 11 point ka game hota hai aur jo khiladi pehle 11 point bana le wo game jeet jata hai, lekin 10-10 par 2 point ka farq zaroori hota hai. Match aam tor par best of 5 games hota hai, matlab 3 games jeetne wala match jeet jata hai."
+ },
+ {
+  "trigger": "snooker in most zyada break how much hota is",
+  "answer": "Snooker mein sab se zyada mumkin break 147 hota hai. Is mein khiladi 15 laal gaindon ke sath har dafa kaali gaind (7 point) pot karta hai aur phir rang wali gaindon ko tarteeb se pot karta hai. 147 break snooker ka sab se bara karnama mana jata hai."
+ },
+ {
+  "trigger": "snooker red black points",
+  "answer": "Snooker mein sab se zyada mumkin break 147 hota hai. Is mein khiladi 15 laal gaindon ke sath har dafa kaali gaind (7 point) pot karta hai aur phir rang wali gaindon ko tarteeb se pot karta hai. 147 break snooker ka sab se bara karnama mana jata hai."
+ },
+ {
+  "trigger": "pakistan hockey team ne aakhri dafa world cup when won tha",
+  "answer": "Pakistan hockey team ne aakhri dafa World Cup 1994 mein jeeta tha, jo Sydney, Australia mein khela gaya tha. Final mein Pakistan ne Netherlands ko penalty shootout mein hara kar apna chautha World Cup jeeta tha."
+ },
+ {
+  "trigger": "pakistan last hockey world cup 1994",
+  "answer": "Pakistan hockey team ne aakhri dafa World Cup 1994 mein jeeta tha, jo Sydney, Australia mein khela gaya tha. Final mein Pakistan ne Netherlands ko penalty shootout mein hara kar apna chautha World Cup jeeta tha."
+ },
+ {
+  "trigger": "arshad nadeem pehle pakistan of aakhri olympic medal kis ne won tha",
+  "answer": "Arshad Nadeem se pehle Pakistan ka aakhri Olympic medal 1992 mein Barcelona Olympics mein hockey team ne jeeta tha — bronze medal. Is ke baad 32 saal tak Pakistan ko koi Olympic medal nahi mila, jab tak Arshad Nadeem ne 2024 mein gold nahi jeeta."
+ },
+ {
+  "trigger": "pakistan last olympic medal before arshad 1992 hockey bronze",
+  "answer": "Arshad Nadeem se pehle Pakistan ka aakhri Olympic medal 1992 mein Barcelona Olympics mein hockey team ne jeeta tha — bronze medal. Is ke baad 32 saal tak Pakistan ko koi Olympic medal nahi mila, jab tak Arshad Nadeem ne 2024 mein gold nahi jeeta."
+ },
+ {
+  "trigger": "pakistan of muhammad asif ne snooker in what karnama kiya tha",
+  "answer": "Pakistan ke Muhammad Asif ne snooker mein 2 dafa IBSF World Snooker Championship jeeti thi — 2012 aur 2019 mein. Wo Pakistan ke sab se kamyab snooker khiladi mane jate hain aur un ki kamyabi ne Pakistan mein snooker ko nayi pehchan di."
+ },
+ {
+  "trigger": "pakistan snooker world champion kaun",
+  "answer": "Pakistan ke Muhammad Asif ne snooker mein 2 dafa IBSF World Snooker Championship jeeti thi — 2012 aur 2019 mein. Wo Pakistan ke sab se kamyab snooker khiladi mane jate hain aur un ki kamyabi ne Pakistan mein snooker ko nayi pehchan di."
+ },
+ {
+  "trigger": "pendrive usb flash drive what hoti is",
+  "answer": "Pendrive (USB flash drive) aik chhoti si device hoti hai jis mein files, tasveerein aur video mehfooz karke aik computer se dusre computer mein le jayi ja sakti hain. Is mein koi ghumne wala hissa nahi hota aur ye computer ke USB port mein lag kar foran kaam karti hai."
+ },
+ {
+  "trigger": "what is usb flash drive",
+  "answer": "Pendrive (USB flash drive) aik chhoti si device hoti hai jis mein files, tasveerein aur video mehfooz karke aik computer se dusre computer mein le jayi ja sakti hain. Is mein koi ghumne wala hissa nahi hota aur ye computer ke USB port mein lag kar foran kaam karti hai."
+ },
+ {
+  "trigger": "wifi signal kamzor kyun ho jata is",
+  "answer": "WiFi signal router se doori, deewaron aur digar devices ki wajah se kamzor ho jata hai. Motti deewarein aur dhat signal ko rokti hain, aur zyada devices judne se bhi raftar kam ho sakti hai. Router ko khuli aur unchi jagah rakhna aur use restart karna aksar madad karta hai."
+ },
+ {
+  "trigger": "wifi slow kyun hota hai",
+  "answer": "WiFi signal router se doori, deewaron aur digar devices ki wajah se kamzor ho jata hai. Motti deewarein aur dhat signal ko rokti hain, aur zyada devices judne se bhi raftar kam ho sakti hai. Router ko khuli aur unchi jagah rakhna aur use restart karna aksar madad karta hai."
+ },
+ {
+  "trigger": "mobile data on karne par bhi internet na chale to what karein",
+  "answer": "Mobile data on hone par bhi internet na chale to pehle phone ko restart karein, phir dekhein ke package mein data baqi hai ya nahi aur signal aa raha hai ya nahi. Airplane mode on kar ke band karna bhi aksar madad karta hai. Masla barqarar rahe to apne mobile network ki helpline se rabta karein."
+ },
+ {
+  "trigger": "mobile data on hai internet nahi chal raha",
+  "answer": "Mobile data on hone par bhi internet na chale to pehle phone ko restart karein, phir dekhein ke package mein data baqi hai ya nahi aur signal aa raha hai ya nahi. Airplane mode on kar ke band karna bhi aksar madad karta hai. Masla barqarar rahe to apne mobile network ki helpline se rabta karein."
+ },
+ {
+  "trigger": "mazboot password how banayein",
+  "answer": "Mazboot password lamba hota hai — kam az kam 12 harf — aur is mein baray aur chhote harf, number aur nishan shamil hote hain. Apna naam, paidaish ki tareekh ya 12345 jaisa aasan password kabhi na rakhein, aur har account ka password alag rakhein. Ahem accounts par two-factor authentication bhi on karein."
+ },
+ {
+  "trigger": "bluetooth what is and kitni door tak kaam karta is",
+  "answer": "Bluetooth aik bina taar ki technology hai jis se phone, headphone, speaker aur ghari jaise devices aik dusre se judte hain. Aam tor par is ki range takreeban 10 meter hoti hai. Is se chhoti files, awaz aur data bina internet ke bheja ja sakta hai."
+ },
+ {
+  "trigger": "bluetooth kitni door tak chalta hai",
+  "answer": "Bluetooth aik bina taar ki technology hai jis se phone, headphone, speaker aur ghari jaise devices aik dusre se judte hain. Aam tor par is ki range takreeban 10 meter hoti hai. Is se chhoti files, awaz aur data bina internet ke bheja ja sakta hai."
+ },
+ {
+  "trigger": "spam email what hoti is and is how bachein",
+  "answer": "Spam email wo na-chahe gaye email hote hain jo aksar ishtehar ya dhoke ke liye bheje jate hain. In se bachne ke liye na-maloom bhejne wale ke link ya attachment na kholein aur aise email ko spam report kar dein. Bank ya koi idara kabhi email par password nahi mangta."
+ },
+ {
+  "trigger": "spam email kya hoti hai",
+  "answer": "Spam email wo na-chahe gaye email hote hain jo aksar ishtehar ya dhoke ke liye bheje jate hain. In se bachne ke liye na-maloom bhejne wale ke link ya attachment na kholein aur aise email ko spam report kar dein. Bank ya koi idara kabhi email par password nahi mangta."
+ },
+ {
+  "trigger": "computer virus how bachein",
+  "answer": "Virus se bachne ke liye na-maloom link ya attachment na kholein, sirf bharosemand website se apps download karein aur apne device ka software update rakhein. Aik acha antivirus bhi madad karta hai. Agar koi message aap ko darra kar password ya paise mange to wo aksar dhoka hota hai."
+ },
+ {
+  "trigger": "qr code scan kar of payment how hoti is",
+  "answer": "QR code payment mein dukandar ka QR code aap ke bank ya wallet app se scan hota hai, jis mein dukandar ki maloomat chhupi hoti hai. Aap raqam likh kar tasdeeq karte hain aur paise foran dukandar ke account mein chale jate hain. Payment se pehle dukandar ka naam aur raqam dekh lena zaroori hota hai."
+ },
+ {
+  "trigger": "qr code payment kaise hoti hai",
+  "answer": "QR code payment mein dukandar ka QR code aap ke bank ya wallet app se scan hota hai, jis mein dukandar ki maloomat chhupi hoti hai. Aap raqam likh kar tasdeeq karte hain aur paise foran dukandar ke account mein chale jate hain. Payment se pehle dukandar ka naam aur raqam dekh lena zaroori hota hai."
+ },
+ {
+  "trigger": "gorakh hill station where is",
+  "answer": "Gorakh Hill Station Sindh ke zila Dadu mein Khirthar paharon mein hai aur samundar ki satah se takreeban 1,734 meter buland hai. Is ki thandi hawa ki wajah se ise 'Sindh ki Murree' bhi kehte hain aur garmiyon mein wahan kaafi sair karne wale jate hain."
+ },
+ {
+  "trigger": "gorakh hill sindh murree",
+  "answer": "Gorakh Hill Station Sindh ke zila Dadu mein Khirthar paharon mein hai aur samundar ki satah se takreeban 1,734 meter buland hai. Is ki thandi hawa ki wajah se ise 'Sindh ki Murree' bhi kehte hain aur garmiyon mein wahan kaafi sair karne wale jate hain."
+ },
+ {
+  "trigger": "kund malir beach where is",
+  "answer": "Kund Malir beach Balochistan mein Hingol National Park ke qareeb, Karachi se takreeban 150 kilometer maghrib mein hai. Ye apne saaf pani, sunahri reet aur paharon ke liye mashhoor hai aur Pakistan ke khubsurat sahilon mein se aik mana jata hai."
+ },
+ {
+  "trigger": "kund malir kaise jayein",
+  "answer": "Kund Malir beach Balochistan mein Hingol National Park ke qareeb, Karachi se takreeban 150 kilometer maghrib mein hai. Ye apne saaf pani, sunahri reet aur paharon ke liye mashhoor hai aur Pakistan ke khubsurat sahilon mein se aik mana jata hai."
+ },
+ {
+  "trigger": "kalasha wadiyan where hain and kis liye mashhoor hain",
+  "answer": "Kalasha wadiyan Chitral, Khyber Pakhtunkhwa mein hain — Rumbur, Bumburet aur Birir. Wahan rehne wale Kalash log apni purani saqafat, rang birange kapron aur tehwaron ke liye mashhoor hain. Kalash saqafat UNESCO ki ghair-madi saqafati virse ki fehrist mein darj hai."
+ },
+ {
+  "trigger": "kalash valleys chitral",
+  "answer": "Kalasha wadiyan Chitral, Khyber Pakhtunkhwa mein hain — Rumbur, Bumburet aur Birir. Wahan rehne wale Kalash log apni purani saqafat, rang birange kapron aur tehwaron ke liye mashhoor hain. Kalash saqafat UNESCO ki ghair-madi saqafati virse ki fehrist mein darj hai."
+ },
+ {
+  "trigger": "shogran where is and wahan what dekhne ko milta is",
+  "answer": "Shogran Kaghan wadi mein hai aur Balakot se takreeban 34 kilometer door hai. Wahan se Siri Paye ke maidan aur Malika Parbat ka nazara milta hai. Shogran garmiyon mein thandi hawa aur hari wadiyon ke liye aik mashhoor sair gah hai."
+ },
+ {
+  "trigger": "shogran kaise jayein",
+  "answer": "Shogran Kaghan wadi mein hai aur Balakot se takreeban 34 kilometer door hai. Wahan se Siri Paye ke maidan aur Malika Parbat ka nazara milta hai. Shogran garmiyon mein thandi hawa aur hari wadiyon ke liye aik mashhoor sair gah hai."
+ },
+ {
+  "trigger": "skardu jane of liye kon raste hain",
+  "answer": "Skardu jane ke do raste hain: Islamabad se hawai jahaz se takreeban aik ghante ki parwaz, ya Karakoram Highway se zameeni safar jo Jaglot se Skardu road par takreeban 6-8 ghante ka hota hai. Hawai safar tez hai lekin mausam par munhasir hota hai, jabke zameeni safar mein paharon ke nazare milte hain."
+ },
+ {
+  "trigger": "how to reach skardu flight road",
+  "answer": "Skardu jane ke do raste hain: Islamabad se hawai jahaz se takreeban aik ghante ki parwaz, ya Karakoram Highway se zameeni safar jo Jaglot se Skardu road par takreeban 6-8 ghante ka hota hai. Hawai safar tez hai lekin mausam par munhasir hota hai, jabke zameeni safar mein paharon ke nazare milte hain."
+ },
+ {
+  "trigger": "taxila where is and kis liye ahem is",
+  "answer": "Taxila Islamabad ke qareeb Punjab mein hai aur Gandhara tehzeeb ka aik ahem markaz tha. Wahan qadeem university, stupa aur museum hain, aur ye UNESCO ki Aalmi Virse ki fehrist mein darj hai. Taxila ki tareekh takreeban 2,500 saal purani mani jati hai."
+ },
+ {
+  "trigger": "rohtas qila where is and kis ne banwaya tha",
+  "answer": "Rohtas Qila Jhelum ke qareeb Punjab mein hai aur ise 16th sadi mein Sher Shah Suri ne banwaya tha. Ye aik mazboot aur bara qila hai aur UNESCO ki Aalmi Virse ki fehrist mein darj hai. Qile ke andar Rani Mahal aur Shahi Masjid bhi hain."
+ },
+ {
+  "trigger": "rohtas fort jhelum",
+  "answer": "Rohtas Qila Jhelum ke qareeb Punjab mein hai aur ise 16th sadi mein Sher Shah Suri ne banwaya tha. Ye aik mazboot aur bara qila hai aur UNESCO ki Aalmi Virse ki fehrist mein darj hai. Qile ke andar Rani Mahal aur Shahi Masjid bhi hain."
+ },
+ {
+  "trigger": "shah jahan mosque thatta kyun mashhoor is",
+  "answer": "Shah Jahan Masjid Thatta mein hai aur 1647 mein banai gayi thi. Ye apne 93 gumbadon aur neele tile ke kaam ke liye mashhoor hai aur is ki awaz (acoustics) ki khasiyat ye hai ke aik kone se boli gayi baat dusre kone tak sunai deti hai. Ye UNESCO ki Aalmi Virse ki fehrist mein darj hai."
+ },
+ {
+  "trigger": "shah jahan masjid thatta kyun mashhoor",
+  "answer": "Shah Jahan Masjid Thatta mein hai aur 1647 mein banai gayi thi. Ye apne 93 gumbadon aur neele tile ke kaam ke liye mashhoor hai aur is ki awaz (acoustics) ki khasiyat ye hai ke aik kone se boli gayi baat dusre kone tak sunai deti hai. Ye UNESCO ki Aalmi Virse ki fehrist mein darj hai."
+ },
+ {
+  "trigger": "eiffel tower how much tallest is and where is",
+  "answer": "Eiffel Tower Paris, France mein hai aur antenna ke sath is ki unchai takreeban 330 meter hai. Ye 1889 mein Aalmi Numaish ke liye banaya gaya tha aur aaj France ki sab se pehchani jane wali nishani hai."
+ },
+ {
+  "trigger": "eiffel tower kitna uncha hai",
+  "answer": "Eiffel Tower Paris, France mein hai aur antenna ke sath is ki unchai takreeban 330 meter hai. Ye 1889 mein Aalmi Numaish ke liye banaya gaya tha aur aaj France ki sab se pehchani jane wali nishani hai."
+ },
+ {
+  "trigger": "dusri jung e azeem world war when khatam hui thi",
+  "answer": "Dusri Jung-e-Azeem 1945 mein khatam hui thi. Europe mein jang May 1945 mein khatam hui aur Japan ne 2 September 1945 ko hathiyar daal diye, jis se jang ka bazabta khatma hua. Ye jang 1939 mein shuru hui thi."
+ },
+ {
+  "trigger": "when did world war 2 end",
+  "answer": "Dusri Jung-e-Azeem 1945 mein khatam hui thi. Europe mein jang May 1945 mein khatam hui aur Japan ne 2 September 1945 ko hathiyar daal diye, jis se jang ka bazabta khatma hua. Ye jang 1939 mein shuru hui thi."
+ },
+ {
+  "trigger": "chand par first qadam kis ne rakha tha and when",
+  "answer": "Chand par pehla qadam Neil Armstrong ne 20 July 1969 ko rakha tha, Apollo 11 mission ke zariye. Us ke sath Buzz Aldrin bhi Chand par utre thay, jabke Michael Collins khalai jahaz mein madar mein rahe thay."
+ },
+ {
+  "trigger": "berlin of deewar when giri thi",
+  "answer": "Berlin ki Deewar 9 November 1989 ko giri thi. Is ke girne se Mashriqi aur Maghribi Berlin ka fasla khatam hua aur agle saal 1990 mein Germany dobara muttahid ho gaya."
+ },
+ {
+  "trigger": "when did berlin wall fall",
+  "answer": "Berlin ki Deewar 9 November 1989 ko giri thi. Is ke girne se Mashriqi aur Maghribi Berlin ka fasla khatam hua aur agle saal 1990 mein Germany dobara muttahid ho gaya."
+ },
+ {
+  "trigger": "chhapakhana printing press kis ne and when ijaad kiya tha",
+  "answer": "Chhapakhana Johannes Gutenberg ne takreeban 1440 mein Germany mein ijaad kiya tha. Is se pehle kitabein haath se likhi jati thin; printing press ne kitabein sasti aur aam kar din, jis se ilm phailne mein inqilab aaya."
+ },
+ {
+  "trigger": "printing press kis ne ijaad kiya",
+  "answer": "Chhapakhana Johannes Gutenberg ne takreeban 1440 mein Germany mein ijaad kiya tha. Is se pehle kitabein haath se likhi jati thin; printing press ne kitabein sasti aur aam kar din, jis se ilm phailne mein inqilab aaya."
+ },
+ {
+  "trigger": "qustuntunia constantinople when fatah hua tha",
+  "answer": "Qustuntunia 29 May 1453 ko fatah hua tha, jab Usmani Sultan Mehmed II ne sheher par qabza kiya. Is fatah se Byzantine saltanat ka khatma hua aur Qustuntunia ka naam badal kar Istanbul rakh diya gaya, jo Usmani saltanat ka dar-ul-hukoomat bana."
+ },
+ {
+  "trigger": "sultan mehmed fateh 1453",
+  "answer": "Qustuntunia 29 May 1453 ko fatah hua tha, jab Usmani Sultan Mehmed II ne sheher par qabza kiya. Is fatah se Byzantine saltanat ka khatma hua aur Qustuntunia ka naam badal kar Istanbul rakh diya gaya, jo Usmani saltanat ka dar-ul-hukoomat bana."
+ },
+ {
+  "trigger": "pehli jung e azeem world war when shuru hui and when khatam hui",
+  "answer": "Pehli Jung-e-Azeem 1914 mein shuru hui aur 1918 mein khatam hui. Ye jang June 1914 mein Sarajevo mein Austria ke wali-e-ahad ke qatal ke baad shuru hui aur 11 November 1918 ko jang-bandi se khatam hui."
+ },
+ {
+  "trigger": "world war 1 start end dates",
+  "answer": "Pehli Jung-e-Azeem 1914 mein shuru hui aur 1918 mein khatam hui. Ye jang June 1914 mein Sarajevo mein Austria ke wali-e-ahad ke qatal ke baad shuru hui aur 11 November 1918 ko jang-bandi se khatam hui."
+ },
+ {
+  "trigger": "wright baradaran ne pehli kamyab hawai parwaz when of thi",
+  "answer": "Wright baradaran (Orville aur Wilbur Wright) ne pehli kamyab motor wala hawai parwaz 17 December 1903 ko America ke Kitty Hawk mein ki thi. Pehli parwaz sirf 12 second ki thi aur takreeban 36 meter ka fasla tay kiya gaya tha."
+ },
+ {
+  "trigger": "wright brothers pehli parwaz kab",
+  "answer": "Wright baradaran (Orville aur Wilbur Wright) ne pehli kamyab motor wala hawai parwaz 17 December 1903 ko America ke Kitty Hawk mein ki thi. Pehli parwaz sirf 12 second ki thi aur takreeban 36 meter ka fasla tay kiya gaya tha."
+ },
+ {
+  "trigger": "pehli railway train when chali thi",
+  "answer": "Duniya ki pehli musafir railway train 1825 mein England mein chali thi, Stockton se Darlington tak. Is train ka engine George Stephenson ne banaya tha aur is ne takreeban 40 kilometer ka safar tay kiya tha. Is ke baad railway duniya bhar mein phail gayi."
+ },
+ {
+  "trigger": "railway kab shuru hui duniya",
+  "answer": "Duniya ki pehli musafir railway train 1825 mein England mein chali thi, Stockton se Darlington tak. Is train ka engine George Stephenson ne banaya tha aur is ne takreeban 40 kilometer ka safar tay kiya tha. Is ke baad railway duniya bhar mein phail gayi."
+ },
+ {
+  "trigger": "suez canal when khola gaya tha",
+  "answer": "Suez Canal 1869 mein khola gaya tha. Ye Misr mein Bahr-e-Room (Mediterranean) aur Bahr-e-Ahmar (Red Sea) ko milata hai, jis se Europe aur Asia ke darmiyan samundari safar hazaaron kilometer chhota ho gaya."
+ },
+ {
+  "trigger": "suez canal ki tareekh",
+  "answer": "Suez Canal 1869 mein khola gaya tha. Ye Misr mein Bahr-e-Room (Mediterranean) aur Bahr-e-Ahmar (Red Sea) ko milata hai, jis se Europe aur Asia ke darmiyan samundari safar hazaaron kilometer chhota ho gaya."
+ },
+ {
+  "trigger": "harappa of qadeem tehzeeb when daryaft hui thi",
+  "answer": "Harappa ki qadeem tehzeeb 1921 mein daryaft hui thi, jab Daya Ram Sahni ki nigrani mein wahan khudai shuru hui. Harappa Wadi-e-Sindh ki tehzeeb ke baray shehron mein se aik hai, jo takreeban 4,500 saal purani hai."
+ },
+ {
+  "trigger": "harappa kab daryaft hua",
+  "answer": "Harappa ki qadeem tehzeeb 1921 mein daryaft hui thi, jab Daya Ram Sahni ki nigrani mein wahan khudai shuru hui. Harappa Wadi-e-Sindh ki tehzeeb ke baray shehron mein se aik hai, jo takreeban 4,500 saal purani hai."
  }
 ]
