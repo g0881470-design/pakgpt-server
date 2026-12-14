@@ -35,6 +35,9 @@ from dataclasses import dataclass, field
 from . import config, kb, language, learn, math_solver, medicines
 from . import news as news_mod
 from . import phrases, quality, research, research_engine, roadmap, search, second_brain, tone
+from . import composer as composer_mod
+from . import en2ur as en2ur_mod
+from . import prices as prices_mod
 from . import fuzzy as fuzzy_mod
 from . import identity as identity_mod
 from . import safety as safety_mod
@@ -636,6 +639,29 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                          origin="conversational", render="raw",
                          conversational=True)
 
+    # 5b. Creative composition — song / poem / shayari / story / joke.
+    # (Owner order 2026-12-14 ~07:48 PKT, F-B.) A composition request
+    # must PRODUCE the thing in the user's own language, never the
+    # dead-end. Before this step CREATIVE had no handler at all: the
+    # request fell through the KB, the research engine and the honest
+    # limitation. Jokes come from the pool; the rest from our own
+    # composer (app/composer.py) — original verses, never copied.
+    if category == "CREATIVE":
+        found = composer_mod.detect_compose_request(eff)
+        if found is not None:
+            form, topic = found
+            if form == "joke":
+                text = _pool_text("joke", lang, history) or phrases.dont_know(lang)
+                if "?" not in text:
+                    # Compositions ask back — the pool joke may not.
+                    text = text.rstrip() + " " + composer_mod.ask_back(lang)
+            else:
+                text = composer_mod.compose(form, topic, lang)
+            if text is not None:
+                return Retrieval(text=text, confidence="verified",
+                                 origin="conversational", render="raw",
+                                 conversational=True)
+
     # 6. Maths -> the verified solver (structured, for rendering).
     if category == "MATHEMATICAL":
         solved = math_solver.solve_structured(fuzzy_mod.canonicalize(message))
@@ -759,6 +785,25 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         return Retrieval(text=text, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
+
+    # 9d. Live current price — a price question gets TODAY's value
+    # with today's date (owner order 2026-12-14 ~07:48 PKT, F-A:
+    # "Aaj gold ka price kia hy" came back as Dec 12-13 headlines).
+    # Never old headlines (step 10) and never the KB's "I do not
+    # guess prices" entry (step 11). No fresh value -> an honest
+    # in-language limitation, never headlines, never a guess.
+    price_q = prices_mod.detect_price_question(eff)
+    if price_q is not None:
+        _commodity, _subject = price_q
+        found = prices_mod.research_price(_commodity, _subject)
+        if found:
+            return Retrieval(text=prices_mod.render_price(found, lang),
+                             confidence="partial",
+                             sources=found.get("sources", []),
+                             origin="research_price", render="raw")
+        return Retrieval(text=prices_mod.no_price_text(lang, _commodity),
+                         confidence="unverified", origin="honest",
+                         render="raw")
 
     # 10. Current affairs / breaking news -> fresh RSS, dated, partial.
     # How-to questions are NEVER news: "Aaj khana kya banayein?" was
@@ -1064,13 +1109,36 @@ def stage_language(retrieval: Retrieval, lang: str):
         if rendered is None:
             answer_text = _research_answer_text(hit)
             if answer_text:
-                rendered = translator.render_research_summary(
-                    subject, answer_text, lang)
+                if lang in ("ur-Latn", "ur", "pa-Latn", "sd-Latn",
+                            "ps-Latn", "bal-Latn", "skr-Latn"):
+                    # F-C (owner order 2026-12-14 ~07:48 PKT): the
+                    # research summary itself must be in the user's
+                    # language — our own EN->Roman Urdu translator
+                    # (app/en2ur), never a quoted English dump. The
+                    # old render_research_summary returned the
+                    # English summary verbatim behind a Roman Urdu
+                    # lead-in; that IS the leak. Pak Roman codes use
+                    # the ur-Latn rendering (documented fallback).
+                    _tlang = "ur" if lang == "ur" else "ur-Latn"
+                    translated, coverage = en2ur_mod.translate(
+                        answer_text, _tlang)
+                    subj_t, _scov = en2ur_mod.translate(subject, _tlang)
+                    if _tlang == "ur":
+                        rendered = (f"{subj_t} کے بارے میں معلومات: "
+                                    f"{translated}")
+                    else:
+                        rendered = (f"{subj_t} ke bare mein ye maloomat "
+                                    f"mili: {translated}")
+                    if coverage < 0.8:
+                        gap = True
+                else:
+                    rendered = translator.render_research_summary(
+                        subject, answer_text, lang)
                 # A drug page with no class in its lead (ranitidine)
                 # renders as an honest summary — the four-part
                 # standard still requires part (d): the doctor
                 # warning, appended here (Round 2).
-                if is_medicine:
+                if is_medicine and rendered:
                     rendered += " " + translator.medicine_warning(lang)
         if rendered is not None:
             # Researched answers carry their source + date IN the
