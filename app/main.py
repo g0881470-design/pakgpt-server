@@ -361,16 +361,31 @@ def image_endpoint(req: ImageRequest, request: Request,
     except Exception as exc:  # noqa: BLE001 - fail fast, never hang.
         meta_log("image", "error=" + type(exc).__name__)
         raise HTTPException(status_code=500, detail="image_failed")
+    # Log only the refusal category on refusals (contract §3.6) —
+    # never the disallowed prompt's content in detail.
     meta_log("image", f"confidence={out['confidence']}",
-             f"fallback={out['fallback']}")
+             f"fallback={out['fallback']}",
+             f"refused={out.get('refused', False)}",
+             (f"category={out.get('refusal_category')}"
+              if out.get("refused") else ""))
     return {
         "image_base64": out["image_base64"],
+        "image_mime": out.get("image_mime"),
         "image_url": out["image_url"],
         "prompt": out["prompt"],
+        "enriched_prompt": out.get("enriched_prompt"),
+        "width": out.get("width"),
+        "height": out.get("height"),
+        "refused": out.get("refused", False),
+        "refusal_category": out.get("refusal_category"),
+        "refusal_reason": out.get("refusal_reason"),
+        "safe_alternative_prompt": out.get("safe_alternative_prompt"),
+        "answer": out.get("answer"),
         "confidence": out["confidence"],
         "fresh_as_of": out["fresh_as_of"],
         "fallback": out["fallback"],
-        "message": out["message"],
+        "language": out.get("language", lang),
+        "message": out.get("message"),
     }
 
 
