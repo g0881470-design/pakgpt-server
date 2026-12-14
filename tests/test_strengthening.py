@@ -547,6 +547,15 @@ def test_weather_detection():
     assert weather_mod.detect_weather_question("Mausam kaisa hai?") == ""
     assert weather_mod.detect_weather_question(
         "What is the capital of France?") is None
+    # Season question, not weather: "kis mausam mein" must NOT trigger
+    # the weather branch (round-8 merge live check 2026-12-14 — the
+    # Gandum question got "Kis sheher ka mausam poochna hai?" and the
+    # KB never got the question).
+    assert weather_mod.detect_weather_question(
+        "Pakistan ki sab se ahem fasal kaun si hai aur ye kis mausam "
+        "mein boi jati hai?") is None
+    assert weather_mod.detect_weather_question(
+        "Aam kis mausam mein pakta hai?") is None
 
 
 def _mock_weather_transport():
