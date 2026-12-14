@@ -217,6 +217,12 @@ def detect_compose_request(message: str):
             break
     if form is None:
         return None
+    # A definition question is NOT a request: "Kahani kya hoti hai?"
+    # / "Sher kya hota hai?" / "Ghazal ka matlab kya hai?" ask what
+    # the thing IS — they must reach the KB, never the composer.
+    if re.search(r"\bkya (hoti|hota|hai)\b|kis ko kehte|ka matlab|"
+                 r"matlab kya", low):
+        return None
     # A form word alone is NOT a request: "Ghazal kya hoti hai?" is
     # a factual question about ghazal, not a request to write one.
     # A request word (likh / sunao / batao / write) must be present.
