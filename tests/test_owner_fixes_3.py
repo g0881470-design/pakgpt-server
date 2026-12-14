@@ -1958,3 +1958,119 @@ def test_deploy_c_silver_dec15_spot(monkeypatch):
     assert found is not None, found
     assert found["value"] == "$42.05", found
     assert found["unit"] == "per ounce", found
+
+
+def test_deploy_c_evidence_window_contains_late_value():
+    """Evidence must contain the winning value even when its first
+    occurrence sits past 400 chars in a long text — clean[:400]
+    truncated it away and the quality gate killed a correct price
+    with 'failed:no_contradiction' (live 2026-12-15 ~00:29 PKT:
+    every diesel probe dead-ended although the lookup had found a
+    value)."""
+    filler = ("Petrol and diesel prices in Pakistan have been revised "
+              "several times in December 2026. ")
+    text = filler * 6 + ("The latest revision, effective December 15, "
+                         "sets diesel at Rs 323 per litre for today.")
+    assert text.find("323") > 400, text.find("323")
+    window = prices_mod._evidence_window(text, 323.0, "Rs 323")
+    assert "323" in window, window
+    assert len(window) < len(text), window
+
+
+def test_deploy_c_late_value_passes_gate(monkeypatch):
+    """End to end for the live diesel dead-end: the Tavily answer
+    recounts the revision history first (old Rs 328/332 early) and
+    states the current Rs 323 late (past 400 chars). research_price
+    must return Rs 323 AND its evidence must contain 323, so the
+    quality gate's claim-in-evidence check passes instead of
+    dead-ending with failed:no_contradiction."""
+    from datetime import timedelta as _td
+    from app.quality import check_no_contradiction
+    today = prices_mod._today_pkt()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+    preamble = ("Petrol and diesel prices in Pakistan have been revised "
+                "several times in December 2026. On December 10 diesel "
+                "was Rs 332 per litre, and on December 12 it was revised "
+                "to Rs 328 per litre. The Oil and Gas Regulatory Authority "
+                "announced another revision on Monday. ")
+    answer = (preamble * 2 +
+              "The latest revision, effective December 15, sets diesel "
+              "at Rs 323 per litre for today.")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": answer,
+            "results": [
+                {"content": "Diesel will retail at Rs323.00 per litre on "
+                            "Dec 15, down from Rs328.",
+                 "title": "t", "url": "https://x", "published_date": d(1)},
+                {"content": "High speed diesel costs Rs 323.00 per litre "
+                            "today.",
+                 "title": "t2", "url": "https://y", "published_date": d(0)}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": d(0), "publisher": "Tavily"}],
+            "evidence": answer,
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 323", found
+    assert "323" in (found.get("evidence") or ""), found
+    rendered = prices_mod.render_price(found, "ur-Latn")
+    assert check_no_contradiction(rendered, found.get("evidence", ""),
+                                  "research_price", found["value"])
+
+
+def test_deploy_c_silver_dec14_label_is_current(monkeypatch):
+    """REGRESSION (live 2026-12-15 ~00:29 PKT): silver returned
+    no-price although $42.05 was in the mix — the value-date rule
+    marked every Dec-14-labelled quote stale. A spot quote dated
+    yesterday IS the latest available quote (the market has not
+    traded today yet); the rule is fuel-only now, so silver must
+    return a value in the day's range ($41.72-$44.26), never None."""
+    fake = _deploy_c_collect(
+        "As of Dec 14, 2026, the spot price of silver is $42.05 per troy "
+        "ounce, $1.35 per gram and $1,352 per kilogram. Silver spot price "
+        "$42.02 per troy ounce as of Dec 14, 2026, 1:25 PM ET. Day's range "
+        "$41.72 $44.26.",
+        [
+            ("Silver spot price Market Open $41.91 per troy ounce As of "
+             "Dec 14, 2026, 12:37 PM ET", "2026-12-14"),
+            ("Fine silver costs 1.35 USD per gram and 41.98 USD per troy "
+             "ounce today (December 14, 2026).", "2026-12-14"),
+        ])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("silver", "silver price today")
+    assert found is not None, found
+    val = float(found["value"].replace("$", "").replace(",", ""))
+    assert 41.0 <= val <= 45.0, found
+    assert found["unit"] == "per ounce", found
+
+
+def test_deploy_c_petrol_dec15_mix_returns_311(monkeypatch):
+    """Petrol on the Dec 15 mix (same shape as the diesel test):
+    new-revision articles state Rs311 from today, the old Rs313
+    sits in 'from Rs313 to Rs311' prose (old-price rule) and in
+    tables — the vote must return Rs 311, never 313 and never
+    no-price."""
+    fake = _deploy_c_collect(
+        "Following the revision, petrol will cost Rs311.00 per litre, "
+        "while diesel will retail at Rs323.00 per litre on Dec 15. The "
+        "price of petrol has been reduced from Rs313 to Rs311 per litre.",
+        [
+            ("Petrol down Rs2 to Rs311, diesel down Rs5 to Rs323 per litre, "
+             "effective December 15.", "2026-12-14"),
+            ("Petrol price in Pakistan today Rs 313 per litre.",
+             "2026-12-14"),
+            ("Petrol will cost Rs311.00 per litre from December 15, 2026.",
+             "2026-12-14"),
+        ])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("petrol", "petrol price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 311", found

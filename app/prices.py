@@ -352,7 +352,9 @@ def _candidates(text: str, min_pkr: float | None = None,
         month" / "previous", a year other than this one ("USD to
         PKR rate history 2023: Rs 285.05" — live 2026-12-14 ~12:15
         PKT), or a date label naming an EARLIER day of this month
-        (value-date rule, Deploy C 2026-12-15 — see below). A value
+        (value-date rule, Deploy C 2026-12-15 — fuel only, see
+        below: a spot quote dated yesterday is the latest
+        available quote, not a superseded rate). A value
         stated for another date is a history row, never today's
         price — no matter how fresh the article carrying it is.
         The clause cut keeps this to the value's own row: "from 12
@@ -371,12 +373,12 @@ def _candidates(text: str, min_pkr: float | None = None,
         for m in re.finditer(r"\b(19\d{2}|20\d{2})\b", window):
             if int(m.group(0)) != _today_pkt().year:
                 return True
-        # VALUE-DATE RULE (Deploy C, 2026-12-15): the Dec 14/15
-        # OGRA revision tables list many rates side by side
-        # (311/313/315/323/328/332/335/337/340/341/342) and the
-        # old rows outvoted the current rate on volume alone —
+        # VALUE-DATE RULE (Deploy C, 2026-12-15) — FUEL ONLY
+        # (petrol/diesel): the Dec 14/15 OGRA revision tables list
+        # many rates side by side (311/313/315/323/328/332/...) and
+        # the old rows outvoted the current rate on volume alone —
         # live 2026-12-14: diesel answered Rs 332, the Dec 10
-        # rate. A value labelled with an earlier day of THIS
+        # rate. A fuel value labelled with an earlier day of THIS
         # month ("10 December ... Rs332", "14 December ...
         # Rs328" on Dec 15) is a history-table row, not today's
         # price. A value labelled with TODAY's date ("effective
@@ -385,9 +387,16 @@ def _candidates(text: str, min_pkr: float | None = None,
         # Dec 12 revision was superseded) — and on Dec 14 it
         # was protected by the clause cut, since "effective
         # December 12" sits after a comma.
-        _day = _attached_day(window)
-        if _day is not None and _day < _today_pkt().day:
-            return True
+        # NOT applied to spot commodities (gold/silver): a spot
+        # quote dated yesterday IS the latest available quote —
+        # the market has not traded today yet — so a Dec 14
+        # label on $42.05 is current, not superseded (live
+        # 2026-12-15 ~00:29 PKT: the rule marked every silver
+        # quote stale and the price path returned no-price).
+        if commodity in ("petrol", "diesel"):
+            _day = _attached_day(window)
+            if _day is not None and _day < _today_pkt().day:
+                return True
         return False
 
     def _near_commodity(start: int, end: int) -> bool:
@@ -657,6 +666,35 @@ def _attached_day(window: str) -> int | None:
     return max(days) if days else None
 
 
+def _evidence_window(clean: str, val: float, display: str) -> str:
+    """Evidence for the quality gate: the text AROUND the winning
+    value, not the first 400 chars. The gate's claim-in-evidence
+    check (quality.check_no_contradiction) requires the claimed
+    number to appear in the evidence — clean[:400] fails it whenever
+    the winning value's first occurrence sits past 400 chars in a
+    long answer/table text (live 2026-12-15 ~00:29 PKT: every diesel
+    probe dead-ended 'failed:no_contradiction' although the lookup
+    had found a value). A window around the value always contains
+    it. Falls back to clean[:400] when the number cannot be located
+    (display built from a parsed value whose raw form differs)."""
+    num = display
+    for prefix in ("Rs ", "Rs.", "$", "PKR "):
+        if num.startswith(prefix):
+            num = num[len(prefix):]
+            break
+    forms = []
+    for form in (num, num.replace(",", ""), f"{val:g}",
+                 f"{val:,.2f}", f"{val:.2f}"):
+        if form and form not in forms:
+            forms.append(form)
+    for form in forms:
+        m = re.search(r"(?<![\d.,])" + re.escape(form) + r"(?![\d.])",
+                      clean)
+        if m:
+            return clean[max(0, m.start() - 150):m.end() + 250]
+    return clean[:400]
+
+
 def _current_markers():
     """Words that mark a value as the CURRENT price (not a
     history-table row): the current price is stated as "now",
@@ -842,8 +880,9 @@ def research_price(commodity: str, subject: str, client=None,
                     votes[key][8] += 1 if stale else 0
                     votes[key][9] += 1 if near_com else 0
                 else:
-                    votes[key] = [display, weight, idx, clean[:400], pub,
-                                  1, idx > 0, 1 if fresh else 0,
+                    votes[key] = [display, weight, idx,
+                                  _evidence_window(clean, val, display),
+                                  pub, 1, idx > 0, 1 if fresh else 0,
                                   1 if stale else 0, 1 if near_com else 0]
         # Verification filter: drop answer-only values. If nothing
         # verified remains, return None (honest no-price) — never an
