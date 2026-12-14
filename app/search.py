@@ -105,7 +105,14 @@ def tavily_search(query: str, client=None):
             "api_key": config.TAVILY_API_KEY,
             "query": query,
             "search_depth": "basic",
-            "max_results": 3,
+            # 10 results, not 3 (Deploy C round 4, 2026-12-15): with
+            # 3, Tavily returned only stale SEO pages for fuel
+            # ("diesel price Pakistan today" -> Nov-13 Shareide,
+            # Nov-8 Vagabond, Dec-2025 article) and the Dec-15 OGRA
+            # revision articles never entered the mix — petrol Rs 311
+            # had ZERO supporting texts, diesel Rs 323 had one Serper
+            # snippet. The true price cannot win a vote it is not in.
+            "max_results": 10,
             "include_answer": True,
             "include_raw_content": False,
         })
@@ -191,7 +198,11 @@ def serper_search(query: str, client=None):
         r = http.post(SERPER_URL,
                       headers={"X-API-KEY": config.SERPER_API_KEY,
                                "Content-Type": "application/json"},
-                      json={"q": query, "num": 3})
+                      # num=10, not 3 (Deploy C round 4, 2026-12-15):
+                      # Serper's single Geo snippet was the ONLY text
+                      # stating diesel Rs 323 in the whole live mix.
+                      # Same query count (num is results per query).
+                      json={"q": query, "num": 10})
         _USAGE["serper"]["last_status"] = r.status_code
         if r.status_code != 200:
             return None

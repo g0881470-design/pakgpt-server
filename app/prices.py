@@ -338,6 +338,22 @@ def _candidates(text: str, min_pkr: float | None = None,
             return True
         return bool(_CHANGE_WORD_RE.search(_back(start, 60)))
 
+    # A DIFFERENCE, not a price: "High Speed Diesel is Rs. 160.35
+    # below that today" (Shareide FAQ: Rs 160.35 is the gap to the
+    # record high, not a price — live 2026-12-15 ~01:20 PKT it
+    # tied the true Rs 323 on weight and tripped the disagreement
+    # guard, killing every diesel probe). The amount is followed by
+    # below/above + a demonstrative or 'the previous/last/...'.
+    # A comparison of two prices ("Rs 323, below Rs 328") is NOT
+    # matched: 'below' there is followed by a currency/number, and
+    # the clause cut empties the window at the comma anyway.
+    _DIFF_FOLLOW_RE = re.compile(
+        r"^\s*(below|above)\s+(that|this|it|its|"
+        r"the\s+(previous|last|earlier|old|record)\b)")
+
+    def _is_difference(start: int, end: int) -> bool:
+        return bool(_DIFF_FOLLOW_RE.search(_fwd(end, 20)))
+
     def _fresh(start: int, end: int) -> bool:
         window = _back(start, 60) + " " + _fwd(end, 60)
         if any(m in window for m in _WORD_MARKERS):
@@ -481,6 +497,8 @@ def _candidates(text: str, min_pkr: float | None = None,
     for m in _RATE_RE.finditer(text):
         if _is_old_price(*m.span(1)):
             continue  # the "from" value of "from X to Y", never the price
+        if _is_difference(*m.span(1)):
+            continue  # a gap ("Rs 160.35 below that"), never the price
         val = _amount_value(m.group(1))
         if val is None or val <= 0:
             continue
@@ -495,6 +513,8 @@ def _candidates(text: str, min_pkr: float | None = None,
     for m in _NUM_BEFORE_PKR_RE.finditer(text):
         if _is_old_price(*m.span(1)):
             continue  # the "from" value of "from X to Y", never the price
+        if _is_difference(*m.span(1)):
+            continue  # a gap ("Rs 160.35 below that"), never the price
         val = _amount_value(m.group(1))
         if val is None or val <= 0:
             continue
@@ -527,6 +547,8 @@ def _candidates(text: str, min_pkr: float | None = None,
             continue  # a move ("fell $15.20", "Rs5 decline"), never the price
         if _is_old_price(m.start(), m.end()):
             continue  # the "from" value of "from X to Y", never the price
+        if _is_difference(m.start(), m.end()):
+            continue  # a gap ("Rs 160.35 below that"), never the price
         if _is_other_fuel_product(m.start(), m.end()):
             continue  # another fuel's price (LDO/kerosene/HOBC)
         amt = m.group(0).strip()
@@ -721,6 +743,51 @@ def _attached_day(window: str) -> int | None:
     return max(days) if days else None
 
 
+def _content_date(text: str):
+    """The latest FULL date stated in the first 600 chars of a
+    result's content, or None. Used when a result carries no
+    published_date: a result's own words date it. Live 2026-12-15
+    ~01:20 PKT the Tavily top-3 for fuel carried NO published_date
+    (so every text defaulted to 'today' and looked fresh) while
+    their content said '13 November 2026', '8 November 2026' and
+    'December 17, 2025' — a Dec-2025 article voted as today's news.
+    Only the lede is scanned (the article date lives there); a
+    history table deeper in the text must not re-date the page.
+    A bare month+year ('October 2025') is NOT a date — it has no
+    day and cannot age the text. Future dates are returned as-is;
+    the caller clamps the age to >= 0."""
+    from datetime import date as _date
+    head = (text or "")[:600]
+    found = []
+    for m in re.finditer(
+            r"\b(\d{1,2})(?:st|nd|rd|th)?\s+"
+            r"(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*"
+            r"\s*,?\s*(20\d{2})\b", head, re.IGNORECASE):
+        try:
+            found.append(_date(int(m.group(3)),
+                               _MONTH_NUM[m.group(2).lower()[:3]],
+                               int(m.group(1))))
+        except ValueError:
+            pass
+    for m in re.finditer(
+            r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*"
+            r"\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s*(20\d{2})\b",
+            head, re.IGNORECASE):
+        try:
+            found.append(_date(int(m.group(3)),
+                               _MONTH_NUM[m.group(1).lower()[:3]],
+                               int(m.group(2))))
+        except ValueError:
+            pass
+    for m in re.finditer(r"\b(20\d{2})-(\d{1,2})-(\d{1,2})\b", head):
+        try:
+            found.append(_date(int(m.group(1)), int(m.group(2)),
+                               int(m.group(3))))
+        except ValueError:
+            pass
+    return max(found) if found else None
+
+
 def _evidence_window(clean: str, val: float, display: str) -> str:
     """Evidence for the quality gate: the text AROUND the winning
     value, not the first 400 chars. The gate's claim-in-evidence
@@ -824,7 +891,7 @@ def research_price(commodity: str, subject: str, client=None,
                      or hit.get("origin", ""))
         if hit.get("answer"):
             texts.append((hit["answer"], publisher,
-                          (today - hit_newest).days))
+                          max(0, (today - hit_newest).days)))
         for res in hit.get("results") or []:
             # A stale RESULT inside a fresh hit must not contribute:
             # the hit-level check above only needs ONE fresh source,
@@ -832,15 +899,21 @@ def research_price(commodity: str, subject: str, client=None,
             # 2026-12-14: Bitcoin "$81,516" from an old result in a
             # fresh hit). A result older than PRICE_RESULT_MAX_AGE_DAYS
             # is dropped; an undated result stays (unverifiable).
+            t = res.get("content") or res.get("snippet") or ""
             rd = parse_date(res.get("published_date")
                             or res.get("published"))
+            if rd is None:
+                # No published date: the result's own lede dates it
+                # (round 4: Tavily top-3 carried no published_date
+                # while their content said '13 November 2026' and
+                # 'December 17, 2025' — undated does NOT mean fresh).
+                rd = _content_date(t)
             if rd is not None and (today - rd).days > PRICE_RESULT_MAX_AGE_DAYS:
                 continue
-            t = res.get("content") or res.get("snippet") or ""
             if t.strip():
                 texts.append((t, publisher,
-                              (today - rd).days if rd is not None
-                              else (today - hit_newest).days))
+                              max(0, (today - rd).days) if rd is not None
+                              else max(0, (today - hit_newest).days)))
     # Aggregate candidates across ALL fresh texts and let the value
     # most sources agree on win. Verbatim result snippets count
     # DOUBLE the Tavily answer: the answer is a generated summary
@@ -912,7 +985,6 @@ def research_price(commodity: str, subject: str, client=None,
                     newest_day = c[7] if newest_day is None else max(
                         newest_day, c[7])
         for idx, text, pub, age_days, clean, cands in cand_lists:
-            seen = set()
             # Recency decay (live 2026-12-14 ~13:46 PKT): the 3-day
             # window admits the Dec 11 revision articles, where the OLD
             # diesel price Rs 332 was still current — and "today" in a
@@ -923,6 +995,15 @@ def research_price(commodity: str, subject: str, client=None,
             # (Rs 332) without dropping either. The fresh/stale
             # machinery still decides ties inside one text.
             decay = _RECENCY_DECAY[min(age_days, len(_RECENCY_DECAY) - 1)]
+            # One vote per text per value — but keep the BEST
+            # occurrence in the text, not the first. The first mention
+            # is often a bare list fragment ("- Per ounce$43.83", no
+            # commodity word nearby) while the real quote ("Silver is
+            # $43.83 per troy ounce") comes later (live silver
+            # 2026-12-15: the first occurrence's near=False hid
+            # $43.83 from the guard's contenders, so the $42-44
+            # cluster never formed and $57.69 returned no-price).
+            best_in_text = {}
             for display, val, unit, near_unit, fresh, stale, near_com, day in (
                     cands):
                 # Supersession: an earlier-day label is stale only
@@ -947,9 +1028,6 @@ def research_price(commodity: str, subject: str, client=None,
                 key = (round(val, 2),
                        unit or _CANONICAL_UNIT.get(commodity or "", ""),
                        currency)
-                if key in seen:
-                    continue
-                seen.add(key)
                 weight = ((1 if idx == 0 else 2) + (1 if near_unit else 0))
                 # Canonical-unit bonus (gold: per ounce / per tola, not
                 # per gram — live 2026-12-14 ~08:55 PKT).
@@ -970,6 +1048,12 @@ def research_price(commodity: str, subject: str, client=None,
                 # Recency decay applies to the whole vote (a stale value
                 # keeps its -5, just scaled — the penalty still bites).
                 weight *= decay
+                prev = best_in_text.get(key)
+                if prev is None or weight > prev[0]:
+                    best_in_text[key] = (weight, display, val, fresh,
+                                         stale, near_com)
+            for key, (weight, display, val, fresh, stale, near_com) in (
+                    best_in_text.items()):
                 if key in votes:
                     votes[key][1] += weight
                     votes[key][5] += 1
@@ -1037,9 +1121,9 @@ def research_price(commodity: str, subject: str, client=None,
             # current rate by nature.
             if n_fresh == 0 and n_stale > 0:
                 return None
-            # Disagreement guard (REDESIGNED Deploy C): trip ONLY on a
-            # genuine coin-flip — the TOP TWO values by vote weight
-            # disagree wildly AND either the leader is thinly
+            # Disagreement guard (REDESIGNED Deploy C, round 4): trip
+            # ONLY on a genuine coin-flip — the TOP TWO values by vote
+            # weight disagree wildly AND either the leader is thinly
             # supported (<= 2 texts) or the weights are close
             # (runner-up >= half the leader). The old min-vs-max rule
             # let ANY wild value veto the price (a change amount,
@@ -1048,22 +1132,57 @@ def research_price(commodity: str, subject: str, client=None,
             # across four fixes). A wild value with little support
             # against a well-supported leader is an outlier, not a
             # contradiction. R5 is preserved: BTC $47,600 (2 texts)
-            # vs $81,516 (71% apart) still trips. Stale-only values
-            # stay excluded, as do values never next to the asked
-            # commodity (n_near == 0).
+            # vs $81,516 (71% apart) still trips — no cluster there.
+            # Stale-only values stay excluded, as do values never
+            # next to the asked commodity (n_near == 0).
+            # CLUSTER RULE (round 4): a leader that disagrees wildly
+            # with a CLUSTER of >= 2 other values that agree with
+            # each other (within 15% of the runner-up) and whose
+            # COMBINED weight is >= HALF the leader's is the outlier,
+            # not a contradiction — serve the cluster's best value
+            # instead of None. Half, not all: the leader's weight is
+            # often inflated by the generated answer parroting its
+            # one snippet (answer + snippet count as 2 texts, but
+            # they are the SAME source), while cluster members are
+            # independent pages. Live 2026-12-15 ~01:20 PKT: silver
+            # $57.69 (one stale page + the answer parroting it)
+            # outweighed $42.79/$43.83/$41.83, three independent
+            # pages agreeing ~$42-44; the guard called it a conflict
+            # and returned no-price. A cluster that agrees IS
+            # cross-verification; a lone value far from it is the
+            # outlier. A stale cluster cannot outvote a fresh leader
+            # (stale occurrences carry -5 each), and a cluster within
+            # 15% of the leader never triggers this (the guard does
+            # not trip on close values at all).
             _contenders = sorted(
-                ((k[0], verified[k][1], verified[k][5]) for k in verified
+                ((k[0], verified[k][1], verified[k][5], k)
+                 for k in verified
                  if (k[1], k[2]) == (unit, currency)
                  and verified[k][9] > 0
                  and not (verified[k][7] == 0 and verified[k][8] > 0)),
                 key=lambda t: -t[1])
             if len(_contenders) >= 2:
-                (_v1, _w1, _n1), (_v2, _w2, _n2) = (
+                (_v1, _w1, _n1, _k1), (_v2, _w2, _n2, _k2) = (
                     _contenders[0], _contenders[1])
                 _lo, _hi = min(_v1, _v2), max(_v1, _v2)
                 if (_lo > 0 and (_hi - _lo) / _lo > 0.15
                         and (_n1 <= 2 or _w2 >= 0.5 * _w1)):
-                    return None
+                    _cluster = [c for c in _contenders[1:]
+                                if abs(c[0] - _v2) / _v2 <= 0.15
+                                and abs(c[0] - _v1) / _v1 > 0.15]
+                    if (len(_cluster) >= 2
+                            and sum(c[1] for c in _cluster) >= 0.5 * _w1):
+                        # Leader is the outlier: serve the cluster's
+                        # best value (the runner-up — contenders are
+                        # weight-sorted). Same unit/currency, and
+                        # cluster members are contenders, so none is
+                        # stale-only.
+                        best_key = _k2
+                        display, _score, _idx, evidence, pub, _n, _s, \
+                            n_fresh, n_stale, _n_near = (
+                                verified[best_key])
+                    else:
+                        return None
             result = {"commodity": commodity, "value": display,
                       "unit": unit,
                       # The DISPLAY date is the date the price is

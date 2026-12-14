@@ -2215,3 +2215,106 @@ def test_debug_search_requires_token():
     assert c.get("/v1/_debug_search",
                  params={"subject": "diesel price Pakistan today",
                          "token": "wrong"}).status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Round 4 (Deploy C, 2026-12-15 ~01:30 PKT): live-mix fixes — the
+# /v1/_debug_search probe showed Tavily top-3 returns stale SEO pages
+# (Nov-13 Shareide, Nov-8 Vagabond, Dec-2025 article) with NO
+# published_date, while the Dec-15 revision articles never entered
+# the mix. Fixes: content-derived result dates, difference amounts,
+# best-occurrence-per-text voting, cluster-aware guard.
+# ---------------------------------------------------------------------------
+def test_deploy_c_content_date_parses():
+    """_content_date finds the latest full date in the lede, and
+    ignores bare month+year ('October 2025' has no day)."""
+    from datetime import date as _d
+    assert prices_mod._content_date(
+        "High Speed Diesel is Rs. 360.00/Ltr as of 13 November 2026, "
+        "the official rate.") == _d(2026, 11, 13)
+    assert prices_mod._content_date(
+        "As of today, petrol costs Rs. 263.45/Ltr, effective from "
+        "December 17, 2025.") == _d(2025, 12, 17)
+    assert prices_mod._content_date(
+        "As per the latest revision effective from 11th September 2026, "
+        "petrol is PKR 313.00.") == _d(2026, 9, 11)
+    assert prices_mod._content_date(
+        "Silver is $42.79 per troy ounce as of 8:49 PM ET on "
+        "December 10, 2026, down today.") == _d(2026, 12, 10)
+    assert prices_mod._content_date(
+        "Silver broke $50 in October 2025, spiked to about $121.") is None
+    assert prices_mod._content_date("No date here at all.") is None
+
+
+def test_deploy_c_content_date_drops_old_undated_result(monkeypatch):
+    """REGRESSION (live 2026-12-15 ~01:20 PKT): a result with NO
+    published_date whose lede says '13 November 2026' is a
+    November page, not today's news — it must be dropped by the
+    3-day rule, so the fresh Dec-15 value wins instead of the
+    stale Nov one."""
+    from datetime import timedelta as _td
+    today = prices_mod._today_pkt()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Diesel price in Pakistan is Rs 360 per litre.",
+        [("High Speed Diesel is Rs. 360.00/Ltr as of 13 November 2026, "
+          "the official rate effective from 13 November 2026.", None),
+         ("Following the revision, diesel will now cost Rs323 per litre, "
+          "down from Rs328, while petrol will be sold at Rs311 per litre.",
+          d(0))])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 323", found
+
+
+def test_deploy_c_difference_amount_excluded():
+    """'Rs. 160.35 below that' is the gap to the record high, not a
+    price (Shareide FAQ, live 2026-12-15). A comparison of two
+    prices ('Rs 323, below Rs 328') keeps the price."""
+    cands = prices_mod._candidates(
+        "What is the highest diesel price in Pakistan's history? "
+        "Rs. 520.35 per litre, on 3 April 2026. High Speed Diesel is "
+        "Rs. 160.35 below that today.", None, "diesel")
+    vals = [round(c[1], 2) for c in cands]
+    assert 160.35 not in vals, cands
+    cands = prices_mod._candidates(
+        "Diesel Rs 323 per litre, below Rs 328.", None, "diesel")
+    vals = [round(c[1], 2) for c in cands]
+    assert 323.0 in vals, cands
+
+
+def test_deploy_c_cluster_beats_lone_outlier(monkeypatch):
+    """REGRESSION (live 2026-12-15 ~01:20 PKT): silver $57.69 (one
+    stale page + the Tavily answer parroting it) outweighed the
+    $42-44 cluster, and the guard returned no-price. A cluster of
+    >= 2 independent values that agree with each other beats a lone
+    outlier — serve the cluster's best value, never None. (The
+    $43.83 member only counts because the best-occurrence rule
+    keeps its 'Silver is $43.83 per troy ounce' mention, not the
+    bare '- Per ounce$43.83' list fragment.)"""
+    from datetime import timedelta as _td
+    today = prices_mod._today_pkt()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "The sources provide conflicting information on the silver price "
+        "today. According to one source, the silver price is $57.69 per "
+        "troy ounce as of today, December 14, 2026. Another source states "
+        "the price is $42.79 per troy ounce as of December 10, 2026, and "
+        "a third source reports $43.83 per troy ounce as of December 12, "
+        "2026.",
+        [("The silver price today is $57.69 per troy ounce, which works "
+          "out to $1.85 per gram and $1,854.78 per kilo.", d(1)),
+         ("Today, from Friday's close 24h +1.88% - Per ounce$43.83 - Per "
+          "gram$1.41 - Per kilo$1,409 Silver is $43.83 per troy ounce as "
+          "of 2:00 AM ET on December 12, 2026, down today.", d(3)),
+         ("One troy ounce of silver is currently worth $41.83, based on "
+          "the live global spot market bid price.", d(1))])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("silver", "silver price today")
+    assert found is not None, found
+    val = float(found["value"].replace("$", "").replace(",", ""))
+    assert 41.0 <= val <= 45.0, found
+    assert found["unit"] == "per ounce", found
