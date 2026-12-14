@@ -284,6 +284,10 @@ def answer(req: AnswerRequest, request: Request,
         "fallback": out["fallback"],
         "quality_check": out.get("quality_check", "passed"),
         "language_gap": out.get("language_gap", False),
+        # M-26 (MEM-FIX, 2026-12-15): the memory action for the app
+        # ("clear_session" | "delete_name" | "clear_all" |
+        # "confirm_all_pending" | "cancel_all"); absent when none.
+        "memory_action": out.get("memory_action"),
     }
 
 

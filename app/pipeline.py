@@ -36,6 +36,7 @@ from . import config, kb, language, learn, math_solver, medicines
 from . import news as news_mod
 from . import headline as headline_mod
 from . import doctor as doctor_mod
+from . import memory as memory_mod
 from . import phrases, quality, research, research_engine, roadmap, search, second_brain, tone
 from . import composer as composer_mod
 from . import chat as chat_mod
@@ -301,6 +302,11 @@ class Retrieval:
     render_data: dict = field(default_factory=dict)
     conversational: bool = False
     repeat: bool = False
+    # M-26 (MEM-FIX, 2026-12-15): the memory action the app must
+    # take for this reply — "clear_session" | "delete_name" |
+    # "clear_all" | "confirm_all_pending" | "cancel_all" | None.
+    # The server holds no session state; the action is a signal.
+    memory_action: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -617,17 +623,48 @@ def _resolve_followup(message: str, history: list) -> str:
     return message
 
 
-def stage_context(message: str, decision, history: list):
+def stage_context(message: str, decision, history: list,
+                  lang: str | None = None):
     """Resolve the message against history.
 
     Returns (effective_message, repeat_topic_text_or_None)."""
+    # M-18 (MEM-FIX, 2026-12-15): a switch-back ("wapas Sialkot
+    # ki baat karte hain — wahan ki ...?") restores the original
+    # topic BEFORE any follow-up handling — the old code treated
+    # "wapas" as a topic noun and "wahan" resolved to the middle
+    # topic (or nothing).
+    switched = memory_mod.detect_switchback(message, history or [])
+    if switched is not None:
+        # Re-route on the REWRITTEN message: the original turn
+        # routes CASUAL ("wapas ... ki baat karte hain" reads as
+        # chat), but the question about the restored topic is a
+        # knowledge question — without re-routing the KB answer
+        # never renders (TSB-01 came back as chat).
+        _new = stage_intent(switched, lang or decision.language,
+                            history or [])
+        decision.category = _new.category
+        decision.intent = _new.intent
+        decision.topic = _new.topic
+        decision.confidence = _new.confidence
+        decision.entities = _new.entities
+        return switched, None
     if decision.intent == "repeat_topic":
         last = _last_user_topic(history)
         if last:
             return last, last
         return message, None
     if decision.category == "FOLLOW_UP":
-        return _resolve_followup(message, history or []), None
+        resolved = _resolve_followup(message, history or [])
+        if resolved == message:
+            # M-16 (MEM-FIX, 2026-12-15): the pronoun did not
+            # resolve — clarify, don't guess. The specific question
+            # rides on the decision so stage_retrieval step 1 can
+            # return it instead of the generic clarify template.
+            q = memory_mod.dangling_pronoun_question(
+                message, lang or decision.language, history or [])
+            if q is not None:
+                decision.clarify_text = q
+        return resolved, None
     # A population question carrying a pronoun ("us sheher ki
     # abadi kitni hai?") resolves the same way even when the
     # router scored it GENERAL_KNOWLEDGE — the router's
@@ -637,7 +674,23 @@ def stage_context(message: str, decision, history: list):
     # this is safe for other GK questions.
     if history and re.search(r"\b(population|abadi|kitne log)\b",
                              message, re.IGNORECASE):
-        return _resolve_followup(message, history), None
+        resolved = _resolve_followup(message, history)
+        if resolved == message:
+            q = memory_mod.dangling_pronoun_question(
+                message, lang or decision.language, history or [])
+            if q is not None:
+                decision.clarify_text = q
+        return resolved, None
+    # M-16 catch-all: a pronoun question that reached NEITHER the
+    # FOLLOW_UP branch NOR the population branch (a casual-routed
+    # "wahan ka khana kaisa milta hai?", or any dangling pronoun
+    # with NO history at all) still clarifies instead of guessing
+    # or dumping research about the pronoun itself ("us ki abadi
+    # kitni hai?" used to return the Abadi Group company).
+    q = memory_mod.dangling_pronoun_question(
+        message, lang or decision.language, history or [])
+    if q is not None:
+        decision.clarify_text = q
     return message, None
 
 
@@ -851,7 +904,29 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                              origin="doctor", render="raw",
                              conversational=True)
 
+    # 0c. M-26 MEMORY DELETION (MEM-FIX, 2026-12-15): "bhool jao"
+    # is a command, not a question — it must never reach the KB or
+    # research ("Bhool jao ye sab." used to return a movie/song
+    # dump). Runs after the doctor (life safety first) and before
+    # clarification. The reply confirms in the user's language; the
+    # memory_action rides the Retrieval so the app can clear its
+    # local session/profile (the server holds no session state).
+    deletion = memory_mod.detect_deletion(message, lang, history)
+    if deletion is not None:
+        return Retrieval(text=deletion["reply"], confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True,
+                         memory_action=deletion["action"])
+
     # 1. Ambiguous / gibberish -> one short clarification, never a fact.
+    # M-16: when stage_context computed a SPECIFIC clarification
+    # question for a dangling pronoun, return THAT — the generic
+    # template never names what is unclear.
+    if decision.clarify_text:
+        return Retrieval(text=decision.clarify_text,
+                         confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
     if decision.needs_clarification:
         return Retrieval(text=phrases.clarify(lang), confidence="verified",
                          origin="conversational", render="raw",
@@ -1977,7 +2052,7 @@ def _source_line(hit: dict, lang: str) -> str:
 
 def stage_response(text: str, retrieval: Retrieval, decision,
                    quality_check: str, language_gap: bool):
-    return {
+    out = {
         "answer": text,
         "sources": retrieval.sources,
         "category": decision.category,
@@ -1986,6 +2061,13 @@ def stage_response(text: str, retrieval: Retrieval, decision,
         "quality_check": quality_check,
         "language_gap": language_gap,
     }
+    # M-26: the memory action rides through only when the reply
+    # itself passed the gate (the quality-fail path below builds a
+    # fresh dict without it, so a replaced reply never clears
+    # anything).
+    if retrieval.memory_action:
+        out["memory_action"] = retrieval.memory_action
+    return out
 
 
 def run(message: str, lang: str, history: list, category_hint=None,
@@ -1996,7 +2078,8 @@ def run(message: str, lang: str, history: list, category_hint=None,
     # Stage 1 — Intent.
     decision = stage_intent(message, lang, history)
     # Stage 2 — Context.
-    effective, repeat_topic = stage_context(message, decision, history)
+    effective, repeat_topic = stage_context(message, decision, history,
+                                            lang)
     # Stage 3 — Retrieval.
     retrieval = stage_retrieval(message, effective, decision, lang,
                                 history, repeat_topic, install_id)

@@ -93,6 +93,11 @@ _ROMAN_STOP = {
     "chat", "talk", "baatein", "batein", "guftagu",
     "toh", "to", "hi", "ya", "ne", "na", "ab", "yeh", "ye", "wo",
     "woh", "is", "us", "iska", "iski", "uska", "uski", "the", "a",
+    # Ergative pronoun forms (FC-051, 2026-12-15): "maine" is the
+    # subject pronoun, never a topic noun — "abhi to maine sirf aik
+    # cup chai pi hai" echoed "maine ki baat ho rahi hai". "wapas"
+    # is the switch-back marker (M-18), never a topic either.
+    "maine", "tune", "humne", "aapne", "tumne", "wapas",
     "an", "of", "in", "on", "to", "for", "and", "or", "with", "by",
     "from", "as", "at", "do", "does", "did", "can", "could", "will",
     "would", "should", "may", "might", "shall", "you", "your",

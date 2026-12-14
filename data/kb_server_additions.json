@@ -9444,5 +9444,15 @@
     "trigger": "sab se bara volcano konsa hai",
     "answer": "Mauna Loa is the largest volcano on Earth, and Tamu Massif is the largest known volcano overall.",
     "answer_ur_latn": "Mauna Loa duniya ka sab se bara volcano hai, aur Tamu Massif sab se bara jana pehchana volcano hai."
+  },
+  {
+    "trigger": "sialkot kis cheez ke liye mashhoor hai",
+    "answer": "Sialkot is famous worldwide for making sports goods — especially cricket bats and footballs — and for surgical instruments. The city is one of Pakistan's biggest export centres for sports goods and surgical tools.",
+    "answer_ur_latn": "Sialkot duniya bhar mein sports ka saman banane ke liye mashhoor hai — khaas taur par cricket bat aur football — aur surgical aalaat ke liye bhi. Ye sheher Pakistan ke sab se bade export centres mein se aik hai."
+  },
+  {
+    "trigger": "sialkot ki sab se mashhoor cheez kya banti hai",
+    "answer": "Sialkot is famous worldwide for making sports goods — especially cricket bats and footballs — and for surgical instruments. The city is one of Pakistan's biggest export centres for sports goods and surgical tools.",
+    "answer_ur_latn": "Sialkot duniya bhar mein sports ka saman banane ke liye mashhoor hai — khaas taur par cricket bat aur football — aur surgical aalaat ke liye bhi. Ye sheher Pakistan ke sab se bade export centres mein se aik hai."
   }
 ]

@@ -834,6 +834,12 @@ class RouteDecision:
     needs_research: bool = False
     needs_clarification: bool = False
     language: str = "en"
+    # M-16 (MEM-FIX, 2026-12-15): the SPECIFIC clarification
+    # question stage_context computed for a dangling pronoun
+    # ("Kis jagah ki baat kar rahe hain?"), or None. When set,
+    # stage_retrieval step 1 returns this instead of the generic
+    # clarify template.
+    clarify_text: str | None = None
 
 
 def _norm(text: str) -> str:

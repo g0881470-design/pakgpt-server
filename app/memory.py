@@ -1,0 +1,632 @@
+"""Memory commands + clarification + topic switch-back — MEM-FIX stateless.
+
+Stateless per-request rules (M-14 / M-16 / M-18 / M-26, memory design
+v2). They operate ONLY on the 6-turn history the server already
+receives per request. NOTHING here persists anything: the server
+holds no session state, so a deletion is SIGNALLED to the app via
+Retrieval.memory_action and the app clears its own local session /
+profile. Persistence-heavy rules (M-20 expiry, M-24 isolation,
+M-09/M-13 capture redaction, M-15 session-beats-saved) are Deploy E.
+
+- M-16 clarify, don't guess: a follow-up pronoun with no candidate,
+  or two candidates the type rule cannot pick, gets ONE short
+  clarification question in the user's language — never a guessed
+  answer, never a research dump about the pronoun itself.
+- M-18 topic switch-back: "wapas X ki baat karo" restores the
+  original topic with ITS OWN facts only. A bare "wapas us ki baat
+  karo" restores the previous entity in the history stack.
+- M-26 deletion is one turn: "bhool jao" clears the session at once;
+  "mera naam bhool jao" deletes the saved name; "sab bhool jao"
+  asks ONE confirmation, then clears everything on "haan" — and
+  clears nothing on "nahi".
+
+NOTE on the entity-token twin: the token sets built here
+(_entity_token_sets) mirror pipeline._resolve_followup's sets. They
+are kept separate on purpose — _resolve_followup is battle-tested
+and is not refactored. If the KB changes, both rebuild from the
+same kb.load_kb() source.
+"""
+from __future__ import annotations
+
+import re
+
+from . import kb
+
+# ---------------------------------------------------------------------------
+# Entity token sets (mirror of pipeline._resolve_followup).
+# ---------------------------------------------------------------------------
+
+_TOKEN_CACHE: dict = {}
+
+
+def _entity_token_sets():
+    """(kb_tokens, person_tokens, place_tokens, city_tokens).
+
+    Cached per KB list identity — kb.load_kb() caches the list, so
+    the id is stable within a process and changes only when the KB
+    is reloaded (a deploy restarts the process anyway)."""
+    entries = kb.load_kb()
+    key = id(entries)
+    cached = _TOKEN_CACHE.get(key)
+    if cached is not None:
+        return cached
+    kb_tokens: set = set()
+    person_tokens: set = set()
+    place_tokens: set = set()
+    city_tokens: set = set()
+    for entry in entries:
+        trig = entry["trigger"].lower()
+        toks = {w for w in re.findall(r"[a-z]+", trig) if len(w) >= 4}
+        kb_tokens.update(toks)
+        kb_tokens.update(
+            w for w in re.findall(r"[a-z]+", entry["answer"].lower())
+            if len(w) >= 4)
+        if trig.startswith(("who is", "who was")):
+            person_tokens.update(toks)
+        m = re.match(r"^(.+?) is the capital of (.+?)\.?$",
+                     entry["answer"].strip())
+        if m:
+            city = m.group(1).strip().lower()
+            country = re.sub(r"\s*\(.*?\)\s*", "",
+                             re.sub(r"^the ", "", m.group(2).strip()
+                                    .lower())).strip()
+        else:
+            m = re.match(r"^the capital of (.+?) is (.+?)\.?$",
+                         entry["answer"].strip())
+            if m:
+                city = m.group(2).strip().lower()
+                country = re.sub(r"\s*\(.*?\)\s*", "",
+                                 re.sub(r"^the ", "", m.group(1).strip()
+                                        .lower())).strip()
+            else:
+                continue
+        city_tokens.add(city)
+        for w in city.split():
+            if len(w) >= 4:
+                city_tokens.add(w)
+        place_tokens.add(city)
+        place_tokens.add(country)
+    thing_tokens: set = set()
+    for entry in entries:
+        if entry["trigger"].lower().startswith(
+                ("what is", "what are", "what was", "where is", "where are",
+                 "how many", "how much", "when did", "when was", "which is")):
+            thing_tokens.update(
+                w for w in re.findall(r"[a-z]+", entry["trigger"].lower())
+                if len(w) >= 4)
+    person_tokens -= thing_tokens
+    out = (kb_tokens, person_tokens, place_tokens, city_tokens)
+    _TOKEN_CACHE.clear()
+    _TOKEN_CACHE[key] = out
+    return out
+
+
+_REFERENCE_RE = re.compile(
+    r"\b(its|his|her|their|him|them|uska|uski|iska|iski|us ka|us ke|"
+    r"us ki|is ki|is ka|is ke|"
+    r"yeh|wo|that|this|it|wahan|wahaan|"
+    r"us(?= (?:sheher|shehar|shahar|aadmi|aurat|kitab|film|"
+    r"gaana|jagah|cheez|kaam|baat|banda|larka|larki|dost)))\b",
+    re.IGNORECASE)
+
+_QUESTION_WORDS = re.compile(
+    r"\b(kitni|kitna|kitne|kitnay|kya|kia|kaun|konsa|konsi|kaunsa|"
+    r"kaunsi|kahan|kab|kaise|kaisay|kaisa|kesi|kaisa|what|who|which|"
+    r"when|where|how|why|whose)\b|\?",
+    re.IGNORECASE)
+
+# ---------------------------------------------------------------------------
+# M-16 — Clarify, don't guess.
+# ---------------------------------------------------------------------------
+
+_CLARIFY = {
+    # kind -> lang -> question
+    "place": {
+        "ur-Latn": "Kis jagah ki baat kar rahe hain?",
+        "ur": "کس جگہ کی بات کر رہے ہیں؟",
+        "en": "Which place do you mean?",
+        "pa": "کس جگہ دی گل کر رہے ہو؟",
+        "pa-Latn": "Kis jagah di gal kar rahe ho?",
+    },
+    "person": {
+        "ur-Latn": "Kis ki baat kar rahe hain?",
+        "ur": "کس کی بات کر رہے ہیں؟",
+        "en": "Who do you mean?",
+        "pa": "کس دی گل کر رہے ہو؟",
+        "pa-Latn": "Kis di gal kar rahe ho?",
+    },
+    "match": {
+        "ur-Latn": "Kis khiladi ya match ki baat kar rahe hain?",
+        "ur": "کس کھلاڑی یا میچ کی بات کر رہے ہیں؟",
+        "en": "Which player or match do you mean?",
+        "pa": "کس کھلاڑی یا میچ دی گل کر رہے ہو؟",
+        "pa-Latn": "Kis khiladi ya match di gal kar rahe ho?",
+    },
+    "generic": {
+        "ur-Latn": "Kis ki baat kar rahe hain? Thoda wazeh karein.",
+        "ur": "کس کی بات کر رہے ہیں؟ تھوڑا واضح کریں۔",
+        "en": "Who or what do you mean? Could you say a little more?",
+        "pa": "کس دی گل کر رہے ہو؟ تھوڑا واضح کرو۔",
+        "pa-Latn": "Kis di gal kar rahe ho? Thora wazeh karo.",
+    },
+}
+
+_TWO_CANDIDATES = {
+    "place": {
+        "ur-Latn": "Kis jagah ki baat kar rahe hain — {a} ya {b}?",
+        "ur": "کس جگہ کی بات کر رہے ہیں — {a} یا {b}؟",
+        "en": "Which place do you mean — {a} or {b}?",
+        "pa": "کس جگہ دی گل کر رہے ہو — {a} یا {b}؟",
+        "pa-Latn": "Kis jagah di gal kar rahe ho — {a} ya {b}?",
+    },
+    "person": {
+        "ur-Latn": "Kis ki baat kar rahe hain — {a} ya {b}?",
+        "ur": "کس کی بات کر رہے ہیں — {a} یا {b}؟",
+        "en": "Who do you mean — {a} or {b}?",
+        "pa": "کس دی گل کر رہے ہو — {a} یا {b}؟",
+        "pa-Latn": "Kis di gal kar rahe ho — {a} ya {b}?",
+    },
+    "generic": {
+        "ur-Latn": "Kis ki baat kar rahe hain — {a} ya {b}?",
+        "ur": "کس کی بات کر رہے ہیں — {a} یا {b}؟",
+        "en": "Who or what do you mean — {a} or {b}?",
+        "pa": "کس دی گل کر رہے ہو — {a} یا {b}؟",
+        "pa-Latn": "Kis di gal kar rahe ho — {a} ya {b}?",
+    },
+}
+
+
+def _pronoun_kind(message: str) -> str:
+    """place / person / neutral for the first reference pronoun."""
+    m = _REFERENCE_RE.search(message)
+    if not m:
+        return "neutral"
+    ref = m.group(1).lower()
+    if ref in ("wahan", "wahaan"):
+        return "place"
+    if ref in ("his", "her", "him", "their", "them", "uska",
+               "uski", "us ka", "us ke"):
+        return "person"
+    return "neutral"
+
+
+def _predicate_kind(message: str) -> str:
+    """What the question is ABOUT — decides the type rule (P-CONF)."""
+    low = message.lower()
+    if re.search(r"\b(population|abadi|kitne log|log rehte|log rehtay)\b",
+                 low):
+        return "place"
+    if re.search(r"\b(president|prime minister|sadr|wazeer|wazir|"
+                 r"leader|king|queen|badshah)\b", low):
+        return "person"
+    if re.search(r"\b(score|match|fixture|muqabla|khel|khiladi)\b", low):
+        return "match"
+    return "neutral"
+
+
+_NOT_ENTITIES = {"tell", "what", "when", "where", "which", "how", "why",
+                 "this", "that", "there", "here", "give", "show", "about",
+                 "with", "because", "hello", "hi", "hey", "salam",
+                 "assalam", "walaikum", "good", "morning", "evening",
+                 "afternoon"}
+
+_MULTI_RE = re.compile(
+    r"\b([A-Z][a-z]+-e-[A-Z][a-z]+)\b"
+    r"|\b([A-Z][a-z]{2,}(?: [A-Z][a-z]{2,}){1,2})\b")
+
+
+def _history_candidates(message: str, history: list) -> list:
+    """Distinct KB-known entities in history that fit the pronoun.
+
+    Ordered most-recent-first (the stack order the type rule reads).
+    A candidate counts only when it fits the pronoun kind: a person
+    pronoun takes persons, a place pronoun takes places, a neutral
+    pronoun takes any KB-known entity. Multi-word names stay whole
+    ("New Delhi", "Imran Khan") — a bare first word is not a
+    candidate on its own."""
+    kind = _pronoun_kind(message)
+    pred = _predicate_kind(message)
+    kb_tokens, person_tokens, place_tokens, city_tokens = \
+        _entity_token_sets()
+    # The type rule reads the PREDICATE first (P-CONF): a population
+    # question wants a place, a leader question wants a person, a
+    # score question wants a player/match — whatever the pronoun.
+    want = pred if pred != "neutral" else kind
+    ordered = list(reversed(history or []))
+    found: list = []
+    seen: set = set()
+
+    for turn in ordered:
+        text = turn.get("text", "")
+        _is_user_turn = turn.get("role") == "user"
+
+        def _fits_user(words: list) -> bool:
+            # The USER defines the topic: a candidate in the user's
+            # own turn counts on any KB word (mirror of
+            # _resolve_followup's _user_topic rule) — "Virat Kohli"
+            # is a person the KB knows from its records entry even
+            # though no "who is virat kohli" trigger feeds
+            # person_tokens.
+            return any(w in kb_tokens for w in words)
+
+        def _fits_asst(words: list) -> bool:
+            if want == "person":
+                return any(w in person_tokens for w in words)
+            if want == "place":
+                return any(w in place_tokens or w in city_tokens
+                           for w in words)
+            if want == "match":
+                return any(w in person_tokens for w in words)
+            return any(w in kb_tokens for w in words)
+
+        _fits = _fits_user if _is_user_turn else _fits_asst
+        for m in _MULTI_RE.finditer(text):
+            cand = m.group(1) or m.group(2)
+            low = cand.lower()
+            if low in ("world cup", "cricket world cup",
+                       "prime minister"):
+                continue
+            words = [w for w in re.findall(r"[a-z]+", low)
+                     if len(w) >= 4]
+            if not words or words[0] in _NOT_ENTITIES:
+                continue
+            # A 3-word match that is really a PERSON + a PLACE
+            # ("Babar Azam Pakistan" in "Babar Azam Pakistan ke
+            # batsman hain") is TWO entities, not one — record the
+            # person name and let the single-word scan pick up the
+            # place separately. A true 3-word name ("United Arab
+            # Emirates") is not person + place, so it stays whole.
+            if len(words) == 3:
+                _first2 = " ".join(words[:2])
+                _first2_person = any(
+                    w in person_tokens for w in words[:2])
+                if _first2_person and words[2] in place_tokens:
+                    if _first2 not in seen and _fits(words[:2]):
+                        seen.add(_first2)
+                        found.append(" ".join(
+                            w.capitalize() for w in words[:2]))
+                    continue
+            if not _fits(words):
+                continue
+            if low not in seen:
+                seen.add(low)
+                found.append(cand)
+        for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
+            low = word.lower()
+            if low in _NOT_ENTITIES or low in seen:
+                continue
+            # A bare first word of an already-found multi-word
+            # name ("Babar" inside "Babar Azam") is not a second
+            # candidate.
+            if any(low in re.findall(r"[a-z]+", c.lower())
+                   for c in found):
+                continue
+            if not _fits([low]):
+                continue
+            seen.add(low)
+            found.append(word)
+        for word in re.findall(r"\b([a-z]{4,})\b", text.lower()):
+            # Lowercase words count ONLY when they are a known
+            # ENTITY type (person/place/city) — a generic KB word
+            # ("sports", "saman") is not a referent and would
+            # inflate the candidate count into false clarifications.
+            if word in _NOT_ENTITIES or word in seen:
+                continue
+            # A bare word inside an already-found multi-word name
+            # ("babar" inside "Babar Azam") is not a second
+            # candidate.
+            if any(word in re.findall(r"[a-z]+", c.lower())
+                   for c in found):
+                continue
+            if word not in person_tokens \
+                    and word not in place_tokens \
+                    and word not in city_tokens:
+                continue
+            if not _fits([word]):
+                continue
+            seen.add(word)
+            found.append(word.capitalize())
+    return found
+
+
+def dangling_pronoun_question(message: str, lang: str,
+                              history: list) -> str | None:
+    """M-16: the clarification question for a dangling pronoun, or
+    None when the pronoun resolves (or the message is not a
+    follow-up question at all).
+
+    Fires ONLY when the message is question-shaped (a "?" or a
+    question word) and carries a reference pronoun. A statement
+    ("wahan bohat acha hai") never clarifies — it is answered as
+    chat. Time-gap cases (confidence capped at 0.6 after >10 min)
+    and expired-session cases CANNOT be seen server-side — the
+    history carries no timestamps — so they are out of scope here
+    (Deploy E / app-side) and return None."""
+    if not _REFERENCE_RE.search(message):
+        return None
+    if not _QUESTION_WORDS.search(message):
+        return None
+    cands = _history_candidates(message, history)
+    kind = _pronoun_kind(message)
+    pred = _predicate_kind(message)
+    _, person_tokens, place_tokens, city_tokens = _entity_token_sets()
+    # A place pronoun ("wahan") and a population question both
+    # prefer the CITY just named (R-CITY-COUNTRY /
+    # _resolve_followup phase 1): any city in the stack resolves,
+    # however many places are also there. Only when NO city exists
+    # and two places compete is it ambiguous.
+    if kind == "place" or pred == "place":
+        cities = [c for c in cands if c.lower() in city_tokens]
+        if cities:
+            return None
+        if len(cands) == 1:
+            return None
+        if len(cands) == 0:
+            table = _CLARIFY["place"]
+            return table.get(lang) or table["ur-Latn"]
+        table = _TWO_CANDIDATES["place"]
+        text = table.get(lang) or table["ur-Latn"]
+        return text.format(a=cands[0], b=cands[1])
+    if pred == "person":
+        # Two candidates but only one is a person: the type rule
+        # picks it.
+        persons = [c for c in cands
+                   if any(w in person_tokens
+                          for w in re.findall(r"[a-z]+", c.lower()))]
+        if len(persons) == 1:
+            return None
+        if len(persons) >= 2:
+            table = _TWO_CANDIDATES["person"]
+            text = table.get(lang) or table["ur-Latn"]
+            return text.format(a=persons[0], b=persons[1])
+    if len(cands) == 0:
+        table = _CLARIFY["match" if pred == "match"
+                         else "person" if kind == "person"
+                         else "generic"]
+        return table.get(lang) or table["ur-Latn"]
+    if len(cands) == 1:
+        return None
+    # Two or more candidates, no type rule picks one (P-CONF < 0.7):
+    # name both, so the user picks — the engine never guesses.
+    table = _TWO_CANDIDATES["person" if kind == "person"
+                            else "generic"]
+    text = table.get(lang) or table["ur-Latn"]
+    return text.format(a=cands[0], b=cands[1])
+
+
+# ---------------------------------------------------------------------------
+# M-18 — Topic switch-back.
+# ---------------------------------------------------------------------------
+
+_SWITCHBACK_NAMED = re.compile(
+    r"\bwapas\s+([A-Za-z][\w\- ]{1,40}?)\s+ki\s+baat\b",
+    re.IGNORECASE)
+_SWITCHBACK_PRONOUN = re.compile(
+    r"\bwapas\s+(us|is|iss|wahan|wahaan)\s+(ki|ka|ke)\s+baat\b",
+    re.IGNORECASE)
+_SWITCHBACK_TAIL_SEP = re.compile(r"\s*[—\-:,]\s*")
+
+
+def _entity_stack(history: list) -> list:
+    """Entities in history, in order of first appearance (oldest
+    first). The last is the current topic; the one before it is the
+    previous topic (M-18 previousStack)."""
+    kb_tokens, _, _, _ = _entity_token_sets()
+    stack: list = []
+    seen: set = set()
+    for turn in history or []:
+        text = turn.get("text", "")
+        for m in _MULTI_RE.finditer(text):
+            cand = m.group(1) or m.group(2)
+            low = cand.lower()
+            if low in ("world cup", "cricket world cup",
+                       "prime minister"):
+                continue
+            words = [w for w in re.findall(r"[a-z]+", low)
+                     if len(w) >= 4]
+            if not words or words[0] in _NOT_ENTITIES:
+                continue
+            if not any(w in kb_tokens for w in words):
+                continue
+            if low not in seen:
+                seen.add(low)
+                stack.append(cand)
+        for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
+            low = word.lower()
+            if low in _NOT_ENTITIES or low in seen:
+                continue
+            if low not in kb_tokens:
+                continue
+            seen.add(low)
+            stack.append(word)
+    return stack
+
+
+def detect_switchback(message: str, history: list) -> str | None:
+    """M-18: rewrite a switch-back turn into a question about the
+    restored topic, or None when this is not a switch-back.
+
+    "wapas Sialkot ki baat karte hain — wahan ki sab se mashhoor
+    cheez kya banti hai?" -> "Sialkot ki sab se mashhoor cheez kya
+    banti hai?" (the named entity replaces the pronoun, so the KB
+    answers about Sialkot with Sialkot's facts only — no mixing
+    from the middle topic). A bare "wapas Sialkot ki baat karte
+    hain" (no question after it) -> "Sialkot ke baare mein batao".
+    A bare pronoun ("wapas us ki baat karo") restores the previous
+    entity in the stack."""
+    if "wapas" not in message.lower():
+        return None
+    m = _SWITCHBACK_NAMED.search(message)
+    if m:
+        entity = " ".join(m.group(1).split()).strip(" ,—-")
+        # The entity must be a name, not a pronoun/particle.
+        if entity.lower() in ("us", "is", "iss", "yeh", "wo", "wahan",
+                              "wahaan", "is ki", "us ki"):
+            m = None
+        else:
+            tail = message[m.end():]
+            tail = _SWITCHBACK_TAIL_SEP.sub(" ", tail, count=1).strip()
+            tail = re.sub(r"^(karte hain|karo|karein|kare)\b[\s,—-]*",
+                          "", tail, flags=re.IGNORECASE).strip()
+            if tail.strip(" .!?,—-"):
+                # Replace the pronoun in the tail with the entity.
+                tail = _REFERENCE_RE.sub(entity, tail, count=1)
+                return tail
+            return f"{entity} ke baare mein batao"
+    if _SWITCHBACK_PRONOUN.search(message):
+        stack = _entity_stack(history)
+        if len(stack) >= 2:
+            prev = stack[-2]
+            tail = _SWITCHBACK_PRONOUN.sub("", message, count=1)
+            tail = _SWITCHBACK_TAIL_SEP.sub(" ", tail, count=1).strip()
+            tail = re.sub(r"^(karte hain|karo|karein|kare)\b[\s,—-]*",
+                          "", tail, flags=re.IGNORECASE).strip()
+            if tail.strip(" .!?,—-"):
+                tail = _REFERENCE_RE.sub(prev, tail, count=1)
+                return tail
+            return f"{prev} ke baare mein batao"
+    return None
+
+
+# ---------------------------------------------------------------------------
+# M-26 — Deletion is one turn.
+# ---------------------------------------------------------------------------
+
+_NORM = re.compile(r"[^a-z0-9\u0600-\u06ff ]")
+
+
+def _norm_text(message: str) -> str:
+    return " " + _NORM.sub(" ", (message or "").lower()) + " "
+
+
+_ALL_RE = re.compile(
+    r"\b(sab\s+kuch\s+bhool\s+jao|sab\s+bhool\s+jao|"
+    r"forget\s+everything|forget\s+it\s+all)\b|"
+    r"\bسب\s+کچھ\s+بھول\s+جاؤ\b|\bسب\s+بھول\s+جاؤ\b")
+_NAME_RE = re.compile(
+    r"\b(mera\s+naam\s+bhool\s+jao|forget\s+my\s+name)\b|"
+    r"\bمیرا\s+نام\s+بھول\s+جاؤ\b")
+_BARE_RE = re.compile(
+    r"\b(bhool\s+jao|forget\s+it|forget\s+all\s+this|"
+    r"forget\s+this)\b|\bبھول\s+جاؤ\b")
+_FUTURE_RE = re.compile(
+    r"\b(bhool\s+jao\s+(ga|gi|ge|gha)|bhool\s+jana|bhool\s+jaye)\b")
+
+_CONFIRM_Q = {
+    "ur-Latn": "Sab kuch bhool jaun — naam, yaad ki hui baatein, sab?",
+    "ur": "سب کچھ بھول جاؤں — نام، یاد کی ہوئی باتیں، سب؟",
+    "en": "Forget everything — your name, everything I remembered, all of it?",
+    "pa": "سبھ کچھ بھل جاواں — ناں، یاد کیتیاں گلاں، سبھ؟",
+    "pa-Latn": "Sab kuch bhul jawan — naam, yaad kitiyan gallan, sab?",
+}
+
+_REPLY = {
+    "clear_session": {
+        "ur-Latn": "Theek hai, jo baat hui thi wo bhool gaya — ab nayi baat karte hain. Batao, kya poochna hai?",
+        "ur": "ٹھیک ہے، جو بات ہوئی تھی وہ بھول گیا — اب نئی بات کرتے ہیں۔ بتاؤ، کیا پوچھنا ہے؟",
+        "en": "Alright, I have forgotten what we talked about — let's start fresh. What would you like to ask?",
+        "pa": "ٹھیک اے، جو گل ہوئی سی اوہ بھل گیا — ہن نویں گل کردے آں۔ دسو، کی پوچھنا اے؟",
+        "pa-Latn": "Theek hai, jo gal hui si oh bhul gaya — hun naveen gal karde aan. Dasso, ki puchhna hai?",
+    },
+    "delete_name": {
+        "ur-Latn": "Theek hai, aap ka naam bhool gaya.",
+        "ur": "ٹھیک ہے، آپ کا نام بھول گیا۔",
+        "en": "Alright, I have forgotten your name.",
+        "pa": "ٹھیک اے، تواڈا ناں بھل گیا۔",
+        "pa-Latn": "Theek hai, tuhada naam bhul gaya.",
+    },
+    "clear_all": {
+        "ur-Latn": "Theek hai, sab kuch bhool gaya — naam, yaad ki hui baatein, sab. Ab nayi shuruaat karte hain.",
+        "ur": "ٹھیک ہے، سب کچھ بھول گیا — نام، یاد کی ہوئی باتیں، سب۔ اب نئی شروعات کرتے ہیں۔",
+        "en": "Alright, I have forgotten everything — your name, everything I remembered, all of it. Let's start fresh.",
+        "pa": "ٹھیک اے، سبھ کچھ بھل گیا — ناں، یاد کیتیاں گلاں، سبھ۔ ہن نویں شروعات کردے آں۔",
+        "pa-Latn": "Theek hai, sab kuch bhul gaya — naam, yaad kitiyan gallan, sab. Hun naveen shuruaat karde aan.",
+    },
+    "cancel_all": {
+        "ur-Latn": "Theek hai, kuch nahi bhoola — sab kuch waisa hi yaad hai.",
+        "ur": "ٹھیک ہے، کچھ نہیں بھولا — سب کچھ ویسا ہی یاد ہے۔",
+        "en": "Alright, I haven't forgotten anything — everything is still remembered.",
+        "pa": "ٹھیک اے، کچھ نہیں بھلیا — سبھ کچھ اویں ای یاد اے۔",
+        "pa-Latn": "Theek hai, kuch nahi bhulya — sab kuch owein hi yaad hai.",
+    },
+}
+
+_AFFIRM = {
+    "haan", "han", "ji", "jee", "yes", "theek hai", "kar do", "karo",
+    "bilkul", "zaroor", "haan kar do", "ji haan", "haan ji", "ok",
+    "theek", "krdo", "kr do",
+}
+_DENY = {
+    "nahi", "nahin", "nhi", "no", "mat karo", "rehne do", "chhoro",
+    "nahi chahiye", "nahi karna", "bilkul nahi",
+}
+
+
+def _is_affirm(message: str) -> bool:
+    norm = _norm_text(message).strip()
+    if norm in _AFFIRM:
+        return True
+    return norm.startswith(("haan ", "han ", "ji ", "jee ", "yes ",
+                            "theek hai"))
+
+
+def _is_deny(message: str) -> bool:
+    norm = _norm_text(message).strip()
+    if norm in _DENY:
+        return True
+    return norm.startswith(("nahi ", "nahin ", "nhi ", "no ", "mat karo"))
+
+
+def _confirm_pending(history: list) -> bool:
+    """Was the last assistant turn the 'forget everything'
+    confirmation question? (Stateless: the app owns the session,
+    so the pending state is read back from the history it sends.)"""
+    for turn in reversed(history or []):
+        if turn.get("role") != "assistant":
+            continue
+        text = (turn.get("text") or "")
+        return ("bhool jaun" in text or "بھول جاؤں" in text
+                or "Forget everything" in text)
+    return False
+
+
+def detect_deletion(message: str, lang: str,
+                    history: list) -> dict | None:
+    """M-26: a memory-deletion command, or None.
+
+    Returns {"action", "reply"} — action is the signal for the app
+    (memory_action in the /v1/answer response): "clear_session",
+    "delete_name", "clear_all", "confirm_all_pending" (ask once,
+    clear nothing yet), "cancel_all" (user declined the confirm).
+    The server itself holds no session state — the reply text is the
+    confirmation the user sees, the action is what the app acts on.
+    A future-tense "bhool jao ga" or infinitive "bhool jana" is a
+    statement about forgetting, never a command."""
+    norm = _norm_text(message)
+    # A pending "sab bhool jao" confirmation is answered first:
+    # "haan" clears everything, "nahi" clears nothing (DEL-A-04).
+    if _confirm_pending(history):
+        if _is_affirm(message):
+            table = _REPLY["clear_all"]
+            return {"action": "clear_all",
+                    "reply": table.get(lang) or table["ur-Latn"]}
+        if _is_deny(message):
+            table = _REPLY["cancel_all"]
+            return {"action": "cancel_all",
+                    "reply": table.get(lang) or table["ur-Latn"]}
+        return None
+    if _FUTURE_RE.search(norm):
+        return None
+    if _ALL_RE.search(norm):
+        table = _CONFIRM_Q
+        return {"action": "confirm_all_pending",
+                "reply": table.get(lang) or table["ur-Latn"]}
+    if _NAME_RE.search(norm):
+        table = _REPLY["delete_name"]
+        return {"action": "delete_name",
+                "reply": table.get(lang) or table["ur-Latn"]}
+    if _BARE_RE.search(norm):
+        table = _REPLY["clear_session"]
+        return {"action": "clear_session",
+                "reply": table.get(lang) or table["ur-Latn"]}
+    return None
