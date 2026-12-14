@@ -19,9 +19,18 @@ gave blanket approval for everything pending 2026-12-14 12:32 PKT):
   result null + error.code video_expired, download -> 410.
   estimated_wait_s is null until render times are measured.
   Scene-vs-prompt conflict: the scene wins, recorded on the job.
-  Prompt-only submits are accepted and mapped to an approved scene;
-  with an empty registry they 422 (the app is scene-picker-only
-  in v1, so it never sends one).
+  Prompt-only submits are accepted and mapped to an approved scene
+  when the prompt matches one exactly; ANY other prompt renders a
+  NEW dynamic scene (Stage 2, owner order 2026-12-14 ~13:12 PKT) —
+  a prompt NEVER gets 422 scene_not_available and NEVER replays
+  the sample clip. Registered scenes render at their fixed
+  duration (the request's duration_s is ignored for them);
+  dynamic scenes honour the requested duration (5-10 s).
+  INVISIBLE (owner order 2026-12-14 ~13:13 PKT): there is NO
+  video button/picker anywhere in the app — the user asks in
+  plain chat and the video is made; the feature lives INSIDE the
+  engine. The v1.16.16 app client's scene picker must be REMOVED
+  in v1.16.17 (flagged in docs/VIDEO-CONTRACT.md).
 """
 import os
 import shutil
@@ -32,6 +41,7 @@ from pydantic import BaseModel, Field
 
 from . import config
 from . import video_jobs as jobs
+from . import video_prompt as vprompt
 from . import video_scenes as scenes
 from .security import RateLimiter, is_valid_install_token, meta_log
 
@@ -80,8 +90,16 @@ def _same_token(a: str, b: str) -> bool:
 
 
 def _resolve_scene(req: _VideoRequest) -> tuple:
-    """(scene_id, conflict_or_None). Raises 422 for an unservable
-    scene or voice. Runs BEFORE auth (error-order rule)."""
+    """(scene_id, conflict_or_None, scene_params_or_None). Raises
+    422 for an unservable scene or voice. Runs BEFORE auth
+    (error-order rule).
+
+    Stage 2 (prompt-driven): an explicit scene_id must be
+    registered (unknown -> 422 scene_not_available). A prompt-only
+    submit maps to a registered scene ONLY when the prompt parses
+    to exactly that scene (U2 cache hit); ANY other prompt renders
+    a NEW dynamic scene (scene_id "dyn_...") — never 422, never a
+    replay of the sample clip."""
     if req.language is not None and req.language not in _LANGUAGES:
         raise HTTPException(status_code=422, detail="unknown language")
     if req.music not in _MUSIC:
@@ -92,6 +110,7 @@ def _resolve_scene(req: _VideoRequest) -> tuple:
             raise HTTPException(status_code=422,
                                 detail="scene_not_available")
         scene_id = req.scene_id
+        scene_params = None
         conflict = None
         mapped = scenes.map_prompt_to_scene(req.prompt)
         if mapped is not None and mapped != scene_id:
@@ -99,24 +118,36 @@ def _resolve_scene(req: _VideoRequest) -> tuple:
             conflict = {"prompt_mapped_to": mapped,
                         "scene_used": scene_id}
     else:
-        scene_id = scenes.map_prompt_to_scene(req.prompt)
-        if scene_id is None:
-            raise HTTPException(status_code=422,
-                                detail="scene_not_available")
-        spec = scenes.get_scene(scene_id)
-        conflict = None
+        conflict = None  # prompt-only submits have no scene conflict
+        params = vprompt.parse_prompt(req.prompt, req.duration_s)
+        # Cache hit ONLY when the prompt both parses to a registered
+        # scene AND names it by keyword — defaults alone (e.g. a
+        # gibberish prompt parsing to walk/sunrise/village) must NOT
+        # replay the sample clip; they render a fresh dynamic scene.
+        mapped = scenes.map_prompt_to_scene(req.prompt)
+        if mapped == "U2" and vprompt.is_u2(params):
+            scene_id, scene_params = "U2", None
+        else:
+            scene_id, scene_params = (vprompt.dynamic_scene_id(params),
+                                      params)
     # Voice rules: a speaking scene needs its assigned voice id; a
     # non-speaking scene takes none. No voice registry exists yet,
     # so any voice_id on a non-speaking scene is rejected, never
-    # substituted (design §1.1).
-    if spec.get("audio") == "voiceover":
-        allowed = spec.get("voices") or []
-        if not req.voice_id or req.voice_id not in allowed:
+    # substituted (design §1.1). Dynamic scenes are non-speaking
+    # (silent) — spoken dialogue waits for the own voice engine.
+    if scene_params is None:
+        spec = scenes.get_scene(scene_id)
+        if spec.get("audio") == "voiceover":
+            allowed = spec.get("voices") or []
+            if not req.voice_id or req.voice_id not in allowed:
+                raise HTTPException(status_code=422,
+                                    detail="voice_not_available")
+        elif req.voice_id is not None:
             raise HTTPException(status_code=422,
                                 detail="voice_not_available")
     elif req.voice_id is not None:
         raise HTTPException(status_code=422, detail="voice_not_available")
-    return scene_id, conflict
+    return scene_id, conflict, scene_params
 
 
 def _public_job(job: dict) -> dict:
@@ -158,7 +189,7 @@ def submit_video(req: _VideoRequest, request: Request,
         raise HTTPException(
             status_code=422,
             detail="install_id must be a UUID (optionally anon- prefixed)")
-    scene_id, conflict = _resolve_scene(req)
+    scene_id, conflict, scene_params = _resolve_scene(req)
     # 2. Auth (401).
     token = _bearer(authorization)
     if not _same_token(token, req.install_id):
@@ -179,20 +210,24 @@ def submit_video(req: _VideoRequest, request: Request,
     if jobs.queue_depth() >= jobs.QUEUE_CAP:
         raise HTTPException(status_code=503, detail="video_queue_full",
                             headers=_rate_headers(_submit_limiter, token))
-    spec = scenes.get_scene(scene_id)
-    duration = req.duration_s or spec["duration_s"]
+    if scene_params is not None:
+        # Dynamic scene: honour the requested duration (5-10 s).
+        duration = req.duration_s or 6
+    else:
+        # Registered scene: fixed duration (request ignored).
+        duration = scenes.get_scene(scene_id)["duration_s"]
     job = jobs.create_job(
         install_id=req.install_id, scene_id=scene_id, prompt=req.prompt,
         language=req.language or "ur", duration_s=duration,
         voice_id=req.voice_id, music=req.music,
-        client_version=req.client_version)
+        client_version=req.client_version, scene_params=scene_params)
     if conflict:
         job["conflict"] = conflict
         jobs.save_job(job)
     wait = jobs.estimate_wait_s(job)
     meta_log("video_submit", "job=" + job["job_id"],
              "scene=" + scene_id)
-    return JSONResponse(status_code=202, content={
+    content = {
         "job_id": job["job_id"],
         "status": "queued",
         "scene_id": scene_id,
@@ -202,7 +237,11 @@ def submit_video(req: _VideoRequest, request: Request,
         "estimated_wait_s": wait,
         "poll_after_s": 10,
         "status_url": "/v1/video/" + job["job_id"],
-    }, headers=_rate_headers(_submit_limiter, token))
+    }
+    if scene_params is not None:
+        content["scene_summary"] = vprompt.scene_summary(scene_params)
+    return JSONResponse(status_code=202, content=content,
+                        headers=_rate_headers(_submit_limiter, token))
 
 
 @router.get("/{job_id}", summary="Poll a video job")
