@@ -399,7 +399,11 @@ def test_kb_coverage_measured_and_clean():
     sentence of a multi-sentence answer, so 97 / 2,596 (3.7%) render
     — the extra 28 are multi-sentence capital/national answers whose
     first sentence is a clean fact (e.g. "The capital of India is
-    New Delhi. Mumbai is its largest city..."). And NO rendered
+    New Delhi. Mumbai is its largest city..."). Deploy B
+    (2026-12-14, Everest language gap): the height template
+    ("X is 8,849 metres high" -> "X 8,849 meter uncha hai") adds
+    2 more — K2 + Everest — so 99 / 2,596 (3.8%) render for
+    ur-Latn/ur/pa-Latn and 98 for sd/ps/bal/skr-Latn. And NO rendered
     answer anywhere in the KB may contain a swallowed sentence or
     clause."""
     import json as _json
@@ -407,13 +411,13 @@ def test_kb_coverage_measured_and_clean():
                          encoding="utf-8"))
     counts = translator.count_translatable(kb)
     assert counts["_total"] == 2596
-    assert counts["ur-Latn"] == 97, counts
-    assert counts["ur"] == 97, counts
-    assert counts["pa-Latn"] == 97, counts
-    assert counts["sd-Latn"] == 96, counts
-    assert counts["ps-Latn"] == 96, counts
-    assert counts["bal-Latn"] == 96, counts
-    assert counts["skr-Latn"] == 96, counts
+    assert counts["ur-Latn"] == 99, counts
+    assert counts["ur"] == 99, counts
+    assert counts["pa-Latn"] == 99, counts
+    assert counts["sd-Latn"] == 98, counts
+    assert counts["ps-Latn"] == 98, counts
+    assert counts["bal-Latn"] == 98, counts
+    assert counts["skr-Latn"] == 98, counts
     for entry in kb:
         for lang in ("ur-Latn", "ur", "pa-Latn", "sd-Latn", "ps-Latn",
                      "bal-Latn", "skr-Latn"):
