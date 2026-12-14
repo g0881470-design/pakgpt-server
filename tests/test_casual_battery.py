@@ -168,3 +168,36 @@ def test_language_detection_spelling_variants():
     assert detect_language("Kia baat hy") == "ur-Latn"
     assert detect_language("kuch nahi") == "ur-Latn"
     assert detect_language("kuch bhi nahi hai") == "ur-Latn"
+
+
+def test_superlative_question_not_praise():
+    """Round-5 merge live check 2026-12-14: "Hunza ghoomne ka behtareen
+    waqt kaun sa hai?" got the PRAISE pool — bare "behtareen" in _PRAISE
+    scored +3.0 casual and the KB never got the question. A superlative
+    inside a factual question is not praise; only a short standalone
+    compliment ("Behtareen!") or a directed phrase ("behtareen kaam")
+    is praise."""
+    for q in ("Hunza ghoomne ka behtareen waqt kaun sa hai?",
+              "Pakistan ghoomne ka behtareen waqt kaun sa hai?",
+              "Chai banane ka behtareen tareeqa kya hai?"):
+        d = route(q, "ur-Latn", [])
+        assert d.category == "GENERAL_KNOWLEDGE", (q, d.category, d.intent)
+        assert d.intent == "question", (q, d.intent)
+    # Short standalone compliment still routes praise.
+    for msg in ("Behtareen!", "Umda!", "Behtareen bhai"):
+        d = route(msg, "ur-Latn", [])
+        assert d.category == "CASUAL_CONVERSATION", (msg, d.category)
+        assert d.intent == "praise", (msg, d.intent)
+    # Directed praise in a longer sentence still routes praise.
+    d = route("Bhai Jan behtareen kaam kiya hai aap ne", "ur-Latn", [])
+    assert d.intent == "praise", d
+    # End-to-end: the Hunza question must return the round-5 KB answer.
+    r = client.post("/v1/answer",
+                    json={"install_id": TOKEN,
+                          "message": "Hunza ghoomne ka behtareen waqt kaun sa hai?",
+                          "history": []},
+                    headers={"Authorization": f"Bearer {TOKEN}"})
+    assert r.status_code == 200
+    ans = r.json()["answer"]
+    assert "Hunza" in ans and "April" in ans, ans
+    assert r.json()["confidence"] == "verified", r.json()
