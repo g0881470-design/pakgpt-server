@@ -2781,3 +2781,16 @@ def test_deploy_c_old_timestamp_does_not_win(monkeypatch):
     found = prices_mod.research_price("gold", "gold price today")
     assert found is not None, found
     assert found["value"] == "$3,730.84", found
+
+
+def test_debug_mix_endpoint_requires_token():
+    """TEMPORARY diagnostic endpoint: without the exact token it
+    404s (and never calls collect_sources)."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app, raise_server_exceptions=False)
+    assert c.get("/v1/_debug_mix",
+                 params={"subject": "silver price today"}).status_code == 404
+    assert c.get("/v1/_debug_mix",
+                 params={"subject": "silver price today",
+                         "token": "wrong"}).status_code == 404
