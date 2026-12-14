@@ -8991,5 +8991,33 @@
     "trigger": "sagarmatha",
     "answer": "Mount Everest (Sagarmatha) is 8,849 metres high — the highest mountain in the world, on the Nepal-China border in the Himalayas. In Nepal it is called Sagarmatha.",
     "answer_ur_latn": "Mount Everest (Sagarmatha) 8,849 meter uncha hai — ye duniya ka sab se uncha pahar hai, Nepal aur China ki sarhad par Himalaya mein hai. Nepal mein isay Sagarmatha kehte hain."
+  },
+  {
+    "trigger": "tallest mountain",
+    "answer_ur_latn": "Mount Everest duniya ka sab se uncha pahar hai — 8,849 meter uncha hai, samundar ki satah se naapa gaya, Nepal aur China ki sarhad par Himalaya mein hai."
+  },
+  {
+    "trigger": "tallest mountain in pakistan",
+    "answer_ur_latn": "K2 Pakistan ka sab se uncha pahar hai — 8,611 meter uncha hai, Karakoram mein Gilgit-Baltistan mein hai."
+  },
+  {
+    "trigger": "k2 how many meter tallest is",
+    "answer": "K2 is 8,611 metres high — the second-highest mountain in the world, in the Karakoram range in Gilgit-Baltistan, Pakistan.",
+    "answer_ur_latn": "K2 8,611 meter uncha hai — ye duniya ka doosra sab se uncha pahar hai, Karakoram mein Gilgit-Baltistan, Pakistan mein hai."
+  },
+  {
+    "trigger": "everest how many meter tallest is",
+    "answer": "Mount Everest is 8,849 metres high — the highest mountain in the world, on the Nepal-China border in the Himalayas.",
+    "answer_ur_latn": "Mount Everest 8,849 meter uncha hai — ye duniya ka sab se uncha pahar hai, Nepal aur China ki sarhad par Himalaya mein hai."
+  },
+  {
+    "trigger": "k2 kis jagah par",
+    "answer": "K2 is in the Karakoram range in Gilgit-Baltistan, Pakistan.",
+    "answer_ur_latn": "K2 Karakoram mein Gilgit-Baltistan, Pakistan mein hai."
+  },
+  {
+    "trigger": "how tall is k2",
+    "answer": "K2 is 8,611 metres high — the second-highest mountain in the world, in the Karakoram range in Gilgit-Baltistan, Pakistan.",
+    "answer_ur_latn": "K2 8,611 meter uncha hai — ye duniya ka doosra sab se uncha pahar hai, Karakoram mein Gilgit-Baltistan, Pakistan mein hai."
   }
 ]

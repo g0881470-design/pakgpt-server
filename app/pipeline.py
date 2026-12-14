@@ -62,6 +62,12 @@ TRANSLATE = {
     # match is on trigger tokens). A bare "bara" (big, not largest)
     # still lands on the largest-X entry, which is the same answer a
     # Roman Urdu speaker means by "bara shehar / bara samandar".
+    # FC-089 (E3, 2026-12-14): "bhar" is the scope particle in
+    # "duniya bhar" (all over the world) — dropping it stops the
+    # fuzzy "bhar"~"bahar" match that let the Aconcagua "Asia se
+    # bahar" entry beat the Everest entry for "Duniya bhar mein
+    # sab se uncha pahar".
+    "bhar": "",
     "bara": "largest", "bari": "largest", "sab": "most", "se": "",
     "uncha": "tallest", "unchi": "tallest", "pahar": "mountain",
     # FC-069 (2026-12-14): "unchai" (height) was never translated, so
