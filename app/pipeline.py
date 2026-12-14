@@ -623,6 +623,12 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             text = _pool_text("dont_bore", lang, history) or phrases.dont_know(lang)
         elif intent == "joke_request":
             text = _pool_text("joke", lang, history) or phrases.dont_know(lang)
+            if "?" not in text:
+                # Compositions ask back — the pool joke may not.
+                # (Same rule as the CREATIVE joke branch, step 5b;
+                # the pool pick is random, so a bare joke without a
+                # question back is a coin flip, not a design.)
+                text = text.rstrip() + " " + composer_mod.ask_back(lang)
         elif intent == "anger":
             text = _pool_text("anger", lang, history) or phrases.dont_know(lang)
         elif intent == "doing":
@@ -646,21 +652,26 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # request fell through the KB, the research engine and the honest
     # limitation. Jokes come from the pool; the rest from our own
     # composer (app/composer.py) — original verses, never copied.
-    if category == "CREATIVE":
-        found = composer_mod.detect_compose_request(eff)
-        if found is not None:
-            form, topic = found
-            if form == "joke":
-                text = _pool_text("joke", lang, history) or phrases.dont_know(lang)
-                if "?" not in text:
-                    # Compositions ask back — the pool joke may not.
-                    text = text.rstrip() + " " + composer_mod.ask_back(lang)
-            else:
-                text = composer_mod.compose(form, topic, lang)
-            if text is not None:
-                return Retrieval(text=text, confidence="verified",
-                                 origin="conversational", render="raw",
-                                 conversational=True)
+    # The trigger is the COMPOSER detection (form word + request word),
+    # not the router category alone: the router cannot always tell
+    # "sher" (a poem) from "sher" (a lion) — "Mujhe aik sher sunao"
+    # routes GENERAL_KNOWLEDGE but must still compose, while "Sher
+    # kya hota hai?" has no request word and falls through to the KB.
+    # (Owner fix 2026-12-14 ~08:30 PKT, F-B.)
+    found = composer_mod.detect_compose_request(eff)
+    if found is not None:
+        form, topic = found
+        if form == "joke":
+            text = _pool_text("joke", lang, history) or phrases.dont_know(lang)
+            if "?" not in text:
+                # Compositions ask back — the pool joke may not.
+                text = text.rstrip() + " " + composer_mod.ask_back(lang)
+        else:
+            text = composer_mod.compose(form, topic, lang)
+        if text is not None:
+            return Retrieval(text=text, confidence="verified",
+                             origin="conversational", render="raw",
+                             conversational=True)
 
     # 6. Maths -> the verified solver (structured, for rendering).
     if category == "MATHEMATICAL":
@@ -797,10 +808,18 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         _commodity, _subject = price_q
         found = prices_mod.research_price(_commodity, _subject)
         if found:
+            # claim + evidence are MANDATORY here: stage 4
+            # (reasoning) downgrades any research_* Retrieval with
+            # no claim to the dead-end, and the quality gate checks
+            # the claim against the evidence. The claim is the
+            # extracted value; the evidence is the snippet it came
+            # from (research_price returns both).
             return Retrieval(text=prices_mod.render_price(found, lang),
                              confidence="partial",
                              sources=found.get("sources", []),
-                             origin="research_price", render="raw")
+                             origin="research_price", render="raw",
+                             claim=found["value"],
+                             evidence=found.get("evidence", ""))
         return Retrieval(text=prices_mod.no_price_text(lang, _commodity),
                          confidence="unverified", origin="honest",
                          render="raw")
