@@ -763,19 +763,20 @@ def test_r4_gate_numeric_claim_label_differs():
 
 def test_r4_candidates_stale_flags():
     """_candidates flags history rows stale and today's price fresh.
-    Returns 6-tuples now: (display, value, unit, near_unit, fresh,
-    stale)."""
+    Returns 8-tuples now: (display, value, unit, near_unit, fresh,
+    stale, near_com, day_label). The day label is returned, not
+    judged, here — whether an earlier-day label is stale depends
+    on the mix (supersession, decided in _pick: stale only when a
+    newer-labelled value exists in the band)."""
     cands = prices_mod._candidates(
         "Nov 2026: Rs 390.79 per litre | Dec 2026: Rs 313 per litre",
         commodity="petrol")
-    by_val = {round(v, 2): (f, s) for _d, v, _u, _n, f, s, _c in cands}
+    by_val = {round(v, 2): (f, s) for _d, v, _u, _n, f, s, _c, _day in cands}
     assert by_val[390.79] == (False, True), by_val
     assert by_val[313.0] == (False, False), by_val
     # "from <today>" is the CURRENT price's start date, not a
-    # history label; "from <an earlier day>" is a superseded
-    # revision (Deploy C, 2026-12-15: on Dec 14 "from 12 December"
-    # was current for Rs 328; on Dec 15 it is stale — the Dec 15
-    # revision Rs 323 superseded it).
+    # history label. An earlier-day label is carried as day_label
+    # (stale is decided by supersession in _pick, not here).
     from datetime import timedelta as _td
     _t = prices_mod._today_pkt()
     _today_s = _t.strftime("%d %B")
@@ -784,10 +785,12 @@ def test_r4_candidates_stale_flags():
         f"High-speed diesel costs Rs 323 per litre from {_today_s}.",
         commodity="diesel")
     assert cands[0][5] is False, cands
+    assert cands[0][7] == _t.day, cands
     cands = prices_mod._candidates(
         f"High-speed diesel costs Rs 328 per litre from {_old_s}.",
         commodity="diesel")
-    assert cands[0][5] is True, cands
+    assert cands[0][5] is False, cands  # no generic marker; _pick decides
+    assert cands[0][7] == (_t - _td(days=3)).day, cands
     # "Dec 9 high" carries no today-marker, so it is not fresh —
     # it loses a vote to a fresh-stated price (see the vote test).
     cands = prices_mod._candidates("Dec 9 high $3,881 per ounce",
@@ -971,13 +974,16 @@ def test_r5_year_stale_flag():
 
 def test_r5_commodity_proximity_flag():
     """In 'Petrol Rs 313, Diesel Rs 328', only 313 sits next to the
-    asked commodity's name (commodity=petrol)."""
+    asked commodity's name (commodity=petrol) — and 328, the other
+    fuel's price, is not a candidate for petrol at all (Deploy C
+    round 3: another fuel's price is excluded, not merely
+    de-weighted)."""
     cands = prices_mod._candidates(
         "Petrol Rs 313 per litre, Diesel Rs 328 per litre",
         commodity="petrol")
     by_val = {round(c[1], 2): c[6] for c in cands}
     assert by_val[313.0] is True, by_val
-    assert by_val[328.0] is False, by_val
+    assert 328.0 not in by_val, by_val
 
 
 def test_r5_petrol_gets_petrol_not_diesel(monkeypatch):
@@ -1522,15 +1528,25 @@ def test_deploy_c_silver_current_beats_stale(monkeypatch):
 
 
 def test_deploy_c_trailing_comma_does_not_shift_clause():
-    """'Petrol Rs 313, Diesel Rs 328': the 313 match must end at the
-    digit — a swallowed trailing comma put 'Diesel' in 313's forward
-    window and gave petrol's price the diesel bonus."""
+    """'Petrol Rs 313, Diesel Rs 328': the other fuel's price is
+    not a candidate for diesel at all (round 3 exclusion), and
+    328 keeps its own unit. The trailing-comma rule itself (a
+    swallowed comma must not hand a neighbour's unit to the
+    amount before it) is covered on gold/silver, where no
+    exclusion applies: in 'Gold $3,700, Silver $42.05 per ounce',
+    the 'per ounce' belongs to 42.05, not to 3700."""
     cands = prices_mod._candidates(
         "Petrol Rs 313, Diesel Rs 328 per litre from today.", None, "diesel")
     by_val = {c[1]: c for c in cands}
-    assert by_val[313.0][6] is False, cands  # near_commodity
-    assert by_val[328.0][6] is True, cands
-    assert by_val[313.0][2] == "", cands  # unit belongs to 328
+    assert 313.0 not in by_val, cands  # petrol's price, excluded
+    assert by_val[328.0][6] is True, cands  # near_commodity
+    assert by_val[328.0][2] == "per litre", cands
+    cands = prices_mod._candidates(
+        "Gold $3,700, Silver $42.05 per ounce.", None, "gold")
+    by_val = {c[1]: c for c in cands}
+    assert by_val[3700.0][6] is True, cands
+    assert by_val[3700.0][2] == "", cands  # unit belongs to 42.05
+    assert by_val[42.05][2] == "per ounce", cands
 
 
 def test_deploy_c_change_amount_and_old_price_excluded():
@@ -1716,26 +1732,37 @@ def test_deploy_c_negated_commodity_not_asked():
 def test_deploy_c_other_products_do_not_trip_guard(monkeypatch):
     """REGRESSION (Deploy C live 0/11): kerosene Rs241.41, light
     diesel Rs193.61 and hi-octane Rs385 share "per litre" but are
-    NOT diesel's price — they must not enter the disagreement
-    guard's comparison (nor steal the proximity bonus: "light
-    diesel oil" contains the word "diesel")."""
+    NOT diesel's price — since round 3 they are not candidates for
+    a diesel question at all (excluded, not merely de-weighted), so
+    they cannot enter the disagreement guard's comparison nor steal
+    the proximity bonus ("light diesel oil" contains the word
+    "diesel"; "light speed diesel" did too, live 2026-12-15)."""
     cands = prices_mod._candidates(
         "Kerosene Rs241.41 per litre, light diesel oil Rs193.61.",
         None, "diesel")
-    by_val = {round(c[1], 2): c[6] for c in cands}
-    assert by_val[241.41] is False, cands
-    assert by_val[193.61] is False, cands
+    vals = [round(c[1], 2) for c in cands]
+    assert 241.41 not in vals, cands
+    assert 193.61 not in vals, cands
+    cands = prices_mod._candidates(
+        "Light speed diesel Rs159.76 per litre, high speed diesel "
+        "Rs323.00 per litre.", None, "diesel")
+    vals = [round(c[1], 2) for c in cands]
+    assert 159.76 not in vals, cands
+    assert 323.0 in vals, cands
     cands = prices_mod._candidates("Hi-Octane Rs385 per litre.",
                                    None, "diesel")
-    assert cands[0][6] is False, cands
+    assert cands == [], cands
 
 
 def test_deploy_c_dec14_evening_mix_returns_328(monkeypatch):
-    """REGRESSION (Deploy C live 0/11): the Dec 14 evening mix —
-    new-revision articles (diesel Rs323 from Dec 15), a history
-    table (328/332), other products' prices, and the current
-    Rs 328 — must return Rs 328 (the rate in effect on Dec 14),
-    never no-price."""
+    """REGRESSION (Deploy C live 0/11) — UPDATED Dec 15: the Dec 14
+    evening mix announces the Dec-15 revision (diesel Rs323 from
+    Dec 15) alongside a history table and the then-current Rs 328.
+    On Dec 14 it had to return Rs 328 (the rate in effect then);
+    from Dec 15 the rate in effect is Rs 323, and the supersession
+    rule (round 3) makes the Dec-15 label win — so today it returns
+    Rs 323, never no-price. The name keeps the Dec-14 history; the
+    expectation follows today's PKT date."""
     from datetime import date as _date, timedelta as _td
     today = _date.today()
     d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
@@ -1765,7 +1792,7 @@ def test_deploy_c_dec14_evening_mix_returns_328(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 328", found
+    assert found["value"] == "Rs 323", found
 
 
 def test_deploy_c_was_is_history_for_guard():
@@ -1853,26 +1880,30 @@ def test_deploy_c_pkt_today_is_user_date():
     assert f"{pkt.strftime('%B').lower()} {pkt.day}" in markers
 
 
-def test_deploy_c_earlier_december_day_is_stale():
-    """A value labelled with an earlier day of this month is a
-    history-table row (stale=True); a value labelled with today,
-    or with no date, is not."""
-    from datetime import timedelta
-    t = prices_mod._today_pkt()
-    d_yday = (t - timedelta(days=1)).strftime("%d %B")
-    d_5ago = (t - timedelta(days=5)).strftime("%d %B")
-    d_today = t.strftime("%d %B")
-    cands = prices_mod._candidates(
-        f"Daily revisions: {d_yday} petrol Rs311 diesel Rs323; "
-        f"{d_5ago} petrol Rs315 diesel Rs332.", None, "diesel")
-    by_val = {round(c[1], 2): (c[4], c[5]) for c in cands}
-    assert by_val[323.0][1] is True, cands   # yesterday's row: stale
-    assert by_val[332.0][1] is True, cands   # 5 days ago: stale
-    cands = prices_mod._candidates(
-        f"High speed diesel costs Rs 323.00 per litre today, "
-        f"effective {d_today}.", None, "diesel")
-    assert cands[0][5] is False, cands      # today's price: not stale
-    assert cands[0][4] is True, cands       # ... and fresh
+def test_deploy_c_earlier_december_day_is_stale(monkeypatch):
+    """SUPERSESSION (round 3): a value labelled with an earlier day
+    is stale ONLY when a newer-labelled value exists in the band —
+    and the newest-labelled value wins even when NO label is
+    today. A history table alone (yesterday Rs328, 5 days ago
+    Rs332, no today sentence, no today label) must return Rs 328
+    — the newest-labelled row — never Rs 332 and never no-price.
+    (The old bare day<today rule killed every earlier-day row,
+    which is why silver returned no-price live; the day label is
+    still carried per candidate — see test_r4_candidates_stale_flags.)"""
+    from datetime import timedelta as _td
+    today = prices_mod._today_pkt()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+    dstr = lambda n: (today - _td(days=n)).strftime("%d %B")
+    fake = _deploy_c_collect(
+        f"Daily revisions: {dstr(1)} petrol Rs313 diesel Rs328; "
+        f"{dstr(5)} petrol Rs315 diesel Rs332.",
+        [(f"Diesel price history: {dstr(1)} Rs328 per litre, "
+          f"{dstr(5)} Rs332 per litre.", d(1))])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
 
 
 def test_deploy_c_dec15_mix_returns_323(monkeypatch):
@@ -2026,11 +2057,13 @@ def test_deploy_c_late_value_passes_gate(monkeypatch):
 
 def test_deploy_c_silver_dec14_label_is_current(monkeypatch):
     """REGRESSION (live 2026-12-15 ~00:29 PKT): silver returned
-    no-price although $42.05 was in the mix — the value-date rule
-    marked every Dec-14-labelled quote stale. A spot quote dated
-    yesterday IS the latest available quote (the market has not
-    traded today yet); the rule is fuel-only now, so silver must
-    return a value in the day's range ($41.72-$44.26), never None."""
+    no-price although $42.05 was in the mix — the bare day<today
+    rule marked every Dec-14-labelled quote stale. A spot quote
+    dated yesterday IS the latest available quote (the market has
+    not traded today yet); under supersession (round 3) it is
+    stale only if a NEWER-labelled silver quote exists, and none
+    does here — so silver must return a value in the day's range
+    ($41.72-$44.26), never None."""
     fake = _deploy_c_collect(
         "As of Dec 14, 2026, the spot price of silver is $42.05 per troy "
         "ounce, $1.35 per gram and $1,352 per kilogram. Silver spot price "
@@ -2074,3 +2107,71 @@ def test_deploy_c_petrol_dec15_mix_returns_311(monkeypatch):
     found = prices_mod.research_price("petrol", "petrol price Pakistan today")
     assert found is not None, found
     assert found["value"] == "Rs 311", found
+
+
+# ---------------------------------------------------------------------------
+# Round 3 (Deploy C, 2026-12-15 ~01:00 PKT): LDO exclusion + supersession.
+# ---------------------------------------------------------------------------
+def test_deploy_c_ldo_does_not_win_diesel(monkeypatch):
+    """REGRESSION (live 2026-12-15 ~00:43 PKT): every diesel probe
+    returned Light Diesel Oil's Rs 159.76 — "light speed diesel"
+    contains the bare word "diesel", so the LDO price won the
+    proximity bonus and outvoted HSD Rs 323 on volume. Another
+    fuel's price is now excluded entirely, so even a mix where
+    LDO appears in MORE snippets than HSD returns Rs 323."""
+    fake = _deploy_c_collect(
+        "Diesel price in Pakistan today: Light Speed Diesel Rs. 159.76 "
+        "per litre. High Speed Diesel Rs. 323.00 per litre.",
+        [
+            ("Light Speed Diesel Rs. 159.76 per litre. High Speed Diesel "
+             "Rs. 323.00 per litre. Prices effective from March 2026.",
+             "2026-12-14"),
+            ("Fuel prices today: Petrol Rs 311, High Speed Diesel Rs 323, "
+             "Light Diesel Oil Rs 159.76, Kerosene Rs 241.41 per litre.",
+             "2026-12-14"),
+            ("Light diesel oil price Rs 159.76 per litre in Pakistan.",
+             "2026-12-14"),
+        ])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 323", found
+
+
+def test_deploy_c_ldo_nearest_word_is_ldo():
+    """The longest phrase at the closest distance wins the
+    nearest-word race: in "Light Speed Diesel Rs. 159.76", the
+    nearest word is the LDO phrase, not the bare "diesel" inside
+    it; in "High Speed Diesel Rs. 323", it is the HSD phrase."""
+    cands = prices_mod._candidates(
+        "Light Speed Diesel Rs. 159.76 per litre.", None, "diesel")
+    assert cands == [], cands  # LDO price: not a diesel candidate
+    cands = prices_mod._candidates(
+        "High Speed Diesel Rs. 323.00 per litre.", None, "diesel")
+    assert len(cands) == 1 and cands[0][1] == 323.0, cands
+    assert cands[0][6] is True, cands  # near_commodity
+
+
+def test_deploy_c_silver_supersession_beats_old_outlier(monkeypatch):
+    """Silver: a Dec-12 outlier ($57.69, "before the drop") must
+    not win and must not kill the answer — the Dec-14 quotes
+    ($42.05/$42.02) are the newest-labelled values, so the old
+    one is stale by supersession and the current range returns."""
+    fake = _deploy_c_collect(
+        "As of Dec 14, 2026, the spot price of silver is $42.05 per troy "
+        "ounce. Silver price was $57.69 per ounce on December 12, 2026, "
+        "before the drop.",
+        [
+            ("Silver spot price $42.02 per troy ounce as of Dec 14, 2026.",
+             "2026-12-14"),
+            ("Silver price was $57.69 per ounce on December 12, 2026, "
+             "before the drop.", "2026-12-12"),
+        ])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("silver", "silver price today")
+    assert found is not None, found
+    val = float(found["value"].replace("$", "").replace(",", ""))
+    assert 41.0 <= val <= 45.0, found
+    assert found["unit"] == "per ounce", found

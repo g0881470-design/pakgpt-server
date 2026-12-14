@@ -206,10 +206,16 @@ _INVERSE_CURRENCY = {"USD": ("dollar", "usd"), "EUR": ("euro",),
 def _candidates(text: str, min_pkr: float | None = None,
                 commodity: str | None = None):
     """All price candidates in a text: (display, value, unit,
-    near_unit, fresh_context). Rate patterns first, then the generic
-    amounts. A PKR value below min_pkr is an inverse rate (1 PKR =
-    0.0036 USD) — skipped for currency commodities (dollar/euro/
-    pound); the inverse-rate pattern below converts it instead.
+    near_unit, fresh, stale, near_com, day_label). day_label is
+    the day-of-month label in the amount's own clause (or None) —
+    _pick turns it into the supersession rule. Candidates whose
+    nearest product is a DIFFERENT fuel (LDO/kerosene/HOBC for a
+    diesel/petrol question) are not returned at all: another
+    product's price is never the asked price. Rate patterns
+    first, then the generic amounts. A PKR value below min_pkr
+    is an inverse rate (1 PKR = 0.0036 USD) — skipped for
+    currency commodities (dollar/euro/pound); the inverse-rate
+    pattern below converts it instead.
     The unit is read ONLY after the amount (<= 20 chars): a unit
     40 chars away belongs to another number (live 2026-12-14
     ~08:50 PKT: "$3,782.90 per gram" — the ounce price with a
@@ -352,9 +358,15 @@ def _candidates(text: str, min_pkr: float | None = None,
         month" / "previous", a year other than this one ("USD to
         PKR rate history 2023: Rs 285.05" — live 2026-12-14 ~12:15
         PKT), or a date label naming an EARLIER day of this month
-        (value-date rule, Deploy C 2026-12-15 — fuel only, see
-        below: a spot quote dated yesterday is the latest
-        available quote, not a superseded rate). A value
+        (value-date supersession, Deploy C 2026-12-15 — see
+        _pick: a date label marks a value stale ONLY when a
+        NEWER-labelled value exists in the same band. A bare
+        day<today check is wrong both ways: it kills a current
+        Dec-14 spot quote (silver $42.05, live 2026-12-15
+        ~00:29 PKT no-price) and it cannot tell a superseded
+        fuel rate from a current one. The day label itself is
+        returned per candidate (8th tuple element) and _pick
+        applies the supersession there). A value
         stated for another date is a history row, never today's
         price — no matter how fresh the article carrying it is.
         The clause cut keeps this to the value's own row: "from 12
@@ -373,38 +385,31 @@ def _candidates(text: str, min_pkr: float | None = None,
         for m in re.finditer(r"\b(19\d{2}|20\d{2})\b", window):
             if int(m.group(0)) != _today_pkt().year:
                 return True
-        # VALUE-DATE RULE (Deploy C, 2026-12-15) — FUEL ONLY
-        # (petrol/diesel): the Dec 14/15 OGRA revision tables list
-        # many rates side by side (311/313/315/323/328/332/...) and
-        # the old rows outvoted the current rate on volume alone —
-        # live 2026-12-14: diesel answered Rs 332, the Dec 10
-        # rate. A fuel value labelled with an earlier day of THIS
-        # month ("10 December ... Rs332", "14 December ...
-        # Rs328" on Dec 15) is a history-table row, not today's
-        # price. A value labelled with TODAY's date ("effective
-        # December 15" for Rs 323) is not stale. "from 12
-        # December" as a start date is stale on Dec 15 (the
-        # Dec 12 revision was superseded) — and on Dec 14 it
-        # was protected by the clause cut, since "effective
-        # December 12" sits after a comma.
-        # NOT applied to spot commodities (gold/silver): a spot
-        # quote dated yesterday IS the latest available quote —
-        # the market has not traded today yet — so a Dec 14
-        # label on $42.05 is current, not superseded (live
-        # 2026-12-15 ~00:29 PKT: the rule marked every silver
-        # quote stale and the price path returned no-price).
-        if commodity in ("petrol", "diesel"):
-            _day = _attached_day(window)
-            if _day is not None and _day < _today_pkt().day:
-                return True
+        # The value-date rule used to live here (a day label
+        # earlier than today => stale). It is now the supersession
+        # rule in _pick: _stale cannot know whether a newer-labelled
+        # value exists in the mix, and a bare day<today check kills
+        # current spot quotes (silver) while missing superseded fuel
+        # rates. This function keeps only the generic markers.
         return False
 
-    def _near_commodity(start: int, end: int) -> bool:
-        """True when the ASKED commodity's name is the NEAREST
-        commodity word to the amount, inside its own clause — the
-        price next to its own name, not a neighbour's price in the
-        same snippet ("Petrol Rs 313, Diesel Rs 328": 328's nearest
-        word is diesel, so it gets no petrol bonus). Words match
+    def _day_label(start: int, end: int) -> int | None:
+        """Day-of-month label in the amount's own clause (same
+        60-char clause-cut window _stale uses), or None. _pick
+        turns it into the supersession rule: a value is stale
+        only when a NEWER-labelled value exists in the band."""
+        return _attached_day(_back(start, 60) + " " + _fwd(end, 60))
+
+    def _nearest_word(start: int, end: int):
+        """Nearest commodity word to the amount, inside its own
+        clause: (word, is_asked) or (None, False). Ordering is
+        (distance, -len(word), not_asked): the LONGEST phrase at
+        the closest distance wins, so "light speed diesel" (LDO)
+        beats the bare word "diesel" inside it at the same
+        position — the bare word used to win the tie and hand the
+        light-diesel price the HSD proximity bonus (live
+        2026-12-15 ~00:43 PKT: LDO Rs 159.76 won every diesel
+        probe). Asked-ness breaks remaining ties. Words match
         WHOLE-WORD only: substring matching made "rice" match
         inside "price", so "Diesel price is Rs 332" scored False
         — the nearest 'commodity word' was rice-in-price (live
@@ -412,7 +417,7 @@ def _candidates(text: str, min_pkr: float | None = None,
         price Rs 313 win a diesel question)."""
         words = _COMMODITY_WORDS.get(commodity or "", ())
         if not words:
-            return False
+            return None, False
         back, fwd = _back(start, 40), _fwd(end, 40)
         # "and"/"aur" joins two clauses ("Petrol falls ... and diesel
         # from ...") — commodity attribution must not cross it
@@ -425,21 +430,54 @@ def _candidates(text: str, min_pkr: float | None = None,
         all_words = set()
         for ws in _COMMODITY_WORDS.values():
             all_words.update(ws)
-        best = None  # (distance, not_asked) — asked wins ties
+        best = None  # (distance, -len(word), not_asked, word)
         for w in all_words:
             pat = re.compile(r"\b" + re.escape(w) + r"\b")
             ms = list(pat.finditer(back))
             if ms:
                 m = ms[-1]
-                cand = (len(back) - m.end(), w not in words)
+                cand = (len(back) - m.end(), -len(w),
+                        w not in words, w)
                 if best is None or cand < best:
                     best = cand
             m = pat.search(fwd)
             if m is not None:
-                cand = (m.start(), w not in words)
+                cand = (m.start(), -len(w), w not in words, w)
                 if best is None or cand < best:
                     best = cand
-        return bool(best is not None and not best[1])
+        if best is None:
+            return None, False
+        return best[3], not best[2]
+
+    def _near_commodity(start: int, end: int) -> bool:
+        """True when the ASKED commodity's name is the NEAREST
+        commodity word to the amount, inside its own clause — the
+        price next to its own name, not a neighbour's price in the
+        same snippet ("Petrol Rs 313, Diesel Rs 328": 328's nearest
+        word is diesel, so it gets no petrol bonus)."""
+        word, is_asked = _nearest_word(start, end)
+        return bool(word is not None and is_asked)
+
+    _FUEL_COMPETING = ("petrol", "diesel", "ldo", "kerosene", "hobc")
+
+    def _is_other_fuel_product(start: int, end: int) -> bool:
+        """True when the value's nearest product is a DIFFERENT
+        fuel (light diesel oil / LDO, kerosene, hi-octane, or the
+        other of petrol/diesel) — the price belongs to that
+        product, never to the asked one, so it is not a candidate
+        at all (denying it the proximity bonus was not enough:
+        live 2026-12-15 ~00:43 PKT, LDO Rs 159.76 outvoted HSD
+        Rs 323 on volume alone). Fuel questions only; other
+        commodities keep the existing near_com weighting."""
+        if commodity not in ("petrol", "diesel"):
+            return False
+        word, is_asked = _nearest_word(start, end)
+        if word is None or is_asked:
+            return False
+        for key, ws in _COMMODITY_WORDS.items():
+            if word in ws and key in _FUEL_COMPETING:
+                return True
+        return False
     for m in _RATE_RE.finditer(text):
         if _is_old_price(*m.span(1)):
             continue  # the "from" value of "from X to Y", never the price
@@ -448,9 +486,12 @@ def _candidates(text: str, min_pkr: float | None = None,
             continue
         if min_pkr is not None and val < min_pkr:
             continue
+        if _is_other_fuel_product(*m.span(1)):
+            continue  # another fuel's price (LDO/kerosene/HOBC)
         out.append((f"Rs {m.group(1)}", val, "", True,
                     _fresh(*m.span(1)), _stale(*m.span(1)),
-                    _near_commodity(*m.span(1))))
+                    _near_commodity(*m.span(1)),
+                    _day_label(*m.span(1))))
     for m in _NUM_BEFORE_PKR_RE.finditer(text):
         if _is_old_price(*m.span(1)):
             continue  # the "from" value of "from X to Y", never the price
@@ -459,9 +500,12 @@ def _candidates(text: str, min_pkr: float | None = None,
             continue
         if min_pkr is not None and val < min_pkr:
             continue
+        if _is_other_fuel_product(*m.span(1)):
+            continue  # another fuel's price (LDO/kerosene/HOBC)
         out.append((f"Rs {m.group(1)}", val, "", True,
                     _fresh(*m.span(1)), _stale(*m.span(1)),
-                    _near_commodity(*m.span(1))))
+                    _near_commodity(*m.span(1)),
+                    _day_label(*m.span(1))))
     if commodity in ("dollar", "usd", "euro", "pound"):
         for m in _INVERSE_RATE_RE.finditer(text):
             cur = m.group(2).upper()
@@ -476,12 +520,15 @@ def _candidates(text: str, min_pkr: float | None = None,
             val = round(1.0 / rate, 2)
             out.append((f"Rs {val}", val, "", True,
                         _fresh(*m.span(1)), _stale(*m.span(1)),
-                        _near_commodity(*m.span(1))))
+                        _near_commodity(*m.span(1)),
+                        _day_label(*m.span(1))))
     for m in _AMOUNT_RE.finditer(text):
         if _is_change(m.start(), m.end()):
             continue  # a move ("fell $15.20", "Rs5 decline"), never the price
         if _is_old_price(m.start(), m.end()):
             continue  # the "from" value of "from X to Y", never the price
+        if _is_other_fuel_product(m.start(), m.end()):
+            continue  # another fuel's price (LDO/kerosene/HOBC)
         amt = m.group(0).strip()
         val = _amount_value(amt)
         if val is None or val <= 0:
@@ -517,7 +564,8 @@ def _candidates(text: str, min_pkr: float | None = None,
             display = amt
         out.append((display, val, unit, bool(unit_m),
                     _fresh(*m.span(0)), _stale(*m.span(0)),
-                    _near_commodity(*m.span(0))))
+                    _near_commodity(*m.span(0)),
+                    _day_label(*m.span(0))))
     return out
 
 
@@ -599,7 +647,9 @@ _COMMODITY_WORDS = {
     "gold": ("gold", "sona"), "sona": ("gold", "sona"),
     "dollar": ("dollar", "usd"), "usd": ("dollar", "usd"),
     "euro": ("euro", "eur"), "pound": ("pound", "gbp"),
-    "petrol": ("petrol",), "diesel": ("diesel",),
+    "petrol": ("petrol",), "diesel": ("diesel", "hsd",
+                                     "high speed diesel",
+                                     "high-speed diesel"),
     "bitcoin": ("bitcoin", "btc"), "btc": ("bitcoin", "btc"),
     "ethereum": ("ethereum", "eth"), "eth": ("ethereum", "eth"),
     "silver": ("silver", "chandi"), "chandi": ("silver", "chandi"),
@@ -616,7 +666,12 @@ _COMMODITY_WORDS = {
     # Rs193.61" contains the word "diesel", and "kerosene Rs241.41" /
     # "hi-octane Rs385" share the "per litre" unit (Deploy C live
     # 0/11: the guard compared them all against diesel Rs 328).
-    "ldo": ("light diesel oil", "ldo"),
+    # "light speed diesel" / "light diesel" are LDO spellings too —
+    # without them the word "diesel" inside them scored as the ASKED
+    # product (live 2026-12-15 ~00:43 PKT: light diesel oil Rs 159.76
+    # won every diesel probe).
+    "ldo": ("light diesel oil", "light speed diesel", "light diesel",
+            "ldo"),
     "kerosene": ("kerosene", "sko"),
     "hobc": ("hi-octane", "hobc", "high octane"),
 }
@@ -817,8 +872,32 @@ def research_price(commodity: str, subject: str, client=None,
         # Bitcoin "$68,974" vs "$81,516" across runs, both wrong — true
         # BTC ~$47,600).
         votes = {}
+        # SUPERSESSION (Deploy C, 2026-12-15): a value labelled
+        # with an earlier day is stale ONLY when a NEWER-labelled
+        # value exists in this band — the newest day label seen
+        # across all candidates. A bare day<today check is wrong
+        # both ways: it kills a current Dec-14 spot quote (silver
+        # $42.05 is the latest available quote — the market has
+        # not traded today yet; live 2026-12-15 ~00:29 PKT the
+        # old rule returned no-price for silver) and it lets a
+        # superseded fuel rate survive when no label sits next to
+        # it. With supersession: silver $57.69 (Dec 12) is stale
+        # because Dec-14 quotes exist, while $42.05 (Dec 14, the
+        # newest label) is current; fuel Rs 313/328 (Dec 14) are
+        # stale because Dec-15 labels exist, while Rs 311/323
+        # (Dec 15) are current. A value with no day label is
+        # never stale by this rule.
+        cand_lists = []
+        newest_day = None
         for idx, (text, pub, age_days) in enumerate(pick_texts):
             clean = research.sanitize_fetched_text(text)
+            cands = _candidates(clean, min_pkr, commodity)
+            cand_lists.append((idx, text, pub, age_days, clean, cands))
+            for c in cands:
+                if len(c) > 7 and c[7] is not None:
+                    newest_day = c[7] if newest_day is None else max(
+                        newest_day, c[7])
+        for idx, text, pub, age_days, clean, cands in cand_lists:
             seen = set()
             # Recency decay (live 2026-12-14 ~13:46 PKT): the 3-day
             # window admits the Dec 11 revision articles, where the OLD
@@ -830,8 +909,13 @@ def research_price(commodity: str, subject: str, client=None,
             # (Rs 332) without dropping either. The fresh/stale
             # machinery still decides ties inside one text.
             decay = _RECENCY_DECAY[min(age_days, len(_RECENCY_DECAY) - 1)]
-            for display, val, unit, near_unit, fresh, stale, near_com in (
-                    _candidates(clean, min_pkr, commodity)):
+            for display, val, unit, near_unit, fresh, stale, near_com, day in (
+                    cands):
+                # Supersession: an earlier-day label is stale only
+                # against a newer label in this band (see above).
+                if (day is not None and newest_day is not None
+                        and day < newest_day):
+                    stale = True
                 # A bare value votes under its canonical unit (see
                 # _CANONICAL_UNIT): "Rs328." and "Rs 328 per litre"
                 # are the same quote and must not split the vote. The
@@ -841,7 +925,7 @@ def research_price(commodity: str, subject: str, client=None,
                 # not a disagreement — without the currency in the key
                 # the guard compared them and killed every price live.
                 # Currency is read off the display (the _candidates
-                # 7-tuple is untouched): "$..." -> $, "Rs ..." -> Rs,
+                # 8-tuple is untouched): "$..." -> $, "Rs ..." -> Rs,
                 # bare -> the canonical currency.
                 currency = ("$" if display.startswith("$")
                             else "Rs" if display.startswith("Rs")
