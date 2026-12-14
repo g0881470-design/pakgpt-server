@@ -999,10 +999,18 @@ def test_circle_area_render():
 
 
 def test_greeting_english_words_ur_latn_chat():
-    """Battery #2: 'Hi, how are you?' typed into a ur-Latn chat must
-    come back Roman Urdu (the app's chat language governs — Roman
-    Urdu speakers greet in English words). The old reply_language
-    let 'en' detection beat the hint."""
+    """Battery #2 (REVISED 2026-12-14, FL-01 — this test was
+    REVERSED): 'Hi, how are you?' typed into a ur-Latn chat comes
+    back ENGLISH. The reply is in the language the user actually
+    typed (owner rule: reply in the SAME language asked; 1M battery
+    spec §3; FL-01 Q2). The 2026-12-13 version of this test expected
+    Roman Urdu (the app's chat language governs — "Roman Urdu
+    speakers greet in English words"), and it directly contradicts
+    FL-01 Q2, which sends the SAME message with the SAME ur-Latn
+    hint and expects English. FL-01 (newer, and the shipping gate)
+    wins: a STRONG English detection (2+ English function words)
+    beats the hint. A bare 'Hi' / 'Hello' (no function word) still
+    follows the hint."""
     import uuid as _uuid
     from fastapi.testclient import TestClient
     from app.main import app as _app
@@ -1014,8 +1022,19 @@ def test_greeting_english_words_ur_latn_chat():
         headers={"Authorization": "Bearer " + token})
     assert r.status_code == 200, r.text[:200]
     a = r.json()["answer"].lower()
-    assert "alhamdulillah" in a or "theek" in a, r.json()["answer"]
-    assert "i'm great" not in a and "how's your day" not in a, \
+    # The reply must be ENGLISH (FL-01: the language actually
+    # typed wins over the hint). The greeting pool's English
+    # variants are "I'm doing well" / "How are things going" /
+    # "I'm great" / "Hi there" / "How are you" — accept any of
+    # them; the point is the language, not one fixed phrase.
+    # (Widened 2026-12-14: the live reply "Hello! I'm doing
+    # well, thank you! How are things going with you?" is
+    # correct English but matched none of the old needles.)
+    assert ("i'm great" in a or "hi there" in a
+            or "how are you" in a or "i'm doing well" in a
+            or "how are things going" in a), \
+        r.json()["answer"]
+    assert "alhamdulillah" not in a and "theek" not in a, \
         r.json()["answer"]
 
 
