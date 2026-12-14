@@ -331,7 +331,7 @@ def test_fa_single_snippet_value_is_verified(monkeypatch):
             "origin": "tavily",
             "answer": "Diesel prices vary by region.",
             "results": [
-                {"content": "High-speed diesel costs Rs 328 per litre from 12 December.",
+                {"content": "High-speed diesel costs Rs 323 per litre today.",
                  "title": "t", "url": "https://x", "published_date": today}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": today, "publisher": "Tavily"}],
@@ -342,7 +342,7 @@ def test_fa_single_snippet_value_is_verified(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 328", found
+    assert found["value"] == "Rs 323", found
 
 
 def test_fa_miss_is_not_cached(monkeypatch):
@@ -771,13 +771,23 @@ def test_r4_candidates_stale_flags():
     by_val = {round(v, 2): (f, s) for _d, v, _u, _n, f, s, _c in cands}
     assert by_val[390.79] == (False, True), by_val
     assert by_val[313.0] == (False, False), by_val
-    # December is the current month: a December value is never stale
-    # by name, and "from 12 December" is the CURRENT price's start
-    # date, not a history label.
+    # "from <today>" is the CURRENT price's start date, not a
+    # history label; "from <an earlier day>" is a superseded
+    # revision (Deploy C, 2026-12-15: on Dec 14 "from 12 December"
+    # was current for Rs 328; on Dec 15 it is stale — the Dec 15
+    # revision Rs 323 superseded it).
+    from datetime import timedelta as _td
+    _t = prices_mod._today_pkt()
+    _today_s = _t.strftime("%d %B")
+    _old_s = (_t - _td(days=3)).strftime("%d %B")
     cands = prices_mod._candidates(
-        "High-speed diesel costs Rs 328 per litre from 12 December.",
+        f"High-speed diesel costs Rs 323 per litre from {_today_s}.",
         commodity="diesel")
     assert cands[0][5] is False, cands
+    cands = prices_mod._candidates(
+        f"High-speed diesel costs Rs 328 per litre from {_old_s}.",
+        commodity="diesel")
+    assert cands[0][5] is True, cands
     # "Dec 9 high" carries no today-marker, so it is not fresh —
     # it loses a vote to a fresh-stated price (see the vote test).
     cands = prices_mod._candidates("Dec 9 high $3,881 per ounce",
@@ -1156,7 +1166,10 @@ def test_r7_two_day_old_revision_still_returns_price(monkeypatch):
     carry the current diesel price Rs 328; a November row carries
     Rs 353. The 2-day-old revision must win; the November row must
     lose on its stale marker. FAILS on the old 1-day window (the
-    snippets are dropped, only the answer remains, unverified)."""
+    snippets are dropped, only the answer remains, unverified).
+    (2026-12-15 update: the frozen Dec 12/Dec 14 dates are now
+    relative — the mechanism is a 2-day-old revision stating
+    TODAY's price vs a November row; the current price is Rs 323.)"""
     from datetime import date as _date, timedelta as _td
     prices_mod.cache.RESEARCH_CACHE.clear()
     today = _date.today()
@@ -1166,10 +1179,9 @@ def test_r7_two_day_old_revision_still_returns_price(monkeypatch):
     def fake_collect(query, client=None, deadline=None, parallel=None):
         return [(0, "tavily", {
             "origin": "tavily",
-            "answer": "Diesel price in Pakistan is Rs 328 per litre.",
+            "answer": "Diesel price in Pakistan is Rs 323 per litre.",
             "results": [
-                {"content": "High-speed diesel costs Rs 328 per litre "
-                            "from 12 December 2026.",
+                {"content": "High-speed diesel costs Rs 323 per litre today.",
                  "title": "t", "url": "https://x",
                  "published_date": two_days_ago},
                 {"content": "Diesel was Rs 353 per litre in November.",
@@ -1177,13 +1189,13 @@ def test_r7_two_day_old_revision_still_returns_price(monkeypatch):
                  "published_date": two_days_ago}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": today_s, "publisher": "Tavily"}],
-            "evidence": "Diesel price in Pakistan is Rs 328 per litre.",
+            "evidence": "Diesel price in Pakistan is Rs 323 per litre.",
         })]
 
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 328", found
+    assert found["value"] == "Rs 323", found
     assert found["unit"] == "per litre", found
 
 
@@ -1218,8 +1230,7 @@ def test_r7_current_date_markers_are_dynamic():
     """Today's date in 'D Mon' form must count as a fresh marker —
     computed at runtime, whatever today is (the old hardcoded
     '14 dec' only ever matched Dec 14)."""
-    from datetime import date as _date
-    today = _date.today()
+    today = prices_mod._today_pkt()
     marker = "%d %s" % (today.day, today.strftime("%b").lower())
     cands = prices_mod._candidates(
         "Gold is $3,753.80 per ounce, %s." % marker, commodity="gold")
@@ -1268,7 +1279,10 @@ def test_r8_bare_from_is_still_a_price():
 def test_r8_newer_revision_outvotes_older(monkeypatch):
     """The exact live failure, replayed: a 3-day-old (Dec 11) result
     states the old Rs 332 as 'today'; a 2-day-old (Dec 12) result
-    states Rs 328. Recency decay + the pair rule must return 328."""
+    states Rs 328. Recency decay + the pair rule must return 328.
+    (2026-12-15 update: frozen Dec 11/Dec 12 dates are now
+    relative — the mechanism is a 2-day-old result stating TODAY's
+    price (Rs 323) vs a 3-day-old result stating the old Rs 332.)"""
     from datetime import date as _date, timedelta as _td
     prices_mod.cache.RESEARCH_CACHE.clear()
     today = _date.today()
@@ -1279,10 +1293,9 @@ def test_r8_newer_revision_outvotes_older(monkeypatch):
     def fake_collect(query, client=None, deadline=None, parallel=None):
         return [(0, "tavily", {
             "origin": "tavily",
-            "answer": "Diesel price in Pakistan is Rs 328 per litre.",
+            "answer": "Diesel price in Pakistan is Rs 323 per litre.",
             "results": [
-                {"content": "High-speed diesel costs Rs 328 per litre "
-                            "from 12 December 2026.",
+                {"content": "High-speed diesel costs Rs 323 per litre today.",
                  "title": "t", "url": "https://x",
                  "published_date": two_days_ago},
                 {"content": "Diesel costs Rs 332 per litre today.",
@@ -1290,13 +1303,13 @@ def test_r8_newer_revision_outvotes_older(monkeypatch):
                  "published_date": three_days_ago}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": today_s, "publisher": "Tavily"}],
-            "evidence": "Diesel price in Pakistan is Rs 328 per litre.",
+            "evidence": "Diesel price in Pakistan is Rs 323 per litre.",
         })]
 
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 328", found
+    assert found["value"] == "Rs 323", found
 
 
 # ---------------------------------------------------------------------------
@@ -1813,3 +1826,135 @@ def test_deploy_c_wild_outlier_does_not_veto(monkeypatch):
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
     assert found["value"] == "Rs 328", found
+
+
+# ---------------------------------------------------------------------------
+# Deploy C, Dec 15 (2026-12-15 ~00:10 PKT): OGRA rates change at midnight
+# (petrol Rs 311, diesel Rs 323, effective Dec 15) and the engine
+# answered Dec 14's stale values (diesel Rs 332, petrol Rs 313,
+# silver $46.02, gold $3,730.84). Root causes fixed here:
+# (a) date.today() is the SERVER's UTC date — at 00:05 PKT it is
+# still Dec 14, so the Dec 15 rates got no fresh bonus;
+# (b) history-table rows ("10 December ... Rs332") outvoted the
+# current rate on volume — a value labelled with an earlier day of
+# this month is now stale (value-date rule);
+# (c) the display date printed the source date ("14 Dec 2026")
+# under a Dec 15 price — it now prints the PKT date.
+# ---------------------------------------------------------------------------
+def test_deploy_c_pkt_today_is_user_date():
+    """_today_pkt() is the Asia/Karachi calendar date, and the
+    fresh-date markers are built from it (not the server's UTC
+    date)."""
+    from datetime import datetime, timezone, timedelta
+    pkt = (datetime.now(timezone.utc) + timedelta(hours=5)).date()
+    assert prices_mod._today_pkt() == pkt
+    markers = prices_mod._current_date_markers()
+    assert f"{pkt.day} {pkt.strftime('%b').lower()}" in markers
+    assert f"{pkt.strftime('%B').lower()} {pkt.day}" in markers
+
+
+def test_deploy_c_earlier_december_day_is_stale():
+    """A value labelled with an earlier day of this month is a
+    history-table row (stale=True); a value labelled with today,
+    or with no date, is not."""
+    from datetime import timedelta
+    t = prices_mod._today_pkt()
+    d_yday = (t - timedelta(days=1)).strftime("%d %B")
+    d_5ago = (t - timedelta(days=5)).strftime("%d %B")
+    d_today = t.strftime("%d %B")
+    cands = prices_mod._candidates(
+        f"Daily revisions: {d_yday} petrol Rs311 diesel Rs323; "
+        f"{d_5ago} petrol Rs315 diesel Rs332.", None, "diesel")
+    by_val = {round(c[1], 2): (c[4], c[5]) for c in cands}
+    assert by_val[323.0][1] is True, cands   # yesterday's row: stale
+    assert by_val[332.0][1] is True, cands   # 5 days ago: stale
+    cands = prices_mod._candidates(
+        f"High speed diesel costs Rs 323.00 per litre today, "
+        f"effective {d_today}.", None, "diesel")
+    assert cands[0][5] is False, cands      # today's price: not stale
+    assert cands[0][4] is True, cands       # ... and fresh
+
+
+def test_deploy_c_dec15_mix_returns_323(monkeypatch):
+    """REGRESSION (Deploy C live 2/11, 2026-12-15 ~00:05 PKT): the
+    Dec 15 mix — new-revision articles (diesel Rs323 from today),
+    a history table (yesterday Rs328, 5 days ago Rs332), other
+    products' prices, and a "today" sentence — must return
+    Rs 323 (the rate in effect TODAY), never 328/332 and never
+    no-price."""
+    from datetime import date as _date, timedelta as _td
+    today = prices_mod._today_pkt()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+    dstr = lambda n: (today - _td(days=n)).strftime("%d %B")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 323 per litre.",
+            "results": [
+                {"content": "Petrol down Rs2 to Rs311, diesel down Rs5 to Rs323 "
+                            f"per litre, effective {dstr(0)}. Kerosene Rs241.41 "
+                            "per litre, light diesel oil Rs193.61.",
+                 "title": "t", "url": "https://x", "published_date": d(1)},
+                {"content": f"Daily revisions: {dstr(1)} petrol Rs313 diesel "
+                            f"Rs328; {dstr(5)} petrol Rs315 diesel Rs332.",
+                 "title": "t2", "url": "https://y", "published_date": d(0)},
+                {"content": "High speed diesel costs Rs 323.00 per litre today, "
+                            "the same in every city.",
+                 "title": "t3", "url": "https://z", "published_date": d(0)}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": d(0), "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 323 per litre.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 323", found
+
+
+def test_deploy_c_display_date_is_pkt_today(monkeypatch):
+    """The price reply's as-of date is TODAY (PKT) — the date the
+    price is for — not the date of the (yesterday-evening) article
+    announcing it."""
+    from datetime import date as _date, timedelta as _td
+    today = prices_mod._today_pkt()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 323 per litre.",
+            "results": [
+                {"content": "High speed diesel costs Rs 323.00 per litre today.",
+                 "title": "t", "url": "https://x", "published_date": d(1)}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": d(1), "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 323 per litre.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["date"] == today.strftime("%d %b %Y"), found
+
+
+def test_deploy_c_silver_dec15_spot(monkeypatch):
+    """Silver: stale $57.69 / wrong $46.02 vs current $42.05
+    (Dec 15 spot, verified live 2026-12-15 ~00:10 PKT:
+    GoldPrice/Metals.dev $42.05, corroborated $42.02)."""
+    fake = _deploy_c_collect(
+        "Silver is trading at $46.02 per ounce today.",
+        [
+            ("Silver price today is $57.69 per ounce.", "2026-12-12"),
+            ("Silver fell to $42.05 per ounce on December 14, 2026.", "2026-12-14"),
+            ("Silver is $42.05 per ounce today.", "2026-12-14"),
+        ])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("silver", "silver price today")
+    assert found is not None, found
+    assert found["value"] == "$42.05", found
+    assert found["unit"] == "per ounce", found

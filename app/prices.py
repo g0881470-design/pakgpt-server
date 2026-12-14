@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import re
 import time
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from . import cache, research, search
 from .research_engine import parse_date
@@ -349,15 +349,15 @@ def _candidates(text: str, min_pkr: float | None = None,
     def _stale(start: int, end: int) -> bool:
         """True when a history marker sits in the amount's own
         clause: a past-month name ("Nov 2026: Rs 390.79"), "last
-        month" / "previous", or a year other than this one ("USD to
+        month" / "previous", a year other than this one ("USD to
         PKR rate history 2023: Rs 285.05" — live 2026-12-14 ~12:15
-        PKT). A value stated for another date is a history row,
-        never today's price — no matter how fresh the article
-        carrying it is. December is never stale by name (it is the
-        current month); a December-old value ("Dec 9 high") loses
-        on the fresh-context bonus instead — "from 12 December" is
-        a start date of the CURRENT price, not a history label."""
-        window = _back(start, 30) + " " + _fwd(end, 60)
+        PKT), or a date label naming an EARLIER day of this month
+        (value-date rule, Deploy C 2026-12-15 — see below). A value
+        stated for another date is a history row, never today's
+        price — no matter how fresh the article carrying it is.
+        The clause cut keeps this to the value's own row: "from 12
+        December" after a comma does not stain the amount."""
+        window = _back(start, 60) + " " + _fwd(end, 60)
         if _PAST_MONTH_RE.search(window):
             return True
         # History WORDS (Deploy C): "Rs 378 ... in the old
@@ -369,8 +369,25 @@ def _candidates(text: str, min_pkr: float | None = None,
         if _HISTORY_WORD_RE.search(window):
             return True
         for m in re.finditer(r"\b(19\d{2}|20\d{2})\b", window):
-            if int(m.group(0)) != date.today().year:
+            if int(m.group(0)) != _today_pkt().year:
                 return True
+        # VALUE-DATE RULE (Deploy C, 2026-12-15): the Dec 14/15
+        # OGRA revision tables list many rates side by side
+        # (311/313/315/323/328/332/335/337/340/341/342) and the
+        # old rows outvoted the current rate on volume alone —
+        # live 2026-12-14: diesel answered Rs 332, the Dec 10
+        # rate. A value labelled with an earlier day of THIS
+        # month ("10 December ... Rs332", "14 December ...
+        # Rs328" on Dec 15) is a history-table row, not today's
+        # price. A value labelled with TODAY's date ("effective
+        # December 15" for Rs 323) is not stale. "from 12
+        # December" as a start date is stale on Dec 15 (the
+        # Dec 12 revision was superseded) — and on Dec 14 it
+        # was protected by the clause cut, since "effective
+        # December 12" sits after a comma.
+        _day = _attached_day(window)
+        if _day is not None and _day < _today_pkt().day:
+            return True
         return False
 
     def _near_commodity(start: int, end: int) -> bool:
@@ -595,6 +612,51 @@ _COMMODITY_WORDS = {
     "hobc": ("hi-octane", "hobc", "high octane"),
 }
 
+def _today_pkt() -> date:
+    """The USER's calendar date (Asia/Karachi, UTC+5 — Pakistan has
+    no DST, so a fixed +5h offset is exact). The server clock is
+    UTC: at 00:05 PKT it is still the previous day in UTC, so
+    date.today() made the engine answer Dec 14's rates on Dec 15
+    (live 2026-12-15 ~00:05 PKT: diesel Rs 332, petrol Rs 313 —
+    both Dec 14's stale values — and the Dec 15 OGRA rates
+    Rs 323/Rs 311 got no fresh bonus). ALL price-date logic
+    (fresh markers, stale checks, display date, source-age
+    windows) uses PKT, never the server's UTC date."""
+    return (datetime.now(timezone.utc) + timedelta(hours=5)).date()
+
+
+_MONTH_NUM = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5,
+              "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10,
+              "nov": 11, "dec": 12}
+
+
+def _attached_day(window: str) -> int | None:
+    """Day-of-month of a date label in the window, if it names a day
+    of the CURRENT month (PKT). Returns the LATEST such day found,
+    or None when no current-month label is present. Forms covered:
+    "10 December", "Dec 10", ISO "2026-12-10", slash "10/12/2026".
+    A label in another month/year is not returned (past months are
+    caught by _PAST_MONTH_RE, other years by the year check)."""
+    t = _today_pkt()
+    w = (window or "").lower()
+    days: list[int] = []
+    for m in re.finditer(r"\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b", w):
+        if int(m.group(1)) == t.year and int(m.group(2)) == t.month:
+            days.append(int(m.group(3)))
+    for m in re.finditer(r"\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b", w):
+        if int(m.group(3)) == t.year and int(m.group(2)) == t.month:
+            days.append(int(m.group(1)))
+    for m in re.finditer(
+            r"\b(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b", w):
+        if _MONTH_NUM[m.group(2)[:3]] == t.month:
+            days.append(int(m.group(1)))
+    for m in re.finditer(
+            r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s*(\d{1,2})\b", w):
+        if _MONTH_NUM[m.group(1)[:3]] == t.month:
+            days.append(int(m.group(2)))
+    return max(days) if days else None
+
+
 def _current_markers():
     """Words that mark a value as the CURRENT price (not a
     history-table row): the current price is stated as "now",
@@ -610,9 +672,9 @@ _WORD_MARKERS = ("today", "now", "current", "latest", "aaj", "effective")
 
 
 def _current_date_markers():
-    """Today's date in the forms sources use ('14 dec',
-    'december 14', 'dec 14') — computed at runtime."""
-    t = date.today()
+    """Today's date (PKT — see _today_pkt) in the forms sources use
+    ('15 dec', 'december 15', 'dec 15') — computed at runtime."""
+    t = _today_pkt()
     mon_short = t.strftime("%b").lower()  # "dec"
     mon_long = t.strftime("%B").lower()   # "december"
     return (f"{t.day} {mon_short}", f"{mon_long} {t.day}",
@@ -652,7 +714,7 @@ def research_price(commodity: str, subject: str, client=None,
     if deadline is None:
         deadline = time.monotonic() + 10
     hits = search.collect_sources(subject, client=client, deadline=deadline)
-    today = date.today()
+    today = _today_pkt()
     newest = None
     texts = []  # (text, publisher, age_days) from fresh hits only
     for _prio, _origin, hit in hits:
@@ -867,7 +929,17 @@ def research_price(commodity: str, subject: str, client=None,
                     return None
             result = {"commodity": commodity, "value": display,
                       "unit": unit,
-                      "date": newest.strftime("%d %b %Y") if newest else "",
+                      # The DISPLAY date is the date the price is
+                      # FOR — today (PKT). The sources announcing
+                      # it are usually dated yesterday evening
+                      # (the Dec 15 OGRA rates were announced
+                      # Dec 14), so newest.strftime would print
+                      # "14 Dec 2026" under a Dec 15 price — the
+                      # user asks "aaj ka price" and must see
+                      # today's date. The sources list below keeps
+                      # the ACTUAL source date (the quality gate's
+                      # no_invention check reads it from there).
+                      "date": _today_pkt().strftime("%d %b %Y"),
                       # The quality gate's no_invention rule requires
                       # a "published" date on >= 1 source for any
                       # research_* origin — without it the gate fails
