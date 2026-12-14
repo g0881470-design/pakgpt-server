@@ -145,6 +145,24 @@ def load_kb() -> list:
         _DICT = {}
         qa = []
         for entry in _KB:
+            # Garbage artifact (Round 4 D-05/D-16): a MULTI-WORD
+            # entry whose ANSWER is inside its own trigger ("tum
+            # kahan ho" -> "kahan ho") is a question answering
+            # itself. It matched every "tum ... ho" question ("Tum
+            # ChatGPT ho ya kuch aur" came back as the bare fragment
+            # "kahan ho"). Drop it at load time. Single-word entries
+            # are dictionary pairs ("school" -> "School") and stay —
+            # the filter must not eat them (test_health: dict_pairs
+            # == 38). The JOKE / QUOTE sentinels are intentional (the
+            # pipeline dispatches on them) and stay.
+            _ans_norm = re.sub(r"[^a-z0-9 ]", " ",
+                               entry["answer"].lower()).strip()
+            _trg_norm = re.sub(r"[^a-z0-9 ]", " ",
+                               entry["trigger"].lower()).strip()
+            if len(entry["trigger"].split()) > 1 and _ans_norm \
+                    and _ans_norm not in ("JOKE", "QUOTE") \
+                    and _ans_norm in _trg_norm:
+                continue
             if len(entry["trigger"].split()) == 1 \
                     and len(entry["answer"].split()) <= 2:
                 _DICT[entry["trigger"].lower()] = entry["answer"]
@@ -220,9 +238,16 @@ def search(question: str, top_n: int = 1):
         # shared word scored a perfect 1.0 and the literal sentinel
         # answer "JOKE" was returned for "What about Joke economy?".
         # A one-token trigger that came from a multi-word phrase only
-        # counts when the whole phrase is actually in the question.
+        # counts when the whole phrase is actually in the question —
+        # OR the question has no content beyond the trigger's tokens:
+        # "song kya hota hai" translates to "song what is", whose
+        # tokens are exactly {song} — the question IS the trigger,
+        # reworded (GANA-20, 2026-12-14). A question with extra
+        # content ("What about Joke economy?" -> {joke, economy})
+        # still must not steal it.
         if len(t_tokens) == 1 and len(entry["trigger"].split()) > 1:
-            if (" " + entry["trigger"].lower() + " ") not in q_norm:
+            if ((" " + entry["trigger"].lower() + " ") not in q_norm
+                    and not q_tokens <= t_tokens):
                 continue
         if len(t_tokens) == 1 and len(q_tokens) > 4:
             continue
