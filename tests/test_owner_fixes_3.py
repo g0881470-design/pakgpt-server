@@ -1604,3 +1604,39 @@ def test_deploy_c_guard_ignores_unmarked_history_value(monkeypatch):
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
     assert found["value"] == "Rs 328", found
+
+
+def test_deploy_c_dollar_per_litre_is_not_a_disagreement(monkeypatch):
+    """REGRESSION (Deploy C live 0/11): an international listing
+    ("Pakistan $0.89 per litre") next to the local "Rs 328 per
+    litre" is the SAME price in another currency, not a wild
+    disagreement — the vote key is currency-aware, so the guard
+    never compares $ against Rs."""
+    from datetime import date as _date, timedelta as _td
+    today = _date.today()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 328 per litre today.",
+            "results": [
+                {"content": "Petrol Rs 313, Diesel Rs 328 per litre from today.",
+                 "title": "t", "url": "https://x", "published_date": d(0)},
+                {"content": "High speed diesel will now cost Rs 328 per litre.",
+                 "title": "t2", "url": "https://y", "published_date": d(1)},
+                {"content": "Diesel prices around the world: Pakistan $0.89 "
+                            "per litre, India $1.02 per litre.",
+                 "title": "t3", "url": "https://z", "published_date": d(0)},
+                {"content": "Diesel costs Rs 332 per litre today.",
+                 "title": "t4", "url": "https://w", "published_date": d(3)}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": d(0), "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 328 per litre.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found

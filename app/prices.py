@@ -508,6 +508,23 @@ _CANONICAL_UNIT = {
     "silver": "per ounce", "chandi": "per ounce",
 }
 
+# A bare value ("328 per litre", no Rs/$ in the snippet) votes under
+# the commodity's canonical CURRENCY — it is the local quote (Rs
+# for fuel, $ for gold/silver/crypto, Rs for FX rates). Without this
+# the vote key would split "Rs 328" from bare "328" into two
+# different prices (same class of bug as _CANONICAL_UNIT).
+_CANONICAL_CURRENCY = {
+    "petrol": "Rs", "diesel": "Rs",
+    "gold": "$", "sona": "$", "sone": "$",
+    "silver": "$", "chandi": "$",
+    "dollar": "Rs", "usd": "Rs", "euro": "Rs", "pound": "Rs",
+    "bitcoin": "$", "btc": "$", "ethereum": "$", "eth": "$",
+    "wheat": "Rs", "gandum": "Rs", "sugar": "Rs", "cheeni": "Rs",
+    "flour": "Rs", "aata": "Rs", "rice": "Rs", "chawal": "Rs",
+    "onion": "Rs", "piyaz": "Rs", "tomato": "Rs", "tamatar": "Rs",
+    "chicken": "Rs", "cement": "Rs", "steel": "Rs",
+}
+
 # Words that name each commodity near its price, for the
 # proximity bonus: a snippet can list several prices ("Petrol
 # Rs 313, Diesel Rs 328") — the amount next to the ASKED
@@ -670,9 +687,21 @@ def research_price(commodity: str, subject: str, client=None,
                     _candidates(clean, min_pkr, commodity)):
                 # A bare value votes under its canonical unit (see
                 # _CANONICAL_UNIT): "Rs328." and "Rs 328 per litre"
-                # are the same quote and must not split the vote.
+                # are the same quote and must not split the vote. The
+                # key is currency-aware too (Deploy C): "$0.89 per
+                # litre" (an international listing) and "Rs 328 per
+                # litre" are the SAME price in different currencies,
+                # not a disagreement — without the currency in the key
+                # the guard compared them and killed every price live.
+                # Currency is read off the display (the _candidates
+                # 7-tuple is untouched): "$..." -> $, "Rs ..." -> Rs,
+                # bare -> the canonical currency.
+                currency = ("$" if display.startswith("$")
+                            else "Rs" if display.startswith("Rs")
+                            else _CANONICAL_CURRENCY.get(commodity or "", ""))
                 key = (round(val, 2),
-                       unit or _CANONICAL_UNIT.get(commodity or "", ""))
+                       unit or _CANONICAL_UNIT.get(commodity or "", ""),
+                       currency)
                 if key in seen:
                     continue
                 seen.add(key)
@@ -721,17 +750,18 @@ def research_price(commodity: str, subject: str, client=None,
             # in every text outvote the ounce value (live 2026-12-14
             # ~09:12 PKT battery: $120.11/gram beat $3,725.79/ounce).
             if commodity in ("gold", "sona", "silver", "chandi"):
-                _bval, bunit = best_key
+                _bval, bunit, _bcur = best_key
                 if bunit == "per gram":
                     ounces = {k: v for k, v in verified.items()
                               if k[1] in ("per ounce", "per tola")}
                     if ounces:
                         best_key = max(ounces,
                                        key=lambda k: (ounces[k][1], -ounces[k][2]))
-            # WINNER's unit for the disagreement guard below — NOT the
-            # loop-leaked `unit` (unit of the last candidate processed,
-            # Deploy C: the guard compared the wrong unit's values).
-            _val, unit = best_key
+            # WINNER's (unit, currency) for the disagreement guard
+            # below — NOT the loop-leaked `unit` (unit of the last
+            # candidate processed, Deploy C: the guard compared the
+            # wrong unit's values).
+            _val, unit, currency = best_key
             display, _score, _idx, evidence, pub, _n, _s, n_fresh, n_stale = (
                 verified[best_key])
             # Stale-only winner: every verified occurrence of the winning
@@ -765,7 +795,7 @@ def research_price(commodity: str, subject: str, client=None,
             # old price in a bare history line ("Rs 378 ... in the old
             # notification") must not trip the guard either.
             same_unit = [k[0] for k in verified
-                         if k[1] == unit
+                         if (k[1], k[2]) == (unit, currency)
                          and not (verified[k][7] == 0 and verified[k][8] > 0)]
             if len(same_unit) >= 2:
                 _lo, _hi = min(same_unit), max(same_unit)
