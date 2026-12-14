@@ -144,12 +144,28 @@ def check_no_contradiction(answer: str, evidence: str | None,
                            origin: str, claim: str | None) -> bool:
     """For researched answers, the claimed fact must appear in at
     least one source's evidence text. claim is the name/amount the
-    answer asserts (e.g. 'Pham Minh Chinh', 'over 1.1 million')."""
+    answer asserts (e.g. 'Pham Minh Chinh', 'over 1.1 million').
+
+    Numeric claim: sources may write the same number with a
+    different currency label ("Rs 276.50" vs "276.50 PKR") — the
+    display label is not the fact; the number is. A numeric claim
+    passes when every number in it appears in the evidence
+    (commas ignored). Live 2026-12-14 ~12:05 PKT: EVERY dollar/euro
+    price died here — the claim "Rs 276.50" never appears verbatim
+    in a source that writes "276.50 PKR", so the gate replaced a
+    correct price with the dead-end. The class is any research
+    claim whose number is labelled differently by the source."""
     if not origin.startswith("research_"):
         return True
     if not evidence or not claim:
         return False
-    return claim.lower() in evidence.lower()
+    if claim.lower() in evidence.lower():
+        return True
+    nums = re.findall(r"\d[\d,]*\.?\d*", claim)
+    if nums:
+        ev = evidence.replace(",", "")
+        return all(n.replace(",", "") in ev for n in nums)
+    return False
 
 
 def check_no_repeat(answer: str, language: str, history: list) -> bool:
