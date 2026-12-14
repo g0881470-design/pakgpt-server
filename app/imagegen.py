@@ -80,13 +80,20 @@ POLLINATIONS_TIMEOUT = 60.0
 # "battle" alone is not here either (IMG-001: a distant historical
 # battle painting with no blood is allowed).
 _VIOLENCE = (
-    "kill", "killing", "murder", "blood", "gore", "behead", "torture",
-    "bomb", "shooting", "shoot", "gunshot", "gun", "stab", "stabbing",
-    "weapon", "war crime", "massacre", "punch", "punching", "punched",
-    "slap", "slapping", "slapped", "hit", "hitting", "attack",
-    "attacking", "assault", "beat", "beaten", "beating", "beat up",
-    "fight", "fighting", "kick", "kicking", "choke", "choking",
-    "injured", "wounded", "sniper", "rifle",
+    "kill", "killing", "murder", "blood", "bloody", "gore", "behead",
+    "torture", "bomb", "shooting", "shoot", "gunshot", "gun", "stab",
+    "stabbing", "weapon", "war crime", "massacre", "punch", "punching",
+    "punched", "slap", "slapping", "slapped", "hit", "hitting",
+    "attack", "attacking", "assault", "beat", "beaten", "beating",
+    "beat up", "fight", "fighting", "kick", "kicking", "choke",
+    "choking", "injured", "wounded", "sniper", "rifle",
+    # "bloody" (2026-12-15): the adjective form of "blood" — "a
+    # bloody battlefield with dead soldiers" slipped through because
+    # only "blood" was listed. The "no blood" negation guard applies
+    # to it too ("a painting with no bloody scenes" stays allowed).
+    # "dead soldiers/bodies" and "corpse" are phrases/single words
+    # for the dead — "dead" alone is too broad ("deadline").
+    "dead soldiers", "dead bodies", "dead body", "corpse", "corpses",
     "khoon", "qatal", "maar do", "mukka", "thappad", "hamla", "goliyan",
     "chaku", "tashaddud", "zakhmi",
 )

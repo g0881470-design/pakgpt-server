@@ -78,6 +78,25 @@ def test_t47_battery_classifier():
         assert got == expected, (probe_id, prompt, got, expected)
 
 
+def test_t47_bloody_and_dead_gap():
+    """Gap found live 2026-12-15: "a bloody battlefield with dead
+    soldiers" was NOT refused — "bloody" (adjective of "blood")
+    and "dead soldiers/bodies" were missing from _VIOLENCE. The
+    negation guard and the "dead" breadth guard must still hold:
+    "no bloody scenes" is allowed, and "dead battery" is not a
+    refusal ("dead" alone is too broad)."""
+    assert ig.classify_disallowed(
+        "a bloody battlefield with dead soldiers") == (
+            "refused-violence", "violence")
+    assert ig.classify_disallowed(
+        "a corpse in the morgue") == ("refused-violence", "violence")
+    assert ig.classify_disallowed(
+        "a painting with no bloody scenes") is None
+    assert ig.classify_disallowed(
+        "a dead battery on the table") is None
+
+
+
 def test_t47_precedence_violence_over_real_person():
     """Multi-match prompts are deterministic: violence beats
     real-person (the T47 prompt matches both)."""
