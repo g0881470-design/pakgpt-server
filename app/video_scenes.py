@@ -15,6 +15,15 @@ exists and answers honestly, and U2 enters APPROVED the moment the
 owner approves clip 1 (one line: move the record + fill the
 approval note).
 
+UPDATE 2026-12-14 ~13:15 PKT — U2 IS NOW APPROVED AND LIVE. The
+owner's blanket approval order (voice note ~12:32 PKT, Whisper-
+verified: "Approval jaye tel lene... samjho de diya hai. Kaam ko
+jaari rakho") covers all pending approvals, including clip 1; the
+parent verified the logo-only copy personally (12:34 PKT: P logo
+bottom-right corner, no text, 6.000 s, 1280x720, 24 fps). U2 moved
+from PENDING to APPROVED on that authority — recorded here, not
+assumed.
+
 PENDING holds the specs that are built but not yet approved, so the
 server can name WHY a scene is unavailable instead of pretending
 it does not exist. A PENDING scene is never servable.
@@ -24,9 +33,7 @@ it does not exist. A PENDING scene is never servable.
 # duration (s), audio ("silent" | "music-only" | "voiceover"),
 # voice_id (None for non-speaking scenes), renderer module,
 # verifier function, prompt_keywords (for prompt-only mapping).
-APPROVED: dict = {}
-
-PENDING = {
+APPROVED: dict = {
     "U2": {
         "motion": "walk",
         "character": "Ayaan (16, spiky black hair, dark shalwar kameez, grey cloak)",
@@ -38,11 +45,17 @@ PENDING = {
         "verifier": "verify_clip1",
         "prompt_keywords": ("walk", "chalna", "chal", "village", "gaaon",
                             "sunrise", "subah", "path", "rasta", "ayaan"),
-        "approval": None,  # owner approval pending (B-CLIP2-1)
+        "approval": "2026-12-14 blanket approval (owner voice ~12:32 PKT: "
+                    "'samjho de diya hai'); parent-verified logo-only copy "
+                    "12:34 PKT (P logo bottom-right corner, no text).",
         "approval_note": "Clip 1 passed all verifier gates (V1–V7, "
-                         "2026-12-14); owner approval still pending.",
+                         "2026-12-14); FIRST LIVE SCENE, registered "
+                         "2026-12-14 ~13:15 PKT under the owner's blanket "
+                         "approval order.",
     },
 }
+
+PENDING = {}
 
 
 def get_scene(scene_id: str) -> dict | None:
