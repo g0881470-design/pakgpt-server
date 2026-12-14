@@ -24,6 +24,20 @@ bottom-right corner, no text, 6.000 s, 1280x720, 24 fps). U2 moved
 from PENDING to APPROVED on that authority — recorded here, not
 assumed.
 
+UPDATE 2026-12-14 ~13:30 PKT — STAGE 2 (prompt-driven, owner order
+~13:12 PKT): the registry is now only a CACHE / starting set. A
+prompt that parses to exactly a registered scene reuses it; ANY
+other prompt renders a NEW dynamic scene (scene_id "dyn_...") via
+app/video_prompt.py + video_renderer/render_prompt.py — never 422,
+never a replay of the sample clip. Dynamic scenes are NOT
+registered here; they are rendered on demand per prompt.
+
+INVISIBLE (owner order ~13:13 PKT): no video button/picker exists
+anywhere in the app — the user asks in plain chat and the video is
+made; the feature lives INSIDE the engine. The v1.16.16 app
+client's scene picker must be REMOVED in v1.16.17 (flagged in
+docs/VIDEO-CONTRACT.md for the app builder).
+
 PENDING holds the specs that are built but not yet approved, so the
 server can name WHY a scene is unavailable instead of pretending
 it does not exist. A PENDING scene is never servable.
