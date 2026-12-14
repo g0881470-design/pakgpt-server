@@ -260,7 +260,7 @@ def answer(req: AnswerRequest, request: Request,
     _rate_limit(token, request)
     started = time.time()
     detected = detect_language(req.message)
-    lang = reply_language(detected, req.language)
+    lang = reply_language(detected, req.language, req.message)
     history = [{"role": t.role, "text": t.text} for t in req.history]
     try:
         out = answer_mod.answer(req.message, lang, history,
@@ -293,7 +293,7 @@ def learn_endpoint(req: LearnRequest, request: Request,
     token = _bearer(authorization)
     _rate_limit(token, request)
     detected = detect_language(req.question)
-    lang = reply_language(detected, req.language)
+    lang = reply_language(detected, req.language, req.question)
     learn.queue_question(req.install_id, req.question, lang)
     meta_log("learn", "queued=1")
     return {"queued": True}
@@ -312,7 +312,7 @@ def vision_endpoint(req: VisionRequest, request: Request,
         raise HTTPException(status_code=401, detail="token does not match install_id")
     _rate_limit(token, request)
     detected = detect_language(req.message or "")
-    lang = reply_language(detected, req.language)
+    lang = reply_language(detected, req.language, req.message or "")
     try:
         out = vision_mod.answer_vision(req.image_base64, req.message, lang)
     except Exception as exc:  # noqa: BLE001 - fail fast, never hang.
@@ -353,7 +353,7 @@ def image_endpoint(req: ImageRequest, request: Request,
         raise HTTPException(status_code=401, detail="token does not match install_id")
     _rate_limit(token, request)
     detected = detect_language(req.prompt)
-    lang = reply_language(detected, req.language)
+    lang = reply_language(detected, req.language, req.prompt)
     try:
         out = imagegen.generate(req.prompt, lang)
     except Exception as exc:  # noqa: BLE001 - fail fast, never hang.
