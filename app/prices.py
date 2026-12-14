@@ -143,31 +143,38 @@ _INVERSE_CURRENCY = {"USD": ("dollar", "usd"), "EUR": ("euro",),
 def _candidates(text: str, min_pkr: float | None = None,
                 commodity: str | None = None):
     """All price candidates in a text: (display, value, unit,
-    near_unit). Rate patterns first, then the generic amounts. A PKR
-    value below min_pkr is an inverse rate (1 PKR = 0.0036 USD) —
-    skipped for currency commodities (dollar/euro/pound); the
-    inverse-rate pattern below converts it instead.
+    near_unit, fresh_context). Rate patterns first, then the generic
+    amounts. A PKR value below min_pkr is an inverse rate (1 PKR =
+    0.0036 USD) — skipped for currency commodities (dollar/euro/
+    pound); the inverse-rate pattern below converts it instead.
     The unit is read ONLY after the amount (<= 20 chars): a unit
     40 chars away belongs to another number (live 2026-12-14
     ~08:50 PKT: "$3,782.90 per gram" — the ounce price with a
-    "per gram" stolen from a nearby line)."""
+    "per gram" stolen from a nearby line).
+    fresh_context is True when a current-price marker ("today",
+    "now", "latest", today's date) sits within 60 chars of the
+    amount — the value stated as today's price, not a history row."""
     out = []
     if not text:
         return out
+
+    def _fresh(pos: int) -> bool:
+        window = text[max(0, pos - 60):pos + 60].lower()
+        return any(m in window for m in _CURRENT_MARKERS)
     for m in _RATE_RE.finditer(text):
         val = _amount_value(m.group(1))
         if val is None or val <= 0:
             continue
         if min_pkr is not None and val < min_pkr:
             continue
-        out.append((f"Rs {m.group(1)}", val, "", True))
+        out.append((f"Rs {m.group(1)}", val, "", True, _fresh(m.start())))
     for m in _NUM_BEFORE_PKR_RE.finditer(text):
         val = _amount_value(m.group(1))
         if val is None or val <= 0:
             continue
         if min_pkr is not None and val < min_pkr:
             continue
-        out.append((f"Rs {m.group(1)}", val, "", True))
+        out.append((f"Rs {m.group(1)}", val, "", True, _fresh(m.start())))
     if commodity in ("dollar", "usd", "euro", "pound"):
         for m in _INVERSE_RATE_RE.finditer(text):
             cur = m.group(2).upper()
@@ -180,7 +187,7 @@ def _candidates(text: str, min_pkr: float | None = None,
             if rate <= 0:
                 continue
             val = round(1.0 / rate, 2)
-            out.append((f"Rs {val}", val, "", True))
+            out.append((f"Rs {val}", val, "", True, _fresh(m.start())))
     for m in _AMOUNT_RE.finditer(text):
         amt = m.group(0).strip()
         val = _amount_value(amt)
@@ -199,13 +206,18 @@ def _candidates(text: str, min_pkr: float | None = None,
         # the value, drop the unit.
         if commodity in ("gold", "sona") and unit == "per gram" and val > 500:
             unit = ""
+        # Silver sanity (same class as gold): "$43 per gram" is
+        # impossible (per gram is ~$1.40) — the unit is mis-attached
+        # to an ounce price; keep the value, drop the unit.
+        if commodity in ("silver", "chandi") and unit == "per gram" and val > 10:
+            unit = ""
         if amt.startswith("$"):
             display = "$" + amt[1:].replace(" ", "")
         elif is_pkr:
             display = "Rs " + re.sub(r"[^\d.]", "", amt.replace(",", ""))
         else:
             display = amt
-        out.append((display, val, unit, bool(unit_m)))
+        out.append((display, val, unit, bool(unit_m), _fresh(m.start())))
     return out
 
 
@@ -233,10 +245,23 @@ def _extract_value(text: str, min_pkr: float | None = None,
 # headline quote. Live 2026-12-14 ~08:55 PKT: the vote picked
 # "$121.62 per gram" (correct as a gram price, wrong as the quote
 # the user expects). A candidate in the canonical unit gets +2.
+# Silver is the same class (live 2026-12-14 ~09:12 PKT: "$1.38"
+# — the per-gram price, true ~$43.73/oz).
 _UNIT_PREFERENCE = {
     "gold": {"per ounce": 2, "per tola": 2, "per 10 gram": 1},
     "sona": {"per ounce": 2, "per tola": 2, "per 10 gram": 1},
+    "silver": {"per ounce": 2, "per tola": 2},
+    "chandi": {"per ounce": 2, "per tola": 2},
 }
+
+# Words that mark a value as the CURRENT price (not a history-table
+# row): the current price is stated as "now", "today", "latest", or
+# with today's date. Live 2026-12-14 ~09:12 PKT: petrol came back
+# "Rs 390.79" and diesel "Rs 353" — November prices from a history
+# table inside a fresh article. A candidate near a current-marker
+# gets +2, so the row stated as today's price beats old rows.
+_CURRENT_MARKERS = ("today", "now", "current", "latest", "aaj",
+                    "effective", "14 dec", "december 14", "dec 14")
 
 
 def research_price(commodity: str, subject: str, client=None,
@@ -288,7 +313,7 @@ def research_price(commodity: str, subject: str, client=None,
     for idx, (text, pub) in enumerate(texts):
         clean = research.sanitize_fetched_text(text)
         seen = set()
-        for display, val, unit, near_unit in _candidates(
+        for display, val, unit, near_unit, fresh in _candidates(
                 clean, min_pkr, commodity):
             key = (round(val, 2), unit)
             if key in seen:
@@ -298,6 +323,11 @@ def research_price(commodity: str, subject: str, client=None,
             # Canonical-unit bonus (gold: per ounce / per tola, not
             # per gram — live 2026-12-14 ~08:55 PKT).
             weight += _UNIT_PREFERENCE.get(commodity, {}).get(unit, 0)
+            # Current-price bonus: the value stated as today's price
+            # beats a November row in a history table (live
+            # 2026-12-14 ~09:12 PKT: petrol "Rs 390.79", diesel
+            # "Rs 353" — both old prices from a fresh article).
+            weight += 2 if fresh else 0
             if key in votes:
                 votes[key][1] += weight
             else:
@@ -305,6 +335,19 @@ def research_price(commodity: str, subject: str, client=None,
     result = None
     if votes:
         best_key = max(votes, key=lambda k: (votes[k][1], -votes[k][2]))
+        # Headline-unit rule (gold/silver): a per-gram value is never
+        # the headline quote when a per-ounce/per-tola value exists.
+        # The fresh bonus can otherwise let a gram value that appears
+        # in every text outvote the ounce value (live 2026-12-14
+        # ~09:12 PKT battery: $120.11/gram beat $3,725.79/ounce).
+        if commodity in ("gold", "sona", "silver", "chandi"):
+            _bval, bunit = best_key
+            if bunit == "per gram":
+                ounces = {k: v for k, v in votes.items()
+                          if k[1] in ("per ounce", "per tola")}
+                if ounces:
+                    best_key = max(ounces,
+                                   key=lambda k: (ounces[k][1], -ounces[k][2]))
         display, _score, _idx, evidence, pub = votes[best_key]
         _val, unit = best_key
         result = {"commodity": commodity, "value": display,
