@@ -31,6 +31,9 @@ from . import public_api
 from . import research_engine as research_engine_mod
 from . import search as search_mod
 from . import second_brain
+from . import video_api
+from . import video_jobs as video_jobs_mod
+from . import video_scenes as video_scenes_mod
 from . import vision as vision_mod
 from .language import detect_language, reply_language
 from .security import RateLimiter, is_valid_install_token, meta_log
@@ -39,6 +42,10 @@ app = FastAPI(title="PakGPT Server", version=config.VERSION)
 # Public API (owner order 2026-12-14 ~08:32 PKT): /api/v1/* with
 # per-developer API keys — the same engine, a second auth door.
 app.include_router(public_api.router)
+# Video (owner order 2026-12-14 ~12:41 PKT): /v1/video — async
+# render jobs on the own code renderer. Registry starts empty
+# (clip 1 awaits owner approval); the route answers honestly.
+app.include_router(video_api.router)
 _limiter = RateLimiter(config.RATE_LIMIT_PER_TOKEN, config.RATE_LIMIT_PER_IP)
 
 # In-process latency tracker (metadata only — never message text).
@@ -73,7 +80,15 @@ async def lifespan(_app: FastAPI):
              "firestore=" + ("connected" if fs else "disabled"),
              "learn_queue=" + str(learn.queue_count())
              + " (" + learn.queue_mode() + ")")
+    # Video worker: recover jobs a dead process left mid-render,
+    # then start the FIFO worker (one renderer at a time).
+    stuck = video_jobs_mod.recover_stuck_jobs()
+    started = video_jobs_mod.start_worker()
+    meta_log("video_startup", "stuck_recovered=" + str(stuck),
+             "worker=" + ("started" if started else "off"),
+             "scenes_live=" + str(len(video_scenes_mod.live_scene_ids())))
     yield
+    video_jobs_mod.stop_worker()
 
 
 app.router.lifespan_context = lifespan
@@ -195,6 +210,16 @@ def health():
         "research_cache": cache_mod.RESEARCH_CACHE.stats(),
         "news_cache": cache_mod.NEWS_CACHE.stats(),
         "latency_ms": {"answer": _latency_stats()},
+        # Video (owner order 2026-12-14 ~12:41 PKT): booleans and
+        # counts only — never a prompt, job id, install id, URL or
+        # key in a public response.
+        "video": {
+            "enabled": True,
+            "renderer": "code-rendered",
+            "queue_depth": video_jobs_mod.queue_depth(),
+            "scenes_live": len(video_scenes_mod.live_scene_ids()),
+            "scenes_live_ids": video_scenes_mod.live_scene_ids(),
+        },
     }
 
 
