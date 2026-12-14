@@ -39,6 +39,11 @@ ROMAN_URDU_WORDS = {
     "sikhao", "samajh", "samjho", "nahi", "nhi", "mat", "matt", "aur",
     "phir", "abhi", "kabhi", "roz", "aaj", "kal", "din", "raat", "baat",
     "sawal", "jawab", "shukriya", "khushi", "pasand", "acha", "bura",
+    # "Nothing" words — "Kuch bhii nahii" detected as "other" (then
+    # English) before these markers (2026-12-14 ~06:05 PKT, owner
+    # phone test): "kuch" / "bhii" / "nahii" were all missing here.
+    # "hy" is the common Roman Urdu spelling of "hai" ("kia baat hy").
+    "kuch", "kuchh", "bhi", "bhii", "nahii", "nahin", "hy",
     "gussa", "naraz", "maaf", "sorry", "latifa", "joke", "kahani", "geet",
     "kaisa", "lagta", "chahiye", "chahta", "chahti", "karna", "hona",
     "pakistan", "urdu", "sindh", "punjab", "lahore", "karachi",
@@ -51,6 +56,11 @@ ROMAN_URDU_WORDS = {
     "alhamdulillah", "alhamdulliah", "allhamdulliah", "mashallah",
     "mashaallah", "jazakallah", "subhanallah", "inshallah",
     "assalamualaikum", "salam", "walaikum", "aoa",
+    # Short acknowledgements / farewells typed alone ("han", "sahi",
+    # "bas", "ji", "Allah Hafiz") — each must detect as Roman Urdu on
+    # its own (casual battery 2026-12-14: they detected as "other"
+    # and came back English with no client hint).
+    "han", "haan", "sahi", "bas", "ji", "allah", "hafiz", "khuda",
     # Repeat-topic words ("Woh wala topic dobara samjhao").
     "dobara", "woh", "wala",
 }
