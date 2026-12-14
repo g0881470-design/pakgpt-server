@@ -926,6 +926,17 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         text = phrases.switch_confirm(target)
         if text is None:
             text = phrases.dont_know(lang)
+        # R4-12 (2026-12-15): a turn that switches language AND
+        # asks for content must do BOTH. "bhai ab Urdu mein baat
+        # karte hain... interview ke liye aik dua bhi bata do"
+        # used to return only the switch acknowledgement and
+        # drop the dua. Append the requested content in the
+        # TARGET language — the user asked for it in this turn.
+        if re.search(r"\bdua\b", (message or "").lower()):
+            dua_text = chat_mod.compose_chat(eff, target, history,
+                                             kind="dua")
+            if dua_text:
+                text = text.rstrip() + "\n\n" + dua_text
         return Retrieval(text=text, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)

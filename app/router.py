@@ -796,6 +796,18 @@ def _norm(text: str) -> str:
     return " " + re.sub(r"[^a-z0-9 ]", " ", text.lower()) + " "
 
 
+def _math_hits(norm: str, lower: str) -> int:
+    # R4-R-08 (2026-12-15): a title containing "Times" must never
+    # route to MATHEMATICAL on that word alone — "Modern Times"
+    # is a film, not arithmetic. "times" only counts as maths
+    # when a number is present ("5 times 6", "3 times a day").
+    # Without digits it is a frequency/title word, not a sum.
+    hits = _contains(norm, _MATH)
+    if not re.search(r"\d", lower):
+        hits -= _contains(norm, ["times"])
+    return max(0, hits)
+
+
 def _contains(norm: str, phrases) -> int:
     """Count how many phrases occur as WHOLE words/phrases.
 
@@ -1636,7 +1648,7 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     scores["HISTORICAL"] += 2.0 * _contains(norm, _HISTORICAL)
     if lower.startswith(("who was", "when did")) or " in 19" in norm or " in 20" in norm:
         scores["HISTORICAL"] += 2.0  # past-tense question -> history wins
-    scores["MATHEMATICAL"] += 3.0 * _contains(norm, _MATH)
+    scores["MATHEMATICAL"] += 3.0 * _math_hits(norm, lower)
     if re.search(r"\d\s*[\+\-\*/x%]\s*\d", lower) or re.search(r"\d+\s*(%|percent)\s*of", lower):
         scores["MATHEMATICAL"] += 4.0
     if re.search(r"\b\d+\s*x\s*[\+\-]\s*\d+\s*=\s*\d+", lower):

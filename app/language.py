@@ -44,7 +44,13 @@ ROMAN_URDU_WORDS = {
     # phone test): "kuch" / "bhii" / "nahii" were all missing here.
     # "hy" is the common Roman Urdu spelling of "hai" ("kia baat hy").
     "kuch", "kuchh", "bhi", "bhii", "nahii", "nahin", "hy",
-    "gussa", "naraz", "maaf", "sorry", "latifa", "joke", "kahani", "geet",
+    "gussa", "naraz", "maaf", "sorry", "latifa", "kahani", "geet",
+    # "joke" is deliberately NOT here (2026-12-15, joke-language
+    # fix): it is an English loanword (see _LOANWORDS) AND an
+    # English word — with it in this set, "tell me a joke" (4
+    # words, 1 hit) detected as ur-Latn and the English request
+    # got a Roman Urdu joke. Roman Urdu joke requests still
+    # detect as ur-Latn on "mujhe"/"aik"/"sunao"/"latifa".
     "gaana", "gana", "banao", "bnao",
     "kaisa", "lagta", "chahiye", "chahta", "chahti", "karna", "hona",
     "pakistan", "urdu", "sindh", "punjab", "lahore", "karachi",
