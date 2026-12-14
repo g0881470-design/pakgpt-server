@@ -158,42 +158,93 @@ def _candidates(text: str, min_pkr: float | None = None,
     if not text:
         return out
 
-    def _fresh(pos: int) -> bool:
-        window = text[max(0, pos - 60):pos + 60].lower()
+    # Clause boundaries: a marker belongs to the amount only inside
+    # the SAME clause. Without this, "was Rs 378 in November, now
+    # Rs 328" stains both ways — "now" leaks forward onto 378 and
+    # "November" leaks backward onto 328 (live 2026-12-14 ~12:30
+    # PKT: both values came out stale+fresh and the disagreement
+    # guard killed a correct price). ":" is NOT a separator — a
+    # label ends in a colon ("Nov 2026: Rs 390.79").
+    _SEPS = (",", ";", "|", "—", "–", "\n", "(", ")", ".")
+
+    def _back(start: int, n: int) -> str:
+        seg = text[max(0, start - n):start]
+        cut = max(seg.rfind(s) for s in _SEPS)
+        return seg[cut + 1:].lower() if cut >= 0 else seg.lower()
+
+    def _fwd(end: int, n: int) -> str:
+        seg = text[end:end + n]
+        cuts = [seg.find(s) for s in _SEPS if seg.find(s) >= 0]
+        cut = min(cuts) if cuts else -1
+        return seg[:cut].lower() if cut >= 0 else seg.lower()
+
+    def _fresh(start: int, end: int) -> bool:
+        window = _back(start, 60) + " " + _fwd(end, 60)
         return any(m in window for m in _CURRENT_MARKERS)
 
-    def _stale(pos: int) -> bool:
-        """True when a history marker sits near the amount: a
-        past-month name ("Nov 2026: Rs 390.79"), "last month" /
-        "previous". A value stated for another date is a history
-        row, never today's price — no matter how fresh the article
-        carrying it is. The BACKWARD window is short (30 chars):
-        in a table, the previous row's month ("Nov 2026: Rs 390.79
-        | Dec 2026: Rs 313") must not stain the next row's value.
-        December is never stale by name (it is the current month);
-        a December-old value ("Dec 9 high") loses on the
-        fresh-context bonus instead — "from 12 December" is a
-        start date of the CURRENT price, not a history label."""
-        back = text[max(0, pos - 30):pos].lower()
-        fwd = text[pos:pos + 60].lower()
-        return bool(_PAST_MONTH_RE.search(back)
-                    or _PAST_MONTH_RE.search(fwd))
+    def _stale(start: int, end: int) -> bool:
+        """True when a history marker sits in the amount's own
+        clause: a past-month name ("Nov 2026: Rs 390.79"), "last
+        month" / "previous", or a year other than this one ("USD to
+        PKR rate history 2023: Rs 285.05" — live 2026-12-14 ~12:15
+        PKT). A value stated for another date is a history row,
+        never today's price — no matter how fresh the article
+        carrying it is. December is never stale by name (it is the
+        current month); a December-old value ("Dec 9 high") loses
+        on the fresh-context bonus instead — "from 12 December" is
+        a start date of the CURRENT price, not a history label."""
+        window = _back(start, 30) + " " + _fwd(end, 60)
+        if _PAST_MONTH_RE.search(window):
+            return True
+        for m in re.finditer(r"\b(19\d{2}|20\d{2})\b", window):
+            if int(m.group(0)) != date.today().year:
+                return True
+        return False
+
+    def _near_commodity(start: int, end: int) -> bool:
+        """True when the ASKED commodity's name is the NEAREST
+        commodity word to the amount, inside its own clause — the
+        price next to its own name, not a neighbour's price in the
+        same snippet ("Petrol Rs 313, Diesel Rs 328": 328's nearest
+        word is diesel, so it gets no petrol bonus)."""
+        words = _COMMODITY_WORDS.get(commodity or "", ())
+        if not words:
+            return False
+        back, fwd = _back(start, 40), _fwd(end, 40)
+        all_words = set()
+        for ws in _COMMODITY_WORDS.values():
+            all_words.update(ws)
+        best = None  # (distance, not_asked) — asked wins ties
+        for w in all_words:
+            i = back.rfind(w)
+            if i >= 0:
+                cand = (len(back) - (i + len(w)), w not in words)
+                if best is None or cand < best:
+                    best = cand
+            j = fwd.find(w)
+            if j >= 0:
+                cand = (j, w not in words)
+                if best is None or cand < best:
+                    best = cand
+        return bool(best is not None and not best[1])
     for m in _RATE_RE.finditer(text):
         val = _amount_value(m.group(1))
         if val is None or val <= 0:
             continue
         if min_pkr is not None and val < min_pkr:
             continue
-        out.append((f"Rs {m.group(1)}", val, "", True, _fresh(m.start()),
-                    _stale(m.start())))
+        out.append((f"Rs {m.group(1)}", val, "", True,
+                    _fresh(*m.span(1)), _stale(*m.span(1)),
+                    _near_commodity(*m.span(1))))
     for m in _NUM_BEFORE_PKR_RE.finditer(text):
         val = _amount_value(m.group(1))
         if val is None or val <= 0:
             continue
         if min_pkr is not None and val < min_pkr:
             continue
-        out.append((f"Rs {m.group(1)}", val, "", True, _fresh(m.start()),
-                    _stale(m.start())))
+        out.append((f"Rs {m.group(1)}", val, "", True,
+                    _fresh(*m.span(1)), _stale(*m.span(1)),
+                    _near_commodity(*m.span(1))))
     if commodity in ("dollar", "usd", "euro", "pound"):
         for m in _INVERSE_RATE_RE.finditer(text):
             cur = m.group(2).upper()
@@ -206,8 +257,9 @@ def _candidates(text: str, min_pkr: float | None = None,
             if rate <= 0:
                 continue
             val = round(1.0 / rate, 2)
-            out.append((f"Rs {val}", val, "", True, _fresh(m.start()),
-                        _stale(m.start())))
+            out.append((f"Rs {val}", val, "", True,
+                        _fresh(*m.span(1)), _stale(*m.span(1)),
+                        _near_commodity(*m.span(1))))
     for m in _AMOUNT_RE.finditer(text):
         amt = m.group(0).strip()
         val = _amount_value(amt)
@@ -237,8 +289,9 @@ def _candidates(text: str, min_pkr: float | None = None,
             display = "Rs " + re.sub(r"[^\d.]", "", amt.replace(",", ""))
         else:
             display = amt
-        out.append((display, val, unit, bool(unit_m), _fresh(m.start()),
-                    _stale(m.start())))
+        out.append((display, val, unit, bool(unit_m),
+                    _fresh(*m.span(0)), _stale(*m.span(0)),
+                    _near_commodity(*m.span(0))))
     return out
 
 
@@ -273,6 +326,29 @@ _UNIT_PREFERENCE = {
     "sona": {"per ounce": 2, "per tola": 2, "per 10 gram": 1},
     "silver": {"per ounce": 2, "per tola": 2},
     "chandi": {"per ounce": 2, "per tola": 2},
+}
+
+# Words that name each commodity near its price, for the
+# proximity bonus: a snippet can list several prices ("Petrol
+# Rs 313, Diesel Rs 328") — the amount next to the ASKED
+# commodity's name is the asked price. Live 2026-12-14 ~12:15 PKT:
+# a petrol question came back "Rs 328" — diesel's price, from a
+# snippet listing both.
+_COMMODITY_WORDS = {
+    "gold": ("gold", "sona"), "sona": ("gold", "sona"),
+    "dollar": ("dollar", "usd"), "usd": ("dollar", "usd"),
+    "euro": ("euro", "eur"), "pound": ("pound", "gbp"),
+    "petrol": ("petrol",), "diesel": ("diesel",),
+    "bitcoin": ("bitcoin", "btc"), "btc": ("bitcoin", "btc"),
+    "ethereum": ("ethereum", "eth"), "eth": ("ethereum", "eth"),
+    "silver": ("silver", "chandi"), "chandi": ("silver", "chandi"),
+    "wheat": ("wheat", "gandum"), "gandum": ("wheat", "gandum"),
+    "sugar": ("sugar", "cheeni"), "cheeni": ("sugar", "cheeni"),
+    "flour": ("flour", "aata"), "aata": ("flour", "aata"),
+    "rice": ("rice", "chawal"), "chawal": ("rice", "chawal"),
+    "onion": ("onion", "piyaz"), "piyaz": ("onion", "piyaz"),
+    "tomato": ("tomato", "tamatar"), "tamatar": ("tomato", "tamatar"),
+    "chicken": ("chicken",), "cement": ("cement",), "steel": ("steel",),
 }
 
 # Words that mark a value as the CURRENT price (not a history-table
@@ -368,8 +444,8 @@ def research_price(commodity: str, subject: str, client=None,
     for idx, (text, pub) in enumerate(texts):
         clean = research.sanitize_fetched_text(text)
         seen = set()
-        for display, val, unit, near_unit, fresh, stale in _candidates(
-                clean, min_pkr, commodity):
+        for display, val, unit, near_unit, fresh, stale, near_com in (
+                _candidates(clean, min_pkr, commodity)):
             key = (round(val, 2), unit)
             if key in seen:
                 continue
@@ -385,6 +461,12 @@ def research_price(commodity: str, subject: str, client=None,
             # petrol "Rs 390.79", diesel "Rs 353").
             weight += 2 if fresh else 0
             weight -= 5 if stale else 0
+            # Commodity-proximity bonus (+2): the amount next to the
+            # ASKED commodity's name is the asked price — a snippet
+            # listing several prices ("Petrol Rs 313, Diesel Rs 328")
+            # must not hand diesel's price to a petrol question
+            # (live 2026-12-14 ~12:15 PKT).
+            weight += 2 if near_com else 0
             if key in votes:
                 votes[key][1] += weight
                 votes[key][5] += 1
@@ -430,6 +512,24 @@ def research_price(commodity: str, subject: str, client=None,
         # current rate by nature.
         if n_fresh == 0 and n_stale > 0:
             return None
+        # Disagreement guard: when the verified values for the same
+        # unit disagree wildly, the sources contradict each other —
+        # the honest reply is no-price, never a coin flip (live
+        # 2026-12-14: BTC "$81,516" vs "$47,600" — a 71% spread —
+        # and both were snippet-backed). A normal day's spread
+        # (gold $3,714–$3,770, ~1.5%) never trips it. Stale-only
+        # values are EXCLUDED from the comparison: a history row
+        # ("November Rs 390.79") next to today's price ("Rs 313")
+        # is not a disagreement, it is a table — counting it would
+        # kill every correct price that shares a snippet with its
+        # own history.
+        same_unit = [k[0] for k in verified
+                     if k[1] == unit
+                     and not (verified[k][7] == 0 and verified[k][8] > 0)]
+        if len(same_unit) >= 2:
+            _lo, _hi = min(same_unit), max(same_unit)
+            if _lo > 0 and (_hi - _lo) / _lo > 0.15:
+                return None
         _val, unit = best_key
         result = {"commodity": commodity, "value": display,
                   "unit": unit,
