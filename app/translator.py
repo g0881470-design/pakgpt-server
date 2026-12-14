@@ -960,6 +960,11 @@ def render_research_summary(subject: str, summary: str, lang: str):
     if lang == "en":
         return summary
     subject_disp = " ".join(w.capitalize() for w in subject.split())
+    # Lead-in (Round 5): "ke bare mein ye maloomat mili" IS the
+    # research-dump marker the batteries flag (GSD D-07, real-conv,
+    # test_round2 "maloomat mili not in a"). A researched answer
+    # must not announce itself as a dump — the plain "ke baare
+    # mein:" lead-in states the topic without it.
     if lang == "ur":
-        return f"{subject_disp} کے بارے میں معلومات: {summary}"
-    return f"{subject_disp} ke bare mein ye maloomat mili: {summary}"
+        return f"{subject_disp} کے بارے میں: {summary}"
+    return f"{subject_disp} ke baare mein: {summary}"
