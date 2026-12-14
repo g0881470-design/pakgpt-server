@@ -97,6 +97,9 @@ COMMODITIES = {
 _PRICE_WORDS = {"price", "rate", "qemat", "qeemat", "kimat", "keemat",
                 "bhaav", "bhav", "bhao", "value", "kitne", "kitna",
                 "kitni", "qimat"}
+_NEGATION_RE = re.compile(
+    r"\b(nahi|nahin|nahiN|not|na|mat|beghair|without|except|siwa)\b")
+
 # NOTE: "kya"/"kia" are NOT price words — "Gold kya hota hai?" is a
 # factual question about gold, not a price question. "Aaj gold kya
 # hai" is caught by the "aaj" rule below instead.
@@ -129,6 +132,17 @@ def detect_price_questions(message: str):
     for key in COMMODITIES:
         m = re.search(r"\b" + re.escape(key) + r"\b", low)
         if m:
+            # Negated mention ("petrol wala nahi", "not petrol") is
+            # not a commodity being asked for — skip it (Deploy C,
+            # F-A-04: "Diesel ka rate batao, petrol wala nahi"). The
+            # negation must sit right NEXT to the commodity: "not
+            # petrol, diesel" negates petrol, not diesel.
+            _after = low[m.end():m.end() + 20]
+            _before = low[max(0, m.start() - 10):m.start()]
+            if (_NEGATION_RE.search(_after)
+                    or re.search(r"\b(not|nahi|nahin|na|mat)\s*$",
+                                 _before)):
+                continue
             hits.append((m.start(), key))
     hits.sort()
     out = []
@@ -254,7 +268,7 @@ def _candidates(text: str, min_pkr: float | None = None,
         r"|dropped|climbed|surged|plunged|slipped|jumped|declined"
         r"|increased|decreased|higher|lower)\s+(by\s+)?$")
 
-    def _is_change(start: int) -> bool:
+    def _is_change(start: int, end: int | None = None) -> bool:
         if _CHANGE_RE.search(_back(start, 15)):
             return True
         # "by Rs N" after a change verb in the same clause is the
@@ -263,8 +277,18 @@ def _candidates(text: str, min_pkr: float | None = None,
         # it voted under the canonical unit and tripped the
         # disagreement guard, killing a correct price). A bare
         # "by Rs N" with no change verb in the clause is still kept.
-        return (bool(re.search(r"\bby\s*$", _back(start, 10)))
-                and bool(_CHANGE_WORD_RE.search(_back(start, 60))))
+        if (bool(re.search(r"\bby\s*$", _back(start, 10)))
+                and bool(_CHANGE_WORD_RE.search(_back(start, 60)))):
+            return True
+        # The change word AFTER the amount: "diesel sees Rs5
+        # decline", "Rs4 cut", "Rs2 drop" — headlines write the move
+        # this way, and the Rs5 voted as a Rs 5/litre price (Deploy C
+        # live 0/11: "Petrol down Rs2, diesel sees Rs5 decline per
+        # litre"). The clause cut protects a real price followed by
+        # ", a rise of ..." (the comma ends the window).
+        if end is not None:
+            return bool(_CHANGE_FOLLOW_RE.search(_fwd(end, 15)))
+        return False
 
     # The OLD value of a "from X to Y" price change: "diesel falls
     # from Rs332 to Rs328" — 332 is the PREVIOUS price, 328 is the
@@ -286,6 +310,13 @@ def _candidates(text: str, min_pkr: float | None = None,
     _CHANGE_WORD_RE = re.compile(
         r"\b(down|reduced|cut|falls|fell|fall|drop|dropped|lower|"
         r"decreased|declined|slashed)\b")
+    # Change words that FOLLOW the amount ("Rs5 decline").
+    _CHANGE_FOLLOW_RE = re.compile(
+        r"\b(decline|declines|declined|drop|drops|dropped|cut|cuts"
+        r"|fall|falls|fell|rise|rises|rose|increase|increases"
+        r"|increased|decrease|decreases|decreased|reduction|hike"
+        r"|hikes|jump|jumps|surge|surged|plunge|plunged|slip|slipped"
+        r"|gained|lost)\b")
 
     def _is_old_price(start: int, end: int) -> bool:
         if not _OLD_PRICE_RE.search(_back(start, 15)):
@@ -414,8 +445,8 @@ def _candidates(text: str, min_pkr: float | None = None,
                         _fresh(*m.span(1)), _stale(*m.span(1)),
                         _near_commodity(*m.span(1))))
     for m in _AMOUNT_RE.finditer(text):
-        if _is_change(m.start()):
-            continue  # a move ("fell $15.20"), never the price
+        if _is_change(m.start(), m.end()):
+            continue  # a move ("fell $15.20", "Rs5 decline"), never the price
         if _is_old_price(m.start(), m.end()):
             continue  # the "from" value of "from X to Y", never the price
         amt = m.group(0).strip()
@@ -659,7 +690,7 @@ def research_price(commodity: str, subject: str, client=None,
     # yields no verified value. The disagreement guard then
     # compares only values from the same band, so an old price
     # next to a new one is history, not a contradiction.
-    def _pick(pick_texts):
+    def _pick(pick_texts, require_canonical=True):
         min_pkr = 10.0 if commodity in ("dollar", "usd", "euro", "pound") else None
         # votes: (value, unit) -> [display, score, first_idx, evidence,
         # pub, n_texts, from_snippet, n_fresh, n_stale]. A value is
@@ -740,6 +771,21 @@ def research_price(commodity: str, subject: str, client=None,
         # unverified generated number.
         verified = {k: v for k, v in votes.items()
                     if v[6] or v[5] >= 2}
+        # Canonical-currency preference (Deploy C): for a Pakistani
+        # fuel question the Rs quote is the answer — a $/litre
+        # international listing in the freshest band must not win
+        # just because the Rs quote sits in a 2-day-old text ("Petrol
+        # down Rs2, diesel sees Rs5 decline" states no absolute
+        # price at all). A band only counts if it yields a verified
+        # canonical-currency value; otherwise the band loop widens.
+        # The LAST band falls back to any currency (best effort).
+        _canon_cur = _CANONICAL_CURRENCY.get(commodity or "", "")
+        _canon = {k: v for k, v in verified.items()
+                  if not _canon_cur or k[2] == _canon_cur}
+        if require_canonical and _canon_cur and not _canon:
+            return None
+        if _canon:
+            verified = _canon
         result = None
         if verified:
             best_key = max(verified,
@@ -828,9 +874,11 @@ def research_price(commodity: str, subject: str, client=None,
     min_age = min((age for _t, _p, age in texts), default=None)
     result = None
     if min_age is not None:
-        for band_max in sorted({min_age + 1, min_age + 2,
-                                PRICE_RESULT_MAX_AGE_DAYS}):
-            result = _pick([t for t in texts if t[2] <= band_max])
+        _bands = sorted({min_age + 1, min_age + 2,
+                         PRICE_RESULT_MAX_AGE_DAYS})
+        for _i, band_max in enumerate(_bands):
+            result = _pick([t for t in texts if t[2] <= band_max],
+                           require_canonical=(_i < len(_bands) - 1))
             if result is not None:
                 break
     # Only HITS are cached. A miss must never be cached: one cold

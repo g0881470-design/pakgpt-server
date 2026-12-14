@@ -1640,3 +1640,61 @@ def test_deploy_c_dollar_per_litre_is_not_a_disagreement(monkeypatch):
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
     assert found["value"] == "Rs 328", found
+
+
+def test_deploy_c_headline_moves_do_not_win(monkeypatch):
+    """REGRESSION (Deploy C live 0/11, then $0.89): the freshest
+    texts may state only MOVES ("Petrol down Rs2, diesel sees Rs5
+    decline") plus a $/litre world listing — no absolute Rs price.
+    The band must widen to the 2-day-old Rs 328 instead of
+    returning the $0.89 listing or no-price."""
+    from datetime import date as _date, timedelta as _td
+    today = _date.today()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 332 per litre.",
+            "results": [
+                {"content": "Petrol down Rs2, diesel sees Rs5 decline per litre.",
+                 "title": "t", "url": "https://x", "published_date": d(0)},
+                {"content": "Petrol Rs313 per litre from 13 December, diesel "
+                            "Rs 328 per litre.",
+                 "title": "t2", "url": "https://y", "published_date": d(2)},
+                {"content": "Diesel prices around the world: Pakistan $0.89 "
+                            "per litre.",
+                 "title": "t3", "url": "https://z", "published_date": d(0)}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": d(0), "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 332 per litre.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
+
+
+def test_deploy_c_change_word_after_amount_excluded():
+    """'diesel sees Rs5 decline' — the Rs5 is a move, never a price."""
+    cands = prices_mod._candidates(
+        "Petrol down Rs2, diesel sees Rs5 decline per litre",
+        None, "diesel")
+    assert [round(c[1], 2) for c in cands] == [], cands
+
+
+def test_deploy_c_negated_commodity_not_asked():
+    """F-A-04: 'Diesel ka rate batao, petrol wala nahi' asks diesel
+    ONLY — petrol is negated, not a second commodity."""
+    assert prices_mod.detect_price_questions(
+        "Diesel ka rate batao, petrol wala nahi") == [
+            ("diesel", "diesel price Pakistan today")]
+    assert prices_mod.detect_price_questions(
+        "not petrol, diesel ka rate batao") == [
+            ("diesel", "diesel price Pakistan today")]
+    assert prices_mod.detect_price_questions(
+        "Aaj petrol aur diesel dono ka rate batao") == [
+            ("petrol", "petrol price Pakistan today"),
+            ("diesel", "diesel price Pakistan today")]
