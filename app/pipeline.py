@@ -87,6 +87,13 @@ TRANSLATE = {
     # "... doosra ..." and the generic Everest entry won on
     # "tallest mountain" alone.
     "doosra": "second",
+    # FC-083 (E3, 2026-12-14): "choti" (peak) and "registan"
+    # (desert) were never translated, so "Duniya ki sab se unchi
+    # choti" and "sab se bara registan" dead-ended or hit the
+    # wrong entry on generic words. "choti" -> "peak" is the
+    # mountain-peak sense (the "small" sense has no KB question);
+    # "registan" -> "desert" lets the desert entries match.
+    "choti": "peak", "registan": "desert",
     "duniya": "world", "pehla": "first", "mahina": "month",
     # FC-080/088 (E3, 2026-12-14): first-ascent words. "pehle"/
     # "pehli" are the "first" forms the "pehla" mapping missed, so

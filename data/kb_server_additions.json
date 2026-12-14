@@ -191,7 +191,8 @@
   },
   {
     "answer": "The Sahara is the largest hot desert in the world, covering about 9 million square km across North Africa.",
-    "trigger": "largest hot desert in the world"
+    "trigger": "largest hot desert in the world",
+    "answer_ur_latn": "Sahara duniya ka sab se bara garam sehra hai — is ka raqba taqreeban 92 lakh murabba kilometer hai, ye Africa mein hai."
   },
   {
     "answer": "Mount Fuji (3,776 m) is the tallest mountain in Japan and a sacred symbol of the country.",
@@ -9026,5 +9027,34 @@
     "trigger": "second tallest mountain in the world",
     "answer": "K2 is the second-highest mountain in the world — 8,611 metres high, in the Karakoram range in Gilgit-Baltistan, Pakistan.",
     "answer_ur_latn": "K2 duniya ka doosra sab se uncha pahar hai — 8,611 meter uncha hai, Karakoram mein Gilgit-Baltistan, Pakistan mein hai."
+  },
+  {
+    "trigger": "tallest peak in the world",
+    "answer": "Mount Everest is the tallest peak in the world — 8,849 metres high, measured from sea level, on the Nepal-China border in the Himalayas.",
+    "answer_ur_latn": "Mount Everest duniya ki sab se unchi choti hai — 8,849 meter uncha hai, samundar ki satah se naapa gaya, Nepal aur China ki sarhad par Himalaya mein hai."
+  },
+  {
+    "trigger": "mauna kea ocean naapa mountain",
+    "answer": "Mauna Kea is 10,210 metres high measured from its base on the ocean floor — 4,207 metres above sea level. Measured from sea level, Mount Everest is the highest.",
+    "answer_ur_latn": "Mauna Kea 10,210 meter uncha hai agar isay samundar ki teh (buniyad) se naapa jaye — samundar ki satah se ye 4,207 meter uncha hai. Samundar ki satah se naapa jaye to Mount Everest sab se uncha hai."
+  },
+  {
+    "trigger": "largest desert in the world",
+    "answer": "Antarctica is the largest desert in the world — a cold desert of ice, covering about 14.2 million square kilometres.",
+    "answer_ur_latn": "Antarctica duniya ka sab se bara registan hai — ye aik barf wala registan hai, is ka raqba taqreeban 1 crore 42 lakh murabba kilometer hai."
+  },
+  {
+    "trigger": "largest hot desert in the world sahara",
+    "answer": "The Sahara is the largest hot desert in the world, covering about 9.2 million square kilometres in Africa.",
+    "answer_ur_latn": "Sahara duniya ka sab se bara garam sehra hai — is ka raqba taqreeban 92 lakh murabba kilometer hai, ye Africa mein hai."
+  },
+  {
+    "trigger": "africa tallest peak kilimanjaro",
+    "answer": "Mount Kilimanjaro is the highest peak in Africa, 5,895 metres high, in Tanzania.",
+    "answer_ur_latn": "Mount Kilimanjaro Africa ki sab se unchi choti hai — 5,895 meter uncha hai, Tanzania mein hai."
+  },
+  {
+    "trigger": "largest desert",
+    "answer_ur_latn": "Antarctica duniya ka sab se bara registan hai — ye aik barf wala registan hai, is ka raqba taqreeban 1 crore 42 lakh murabba kilometer hai."
   }
 ]
