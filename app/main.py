@@ -27,6 +27,9 @@ from pydantic import BaseModel, Field, field_validator
 from . import answer as answer_mod
 from . import cache as cache_mod
 from . import config, firestore_client, imagegen, kb, learn, news as news_mod
+from . import music_api
+from . import music_genres as music_genres_mod
+from . import music_jobs as music_jobs_mod
 from . import public_api
 from . import research_engine as research_engine_mod
 from . import search as search_mod
@@ -46,6 +49,11 @@ app.include_router(public_api.router)
 # render jobs on the own code renderer. Registry starts empty
 # (clip 1 awaits owner approval); the route answers honestly.
 app.include_router(video_api.router)
+# Music (owner order 2026-12-14 ~14:33 PKT, Stage 1 live
+# 2026-12-14 ~15:00 PKT after the owner loved the PoC tracks):
+# /v1/music — async jobs on the own synth engine (instrumental
+# only, vocal=False). Five genres live, no voices yet.
+app.include_router(music_api.router)
 _limiter = RateLimiter(config.RATE_LIMIT_PER_TOKEN, config.RATE_LIMIT_PER_IP)
 
 # In-process latency tracker (metadata only — never message text).
@@ -87,8 +95,17 @@ async def lifespan(_app: FastAPI):
     meta_log("video_startup", "stuck_recovered=" + str(stuck),
              "worker=" + ("started" if started else "off"),
              "scenes_live=" + str(len(video_scenes_mod.live_scene_ids())))
+    # Music worker: same pattern — recover, then start the FIFO
+    # worker (one synth render at a time).
+    mstuck = music_jobs_mod.recover_stuck_jobs()
+    mstarted = music_jobs_mod.start_worker()
+    meta_log("music_startup", "stuck_recovered=" + str(mstuck),
+             "worker=" + ("started" if mstarted else "off"),
+             "genres_live=" + str(len(music_genres_mod.live_genre_ids())),
+             "voices_live=" + str(len(music_genres_mod.live_voice_ids())))
     yield
     video_jobs_mod.stop_worker()
+    music_jobs_mod.stop_worker()
 
 
 app.router.lifespan_context = lifespan
@@ -219,6 +236,17 @@ def health():
             "queue_depth": video_jobs_mod.queue_depth(),
             "scenes_live": len(video_scenes_mod.live_scene_ids()),
             "scenes_live_ids": video_scenes_mod.live_scene_ids(),
+        },
+        # Music (owner order 2026-12-14 ~14:33 PKT, Stage 1 live
+        # 2026-12-14 ~15:00 PKT): same discipline — booleans and
+        # counts only. The app reads this before any music offer.
+        "music": {
+            "enabled": True,
+            "engine": "synth-v1",
+            "vocal": False,
+            "queue_depth": music_jobs_mod.queue_depth(),
+            "genres_live": music_genres_mod.live_genre_ids(),
+            "voices_live": music_genres_mod.live_voice_ids(),
         },
     }
 
