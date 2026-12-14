@@ -291,6 +291,94 @@ def test_fa_silver_prefers_per_ounce(monkeypatch):
     assert found["unit"] == "per ounce", found
 
 
+def test_fa_answer_only_value_is_unverified(monkeypatch):
+    """REGRESSION (live 2026-12-14 ~11:47 PKT, FC-016): the vote
+    returned numbers stated ONLY by the generated Tavily answer
+    (petrol "Rs 390.79", Bitcoin "$68,974" vs "$81,516" across runs
+    — true BTC ~$47,600). A value with no verbatim snippet behind
+    it is unverified: return None (honest no-price), never the
+    generated number."""
+    from datetime import date as _date
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        today = _date.today().strftime("%Y-%m-%d")
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Petrol price in Pakistan is Rs 390.79 per litre today.",
+            "results": [
+                {"content": "Petrol prices vary by city and station.",
+                 "title": "t", "url": "https://x", "published_date": today}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": "Petrol price in Pakistan is Rs 390.79.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("petrol", "petrol price Pakistan today")
+    assert found is None, found
+
+
+def test_fa_single_snippet_value_is_verified(monkeypatch):
+    """The verification rule must not kill a real price: one
+    verbatim snippet stating the value IS verified, even with no
+    other text behind it."""
+    from datetime import date as _date
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        today = _date.today().strftime("%Y-%m-%d")
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel prices vary by region.",
+            "results": [
+                {"content": "High-speed diesel costs Rs 328 per litre from 12 December.",
+                 "title": "t", "url": "https://x", "published_date": today}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": "Diesel prices vary by region.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
+
+
+def test_fa_miss_is_not_cached(monkeypatch):
+    """REGRESSION (live 2026-12-14 ~11:47 PKT, FC-016): one cold
+    start / Tavily timeout cached a miss for 15 minutes, so the
+    owner's gold question dead-ended again hours after a working
+    deploy. A miss must not be cached: the next ask retries fresh."""
+    from datetime import date as _date
+
+    calls = {"n": 0}
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return []  # cold start / timeout: no hits
+        today = _date.today().strftime("%Y-%m-%d")
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Gold is trading at $3,725.79 per ounce today.",
+            "results": [
+                {"content": "Spot gold was $3,725.79 per ounce.",
+                 "title": "t", "url": "https://x", "published_date": today}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": "Gold is trading at $3,725.79 per ounce today.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    assert prices_mod.research_price("gold", "gold price today") is None
+    found = prices_mod.research_price("gold", "gold price today")
+    assert found is not None, found
+    assert found["value"] == "$3,725.79", found
+    assert calls["n"] == 2, calls
+
+
 def test_fa_no_price_reply_is_roman_urdu_not_headlines(monkeypatch):
     from datetime import date as _date
 
