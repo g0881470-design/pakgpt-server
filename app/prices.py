@@ -277,8 +277,15 @@ def _candidates(text: str, min_pkr: float | None = None,
         # it voted under the canonical unit and tripped the
         # disagreement guard, killing a correct price). A bare
         # "by Rs N" with no change verb in the clause is still kept.
+        # The verb may sit a full clause away ("has cut ... by
+        # Rs. 5 ... and petrol by Rs. 2" — "cut" is ~78 chars before
+        # the Rs. 2), so the verb window is a flat 150 chars, not
+        # the clause-cut 60 (the "Rs." dot cut it out). The "by"
+        # right before the amount keeps this precise: only an amount
+        # directly after "by" is checked.
         if (bool(re.search(r"\bby\s*$", _back(start, 10)))
-                and bool(_CHANGE_WORD_RE.search(_back(start, 60)))):
+                and bool(_CHANGE_WORD_RE.search(
+                    text[max(0, start - 150):start].lower()))):
             return True
         # The change word AFTER the amount: "diesel sees Rs5
         # decline", "Rs4 cut", "Rs2 drop" — headlines write the move
@@ -624,7 +631,7 @@ def _current_date_markers():
 # history label).
 _HISTORY_WORD_RE = re.compile(
     r"\b(old|previous|previously|earlier|former|before|outdated"
-    r"|superseded)\b")
+    r"|superseded|was|were)\b")
 
 _PAST_MONTH_RE = re.compile(
     r"\b(jan|january|feb|february|mar|march|apr|april|jun|june|jul|july"

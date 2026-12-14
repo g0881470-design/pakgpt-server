@@ -1753,3 +1753,30 @@ def test_deploy_c_dec14_evening_mix_returns_328(monkeypatch):
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
     assert found["value"] == "Rs 328", found
+
+
+def test_deploy_c_was_is_history_for_guard():
+    """'Silver was $57.69, now $43.69': the old value carries no
+    fresh marker and its clause says 'was' — it is history, not a
+    contradiction. A past-tense price WITH a fresh marker
+    ('was $3,753.80 today') still counts as fresh."""
+    cands = prices_mod._candidates(
+        "Silver was $57.69 per ounce, now $43.69.", None, "silver")
+    by_val = {round(c[1], 2): (c[4], c[5]) for c in cands}
+    assert by_val[57.69] == (False, True), cands
+    assert by_val[43.69] == (True, False), cands
+    cands = prices_mod._candidates(
+        "Gold was $3,753.80 per ounce today.", None, "gold")
+    assert cands[0][4] is True, cands  # fresh despite "was"
+
+
+def test_deploy_c_by_amount_with_far_verb_excluded():
+    """'has cut ... by Rs. 5 ... and petrol by Rs. 2': both moves
+    are excluded even though 'cut' sits ~78 chars before the Rs. 2
+    (the 'Rs.' dot used to cut it out of the verb window)."""
+    cands = prices_mod._candidates(
+        "The government has cut the price of high-speed diesel by "
+        "Rs. 5 per litre to Rs. 323 and petrol by Rs. 2 per litre "
+        "to Rs. 311 for the next 24 hours.", None, "diesel")
+    vals = [round(c[1], 2) for c in cands]
+    assert vals == [323.0, 311.0], cands
