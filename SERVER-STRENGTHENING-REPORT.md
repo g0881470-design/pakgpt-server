@@ -1091,3 +1091,158 @@ The last remaining F-A failure from the 32/33 run (2026-12-14 ~12:55 PKT) — "A
 7. **Stage report to parent:** progress per stage (1) router intent — 0/900 hijacked; (2) verified KB — kb_docs 2,640 → 3,553; (3) composer — song/shayari/story verified live, research translation live; (4) memory/follow-ups — repeat-topic/history handling exists, KB answers carry no follow-up question yet.
 8. **Answer-naturalness audit (stage 3):** check staging answers rounds 5–13 for complete natural sentences vs fragments/rows; report counts.
 9. **Blocked/awaiting parent:** KB rounds 1–4 identity; PII oracle A vs B (+ hybrid); R13 G1 Modi Stadium; R13 G7 second-set question; 25 open parent decisions; clip-1 owner approval (U2 cannot go live without it); Deriv App ID; BookVerse v1.1.0 route pick; Success Planner name + price pick; Spotify keep-vs-cancel; Allama Iqbal audiobook Part 2 style verdict; Bakhabar TV restart; D5/D6/D7/D8 public-API owner decisions; keep-alive cron decision; video Q5/Q9/Q10/Q11/Q12 (see §14.4).
+
+## §17. Music Stage 1 LIVE + Deploy B (KB/translator) + self-learner refinements (2026-12-14 ~15:00–15:15 PKT)
+
+### 17.1 /v1/music — Stage 1 synth engine LIVE (owner orders 14:33 + 14:57 PKT)
+
+The owner loved the 4 PoC tracks (~14:53 PKT: "dil khush kar diya,
+kya music banaya hai, main to bilkul impress hua hoon") — Stage 0
+exit criterion (≥3/4 "good enough as background music") MET — and
+ordered the music feature into the app via the server (~14:57 PKT:
+"music wala feature ab server ke through app ke andar bhi daal do";
+every verified feature goes into the app — test it, add it, keep
+adding). Route built, tested, pushed (97 files, all ok), Railway
+auto-deployed, live-verified by the server writer's own curls.
+
+**What shipped (server):** `app/music_api.py` (POST /v1/music,
+GET status, GET download) + `app/music_jobs.py` (disk-JSON store,
+FIFO worker, render pipeline) + `app/music_prompt.py` (genre parse
++ singer/song denylist) + `app/music_genres.py` (5-genre registry)
++ `app/music_renderer/render_synth.py` (vendored PoC, merged not
+re-derived) + `app/music_renderer/verify_music.py` (gates G1–G8) +
+`docs/MUSIC-CONTRACT.md` + `tests/test_music.py` +
+`tests/test_music_render.py`. Health gains the `music` object
+(enabled, engine synth-v1, vocal false, genres_live, voices_live,
+queue_depth). No dependency changes (numpy + ffmpeg already live
+for video). No vendor call anywhere; instrumental only
+(`vocal: false`, `lyrics_used: false`); no voice registry yet (any
+voice_id → 422); prompt naming a real singer / copied song → 422
+`prompt_not_allowed` (denylist kept short on purpose — ordinary
+words like "mohabbat" / "tere bin" are NOT blocked).
+
+**Tests:** 26 new tests pass (route 15 + render 11, incl. all 5
+genres rendering end to end, genre-table parity, determinism MD5,
+silence-rejection negative). Full suite after the push: **672
+passed + 1 failed** — the 1 failure was `test_kb_coverage_measured`
+(the Deploy B height template moved the measured translator count
+97 → 99); fixed to the measured numbers (99/98) + docstring, then
+**27/27 re-run green** (music + coverage tests). Full-suite re-run
+after the fix was not repeated end to end — the only change after
+the 672/1 run was the count assertion + docstring, verified by the
+targeted re-run.
+
+**Live verification (own curls, Railway, ~15:11–15:15 PKT):**
+health `music: {enabled True, engine synth-v1, vocal False,
+genres_live [ghazal, pop, folk, lofi, cinematic], voices_live []}`,
+kb_docs 4,753. Jobs (one per genre, sequential — one active job
+per install): ghazal 30 s → ready ~10 s, 721,649 B, checks pass
+(peak −1.0, RMS −12.0, 0 clipped, 0.0% silent), ffprobe 30.000 s
+mp3 44100 Hz mono; pop 30 s → ready, 721,649 B, RMS −15.6,
+30.000 s; folk 30 s → ready, 721,649 B, RMS −17.2, 30.000 s;
+lofi 30 s → ready, 721,649 B, RMS −13.0, 30.000 s; cinematic
+30 s → ready, 721,649 B, RMS −13.4, 30.000 s; **ghazal 60 s →
+ready, 1,441,375 B, RMS −13.3, 60.000 s** (the owner's 30 s +
+1-min same track). Error paths live: unknown genre 422, singer
+prompt 422, voice_id 422, no bearer 401, other install's job 404.
+Folk + cinematic were never rendered in the PoC — the writer
+rendered + gated both 8/8 before marking them live (determinism
+MD5-verified). **NOT a sung song, NOT Suno-quality — never
+claimed as either.** Vocals are Stage 2 (neural engine, GPU
+worker); more genres next, one at a time after testing.
+
+**App client (NOT built yet — needs the app builder):** v1.16.17
+carries the music client (invisible from the first version —
+intent from plain chat only, in-chat genre chips, audio bubble,
+"aapka gaana tayyar hai" notification) + video download timeout
+15 s → ≥60 s + REMOVE the video scene picker (invisibility
+order). Full client spec is in `docs/MUSIC-CONTRACT.md` §8.
+**FLAG: spawn the app builder for v1.16.17 now that the route is
+verified live.**
+
+### 17.2 Deploy B — KB/translator fixes LIVE; router/composer still pending
+
+**Landed + live-verified:** (a) KB topic-noun weighting
+(`app/kb.py`: superlative/scope sets, topic-overlap sort key,
+exact-phrase tie-break) — "largest volcano" no longer returns
+Russia; (b) 2 volcano KB entries (EN + Roman-Urdu triggers, now
+2,202 additions, kb_docs 4,751 → 4,753); (c) translator height
+template ("X is 8,849 metres high" → "X 8,849 meter uncha hai";
+measured translator coverage 97 → 99 / 2,596). Live probes
+(~15:15 PKT): volcano EN → Mauna Loa + Tamu Massif, verified;
+volcano Roman Urdu → "Duniya ka sab se bara faal volcano Mauna
+Loa hai, jo Hawaii mein hai. Tamu Massif, jo Pacific Ocean ke
+neeche hai, sab se bara aik volcano mana jata hai."; Everest
+Roman Urdu → "Mount Everest 8,849 meter uncha hai." **All three
+pass.** One real bug found live and fixed in this deploy: the
+first Roman trigger missed the untranslated word "sa" (the
+pipeline's word-by-word translation produces "world of most
+largest volcano who sa is", not "...who is") — the trigger was
+corrected to the literal translated form and re-pushed (targeted
+PUT, 200) + re-verified live. Lesson recorded: Roman triggers
+must be the literal `_to_english_topic` output, untranslated
+words included.
+
+**Still pending (Deploy B remainder):** R4-01–R4-15 router/composer
+fixes + R4-16 (Modern Times) + the chat composer — greeting-first
+rule, identity online/maker/self-intro/connectivity topics, time
+asks, dua, link/payment refusal, research lead-in change (the
+dump template), `extract_subject` baare/wikipedia drop, weather
+"X mein mausam" pattern, Balochi "ہاں" marker removal. Design is
+written (see session notes); code not yet landed. R4 baselines
+measured this session: GSD greeting 5/14, signoff 4/16, denylist
+0/16 (identical to Round 3); **real conversations 8/80**
+(memory 0/22, topic-change 0/9, research dumps 56/80) — the
+Round 5 gates are 14/14, 16/16, 16/16, 80/80.
+
+### 17.3 Self-learner #38 — design refinements (owner 2026-12-14 ~14:58 PKT)
+
+`staging/new-features/auto-learner/AUTO-LEARNER-DESIGN.md`
+updated with the owner's refinements: §1.2 (two tracks —
+Muse-like engine AND auto-learning, closing the loop: engine
+failures become the learner's priority-0 topics); §2.2
+(continuous 24/7 loop — no idle, work-stealing across sources,
+idle seconds journalled as a defect); §2.3 (current-events
+learning — news polled continuously, stable facts only, V7 + V5
+guards, superseding keeps history; answers §9 Q4); §10 (skill
+registry — the model's growing SKILL SECTION, `pending` vs
+`live`, monotonic, updated on promotion only); §11
+(superior-intelligence growth — breadth / depth / connections /
+answering power, each measured, feedback loop via the battery).
+**Guardrail unchanged:** VERIFIED-LEARNING ONLY — every learned
+fact VERIFIED first via the /v1/learn approval queue; only
+verified facts enter the KB. Source rule restated twice by the
+owner: internet ONLY, leaving the user aside — never from user
+chats. Stage 2 (port verifier into a staging server copy, 7-day
+run over 50 topics) still pending; prerequisite durable-queue
+gaps (volume, status-update path) still open.
+
+### 17.4 Prices — new live state (spot check ~15:15 PKT, Deploy C still pending)
+
+Diesel now answers **"Aaj diesel ka price Rs .332 per litre hai."**
+— the VALUE 332 is now right-ish (truth Rs 328) but the DISPLAY
+is broken ("Rs .332" reads as 33 paisa): a formatting glitch in
+the price path to fix in Deploy C (Round 11), along with the
+value-selection fix. Silver now answers **"$43.69 per ounce"**
+(truth ~$43.3) — CORRECT, was $57.69. Gold + petrol still right.
+**Do NOT tell the owner prices are fixed** — Deploy C (extend
+`_is_change` to reduced/cut/slashed + disagreement-guard +
+formatting check, target F-A 11/11 live) is still the planned fix.
+
+### 17.5 Next (in order)
+
+1. **App builder → v1.16.17** (music client invisible + video
+   timeout ≥60 s + scene-picker removal) — spawn now.
+2. **Deploy B remainder** — R4 router/composer/chat-composer code,
+   full suite, push, live Round 5 gates (14/14, 16/16, 16/16,
+   80/80 + volcano + Everest probes).
+3. **Deploy C** — diesel/silver Round 11 (incl. the "Rs .332"
+   formatting glitch found live today).
+4. **Deploy D** — T47 refusal gate + joke-language fix + public
+   API probe re-run.
+5. **Self-learner Stage 2** — port verifier to a staging server
+   copy, 7-day run over 50 topics (prerequisite: durable-queue
+   gaps).
+6. **Music Stage 2 design** — GPU worker (ACE-Step 1.5
+   self-hosted), ASR lyric-fidelity verifier, S4-01 Urdu probe.
+   No spend without the owner's explicit go-ahead + cap.
