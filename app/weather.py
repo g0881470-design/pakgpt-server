@@ -51,6 +51,7 @@ _WEATHER_EN_RE = re.compile(
 _WEATHER_UR_RE = re.compile(
     r"([a-z][a-z ]+?) (?:ka|ki|ke) (?:mausam|mosam)\b"
     r"|([a-z][a-z ]+?) (?:ka|ki|ke) weather\b"
+    r"|([a-z][a-z ]+?) (?:mein|main|me) (?:mausam|mosam)\b"
     r"|(?:mausam|mosam) (?:kaisa|kesa|kaisa hai)\b")
 _WEATHER_BARE_RE = re.compile(
     r"^\s*((?:mausam|mosam) kaisa hai|(?:mausam|mosam) kesa hai|how is the weather|"
