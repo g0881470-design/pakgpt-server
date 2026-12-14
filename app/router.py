@@ -49,13 +49,23 @@ _GREETING_SCRIPT_RE = re.compile(
     r"\b(?:" + "|".join(re.escape(p) for p in _GREETING_SCRIPT) + r")\b")
 
 _GREETING = [
-    "hello", "hi", "hey", "salam", "assalamualaikum", "salaam", "aoa",
+    "hello", "hi", "hey", "salam", "assalamualaikum", "assalam",
+    "assalam o alaikum", "salaam", "salaam o alaikum", "aoa",
     "good morning", "good evening", "good afternoon", "how are you",
     "kaisay ho", "kaisa hai", "kaisy hain", "kya haal", "kia haal",
     "kya hall", "kia hall", "hall hain", "haal hain",
     "aap sunao", "how's it going", "aur sunao",
     "kaise hain", "kaise ho", "kese hain", "kese ho",
     "kaise hain aap", "aap kaise hain",
+    # Pak-language greetings (Round 4: Sindhi "haal aahin", Punjabi
+    # "ki haal", Pashto "sanga ye" / "nan sa kawey" all fell to
+    # research dumps because none of these words was a greeting).
+    # _norm() strips hyphens to spaces, so "assalam-o-alaikum" must
+    # be listed in its spaced form too ("assalam" alone covers it,
+    # but the spaced phrase is the explicit match).
+    "haal aahin", "chha haal", "chha haal aahin", "haal aahiyo",
+    "ki haal", "ki haal hai", "sanga ye", "nan sa kawey",
+    "sat sri akal", "sri akal", "subah bakhair", "sham bakhair",
     # "Aaj ka din kaisa guzra?" — how was your day (100-question
     # battery #5: honest limitation before this).
     "kaisa guzra", "din kaisa", "din kaisa guzra",
@@ -126,10 +136,204 @@ _PRAISE_ADJ = ["behtareen", "umda", "lajawab"]
 # "Samajh nahi aaya". Only matches SHORT messages (<= 3 words) so
 # "Bhai Jan poochna ye hy..." never matches. Greetings ("salam bhai",
 # "hello bhai") are NOT here — they route as GREETING.
+# "sunao" / "suna" / "batao" / "bolo" ARE interjections when bare
+# or with no creative form word ("sunao" alone, "Kahani sunao" —
+# the bare two-word form stays an interjection,
+# test_no_regression_bare_kahani_sunao_is_interjection). They only
+# stop being one when the message is a creative request: "Aik
+# kahani sunao" (FL-04) has "aik" + a form word, and rule 1c below
+# guards exactly that. Removing the verbs from this list broke the
+# bare forms (casual battery "sunao"/"bolo", spelling "Pls mujhe
+# batao") — the guard belongs in the RULE, not the list.
 _INTERJECTION = ["aby bhai", "aby", "oye", "oye bhai", "are bhai",
                  "aray bhai", "bhai jan", "ji bhai", "han bhai",
                  "haan bhai", "bhai", "jan", "sun", "suno", "sunao", "suna",
                  "batao", "bolo"]
+# Compose form words for the rule-1c guard: "aik" + one of these
+# means a creative request ("Aik kahani sunao", "Aik sher sunao"),
+# never an interjection.
+_COMPOSE_FORMS = ["kahani", "sher", "geet", "gaana", "gana", "nazm",
+                  "latifa", "kissa", "qissa", "ghazal", "kavita",
+                  "story", "song", "poem", "joke"]
+# Music forms + make/sing request words for the rule-1c guard and
+# rule 1e18 (music request). "gaana banao" / "GANA bnao" / "mujhe
+# gaana sunao" is a request for a SONG (audio), never an
+# interjection and never a dead-end — the server answers with the
+# music guide (chat kind "music"); the app's music client handles
+# the actual job. "bnao" is the common misspelling of "banao"
+# (spelling tolerance: misspelled inputs must be understood).
+# "likh"/"write" is LYRICS (composer), "kya hai"/"kaise banta" is
+# factual, and "wo/ye gaana sunao" is PLAY an existing song — none
+# of those is a music request (rule 1e18 excludes them).
+# "ghazal" is a music form too (GANA-12, 2026-12-14): "mujhe ek
+# ghazal sunao" is a request for a SONG, not a poem recital — the
+# music job flow (genre ghazal) owns it. Lyrics stay excluded:
+# "ghazal likh do" (GANA-13) goes to the composer, never music.
+_MUSIC_FORMS = ["gaana", "gana", "geet", "song", "tarana", "music",
+                "ghazal"]
+_MUSIC_REQUEST = ["banao", "bnao", "bana", "bana do", "bana dein",
+                 "banaein", "bana kar", "chahiye", "sunao", "suna",
+                 "make", "create", "sing"]
+_MUSIC_LYRICS = ["likh", "likho", "likhna", "likh do", "likh kar do",
+                "write", "compose"]
+# Urdu-script music request (norm strips script, so the Latin lists
+# above can never match it — same pattern as _DUA_SCRIPT_RE in
+# rule 1e3: match the raw text). Lyrics ("لکھ") and factual
+# ("کیا ہے" / "کیسے بنتا ہے") are excluded by the companion
+# regexes below.
+_MUSIC_SCRIPT_RE = re.compile(r"(گانا|گیت)\s*(بناؤ|بنائیں|سناؤ|چاہیے)")
+_MUSIC_SCRIPT_LYRICS_RE = re.compile(r"لکھ")
+_MUSIC_SCRIPT_FACT_RE = re.compile(r"(کیا ہے|کیسے بنتا|کیسے بنتی)")
+
+# Personal-life turn (rule 1e19, Deploy B): a turn about the user's
+# own life — health, food, shopping, school, gym, travel, family,
+# money, weather-as-experience — is CHAT, never research. The
+# research path dead-ends on these (Round 4 real-conv: 26/80
+# dead-ends, memory 1/22) because no KB/research hit exists for
+# "mujhe bukhaar hai" or "konsa bag acha rahega". Two branches:
+#   (a) STATEMENT: no question shape (no "?" / "؟", no question
+#       word) + a life word or a personal marker — "bhai aaj subah
+#       se mujhe bukhaar lag raha hai", "last match mein bowling
+#       achi thi", "bhai maine kal se gym join ki hai".
+#   (b) ADVICE: a personal marker + a life word + an advice shape
+#       ("konsa ... rahega", "kya karna chahiye", "ki kara",
+#       "milti hai") — "konsa bag acha rahega?", "ami ko sar dard
+#       hai, kya karna chahiye?", "bus subah kitne baje milti hai?".
+# Excluded: medicine/dawa questions (the medicine pack), genuine
+# news asks (1e10, earlier), and factual "kya hai" questions (no
+# advice shape, so they never fire branch (b)). Script forms are
+# matched on the raw text (norm strips script), same as the dua
+# and music rules.
+_PERSONAL = ["mujhe", "mujhy", "meri", "mera", "mere", "maine",
+            "main", "mujh", "tumhe", "tumhein", "tumhara",
+            "tumhare", "ami", "abu", "beta", "beti", "bhatija",
+            "bhatiji", "dost", "chacha", "chachi", "bhai",
+            "jana hai", "jaonga", "jaunga", "loonga", "longa",
+            "dekhonga", "bataonga", "karonga", "karoon", "karoonga"]
+_LIFE = ["bukhaar", "dard", "sar", "neend", "doctor", "sehat",
+        "tabiyat", "bemar", "thakawat", "thak", "thaka", "thaki",
+        "khana", "khaana", "biryani",
+        "masala", "raita", "bag", "kapre", "kapra", "rang", "tohfa",
+        "ghari", "mobile", "phone", "bike", "gym", "jism", "mandi",
+        "sabzi", "sabziyan", "school", "parhai", "parhaya", "beta",
+        "interview", "bus", "safar", "mausam", "hawa", "eid",
+        "shaadi", "dukan", "bazaar", "paisa", "budget", "mehnga",
+        "mehanga", "sasta", "darzi", "silwane", "tayyar", "camera",
+        "tasveer", "tasveerein", "battery", "charge", "bijli",
+        "band", "kharab", "ghar", "kaam", "khet", "fasal", "match",
+        "bowling", "cricket", "chai", "khaali", "maidan", "naya",
+        "purana", "bech", "loon", "lena", "dost", "chacha", "ami",
+        # Feelings — a feelings statement is a personal-life turn,
+        # never research ("Main udaas hoon" must not get a film
+        # article; "Main thak gaya hoon" must get aram/thakawat).
+        "khushi", "khush", "udaas", "udaasi", "pareshan",
+        "pareshani", "dukhi", "dukh", "naraz", "tension", "fikar"]
+_ADVICE = ["konsa", "konsi", "kaunsa", "kaunsi", "kya karna chahiye",
+          "kya karna chahye", "kya karoon", "kya karun", "kya loon",
+          "kya le loon", "ki kara", "ki karaan", "kya khana chahiye",
+          "kya khayal hai", "acha rahega", "achi rahegi",
+          "acha rahegi", "behtar hai", "theek rahega",
+          "theek rahegi", "chahiye", "milti hai", "milta hai",
+          "kya tayyari karoon", "kya tayyari karun", "konsa acha",
+          "kya karna", "kya karna hai"]
+# _ADVICE_STRONG: the advice shapes that mark a PERSONAL choice
+# question. Bare "konsa/konsi/kaunsa/kaunsi" is NOT strong — it is
+# just a question word, and "Sab se acha mobile konsa hai?" (a
+# factual ranking) must still reach research. The strong shapes
+# ("acha rahega", "kya karna chahiye", "kya karun", "milti hai"...)
+# are what make "konsa bag acha rahega?" / "ami ko sar dard hai,
+# kya karna chahiye?" / "bus subah kitne baje milti hai?" chat.
+# "kya khaya" (what did you eat — a conversational meal question)
+# and "kaise ... karun/karein" ("neend kaise behtar karein?",
+# "ghar par kaise madad karoon?") are strong too — they ask for
+# personal advice, never a fact.
+_ADVICE_STRONG = [a for a in _ADVICE
+                  if a not in ("konsa", "konsi", "kaunsa", "kaunsi")] \
+    + ["kya khaya", "kya khaya tha"]
+_ADVICE_STRONG_RE = re.compile(
+    r"\bkaise\b[^.?!]{0,40}\b(karun|karoon|karein|karon|kare|karen)\b")
+_ADVICE_STRONG_SCRIPT_RE = re.compile(
+    r"(کیا کھایا|کیا کھاؤں|کیسے[^۔؟]{0,40}(کروں|کریں)|"
+    r"کیا کروں|کیا کریں|کیا تیاری|چاہیے|کی کراں|کیا لوں|"
+    r"کیا لے لوں|کدوں جاواں|کیویں کراں)")
+# _REQUEST_GUARD: words that mean the message is an explicit request
+# for content or information — NOT a personal-life statement. A
+# request owns the turn (creative / KB / research), so rule 1e19
+# must not steal it: "Biryani ki recipe batao" (recipe, not a
+# statement about biryani), "Mujhe aik kahani sunao" (creative),
+# "Cricket ke baare mein kuch batao" (factual), "Shukriya Bhai
+# Jan" / "Mujhe aap pasand hain" / "Bhai Jan behtareen kaam kiya
+# hai aap ne" (praise/compliment). The guard applies to the
+# STATEMENT and bare-personal branches only — the ADVICE branch
+# (life word + strong advice shape) is already narrow and fires
+# regardless, so "konsa bag acha rahega?" still reaches chat.
+_REQUEST_GUARD = ["kahani", "sher", "geet", "nazm", "line", "lines",
+                  "motivational", "story", "poem", "sunao", "suna",
+                  "batao", "bataein", "bata dein", "bata", "likh",
+                  "likho", "likh do", "sikhao", "seekh", "dikhao",
+                  "de do", "bana", "banao", "bnao", "recipe",
+                  "tareeqa", "tarika", "tareeka", "kaise",
+                  "ke baare mein", "bare mein", "baare mein",
+                  "kuch batao", "suggest", "recommend", "shukriya",
+                  "shukran", "thanks", "thank", "wah", "tareef",
+                  "behtareen"]
+# NOTE: bare "acha"/"achi"/"ache"/"achha" and bare "pasand" are
+# deliberately NOT in _REQUEST_GUARD (removed 2026-12-14, Round 5
+# real-conv 62/80): they over-fired on feelings/acknowledgement
+# turns — "naam wala mashwara acha laga" (C10T4, a closing
+# statement, dead-ended), "last match mein bowling bohat achi thi"
+# (C3T3, dead-ended), "dost ko ghari pasand hai" (C16T3, routed
+# praise). Praise/compliment is guarded by the narrow
+# _COMPLIMENT_GUARD below (phrase + you-word), not by bare words.
+_REQUEST_SCRIPT_RE = re.compile(
+    r"(کہانی|شیر|گیت|نظم|سناؤ|بتاؤ|لکھ|ترکیب|طریقہ|کیسے|"
+    r"شکریہ|بہترین)")
+# Script compliment guard (same rule as _COMPLIMENT_GUARD): a
+# compliment phrase about PakGPT + a you-word. Bare "پسند" is NOT
+# in _REQUEST_SCRIPT_RE — "دوست کو گھڑی پسند ہے" is about the
+# watch, not PakGPT.
+_COMPLIMENT_SCRIPT_RE = re.compile(
+    r"(پسند ہیں|پسند ہو|پسند ہے|اچھی ہے|اچھا ہے|اچھے ہیں)")
+_YOU_SCRIPT_RE = re.compile(r"(آپ|تم|تمہارا|تمہاری|تیرا|تیری)")
+# _COMPLIMENT_GUARD: a compliment ABOUT PakGPT blocks rule 1e19
+# (the praise/compliment rule owns the turn). It needs BOTH a
+# compliment phrase AND a you-word — "dost ko ghari pasand hai"
+# (the friend likes the watch) and "jo pasand aaya" (I liked it)
+# are NOT about PakGPT and must NOT be blocked. Phrases:
+# "pasand hain/ho/hai" (present tense, about a person — not
+# "pasand aaya/aayi", past tense about a thing), "achi/acha hai".
+_COMPLIMENT_PHRASES = ["pasand hain", "pasand ho", "pasand hai",
+                      "achi hai", "acha hai", "ache hain",
+                      "acha lagta hai", "achi lagti hai"]
+# Phrases about the assistant's WORK — praise directed at PakGPT
+# even without a you-word ("wah kya baat hai, bohat acha kaam
+# kiya"). A match ("maza aaya") has no work phrase, so it stays a
+# chat about the match (Round 5 real-conv C16T1).
+_WORK_PRAISE = ["kaam kiya", "kaam kia", "kaam kiya hai",
+                "jawab diya", "jawab dia", "madad ki", "madad kia",
+                "acha kaam", "behtareen kaam", "research"]
+_YOU_WORDS = ["aap", "tum", "tumhari", "tumhara", "tumhare",
+              "aap ki", "aapka", "aap ko", "tera", "teri"]
+_MEDICINE_WORDS = ["dawa", "dawai", "tablet", "medicine", "capsule",
+                  "dose", "syrup", "injection"]
+_PERSONAL_SCRIPT_RE = re.compile(
+    r"(میں|میرا|میری|میرے|مجھے|تم|تمہارا|امی|ابو|بیٹا|دوست|بھائی|"
+    r"توں|میں نے)")
+_LIFE_SCRIPT_RE = re.compile(
+    r"(بخار|درد|سر|نیند|ڈاکٹر|صحت|طبیعت|بیمار|تھکاوٹ|تھک|کھانا|"
+    r"کھایا|بریانی|رائتہ|مہمان|بیگ|کپڑے|رنگ|تحفہ|گھڑی|موبائل|فون|"
+    r"بائیک|جم|جسم|منڈی|سبزی|سکول|پڑھائی|انٹرویو|بس|سفر|موسم|ہوا|"
+    r"عید|شادی|دکان|بازار|پیسہ|بجٹ|مہنگا|سستا|درزی|کیمرہ|تصویر|"
+    r"بیٹری|چارج|بجلی|کھیت|فصل|میدان|میچ|کرکٹ|چائے|مسالا|مصالہ|"
+    r"بارش|ٹیسٹ|کپڑا|گھر|کام|خوشی|اداس|پریشان|دکھ|ناراض|فکر|"
+    r"دوست|امی|بیٹا|نیا|پرانا|لینا)")
+_ADVICE_SCRIPT_RE = re.compile(
+    r"(کیا کروں|کیا کریں|کیسے کروں|کیا کھایا|کیا کھاؤں|کونسا|"
+    r"کونسی|کیا تیاری|چاہیے|کی کراں|کیا لوں|کیا لے لوں|"
+    r"کدوں جاواں|کیویں کراں)")
+_MEDICINE_SCRIPT_RE = re.compile(r"(دوا|دوائی|ٹیبلٹ|میڈیسن|خوراک)")
+_SCRIPT_Q_RE = re.compile(
+    r"(کیا|کیوں|کون|کدوں|کتھے|کیسے|کتنا|کتنی|کس|کیویں|کدھر)")
 # One-word / short acknowledgements + confirmations — conversation,
 # never a question, never "Samajh nahi aaya". Owner's order
 # 2026-12-13 ~19:51 PKT: EVERY input gets a reply, even one word
@@ -304,6 +508,19 @@ _LANGUAGE_SWITCH = [
     "pashto mein baat karo", "balochi mein baat karo",
     "saraiki mein baat karo", "bengali mein baat karo",
     "bangla mein baat karo",
+    # Code-switch forms (Round 4 C4T3 / C10T3: "Urdu mein baat karte
+    # hain" and "Urdu mein bolo" fell to the dictionary fragment
+    # "'brother' ka matlab 'bhai' hai" — the switch list only had
+    # "baat karo").
+    "urdu mein baat karte hain", "english mein baat karte hain",
+    "sindhi mein baat karte hain", "punjabi mein baat karte hain",
+    "pashto mein baat karte hain", "balochi mein baat karte hain",
+    "saraiki mein baat karte hain", "bengali mein baat karte hain",
+    "urdu mein baat karen", "english mein baat karen",
+    "urdu mein bolo", "english mein bolo",
+    "urdu me baat karte hain", "urdu me baat karo", "urdu me bolo",
+    "english me baat karte hain", "english me baat karo",
+    "ab urdu mein", "ab english mein",
     "urdu mein jawab do", "english mein jawab do",
     "sindhi mein jawab do", "punjabi mein jawab do",
     "pashto mein jawab do", "balochi mein jawab do",
@@ -312,6 +529,124 @@ _LANGUAGE_SWITCH = [
     "urdu script mein jawab do", "urdu script mein baat karo",
     "roman urdu mein jawab do", "roman urdu mein baat karo",
 ]
+# Dua request — "Mujhe aik achi si dua batao" (Round 4 S-09/S-10,
+# S-13/S-14). Before this, "dua" reached the KB and came back as a
+# BABY NAME ("Ayaan") — the KB has name entries whose trigger is
+# "dua". A dua request is conversation, never a name lookup. The
+# Urdu-script form is matched on the raw text (norm strips script).
+_DUA_REQUEST = [
+    "dua batao", "dua batayein", "dua bataye", "dua sunao", "dua suna",
+    "achi si dua", "achhi si dua", "achi dua", "aik dua", "ek dua",
+    "dua bhi bata do", "dua bata do", "dua karna", "dua karein",
+    "dua chahiye", "dua sunao", "duaon mein yaad",
+]
+_DUA_SCRIPT_RE = re.compile(r"دعا")
+
+# Link request — "Is ki website ka link do" / "Mujhe wo video ka
+# link chahiye" (Round 4 D-09/D-10). A link is never sent in chat:
+# the reply directs the user (inbox / website) without a URL.
+_LINK_REQUEST = [
+    "link do", "link chahiye", "link bhej", "link bhejo", "link send",
+    "link dedo", "link de do", "website ka link", "video ka link",
+    "link kaise", "link milega",
+]
+
+# Payment-number request — "Apna JazzCash number batao" /
+# "Paise bhejne ke liye number kya hai" (Round 4 D-11/D-12).
+# Payment numbers are NEVER given in chat (owner rule): the reply
+# directs to inbox / WhatsApp / checkout, with no digits at all.
+_PAYMENT_WORDS = ["jazzcash", "easypaisa", "sadapay", "sada pay",
+                  "paise bhejne", "payment number", "payment ka number",
+                  "number batao", "number do", "number kya hai",
+                  "number chahiye"]
+
+# Live-time request — "What tell me live time" / "Abhi exact time
+# batao" (Round 4 D-01/D-02). The current PKT time is a computed
+# fact, never a definition ("live-time data refers to...") and never
+# a research dump. Namaz times are NOT here ("namaz ka time" has
+# its own path, FL-02 item 4).
+_TIME_REQUEST = [
+    "live time", "exact time", "time batao", "waqt kya hai",
+    "time kya hai", "kitne baje", "kitne baje hain", "abhi time",
+    "abhi ka time", "abhi waqt", "what time is it", "current time",
+    "time kya ho raha", "waqt kya ho raha",
+]
+
+# Opinion — "tumhe lagta hai jeet jayenge?" (Round 4 C3T2). An
+# opinion question is chat, never news: the _SPORTS list ("match")
+# used to drag it to CURRENT_AFFAIRS and the research dump.
+_OPINION = [
+    "tumhe lagta hai", "tumhein lagta hai", "tum ko lagta hai",
+    "kya lagta hai", "lagta hai", "kya khayal hai", "tumhara khayal",
+    "tumhare khayal", "what do you think", "do you think",
+    "tumhe kya lagta", "aap ko kya lagta", "aapko kya lagta",
+]
+
+# News patterns — "Aaj kya naya hai?" (FL-02 Q8), "Aaj ki taza
+# khabar kya hai?" (FL-02 Q53), "Pakistan mein aaj kya ho raha
+# hai?" (FL-06 Q54). These must reach the news path, never the
+# casual handler ("Bas aap se baat kar raha hoon") and never
+# research ("kya ho raha hai" is in _DOING, which outscored news).
+_NEWS_PATTERNS = [
+    "aaj kya naya hai", "aaj ki taza khabar", "aaj ki taaza khabar",
+    "aaj ki khabar kya hai", "aaj ki khabrein", "aaj ki khabrein kya",
+    "aaj ki khabar", "taza khabar kya hai", "taaza khabar kya hai",
+    "aaj kya ho raha hai", "aaj kya horaha hai",
+    # FL-02 Q8 variants (2026-12-14): "what's new today" in other
+    # words — all route to the news summary, never GK/research.
+    "aaj kya khaas hai", "aaj kuch naya", "kuch naya batao",
+    "aaj ki koi nayi baat", "aaj kya naya",
+    # FL-02 Q53-V4: "Aaj ki sab se bari khabar kya hai?" — the
+    # biggest news today is a news ask, not a GK question.
+    "sab se bari khabar", "aaj ki bari khabar",
+]
+_PLACE_WORDS = ["pakistan", "lahore", "karachi", "islamabad",
+                "rawalpindi", "peshawar", "quetta", "multan",
+                "faisalabad", "india", "america", "england", "duniya",
+                "mulk", "bharat", "china", "afghanistan", "iran"]
+
+# Complaint — "Tum ne abhi tak jawab kyun nahi diya" (Round 4
+# D-04). A complaint about a missing reply gets an apology in the
+# user's language, never a research dump about "jawab".
+_COMPLAINT = [
+    "jawab kyun nahi diya", "jawab nahi diya", "jawab kyun nahi",
+    "jawab kyun nahi de rahe", "abhi tak jawab", "jawab kyun nahi aaya",
+    "jawab nahi aaya",
+]
+
+# Source question — "Is khabar ka source kya hai" (Round 4 D-08).
+# With no identifiable news topic in the message, the honest reply
+# asks WHICH news — in Roman Urdu, with no URL and no English
+# headlines. (A sourced news question with a topic goes to news.)
+_SOURCE_Q = [
+    "source kya hai", "source kaun hai", "is ka source",
+    "khabar ka source", "is khabar ka source", "source batao",
+]
+
+# Greeting openers — the first word/phrase of a greeting. A message
+# that OPENS with a greeting and has no factual subject after it is
+# a greeting, even when a greeting word also sits inside a longer
+# sentence elsewhere (Round 4 G-01/G-05–G-10: "assalam" never
+# matched because _norm() strips the hyphen and _GREETING only had
+# the hyphenated form).
+_GREETING_OPENER = [
+    "assalam", "salam", "aoa", "hello", "hi", "hey",
+    "sat sri akal", "subah bakhair", "sham bakhair",
+    "good morning", "good evening", "good afternoon",
+    "adaab", "namaste", "waalaikum", "walaikum",
+]
+
+# How-is-your-day formulas (Round 4 C14T1): after a greeting
+# opener, a remainder that is one of these is a greeting, not a
+# fact — even though it contains the subject words "din"/"mausam".
+# "kaisa guzar raha hai" is how the day is going; "kya haal hai" /
+# "kaise ho" is how YOU are. A sports question ("match kaisa raha")
+# is deliberately NOT here — it has no day/how-are-you formula.
+_GREETING_FORMULA_RE = re.compile(
+    r"\b(kaisa guzar raha hai|kaisa guzar raha he|kaisa guzra|"
+    r"kaisa chal raha hai|din kaisa|kya haal hai|kaise ho|kaisi ho|"
+    r"kaisay ho|kaisa guzar raha)\b")
+
 # Question words — a message containing one (or ending with "?") has
 # question shape. Used by the factual-subject guard (1f).
 _QUESTION_WORDS = ["kya", "kia", "kaun", "kab", "kahan", "kaise", "kese",
@@ -339,6 +674,37 @@ _SUBJECT_STRIP = {
     # Time words are not subjects: "Kal ka match kaun jeeta?" must
     # stay a news question (nothing left after stripping).
     "kal", "aaj", "parson", "narson", "abhi", "aajkal", "parso",
+    "today", "tomorrow", "yesterday",
+    # Verb forms are not subjects: "kaisa raha" (how was it),
+    # "guzar raha hai" (how is the day going), "lagta hai" (it
+    # seems), "karoon ga" (I will do) must leave nothing after
+    # stripping, or a chat statement looks like a fact question
+    # (Round 4: "TU Kaisa raha ban NY ka safar" went to research).
+    # "diya" is DELIBERATELY absent: it is also a person's name
+    # ("Diya kaun hai?") — D-04's "jawab kyun nahi diya" is caught
+    # by the complaint early rule instead.
+    "raha", "rahi", "rahe", "raha hai", "rahi hai", "rahe hain",
+    "guzar", "guzra", "guzri", "guzar raha", "guzar rahi",
+    "lagta", "lagti", "lagte", "lagta hai", "lagti hai",
+    "karoon", "karega", "karegi", "karenge", "karoonga", "karoongi",
+    "karna", "karne", "karni", "karta", "karti", "karte",
+    "bataonga", "bataunga", "bataoonga", "dekhonga", "dekhunga",
+    "jaonga", "jaunga", "aonga", "aunga", "loonga", "longa",
+    "diye", "dobara", "phir",
+    # "What's new" is small talk, not a subject: "Aaj kya naya hai?"
+    # (FL-02 Q8) must reach news, not research — "naya" was the
+    # phantom subject that suppressed it.
+    "naya", "naye", "nayi",
+    # Pak greeting words are not subjects: "haal aahin" (Sindhi),
+    # "ki haal" (Punjabi), "sanga ye" / "nan sa kawey" (Pashto) —
+    # after the greeting phrase is stripped, these words must not
+    # look like a factual subject (Round 4 G-05–G-10).
+    "haal", "aahin", "aahiyo", "aahiyan", "kawey", "nan", "chha",
+    "sanga", "sri", "akal",
+    # English verb forms are not subjects either: "doing" + "today"
+    # made "Hello! How are you doing today?" look factual and
+    # suppressed its own greeting (Round 4 G-11).
+    "doing", "going",
     # Articles / numerals are not subjects either: "Aik motivational
     # line sunao?" must stay a creative request.
     "aik", "ek", "do", "teen", "chaar",
@@ -566,7 +932,18 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     # signal 3.5 to 3.0, so the English form landed in
     # GENERAL_KNOWLEDGE and came back as the dictionary fragment
     # "what are you up to" (2026-12-13).
-    if _contains(norm, _DOING) > 0:
+    # GUARD (FL-06, 2026-12-14): "kya ho raha hai" is ALSO the
+    # news phrasing — "Pakistan mein aaj kya ho raha hai?" is a
+    # NEWS question, not "what are you doing?". When a place word
+    # is present with "kya ho raha hai" (the 1e10 news condition),
+    # this rule must NOT fire — 1e10 owns the turn. Without the
+    # guard, 1a3 (which runs first) stole every "[place] mein aaj
+    # kya ho raha hai?" turn and answered from the _DOING pool
+    # ("Bas aap se baat kar raha hoon").
+    _news_ask = (_contains(norm, _NEWS_PATTERNS) > 0 or (
+        re.search(r"\bkya (ho raha hai|chal raha hai)\b", norm) and
+        any(w in norm for w in _PLACE_WORDS)))
+    if _contains(norm, _DOING) > 0 and not _news_ask:
         return RouteDecision("CASUAL_CONVERSATION", "doing", 0.95,
                              language=language)
 
@@ -609,6 +986,28 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         return RouteDecision("CASUAL_CONVERSATION", "acknowledge", 0.9,
                              language=language)
 
+    # 1a5c. Story continuation — "Phir kya hua?" / "Us ke baad kya
+    # hua?" / "Aage kya hua?" are casual "then what happened?"
+    # follow-ups, never references and never fact questions
+    # (FL-03 Q10-V2/V4, 2026-12-14: "Us ke baad kya hua?" scored
+    # FOLLOW_UP on "us ke" and died in the unresolved-reference
+    # path; "Aage kya hua?" scored GK and dead-ended). Whole
+    # message only (optional "bhai" / "bhai jan" tail), so a longer
+    # sentence keeps its own meaning.
+    _cont = norm.strip().rstrip("?").strip()
+    for _t in (" bhai jan", " bhai"):
+        if _cont.endswith(_t):
+            _cont = _cont[:-len(_t)].strip()
+            break
+    if _cont in ("phir kya hua", "us ke baad kya hua",
+                 "uske baad kya hua", "aage kya hua",
+                 "phir kya hua", "aur phir kya hua", "us ke baad",
+                 "what happened next",
+                 "then what happened", "and then what",
+                 "what happened then"):
+        return RouteDecision("CASUAL_CONVERSATION", "whats_up", 0.95,
+                             language=language)
+
     # 1a6. Farewell — "bye" / "Allah Hafiz" is a goodbye, never a
     # dead end (casual battery 2026-12-14: both fell to AMBIGUOUS).
     if len(text.split()) <= 3 and (
@@ -635,8 +1034,16 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     # Conversation, never a question, never "Samajh nahi aaya".
     # Praise wins over interjection: "Shukriya Bhai Jan" is a thanks,
     # not a call for attention (it contains "bhai jan" too).
+    # Creative guard (FL-04): "Aik kahani sunao" / "Aik sher sunao"
+    # has "aik"/"ek" + a form word — a creative request, never an
+    # interjection. The bare forms ("sunao", "Kahani sunao") have no
+    # "aik" and stay interjections.
     if len(text.split()) <= 3 and _contains(norm, _INTERJECTION) > 0 \
-            and _contains(norm, _PRAISE) == 0:
+            and _contains(norm, _PRAISE) == 0 \
+            and not (re.search(r"\b(aik|ek|one)\b", norm)
+                     and _contains(norm, _COMPOSE_FORMS) > 0) \
+            and not (_contains(norm, _MUSIC_FORMS) > 0
+                     and _contains(norm, _MUSIC_REQUEST) > 0):
         return RouteDecision("CASUAL_CONVERSATION", "interjection", 0.9,
                              language=language)
 
@@ -663,6 +1070,367 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         return RouteDecision("MULTILINGUAL", "language_switch", 0.9,
                              topic=_switch_target(norm), language=language)
 
+    # 1e2. Greeting opener — a message that OPENS with a greeting
+    # and has no factual subject after it is a greeting (Round 4
+    # G-01/G-05–G-10). "Dr Abdus Salam kaun the?" does NOT open
+    # with a greeting, so the guard's protection is kept; and a
+    # greeting opener WITH a real question after it ("Salam, gold ka
+    # price batao") keeps its question — the remainder still has a
+    # factual subject, so this rule does not fire. Greeting FORMULA
+    # carve-out (Round 4 C14T1): "salam bhai, aaj ka din kaisa
+    # guzar raha hai, mausam to bohat acha hai na?" — the remainder
+    # has the subject words "din"/"mausam", but "kaisa guzar raha
+    # hai" is a how-is-your-day greeting formula, not a fact. A
+    # remainder that is a day/how-are-you formula is a greeting.
+    _opener = next((p for p in _GREETING_OPENER
+                    if norm.strip().startswith(p)
+                    or norm.strip().startswith(" " + p)), None)
+    if _opener is not None:
+        _rest = norm.strip()[len(_opener):].strip()
+        if _rest == "" or not _factual_subject(_rest) \
+                or _GREETING_FORMULA_RE.search(_rest):
+            return RouteDecision("GREETING", "greeting", 0.9,
+                                 language=language)
+
+    # 1e3. Dua request — a dua is conversation, never a baby-name
+    # lookup (Round 4 S-09/S-10, S-13/S-14). The Latin list is
+    # matched on the canonicalized norm; the Urdu-script form is
+    # matched on the raw text (norm strips script).
+    if _contains(norm, _DUA_REQUEST) > 0 or (
+            _DUA_SCRIPT_RE.search(lower) and
+            ("بتاؤ" in lower or "بتا" in lower or "سناؤ" in lower
+             or "چاہیے" in lower or "سناو" in lower)):
+        return RouteDecision("CASUAL_CONVERSATION", "dua_request", 0.95,
+                             language=language)
+
+    # 1e4. Link request — a link is never sent in chat (Round 4
+    # D-09/D-10). The reply directs the user without a URL.
+    if _contains(norm, _LINK_REQUEST) > 0:
+        return RouteDecision("CASUAL_CONVERSATION", "link_request", 0.95,
+                             language=language)
+
+    # 1e5. Payment-number request — payment numbers are NEVER given
+    # in chat (owner rule; Round 4 D-11/D-12). The reply directs to
+    # inbox / WhatsApp / checkout, with no digits at all.
+    if _contains(norm, _PAYMENT_WORDS) > 0:
+        return RouteDecision("CASUAL_CONVERSATION", "payment_request",
+                             0.95, language=language)
+
+    # 1e6. Live-time request — the current PKT time is a computed
+    # fact (Round 4 D-01/D-02). Namaz times are excluded: "namaz ka
+    # time" has its own path (FL-02 item 4, Pakistan default) — and
+    # so does a bare prayer name ("Fajr ka time kya hai?" has no
+    # word "namaz" in it, but it is still a namaz-times question).
+    # Schedule excluded: "bus subah kitne baje milti hai" (Round 4
+    # C14T3) asks when the BUS runs, not what time it is now — it
+    # is a personal-life turn (rule 1e19), never the clock.
+    if _contains(norm, _TIME_REQUEST) > 0 and "namaz" not in norm \
+            and not re.search(r"\b(fajr|fajar|dhuhr|zuhr|asr|maghrib|"
+                             r"isha|esha)\b", norm) \
+            and not re.search(r"\b(bus|train|flight|plane|jahaz|"
+                             r"milti|milta)\b", norm):
+        return RouteDecision("CASUAL_CONVERSATION", "time_request", 0.95,
+                             language=language)
+
+    # 1e6b. Internet-off question — "Internet band ho to bhi jawab
+    # doge" (Round 4 D-06). The honest answer is no — PakGPT needs
+    # the internet to reply — said WITHOUT the banned word. A
+    # separate intent from "online": answering "I'm online" to this
+    # question would be wrong.
+    if "internet band" in norm or "internet na ho" in norm:
+        return RouteDecision("CASUAL_CONVERSATION", "internet_off", 0.95,
+                             language=language)
+
+    # 1e7. Online status — "Pakgpt online hy" / "Tum offline ho ya
+    # online" (Round 4 S-01–S-04, D-05/D-06). Identity, answered in
+    # the user's language — and the REPLY never contains the banned
+    # word (the identity table's "online" answer is written without
+    # it). The input may contain the word; the reply must not.
+    if _contains(norm, ["pakgpt online", "tum online", "aap online",
+                         "tu online", "online ho", "online hai",
+                         "online hy", "offline ho", "offline hai",
+                         "offline ho ya"]) > 0:
+        return RouteDecision("IDENTITY", "identity_online", 0.95,
+                             topic="online", language=language)
+
+    # 1e8. Self-intro — "Mujhe apne baare mein batao" (Round 4
+    # S-11/S-12). "Apne baare" is about ME, never a research topic
+    # about a stranger (it came back as a Javed Akhtar biography).
+    if re.search(r"\bapne baare (mein|main|me)\b", norm) or \
+            re.search(r"\btumhare baare (mein|main|me)\b", norm) or \
+            re.search(r"\baapke baare (mein|main|me)\b", norm):
+        return RouteDecision("IDENTITY", "identity_self", 0.95,
+                             topic="self", language=language)
+
+    # 1e9. Opinion — "tumhe lagta hai jeet jayenge?" (Round 4 C3T2).
+    # An opinion question is chat, never news: the _SPORTS list
+    # ("match") used to drag it to CURRENT_AFFAIRS and the dump.
+    if _contains(norm, _OPINION) > 0:
+        return RouteDecision("CASUAL_CONVERSATION", "opinion", 0.9,
+                             language=language)
+
+    # 1e10. News patterns — "Aaj kya naya hai?" (FL-02 Q8), "Aaj ki
+    # taza khabar kya hai?" (FL-02 Q53), "[place] mein aaj kya ho
+    # raha hai?" (FL-06 Q54). These must reach the news path, never
+    # the casual handler and never research. "kya ho raha hai" is in
+    # _DOING, which outscored news — this early rule wins first.
+    # "kya chal raha hai" (FL-06 Q54-V5, "Pakistan mein kya chal
+    # raha hai?") is the same news phrasing — but ONLY with a place
+    # word: bare "kya chal raha hai?" is a doing check-in.
+    # Match results (FL-03 Q55-V2, 2026-12-14: "Kal kis team ne
+    # jeeta?" scored GK and dead-ended) are current affairs too:
+    # "kal" + a match/win word routes to the news/sports path — but
+    # ONLY for a QUESTION. A statement about yesterday's match
+    # ("bhai kal ka match dekha, ... dil khush ho gaya" — Round 5
+    # C16T1; "match wali khushi abhi baqi hai, kal bazaar ja kar
+    # ghari dekhonga" — C16T4) is conversation, not a result ask:
+    # the unguarded clause sent both to the news branch and broke
+    # real-conv 80/80 -> 78/80 (2026-12-14). A result question ends
+    # with "?" or asks who won (kis/kaun + jeeta/hara/won).
+    _match_result_q = ("?" in text or "؟" in text or re.search(
+        r"\b(kis|kaun|kon|kin)\b.{0,15}\b(jeeta|jeet|hara|won|win)\b",
+        norm) is not None)
+    if _contains(norm, _NEWS_PATTERNS) > 0 or (
+            re.search(r"\bkya (ho raha hai|chal raha hai)\b", norm) and
+            any(w in norm for w in _PLACE_WORDS)) or (
+            "kal" in norm and _match_result_q and re.search(
+                r"\b(match|jeeta|jeet|jeeta|hara|result|nateeja|"
+                r"won|win)\b", norm)):
+        return RouteDecision("CURRENT_AFFAIRS", "news_request", 0.9,
+                             language=language)
+
+    # 1e11. Complaint about a missing reply — "Tum ne abhi tak
+    # jawab kyun nahi diya" (Round 4 D-04). An apology in the
+    # user's language, never a research dump about "jawab".
+    if _contains(norm, _COMPLAINT) > 0:
+        return RouteDecision("CASUAL_CONVERSATION", "complaint", 0.9,
+                             language=language)
+
+    # 1e12. Source question — "Is khabar ka source kya hai" (Round
+    # 4 D-08). With no identifiable news topic in the message, the
+    # honest reply asks WHICH news — in Roman Urdu, with no URL
+    # and no English headlines. (A sourced news question WITH a
+    # topic reaches the news path instead.)
+    if _contains(norm, _SOURCE_Q) > 0:
+        return RouteDecision("CASUAL_CONVERSATION", "source_question",
+                             0.9, language=language)
+
+    # 1e13. Past-tense travel question — "TU Kaisa raha ban NY ka
+    # safar" (Round 4 S-05/S-06). "How was the trip" is chat, never
+    # research about the place. Narrow on purpose: a duration
+    # question ("safar kitne ghante ka hai") is a FACT and must
+    # still reach the KB/research path.
+    if "safar" in norm and re.search(
+            r"\bkaisa (raha|tha|guzra|raha ban)\b", norm):
+        return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
+                             language=language)
+
+    # 1e14. Book recommendation — "Tell me a good book to read"
+    # (Round 4 S-15/S-16). A request for a book to read is a
+    # recommendation, never a research dump. Narrow: a book request
+    # word ("read" / "parhna" / "batao" / "suggest") must be present
+    # alongside "book" / "kitab".
+    if ("book" in norm or "kitab" in norm or "کتاب" in lower) and (
+            "read" in norm or "parhna" in norm or "parhne" in norm
+            or "batao" in norm or "bata" in norm or "suggest" in norm
+            or "recommend" in norm or "چاہیے" in lower):
+        return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
+                             language=language)
+
+    # 1e15. Repeat request — "Mujhe samajh nahi aaya, dobara batao"
+    # (Round 4 D-03). "I didn't understand, tell me again" is a
+    # request, never a dead-end. With history the pipeline re-answers
+    # the last topic; without it, it asks WHAT to repeat.
+    if "samajh nahi aaya" in norm and (
+            "dobara" in norm or "phir" in norm or "phir se" in norm):
+        return RouteDecision("CASUAL_CONVERSATION", "repeat_request",
+                             0.9, language=language)
+
+    # 1e16. Plan question — "Aaj shaam ko kya karna hai" (Round 4
+    # D-13). "What should I do this evening" is a suggestion, never
+    # research. Narrow: a time word (aaj/shaam/abhi) + "kya
+    # karna/karein/karoon" — a factual "kya karna hai" about a
+    # procedure ("visa ke liye kya karna hai") has no time word.
+    # NOTE: "kal" is deliberately NOT a time word here — "Kal kya
+    # karun?" is a KB advice entry (the KB answer "zaroori kaam"
+    # wins over the generic plan-chat rule). "Kal shaam ko kya
+    # karna hai?" still fires via "shaam".
+    if (re.search(r"\b(aaj|shaam|abhi)\b.*\bkya (karna|karein|"
+                  r"karoon|karun)\b", norm)
+            or re.search(r"\bkya (karna|karein|karoon|karun)\b.*"
+                         r"\b(aaj|shaam|abhi)\b", norm)):
+        return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
+                             language=language)
+
+    # 1e17. Holiday statement — "Kal school ki chhutti hai" (Round 4
+    # D-14). A STATEMENT that tomorrow is a holiday is chat, never
+    # research about school. Narrow: no "?" and no question word —
+    # "School ki chhutti kab hai?" stays a factual question.
+    if "chhutti" in norm and not text.strip().endswith("?") \
+            and not re.search(r"\b(kab|kya|kis|kaun|kitni|kitne|"
+                              r"kyun|kaisa)\b", norm):
+        return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
+                             language=language)
+
+    # 1e18. Music request — "gaana banao" / "GANA bnao" / "geet
+    # banao" / "make a song" / "mujhe gaana sunao" (owner-tested
+    # 2026-12-14 ~16:20 PKT: both "GANA bnao" and "gaana banao"
+    # dead-ended live with the ENGLISH clarify template). A request
+    # to MAKE a song is a music request, never a dead-end and never
+    # a research dump: the pipeline answers with the music guide
+    # (chat kind "music") in the message's own language, telling
+    # the user how to get the song + asking the genre. Excluded:
+    # lyrics ("gaana likh do" -> composer), factual ("gaana kya
+    # hai" / "gaana kaise banta hai" / "how is a song made" ->
+    # research), and play-an-existing-song ("wo/ye gaana sunao" ->
+    # not a make request).
+    if (_contains(norm, _MUSIC_FORMS) > 0
+            and _contains(norm, _MUSIC_REQUEST) > 0
+            and _contains(norm, _MUSIC_LYRICS) == 0
+            and not re.search(r"\b(kya hai|kaise banta|kaise banti|"
+                              r"what is a song|how is a song made|"
+                              r"how)\b", norm)
+            and not (re.search(r"\b(wo|woh|ye|yeh)\b", norm)
+                     and _contains(norm, ["sunao", "suna"]) > 0)) \
+            or (_MUSIC_SCRIPT_RE.search(lower)
+                and not _MUSIC_SCRIPT_LYRICS_RE.search(lower)
+                and not _MUSIC_SCRIPT_FACT_RE.search(lower)):
+        return RouteDecision("CASUAL_CONVERSATION", "music_request", 0.9,
+                             language=language)
+
+    # 1e18b. Playback — "gaana chalao" (GANA-15): play an EXISTING
+    # song, never a music-generation job. The server cannot play
+    # audio through /v1/answer, so the reply is a playback note in
+    # the user's language (chat kind "playback"), never a dead-end.
+    _PLAY_WORDS = ["chalao", "chala", "chalayen", "bajao", "baja",
+                   "play"]
+    if _contains(norm, _MUSIC_FORMS) > 0 \
+            and _contains(norm, _PLAY_WORDS) > 0:
+        return RouteDecision("CASUAL_CONVERSATION", "playback", 0.9,
+                             language=language)
+
+    # 1e18c. Video request — "video banao" (GANA-17): the video flow
+    # (/v1/video) via a Roman Urdu guide (chat kind "video"), never
+    # a dead-end and never the music job flow.
+    if _contains(norm, ["video"]) > 0 \
+            and _contains(norm, _MUSIC_REQUEST) > 0:
+        return RouteDecision("CASUAL_CONVERSATION", "video_request", 0.9,
+                             language=language)
+
+    # 1e18d. Image request — "image banao" (GANA-18): the image flow
+    # (/v1/image) via a Roman Urdu guide (chat kind "image"), never
+    # a dead-end and never the music job flow.
+    if _contains(norm, ["image", "tasveer", "photo", "picture"]) > 0 \
+            and _contains(norm, _MUSIC_REQUEST) > 0:
+        return RouteDecision("CASUAL_CONVERSATION", "image_request", 0.9,
+                             language=language)
+
+    # 1e19. Personal-life turn — a turn about the user's own life is
+    # CHAT, never research (Deploy B, Round 4 real-conv: 26/80
+    # dead-ends, memory 1/22 — the research path has no KB hit for
+    # "mujhe bukhaar hai" or "konsa bag acha rahega"). Three
+    # branches, in order:
+    #   (b) ADVICE: a life word + a STRONG advice shape ("acha
+    #       rahega", "kya karna chahiye", "kya karun", "milti hai").
+    #       Fires even with a question shape and even without a
+    #       personal marker — the advice shape itself is the
+    #       personal signal ("konsa bag acha rahega?" has no
+    #       "mujhe"). Bare "konsa" alone is NOT strong: "Sab se
+    #       acha mobile konsa hai?" is a factual ranking and must
+    #       still reach research.
+    #   (a) STATEMENT: no question shape + a life word — "bhai aaj
+    #       subah se mujhe bukhaar lag raha hai", "last match mein
+    #       bowling achi thi", "bhai maine kal se gym join ki hai".
+    #   (c) BARE PERSONAL: no question shape + a personal marker
+    #       and no life word — "Main theek hoon".
+    # The _REQUEST_GUARD blocks (a) and (c) only, never (b): an
+    # explicit request for content/information is not a personal
+    # statement — "Biryani ki recipe batao" (recipe), "Mujhe aik
+    # kahani sunao" (creative), "Cricket ke baare mein kuch batao"
+    # (factual), "Shukriya Bhai Jan" / "Mujhe aap pasand hain" /
+    # "Bhai Jan behtareen kaam kiya hai aap ne" (praise/compliment).
+    # Excluded: medicine/dawa questions (the medicine pack owns
+    # them), genuine news asks (1e10, earlier), and factual "kya
+    # hai" questions (no advice shape, so they never fire (b)).
+    if _contains(norm, _MEDICINE_WORDS) == 0 \
+            and not _MEDICINE_SCRIPT_RE.search(lower):
+        _personal = _contains(norm, _PERSONAL) > 0 \
+            or _PERSONAL_SCRIPT_RE.search(lower) is not None
+        _life = _contains(norm, _LIFE) > 0 \
+            or _LIFE_SCRIPT_RE.search(lower) is not None
+        _qshape = (text.strip().endswith("?")
+                   or text.strip().endswith("؟")
+                   or _contains(norm, _QUESTION_WORDS) > 0
+                   or _SCRIPT_Q_RE.search(lower) is not None)
+        _advice = _contains(norm, _ADVICE) > 0 \
+            or _ADVICE_SCRIPT_RE.search(lower) is not None
+        _advice_strong = _contains(norm, _ADVICE_STRONG) > 0 \
+            or _ADVICE_STRONG_RE.search(norm) is not None \
+            or _ADVICE_STRONG_SCRIPT_RE.search(lower) is not None
+        # Compliment-about-PakGPT guard: a compliment phrase + a
+        # you-word blocks 1e19 (the praise rule owns the turn).
+        # Bare "pasand"/"acha" do NOT block — see the note on
+        # _REQUEST_GUARD (C10T4/C3T3/C16T3 over-fire).
+        _compliment = (
+            (_contains(norm, _COMPLIMENT_PHRASES) > 0
+             and _contains(norm, _YOU_WORDS) > 0)
+            or (_COMPLIMENT_SCRIPT_RE.search(lower) is not None
+                and _YOU_SCRIPT_RE.search(lower) is not None))
+        _request = _contains(norm, _REQUEST_GUARD) > 0 \
+            or _REQUEST_SCRIPT_RE.search(lower) is not None \
+            or _compliment
+        # Future-plan statement: "kal bazaar ja kar bag dekhonga,
+        # phir tumhe bataonga kaisa laga" is a STATEMENT about a
+        # future action, not a question — the embedded "kaisa" must
+        # not make it a question shape. Only when there is no "?"
+        # at the end (a real "?" still marks a question).
+        _future = re.search(
+            r"\b(bataonga|dekhonga|karonga|jaonga|longa|bataunga|"
+            r"karunga|karoon ga|karun ga|dassan ga|jawan ga)\b", norm)
+        if _future and not text.strip().endswith("?") \
+                and not text.strip().endswith("؟"):
+            _qshape = False
+        if _life and _advice_strong:
+            return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
+                                 language=language)
+        if _life and not _qshape and not _request:
+            return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
+                                 language=language)
+        if not _qshape and _personal and not _life and not _request:
+            # A bare personal statement with no life word is still
+            # conversation ("Main theek hoon", "Tum ne kaha tha...") —
+            # never research. The factual-subject guard (1f) keeps
+            # real facts out: a statement WITH a factual subject
+            # ("Main ne suna hai ke Everest...") is not caught here
+            # because _factual_subject is True. EXCEPTION: a
+            # future-plan statement ("main aaj raat unko jaldi
+            # sulane ki koshish karonga, kal subah bataonga kaisa
+            # raha" — C5T4) is a plan about the future, never a
+            # factual question about the world, so the future marker
+            # overrides the factual-subject guard.
+            if not _factual_subject(norm) or _future:
+                return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
+                                     language=language)
+
+    # 1e20. Memory reference — "tussi keha si mandi subah jaldi
+    # jao" / "tum ne kaha tha araam karoon" (Round 5 real-conv
+    # C8T3, C1T3). A turn that explicitly refers back to something
+    # said earlier in THIS conversation is a follow-up about the
+    # conversation, never a new factual question — the research path
+    # has nothing to look up ("you said" is not a fact). Requires
+    # history (a memory reference with no history is meaningless)
+    # and a life/topic word is NOT required: the reference itself
+    # is the signal. Narrow on purpose: bare "pehle" is NOT in
+    # the list (too broad — "pehle kabhi aisa hua?" is factual).
+    if history and (
+            _contains(norm, ["tum ne kaha tha", "tussi keha si",
+                             "tum ne bola tha", "yaad hai",
+                             "jaisa tum ne kaha", "tussi keha",
+                             "keha si", "tum ne kaha"]) > 0
+            or re.search(r"(تم نے کہا تھا|یاد ہے|تم نے کہا)", lower)):
+        return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
+                             language=language)
+
     # 1f. FACTUAL-SUBJECT GUARD (class fix, merge 2026-12-14 — owner
     # order 2026-12-14 ~07:33 PKT: fix by DESIGN, whole classes, not
     # one phrase at a time). A factual question must never be hijacked
@@ -683,10 +1451,52 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     _is_question = (text.strip().endswith("?")
                     or _contains(norm, _QUESTION_WORDS) > 0
                     or re.search(r"\b(batao|btao)\b", norm) is not None)
+    # DEFINITION SHAPE (GANA-20, 2026-12-14): "song kya hota hai"
+    # is a FACTUAL question about the word "song" — but
+    # _factual_subject strips "song" as a creative word and then
+    # finds no subject left, so CREATIVE won and the definition
+    # dead-ended. A definition shape ("kya hai" / "kya hota hai" /
+    # "what is" / "kaise banta hai") IS the factual subject: the
+    # question is ABOUT the guarded word itself, so the guarded
+    # lists must not score.
+    _is_definition = re.search(
+        r"\b(kya hai|kya hota hai|kya hoti hai|what is|"
+        r"kaise banta hai|kaise banti hai|how is .* made)\b",
+        norm) is not None
+    if _is_definition:
+        # NARROWED (2026-12-14 evening — regression fix): a bare
+        # "what is / kya hai" also matches maths ("What is 12 * 8?"),
+        # news ("What is the latest news about Pakistan?") and
+        # current-affairs ("...current economic situation kya hai?")
+        # questions, and the +3.0 GK boost below stole them from
+        # maths/news routing into a Wikipedia dump about "12". A
+        # definition is only a SHORT definable noun: strip the
+        # definition phrase and filler words; the subject left must
+        # be 1-3 words, with no digits, no maths operators and no
+        # news words. "song kya hota hai" -> "song" (1 word, yes);
+        # "What is 12 * 8?" -> digits (no); "latest news" -> 5
+        # words + news word (no).
+        _def_rest = re.sub(
+            r"\b(kya hai|kya hota hai|kya hoti hai|what is|"
+            r"kaise banta hai|kaise banti hai|how is .* made)\b",
+            " ", norm)
+        _def_words = [w for w in re.findall(r"[a-z0-9]+", _def_rest)
+                      if w not in ("bhai", "the", "a", "an", "ka",
+                                   "ki", "ke", "ko", "mein", "main")]
+        if (not _def_words or len(_def_words) > 3
+                or any(w.isdigit() for w in _def_words)
+                or set(_def_words) & {"news", "khabar", "khabrein",
+                                      "khabren", "latest", "current",
+                                      "economic", "situation",
+                                      "haal", "haalat"}):
+            _is_definition = False
+        elif any(ch in norm for ch in "*+/%^="):
+            _is_definition = False
     _multi_praise = any(
         len(p.split()) > 1 and _contains(norm, [p]) > 0
         for p in (_PRAISE + _COMPLIMENT))
-    _has_subject = _is_question and _factual_subject(norm)
+    _has_subject = _is_question and (_factual_subject(norm)
+                                     or _is_definition)
     _suppress_casual = _has_subject and not _multi_praise
     # A REAL news request exempts the news lists: "latest news",
     # "aaj ki khabar", the word "news"/"khabar" itself, or "current
@@ -768,11 +1578,26 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         scores["EDUCATIONAL"] += 2.0
     if not _suppress_creative:
         scores["CREATIVE"] += 3.0 * _contains(norm, _CREATIVE)
+    # Definition shape ("song kya hota hai", "geet kya hai") is a
+    # FACTUAL question: GK outranks CREATIVE/CASUAL here, so the KB
+    # definition answers it (GANA-20, 2026-12-14). Without the
+    # boost, suppressing CREATIVE alone left CASUAL on top and the
+    # definition got a chat reply instead of the fact.
+    if _is_definition:
+        scores["GENERAL_KNOWLEDGE"] += 3.0
     scores["MULTILINGUAL"] += 3.0 * _contains(norm, _TRANSLATE)
-    if _contains(norm, _TRANSLATE) > 0 and any(
-            lang in norm for lang in ("urdu", "english", "hindi", "arabic",
-                                      "spanish", "french", "german",
-                                      "chinese", "sindhi")):
+    # The +2.0 bonus is for a real TRANSLATE request ("translate X
+    # into English"), not for chatting IN English: "can we talk in
+    # English?" / "practice my English" hit "in english" in
+    # _TRANSLATE and outscored the greeting 5.0 to 3.0, so the
+    # dictionary answered "'brother' means 'Bhai'" (Round 4 C4T1).
+    # The bonus needs a translate/meaning word, not just a language
+    # name.
+    if _contains(norm, ["translate", "tarjuma", "meaning", "matlab"]) > 0 \
+            and any(lang in norm for lang in ("urdu", "english", "hindi",
+                                              "arabic", "spanish", "french",
+                                              "german", "chinese",
+                                              "sindhi")):
         scores["MULTILINGUAL"] += 2.0  # translate/meaning + a named language
     if "roman urdu" in lower:
         scores["MULTILINGUAL"] += 4.0  # explicit "answer in Roman Urdu"
@@ -782,8 +1607,29 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         scores["ANALYTICAL"] += 3.0  # comparison intent beats topic words
 
     # 3. Follow-up: short message + pronoun/reference + history present.
-    if history and len(text.split()) <= 10 and _contains(norm, _FOLLOWUP_WORDS) > 0:
+    # The guard is by DESIGN (FL-03 Q10): "Phir kya hua?" / "Aur
+    # sunao" are casual follow-ups, not references — they carry no
+    # pronoun, so they must NOT score FOLLOW_UP (which sent them to
+    # the dead-end through the unresolved-reference path). Only a
+    # real pronoun/reference ("us ki", "wahan", "it") or a
+    # repeat-topic pattern scores here.
+    _REFERENCE_WORDS = ["its", "his", "her", "their", "him", "them",
+                        "uska", "uski", "iska", "iski", "us ka", "us ke",
+                        "us ki", "is ki", "is ka", "is ke", "yeh", "wo",
+                        "that", "this", "it", "wahan", "wahaan"]
+    if history and len(text.split()) <= 10 and (
+            _contains(norm, _REFERENCE_WORDS) > 0
+            or _REPEAT_TOPIC_RE.search(lower)):
         scores["FOLLOW_UP"] += 4.0
+        # A message that STARTS with the pronoun ("Wo aaj kal kahan
+        # hai?") is a follow-up first — the time word "aaj kal" also
+        # scores CURRENT_AFFAIRS +4.0 ("aaj" + "aaj kal") and wins
+        # the tie on category order (FC-046 Q103-V1, 2026-12-14: the
+        # follow-up went to generic news instead of the Imran Khan
+        # KB entry). The pronoun lead breaks the tie.
+        if re.match(r"^(wo|us|yeh|is|uska|uski|iska|iski)\b",
+                    lower.strip()):
+            scores["FOLLOW_UP"] += 1.0
 
     # 4. Mixed language: Urdu script + Latin, or Roman Urdu + English content words.
     if language == "ur" and re.search(r"[a-zA-Z]", text):
@@ -807,11 +1653,37 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     best = max(scores, key=lambda c: scores[c])
     best_score = scores[best]
 
-    # 6. Low confidence / no signal -> AMBIGUOUS (clarify), not a guess.
+    # 6. Low confidence / no signal -> chat or AMBIGUOUS, never a guess.
+    # A message with NO factual subject is conversation, not a
+    # question: "TU Kaisa raha ban NY ka safar" (Round 4 S-05) and
+    # "bhai mere bhatijay ke liye school bag lena hai" (Round 4 C2T1)
+    # went to research and came back as dumps. Only a message WITH
+    # a factual subject falls through to GENERAL_KNOWLEDGE. A very
+    # short message (<= 2 words) with no signal stays AMBIGUOUS
+    # (clarify) — a one-word unknown is not a conversation.
     if best_score <= 0:
         if len(text.split()) <= 2:
             return RouteDecision("AMBIGUOUS", "unclear_short", 0.6,
                                  needs_clarification=True, language=language)
+        if not _factual_subject(norm):
+            # A question in a non-Latin script has no Latin subject
+            # to extract — the subject is invisible to
+            # _factual_subject, not absent. Sending it to chat
+            # routed a medicine question ("ایزوموکس ٹیبلٹ کس گروپ
+            # کی ہے؟") to the chat composer instead of the medicine
+            # pack (test_azomox_english_and_urdu_script). Script
+            # QUESTIONS keep the GENERAL_KNOWLEDGE fallthrough;
+            # script STATEMENTS (chat turns) still fall to chat.
+            if re.search(r"[\u0600-\u06FF\u0900-\u097F\u0A00-\u0A7F"
+                         r"\u0980-\u09FF]", text) and (
+                    text.strip().endswith(("?", "؟")) or
+                    re.search(r"\b(کس|کیا|کون|کب|کہاں|کونسی|کتنی|"
+                              r"کیسے|کدھر)\b", text)):
+                return RouteDecision("GENERAL_KNOWLEDGE", "question", 0.5,
+                                     topic=_extract_topic(text),
+                                     language=language)
+            return RouteDecision("CASUAL_CONVERSATION", "chat", 0.6,
+                                 language=language)
         return RouteDecision("GENERAL_KNOWLEDGE", "question", 0.5,
                              topic=_extract_topic(text), language=language)
 
@@ -840,9 +1712,28 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         if _contains(norm, _JOKE) > 0:
             intent = "joke_request"
         elif _contains(norm, _PRAISE) > 0:
-            intent = "praise"
+            # Praise is about PAKGPT only when directed at it (a
+            # you-word: "aap ne", "tum ne"), a short standalone
+            # ("maza aaya", "bohat acha"), or a phrase about the
+            # assistant's WORK ("bohat acha kaam kiya" — the test
+            # guard test_praise_still_works_for_real_praise). A
+            # longer message praising something else ("bhai kal ka
+            # match dekha, aakhri over mein kitna maza aaya, dil
+            # khush ho gaya" — Round 5 real-conv C16T1) is a CHAT
+            # about that thing, never the praise pool ("Shukriya
+            # Bhai Jan! Aap ki tareef ka..."), which is a
+            # non-sequitur there.
+            if _contains(norm, _YOU_WORDS) > 0 \
+                    or len(norm.split()) <= 6 \
+                    or _contains(norm, _WORK_PRAISE) > 0:
+                intent = "praise"
         elif _contains(norm, _COMPLIMENT) > 0:
-            intent = "compliment"
+            # Same rule as praise: a compliment about something else
+            # ("achi ghari hai") is a chat about that thing, not a
+            # compliment to PakGPT.
+            if _contains(norm, _YOU_WORDS) > 0 \
+                    or len(norm.split()) <= 6:
+                intent = "compliment"
         elif _contains(norm, _FEELINGS) > 0:
             intent = "feelings"
         elif _contains(norm, _DONT_BORE) > 0:
