@@ -110,6 +110,68 @@ def test_fa_price_render_roman_urdu():
                     "(14 Dec 2026 — Tavily)")
 
 
+def test_fa_price_success_survives_reasoning_stage(monkeypatch):
+    """REGRESSION (live 2026-12-14 ~08:15 PKT): the price lookup
+    SUCCEEDED on live (Tavily), but stage 4 (reasoning) replaced the
+    price reply with the dead-end — the Retrieval's origin is
+    "research_price" and its claim was empty, and stage 4 downgrades
+    any research_* Retrieval with no claim. The local env has no
+    Tavily key, so this path never fired locally and the battery
+    missed it. This test mocks a successful lookup and runs the FULL
+    pipeline: the price reply must survive to the answer."""
+    from app import pipeline as pipeline_mod
+
+    def fake_price(_commodity, _subject, client=None, deadline=None):
+        return {"commodity": "gold", "value": "$3,753.80",
+                "unit": "per ounce", "date": "14 Dec 2026",
+                # The quality gate's no_invention rule needs a
+                # "published" date on >= 1 source for research_*
+                # origins — the fake must carry it too.
+                "sources": [{"publisher": "Tavily",
+                             "published": "2026-12-14"}],
+                "evidence": "Gold is trading at $3,753.80 per ounce."}
+
+    monkeypatch.setattr(prices_mod, "research_price", fake_price)
+    out = pipeline_mod.run("Aaj gold ka price kia hy", "ur-Latn", [],
+                           install_id="test")
+    assert "$3,753.80" in out["answer"], out
+    assert "per ounce" in out["answer"], out
+    assert "Is ka jawab mere paas abhi nahi hai" not in out["answer"]
+    assert out["confidence"] == "partial", out
+
+
+def test_fa_research_price_returns_evidence(monkeypatch):
+    """research_price must return the snippet the value came from,
+    so the pipeline can set it as the Retrieval's evidence (the
+    quality gate checks the claim against it)."""
+    from datetime import date as _date
+
+    # The no-price HTTP test earlier in this file caches a miss for
+    # "price:gold price today" (900s TTL) — clear it or this test
+    # reads the cached miss instead of the mocked sources.
+    prices_mod.cache.RESEARCH_CACHE.clear()
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        today = _date.today().strftime("%Y-%m-%d")
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Gold is trading at $3,753.80 per ounce today.",
+            "results": [{"content": "Gold is trading at $3,753.80 per ounce.",
+                         "title": "Gold price", "url": "https://x",
+                         "published_date": today}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": "Gold is trading at $3,753.80 per ounce.",
+        })]
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("gold", "gold price today")
+    assert found is not None, found
+    assert found["value"] == "$3,753.80", found
+    assert found["unit"] == "per ounce", found
+    assert "$3,753.80" in found["evidence"], found
+
+
 # ---------------------------------------------------------------------------
 # F-B: creative composition
 # ---------------------------------------------------------------------------
@@ -164,6 +226,40 @@ def test_fb_factual_ghazal_still_reaches_kb():
     body = _ask("Ghazal ka har sher alag mazmoon par kyun ho sakta hai jabke nazm mein nahi?")
     assert "ghazal" in body["answer"].lower(), body
     assert "Is ka jawab mere paas abhi nahi hai" not in body["answer"]
+
+
+def test_fb_sher_routes_creative_and_composes():
+    # REGRESSION (live 2026-12-14 ~08:15 PKT): "Mujhe aik sher sunao"
+    # went to research and came back as a mangled translated summary.
+    # The trigger is the COMPOSER detection (form + request word),
+    # not the router category — "sher" is also "lion", so the router
+    # must NOT claim it as CREATIVE (that would break the lion
+    # question). The pipeline's step 5b composes whenever the
+    # composer detects a request, whatever the category.
+    d = route("Mujhe aik sher sunao", "ur-Latn", [])
+    assert d.category == "GENERAL_KNOWLEDGE", (d.category, d.intent)
+    assert composer_mod.detect_compose_request("Mujhe aik sher sunao") == ("shayari", "")
+    body = _ask("Mujhe aik sher sunao")
+    assert body["confidence"] == "verified", body
+    assert "Is ka jawab mere paas abhi nahi hai" not in body["answer"]
+    assert "?" in body["answer"]
+
+
+def test_fb_sher_as_lion_stays_factual():
+    # "sher" is also "lion": a factual lion question must NOT compose.
+    d = route("Sher kya hota hai?", "ur-Latn", [])
+    assert d.category == "GENERAL_KNOWLEDGE", (d.category, d.intent)
+
+
+def test_fb_joke_always_asks_back():
+    # REGRESSION (live 2026-12-14 ~08:15 PKT): the pool joke came
+    # back with no question back — the ask-back append lived only in
+    # the CREATIVE branch, but jokes route CASUAL. The pool pick is
+    # random, so ask 5 times: every reply must ask back.
+    for _ in range(5):
+        body = _ask("Mujhe aik joke sunao")
+        assert "Is ka jawab mere paas abhi nahi hai" not in body["answer"]
+        assert "?" in body["answer"], body["answer"]
 
 
 # ---------------------------------------------------------------------------
