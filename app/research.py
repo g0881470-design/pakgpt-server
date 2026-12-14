@@ -376,6 +376,13 @@ _POP_Q_EN_RE = re.compile(
     r"population of ([a-z][a-z ]+?)[?.,!]*$")
 _POP_Q_UR_RE = re.compile(
     r"([a-z][a-z ]+?) (?:ki|ka) (?:population|abadi)\b")
+# "New Delhi kitne log rehte hain?" / "Delhi mein kitne log
+# rehte hain?" — "how many people live in X" is a population
+# question too (FL-03 Q48-V1, 2026-12-14: it dead-ended because
+# neither regex above matches it). The optional "mein" is kept
+# OUT of the capture so the place stays a clean name.
+_POP_Q_LOG_RE = re.compile(
+    r"([a-z][a-z ]+?)(?: (?:mein|main|me))? kitne log\b")
 
 
 def detect_population_question(message: str):
@@ -387,7 +394,49 @@ def detect_population_question(message: str):
     m = _POP_Q_UR_RE.search(norm)
     if m:
         return m.group(1).strip()
+    m = _POP_Q_LOG_RE.search(norm)
+    if m:
+        return m.group(1).strip()
     return None
+
+
+def _wikidata_population(client, qid: str, deadline: float):
+    """Latest P1082 (population) claim for a Wikidata item.
+
+    Returns (amount_str, year_str) or (None, None). The amount is
+    human-scaled ("1.45 billion", "249,998") so the population
+    renderer can use it directly; the year comes from the claim's
+    point-in-time qualifier (P585)."""
+    claims = _wikidata_claims(client, qid, "P1082", deadline)
+    best = None
+    best_year = ""
+    for c in claims:
+        try:
+            num = int(float(
+                c["mainsnak"]["datavalue"]["value"]["amount"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+        year = ""
+        pits = (c.get("qualifiers") or {}).get("P585") or []
+        if pits:
+            t = pits[0].get("datavalue", {}).get("value", {}).get(
+                "time", "")
+            mm = re.match(r"\+(\d{4})", t or "")
+            if mm:
+                year = mm.group(1)
+        if best is None or (year and year >= best_year):
+            best, best_year = num, year
+    if best is None:
+        return None, None
+    if best >= 1_000_000_000:
+        amt = f"{best / 1_000_000_000:.2f}".rstrip("0").rstrip(".")
+        amt += " billion"
+    elif best >= 1_000_000:
+        amt = f"{best / 1_000_000:.1f}".rstrip("0").rstrip(".")
+        amt += " million"
+    else:
+        amt = f"{best:,}"
+    return amt, best_year
 
 
 def research_population(place: str, client=None):
@@ -403,7 +452,33 @@ def research_population(place: str, client=None):
             return None
         m = _POP_RE.search(page["extract"])
         if not m:
-            return None
+            # Fallback: Wikidata P1082 (structured population) via
+            # the summary's Wikibase item. The summary for a city
+            # like New Delhi carries no "population of" phrase at
+            # all, so the regex alone can never answer it (FL-03
+            # Q48, 2026-12-14: India/New Delhi dead-ended while
+            # Pakistan/Islamabad worked). Latest claim wins; the
+            # year is part of the amount so the answer is dated.
+            qid = page.get("item")
+            if not qid:
+                return None
+            amt, year = _wikidata_population(http, qid, deadline)
+            if not amt:
+                return None
+            amount = f"{amt} ({year})" if year else amt
+            sentence = f"The population of {title} was {amount}."
+            return {
+                "place": title,
+                "amount": amount,
+                "sentence": sentence,
+                "sources": [{
+                    "title": page["title"],
+                    "url": page["url"],
+                    "published": _fmt_date(page["timestamp"]),
+                    "publisher": "Wikipedia",
+                }],
+                "evidence": sentence,
+            }
         qualifier = ""
         raw = page["extract"][m.start():m.end()]
         amount = raw[len("population of "):].strip()
@@ -478,6 +553,13 @@ _DROP_WORDS = {
     "more", "most", "some", "any", "all", "every", "each", "one",
     "two", "three", "first", "second", "new", "old", "big", "small",
     "good", "bad", "best", "worst", "pm",
+    # Roman Urdu common nouns that are NEVER a research subject:
+    # "bandy"/"banday"/"banda" = "person/man". The owner phone test
+    # (2026-12-14 ~17:40 PKT) searched "ess bandy" as the company
+    # "Bandy" and dumped Bandy Incorporated, Texas, on the user.
+    # STANDING RULE (owner 2026-12-14 ~17:41 PKT): "LEARN, DON'T
+    # DUMP" — research is for learning only, never raw to the user.
+    "bandy", "banday", "banda", "bande", "bandi",
     # Roman Urdu function words
     "kya", "kia", "hai", "hy", "hein", "hain", "ka", "ki", "kii",
     "ke", "ko",
@@ -491,6 +573,11 @@ _DROP_WORDS = {
     "dawa", "medicine", "group", "kisam", "qism", "konsi", "konsa",
     "kro", "karo", "karna", "karta", "karti", "karte", "rha", "rhy",
     "raha", "rahe", "rahi", "kr", "hy", "h", "g", "ka", "bata",
+    # Meta words, never the subject: "X ke baare mein Wikipedia se
+    # batao" is ABOUT X, FROM Wikipedia — "baare" (about) and the
+    # source name "wikipedia" poisoned the subject ("internet baare
+    # wikipedia" -> research unverifiable, D-07 dead-end, Round 5).
+    "baare", "bare", "wikipedia", "wiki",
     # Round 2 continuation — generic-medicine subject fix: "Paracetamol
     # kis liye use hoti hai?" extracted "paracetamol liye use hoti"
     # (filler words kept), so Wikipedia search found nothing and the
