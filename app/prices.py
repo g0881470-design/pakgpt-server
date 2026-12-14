@@ -190,8 +190,25 @@ def research_price(commodity: str, subject: str, client=None,
             result = {"commodity": commodity, "value": display,
                       "unit": unit,
                       "date": newest.strftime("%d %b %Y") if newest else "",
+                      # The quality gate's no_invention rule requires
+                      # a "published" date on >= 1 source for any
+                      # research_* origin — without it the gate fails
+                      # the price reply (live 2026-12-14 ~08:15 PKT
+                      # follow-up: the claim fix alone was not enough).
                       "sources": [{"title": pub or "Tavily",
-                                   "publisher": pub or "Tavily"}]}
+                                   "publisher": pub or "Tavily",
+                                   "published": newest.strftime("%Y-%m-%d")
+                                   if newest else ""}],
+                      # The snippet the value came from: the pipeline
+                      # sets it as the Retrieval's evidence, so the
+                      # reasoning stage's research-claim guard
+                      # (stage 4) and the quality gate's
+                      # claim-in-evidence check can verify it. Without
+                      # this, stage 4 replaced the price reply with
+                      # the dead-end (live 2026-12-14 ~08:15 PKT:
+                      # every price question dead-ended even though
+                      # the lookup had succeeded).
+                      "evidence": research.sanitize_fetched_text(text)[:400]}
             break
     cache.RESEARCH_CACHE.set(cache_key, dict(result) if result else {},
                              PRICE_TTL_S)
