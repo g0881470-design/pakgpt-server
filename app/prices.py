@@ -53,6 +53,11 @@ PRICE_TTL_S = 900  # 15 minutes
 # fresh articles still outvote 2-3-day-old rows the same way.
 PRICE_RESULT_MAX_AGE_DAYS = 3
 
+# Vote weight by text age (index = days old): today's texts count
+# full, 1-day-old 0.8, 2-day-old 0.6, 3-day-old 0.4. See the
+# recency-decay comment in research_price.
+_RECENCY_DECAY = (1.0, 0.8, 0.6, 0.4)
+
 # commodity -> (english search subject, Roman Urdu name, Urdu-script name)
 COMMODITIES = {
     "gold": ("gold price today", "sona", "سونا"),
@@ -224,6 +229,21 @@ def _candidates(text: str, min_pkr: float | None = None,
     def _is_change(start: int) -> bool:
         return bool(_CHANGE_RE.search(_back(start, 15)))
 
+    # The OLD value of a "from X to Y" price change: "diesel falls
+    # from Rs332 to Rs328" — 332 is the PREVIOUS price, 328 is the
+    # current one. Live 2026-12-14 ~13:46 PKT: the vote returned
+    # the old Rs 332 because X and Y sit in the same snippet with
+    # the same bonuses (same unit window, same fresh markers) and
+    # X appears in more texts (every revision article states the
+    # old price). Only the PAIR counts: a bare "from Rs313"
+    # ("petrol starts from Rs313") is a price, not a change.
+    _OLD_PRICE_RE = re.compile(r"\bfrom\s+(rs|pkr)?\s*$")
+    _TO_AMOUNT_RE = re.compile(r"^\s*to\s+(rs|pkr|\$)?\s*[\d,]")
+
+    def _is_old_price(start: int, end: int) -> bool:
+        return bool(_OLD_PRICE_RE.search(_back(start, 15))
+                    and _TO_AMOUNT_RE.search(text[end:end + 20].lower()))
+
     def _fresh(start: int, end: int) -> bool:
         window = _back(start, 60) + " " + _fwd(end, 60)
         if any(m in window for m in _WORD_MARKERS):
@@ -284,6 +304,8 @@ def _candidates(text: str, min_pkr: float | None = None,
                     best = cand
         return bool(best is not None and not best[1])
     for m in _RATE_RE.finditer(text):
+        if _is_old_price(*m.span(1)):
+            continue  # the "from" value of "from X to Y", never the price
         val = _amount_value(m.group(1))
         if val is None or val <= 0:
             continue
@@ -293,6 +315,8 @@ def _candidates(text: str, min_pkr: float | None = None,
                     _fresh(*m.span(1)), _stale(*m.span(1)),
                     _near_commodity(*m.span(1))))
     for m in _NUM_BEFORE_PKR_RE.finditer(text):
+        if _is_old_price(*m.span(1)):
+            continue  # the "from" value of "from X to Y", never the price
         val = _amount_value(m.group(1))
         if val is None or val <= 0:
             continue
@@ -319,6 +343,8 @@ def _candidates(text: str, min_pkr: float | None = None,
     for m in _AMOUNT_RE.finditer(text):
         if _is_change(m.start()):
             continue  # a move ("fell $15.20"), never the price
+        if _is_old_price(m.start(), m.end()):
+            continue  # the "from" value of "from X to Y", never the price
         amt = m.group(0).strip()
         val = _amount_value(amt)
         if val is None or val <= 0:
@@ -464,7 +490,7 @@ def research_price(commodity: str, subject: str, client=None,
     hits = search.collect_sources(subject, client=client, deadline=deadline)
     today = date.today()
     newest = None
-    texts = []  # (text, publisher) from fresh hits only
+    texts = []  # (text, publisher, age_days) from fresh hits only
     for _prio, _origin, hit in hits:
         hit_dates = [parse_date(s.get("published"))
                      for s in hit.get("sources") or []]
@@ -473,11 +499,13 @@ def research_price(commodity: str, subject: str, client=None,
             continue
         if min((today - d).days for d in hit_dates) > 1:
             continue  # no fresh source in this hit
-        newest = max(hit_dates) if newest is None else max(newest, max(hit_dates))
+        hit_newest = max(hit_dates)
+        newest = hit_newest if newest is None else max(newest, hit_newest)
         publisher = ((hit.get("sources") or [{}])[0].get("publisher") or ""
                      or hit.get("origin", ""))
         if hit.get("answer"):
-            texts.append((hit["answer"], publisher))
+            texts.append((hit["answer"], publisher,
+                          (today - hit_newest).days))
         for res in hit.get("results") or []:
             # A stale RESULT inside a fresh hit must not contribute:
             # the hit-level check above only needs ONE fresh source,
@@ -491,7 +519,9 @@ def research_price(commodity: str, subject: str, client=None,
                 continue
             t = res.get("content") or res.get("snippet") or ""
             if t.strip():
-                texts.append((t, publisher))
+                texts.append((t, publisher,
+                              (today - rd).days if rd is not None
+                              else (today - hit_newest).days))
     # Aggregate candidates across ALL fresh texts and let the value
     # most sources agree on win. Verbatim result snippets count
     # DOUBLE the Tavily answer: the answer is a generated summary
@@ -513,16 +543,26 @@ def research_price(commodity: str, subject: str, client=None,
     # Bitcoin "$68,974" vs "$81,516" across runs, both wrong — true
     # BTC ~$47,600).
     votes = {}
-    for idx, (text, pub) in enumerate(texts):
+    for idx, (text, pub, age_days) in enumerate(texts):
         clean = research.sanitize_fetched_text(text)
         seen = set()
+        # Recency decay (live 2026-12-14 ~13:46 PKT): the 3-day
+        # window admits the Dec 11 revision articles, where the OLD
+        # diesel price Rs 332 was still current — and "today" in a
+        # Dec 11 article is Dec 11's today, not ours. A value's
+        # vote is weighted by how fresh its TEXT is: today's texts
+        # count full, 1-day-old 0.8, 2-day-old 0.6, 3-day-old 0.4 —
+        # so the Dec 12 revision (Rs 328) outvotes the Dec 11 one
+        # (Rs 332) without dropping either. The fresh/stale
+        # machinery still decides ties inside one text.
+        decay = _RECENCY_DECAY[min(age_days, len(_RECENCY_DECAY) - 1)]
         for display, val, unit, near_unit, fresh, stale, near_com in (
                 _candidates(clean, min_pkr, commodity)):
             key = (round(val, 2), unit)
             if key in seen:
                 continue
             seen.add(key)
-            weight = (1 if idx == 0 else 2) + (1 if near_unit else 0)
+            weight = ((1 if idx == 0 else 2) + (1 if near_unit else 0))
             # Canonical-unit bonus (gold: per ounce / per tola, not
             # per gram — live 2026-12-14 ~08:55 PKT).
             weight += _UNIT_PREFERENCE.get(commodity, {}).get(unit, 0)
@@ -539,6 +579,9 @@ def research_price(commodity: str, subject: str, client=None,
             # must not hand diesel's price to a petrol question
             # (live 2026-12-14 ~12:15 PKT).
             weight += 2 if near_com else 0
+            # Recency decay applies to the whole vote (a stale value
+            # keeps its -5, just scaled — the penalty still bites).
+            weight *= decay
             if key in votes:
                 votes[key][1] += weight
                 votes[key][5] += 1
