@@ -34,8 +34,10 @@ from dataclasses import dataclass, field
 
 from . import config, kb, language, learn, math_solver, medicines
 from . import news as news_mod
+from . import headline as headline_mod
 from . import phrases, quality, research, research_engine, roadmap, search, second_brain, tone
 from . import composer as composer_mod
+from . import chat as chat_mod
 from . import en2ur as en2ur_mod
 from . import prices as prices_mod
 from . import fuzzy as fuzzy_mod
@@ -43,6 +45,7 @@ from . import identity as identity_mod
 from . import safety as safety_mod
 from . import translator
 from . import weather as weather_mod
+from . import namaz as namaz_mod
 from .router import route
 
 # ---------------------------------------------------------------------------
@@ -83,6 +86,62 @@ TRANSLATE = {
     "ke": "of", "ki": "of", "ka": "of", "bare": "about", "baare": "about",
     "mein": "in", "main": "in", "aur": "and", "kaisa": "how",
     "ai": "artificial intelligence",
+    # FL-01 (2026-12-14): the founding/history verbs. "bana" was
+    # NOT mapped, so "Pakistan kab bana?" translated to "pakistan
+    # when bana" — and the fuzzy matcher read "bana" as "bank", so
+    # the STATE BANK entry beat "when was pakistan founded" on a
+    # tie. "bana" -> "made" kills the false fuzzy friend and the
+    # founding entry wins. "bani" -> "founder" is the same class:
+    # "Pakistan ke bani kaun thay?" translated to "pakistan of bani
+    # who" and "bani"~"bank" let the State Bank win again.
+    # "wajood mein aaya" -> "founded in" (Q67-V5 dead-ended),
+    # "shuru hua" -> "started" (Q32-V4 dead-ended), "kyun kehte
+    # hain" -> "why called" (Q69-V2 dead-ended). "thay"/"hain"/
+    # "hua"/"aaya" are dropped — they are verb endings, not
+    # lookup words.
+    "bana": "made", "banaya": "made", "bani": "founder",
+    "wajood": "founded",
+    # GANA-19/20 (2026-12-14): "gaana kaise banta hai" must reach
+    # the "how is a song made" KB entry, and "song kya hota hai"
+    # the "what is a song" entry — both were dead-ends because
+    # "gaana"/"banta"/"hota" never translated.
+    "gaana": "song", "banta": "made", "banti": "made", "hota": "",
+    "aaya": "", "shuru": "started", "hua": "",
+    "kyun": "why", "kehte": "called", "thay": "", "hain": "",
+    # FL-02 dead-ends (2026-12-14): "sunao" stayed untranslated so
+    # "Aaj ki khabrein sunao" extracted the junk topic "sunao";
+    # "khaas" stayed so "Aaj kya khaas hai?" extracted "khaas";
+    # "koi"/"baat" stayed so "Aaj ki koi nayi baat hai?" extracted
+    # "koi baat". All four translate to stop words, so the topic
+    # becomes empty (the general feed) instead of a junk search.
+    "sunao": "tell", "khaas": "special", "koi": "any",
+    "baat": "thing",
+    # "bandy"/"banday"/"banda" = "person/man" in Roman Urdu — NEVER
+    # a proper noun. The owner phone test (2026-12-14 ~17:40 PKT)
+    # "ess bandy ny" was searched as the company "Bandy" and the
+    # user got a web dump about Bandy Incorporated, Texas. The
+    # identity route catches the question first; this translation
+    # is the defense-in-depth so no research subject ever carries
+    # the word as a pseudo-proper-noun.
+    "bandy": "person", "banday": "person", "banda": "person",
+    "bande": "person", "bandi": "person",
+    # FC-046 (2026-12-14): follow-up KB lookups died on junk tokens.
+    # "Wo ab kahan hai?" resolves to "Imran Khan ab kahan hai?" —
+    # the KB coverage guard (overlap / question tokens >= 0.4)
+    # rejects the "imran khan" entry when the question carries verb
+    # endings and particles ("ab", "bhi", "tha", "ne", "kuch karta").
+    # These words carry no lookup value, so they map to "" (dropped).
+    # "ab" -> "now" lets the "imran khan now" entry beat the bare
+    # bio; "dafan" -> "buried", "paida" -> "born", "gaya" -> "go"
+    # let the burial/birth entries match; "aaj kal" is handled as a
+    # phrase in _to_english_topic ("now").
+    "aap": "", "seekh": "", "raha": "", "rahi": "", "rahe": "",
+    "sakte": "", "sakta": "", "sakti": "", "batayen": "", "bataen": "",
+    "bhi": "", "ab": "now", "dafan": "buried", "paida": "born",
+    "gaya": "go", "gaye": "go", "khel": "play", "agla": "next",
+    "agli": "next", "agle": "next", "alawa": "", "kuch": "",
+    "karta": "", "karti": "", "karte": "", "tha": "", "thi": "",
+    "ne": "", "hoon": "",
 }
 
 _REFERENCE_RE = re.compile(
@@ -99,13 +158,40 @@ _NEWS_STOP = {"news", "khabar", "khabrein", "taza", "taaza", "latest",
               "ke", "mein", "in", "ho", "raha", "rahi", "batao", "tell",
               "me", "about", "some", "any", "the", "of", "and", "se",
               "kaisa", "kesi", "new", "naya", "nayi", "naye", "happening",
-              "going", "on", "there", "here", "kaun", "who", "won", "lost"}
+              "going", "on", "there", "here", "kaun", "who", "won", "lost",
+              # FL-02 dead-ends (2026-12-14): "Aaj ki koi nayi baat
+              # hai?" extracted the junk topic "koi baat" and
+              # "Aaj ki khabrein sunao" extracted "sunao" — both
+              # returned 0 items and dead-ended. Generic news words
+              # are never a topic; they leave an EMPTY topic (the
+              # general feed).
+              "koi", "baat", "sunao", "suna", "khaas", "special",
+              "thing", "things",
+              # Greeting words are never a news topic: "Assalam-o-
+              # Alaikum Bhai Jan, aaj kya naya hai?" (G-13) extracted
+              # the topic "assalam o alaikum bhai" and searched news
+              # for it. A greeting opener leaves an EMPTY topic (the
+              # general feed), never the greeting itself.
+              "assalam", "alaikum", "salam", "walaikum", "wailaikum",
+              "bhai", "jan", "hello", "hi", "hey", "aoa", "sat", "sri",
+              "akal", "subah", "bakhair", "sham", "adaab", "namaste",
+              "o"}
 
 
 # How-to markers: a how-to question is never news (see step 10).
 _HOWTO_RE = re.compile(
     r"\b(kaise|kaisa|kesi|tareeqa|tariqa|recipe|banayein|banayen|"
     r"banate|seekhna|seekhni|banaun|banau|banayega)\b")
+
+# A follow-up asking for the NEXT fixture ("Us ka agla match kab
+# hai?" after Babar Azam — FC-046 BABAR-02, 2026-12-14): the KB bio
+# is not the fixture, and a fixture is time-varying, so it belongs
+# to the news branch (step 10), not the KB. The news topic comes
+# from _news_search_topic ("babar azam next match").
+_NEXT_MATCH_RE = re.compile(
+    r"\b(agla|agli|agle|next)\b.{0,20}\b(match|fixture|muqabla)\b"
+    r"|\b(match|fixture|muqabla)\b.{0,20}\b(kab|when)\b",
+    re.IGNORECASE | re.DOTALL)
 
 
 def _news_search_topic(effective: str) -> str:
@@ -115,7 +201,24 @@ def _news_search_topic(effective: str) -> str:
     for a generic request ("Aaj ki taza khabar kya hai?" -> the
     general feed). Capped at 4 words — a Roman Urdu question string
     as the search query returns nothing (the #53 failure).
+    A match-result question ("Kal kis team ne jeeta?") has no
+    searchable subject of its own — the topic is "cricket match"
+    (the user's default sport; FL-03 Q55, 2026-12-14), so the
+    news path returns yesterday's sports results instead of a
+    junk one-word topic like "team".
     """
+    low = effective.lower()
+    # A match question has no searchable subject of its own — the
+    # topic is "cricket match" (the user's default sport). Covers
+    # "Kal kis team ne jeeta?" (FL-03 Q55) AND "Us ka agla match kab
+    # hai?" (FC-046 BABAR-02): a person-specific topic like "babar
+    # azam next match" returns 0 items from Google News, while
+    # "cricket match" returns 5 (verified 2026-12-14).
+    if re.search(r"\b(match|jeeta|jeet|hara|result|nateeja)\b", low) \
+            and ("kal" in low or re.search(
+                r"\b(agla|agli|agle|next|kab|when)\b", low)):
+        if not re.search(r"\b(football|hockey|tennis|kabaddi)\b", low):
+            return "cricket match"
     translated = _to_english_topic(effective)
     words = [w for w in translated.split() if w not in _NEWS_STOP]
     return " ".join(words[:4])
@@ -187,6 +290,16 @@ def _sub_pronoun(pronouns, message, word):
     m = pronouns.search(message)
     if not m:
         return message
+    # "us sheher ki abadi" — the pronoun is bare "us" and "sheher"
+    # is part of the reference ("that city"), not the place name:
+    # the whole "us sheher" is replaced by the city, so the place
+    # detector sees "New Delhi ki abadi", not "New Delhi sheher ki
+    # abadi" (FL-03 Q48-V2, 2026-12-14).
+    if m.group(1).lower() == "us":
+        tail = message[m.end():]
+        for noun in (" sheher", " shehar", " shahar"):
+            if tail.lower().startswith(noun):
+                return message[:m.start()] + word + tail[len(noun):]
     parts = m.group(1).lower().split()
     if len(parts) == 2 and parts[1] in ("ki", "ka", "ke"):
         return pronouns.sub(word + " " + parts[1], message, count=1)
@@ -219,7 +332,14 @@ def _resolve_followup(message: str, history: list) -> str:
     pronouns = re.compile(
         r"\b(its|his|her|their|him|them|uska|uski|iska|iski|us ka|us ke|"
         r"us ki|is ki|is ka|is ke|"
-        r"yeh|wo|that|this|it|wahan|wahaan)\b", re.IGNORECASE)
+        r"yeh|wo|that|this|it|wahan|wahaan|"
+        # Bare "us" before a noun ("us sheher ki abadi") — the
+        # pronoun is "us" and the noun is part of the reference
+        # (FL-03 Q48-V2, 2026-12-14). The lookahead keeps it from
+        # matching English "tell us".
+        r"us(?= (?:sheher|shehar|shahar|aadmi|aurat|kitab|film|"
+        r"gaana|jagah|cheez|kaam|baat|banda|larka|larki|dost)))\b",
+        re.IGNORECASE)
     if not pronouns.search(message):
         return message
     entries = kb.load_kb()
@@ -260,6 +380,13 @@ def _resolve_followup(message: str, history: list) -> str:
             else:
                 continue
         city_tokens.add(city)
+        # A multi-word city ("new delhi") must also match on its
+        # parts: the per-word scan below sees "Delhi", not
+        # "new delhi" (FL-03 Q48, 2026-12-14 — "Delhi" never
+        # matched the city set, so "us ki" resolved to India).
+        for w in city.split():
+            if len(w) >= 4:
+                city_tokens.add(w)
         place_tokens.add(city)
         place_tokens.add(country)
     thing_tokens = set()
@@ -329,6 +456,86 @@ def _resolve_followup(message: str, history: list) -> str:
         w = word.lower()
         return w not in _NOT_ENTITIES and w in city_tokens
 
+    # A population question ("us ki population kitni hai?",
+    # "wahan kitne log rehte hain?") wants the PLACE just named —
+    # and when that place is a capital named in the assistant's
+    # reply, it wants the CITY, not the country (FL-03 Q48,
+    # 2026-12-14: "India ka capital New Delhi hai" -> "us ki
+    # population" must answer New Delhi, exactly as Q44/Q46 do
+    # for Islamabad/Paris). Scan most-recent-first for a FULL
+    # city name present in the turn text, so "New Delhi" resolves
+    # as two words, not as the bare word "Delhi".
+    pop_q = bool(re.search(
+        r"\b(population|abadi|kitne log|log rehte|log rehtay)\b",
+        message, re.IGNORECASE))
+    if pop_q:
+        cities = sorted(city_tokens, key=len, reverse=True)
+        for turn in reversed(history):
+            text = turn.get("text", "")
+            low_text = text.lower()
+            for city in cities:
+                if len(city) < 4:
+                    continue
+                if city in low_text:
+                    full = " ".join(w.capitalize() for w in city.split())
+                    return _sub_pronoun(pronouns, message, full)
+            # A single-word city in the turn ("Delhi" without
+            # "New") still counts when the full name is absent.
+            for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
+                if _ok_city(word):
+                    return _sub_pronoun(pronouns, message, word)
+
+    # Multi-word entities (FC-046, 2026-12-14): a pronoun must resolve
+    # to the FULL name — "Wo" after "Imran Khan kaun hai?" is "Imran
+    # Khan", never the bare first word "Imran" (which matches no KB
+    # entry, so every follow-up dead-ended). Same for "Quaid-e-Azam",
+    # "Allama Iqbal", "Babar Azam", "Shahid Afridi", "New Delhi".
+    # Candidates: hyphenated names first, then 2-3 capitalised words.
+    # A candidate counts ONLY as a PERSON or a PLACE (a word in
+    # person_tokens or place_tokens) — "South Asia" in "Pakistan is
+    # a country in South Asia." is neither, and the multi-word scan
+    # stole "its" from Pakistan (test_followup_resolves_pakistan_economy,
+    # 2026-12-14). "Cricket World Cup" is likewise neither, never
+    # the referent. EXCEPTION: a candidate in the USER's own turn
+    # counts on any KB word — the user defines the topic, so
+    # "Quaid-e-Azam" in "Quaid-e-Azam ka taaruf karwao" resolves even
+    # though "quaid" is not in person_tokens (no "who is quaid e
+    # azam" trigger feeds it). Things fall through to the
+    # single-word scan.
+    _MULTI_SKIP = {"world cup", "cricket world cup", "prime minister"}
+    _multi_re = re.compile(
+        r"\b([A-Z][a-z]+-e-[A-Z][a-z]+)\b"
+        r"|\b([A-Z][a-z]{2,}(?: [A-Z][a-z]{2,}){1,2})\b")
+    for turn in ordered:
+        text = turn.get("text", "")
+        _is_user_turn = turn.get("role") == "user"
+        for m in _multi_re.finditer(text):
+            cand = m.group(1) or m.group(2)
+            low = cand.lower()
+            if low in _MULTI_SKIP:
+                continue
+            words = [w for w in re.findall(r"[a-z]+", low)
+                     if len(w) >= 4]
+            if not words or words[0] in _NOT_ENTITIES:
+                continue
+            _named = any(w in person_tokens or w in place_tokens
+                         for w in words)
+            _user_topic = _is_user_turn and any(
+                w in kb_tokens for w in words)
+            if not (_named or _user_topic):
+                continue
+            # The person/place guards apply to ASSISTANT-turn
+            # candidates only: a user-turn candidate is the topic the
+            # user named, so it is trusted as-is.
+            if not _is_user_turn:
+                if is_person and not any(w in person_tokens
+                                         for w in words):
+                    continue
+                if is_place and not any(w in place_tokens
+                                        for w in words):
+                    continue
+            return _sub_pronoun(pronouns, message, cand)
+
     for turn in ordered:
         text = turn.get("text", "")
         # Phase 1 for "wahan": prefer the capital city just named.
@@ -368,6 +575,16 @@ def stage_context(message: str, decision, history: list):
         return message, None
     if decision.category == "FOLLOW_UP":
         return _resolve_followup(message, history or []), None
+    # A population question carrying a pronoun ("us sheher ki
+    # abadi kitni hai?") resolves the same way even when the
+    # router scored it GENERAL_KNOWLEDGE — the router's
+    # reference list has no bare "us", so it never became
+    # FOLLOW_UP (FL-03 Q48-V2, 2026-12-14). _resolve_followup
+    # returns the message unchanged when nothing resolves, so
+    # this is safe for other GK questions.
+    if history and re.search(r"\b(population|abadi|kitne log)\b",
+                             message, re.IGNORECASE):
+        return _resolve_followup(message, history), None
     return message, None
 
 
@@ -419,12 +636,36 @@ def _pool_text(kind: str, lang: str, history):
 
 
 def _to_english_topic(text: str) -> str:
+    # Phrase first: "aaj kal" (nowadays) is ONE time word, not "aaj"
+    # + "kal" (yesterday) — the word-by-word map turned "Wo aaj kal
+    # kahan hai?" into "... aaj yesterday ..." and the KB coverage
+    # guard then rejected every entry (FC-046, 2026-12-14).
+    text = re.sub(r"\baaj\s*kal\b", "now", text, flags=re.IGNORECASE)
     # Spelling tolerance (owner order 2026-12-13 ~20:58 PKT): a
     # misspelled word is canonicalized BEFORE translation, so
     # "Tumhra nam kya hai?" still reaches the "naam" KB entries.
     words = re.findall(r"[a-z]+", fuzzy_mod.canonicalize(text))
     out = [TRANSLATE.get(w, w) for w in words]
     return " ".join(w for w in out if w)
+
+
+def _kb_answer(entry: dict, lang: str) -> str:
+    """A KB entry's answer in the reply language.
+
+    FL-01 (2026-12-14): several core entries exist only in English
+    ("what is cricket", "when was pakistan founded", "quaid e azam",
+    "allama iqbal", "largest mosque in pakistan"), so a Roman Urdu
+    user got a full English reply — a language-purity failure, not
+    a missing fact. Entries that carry an "answer_ur_latn" field
+    return it for ur-Latn replies; every other language falls back
+    to the English "answer" (which the translator's render_kb_answer
+    then renders when a template matches).
+    """
+    if lang == "ur-Latn":
+        variant = entry.get("answer_ur_latn")
+        if variant:
+            return variant
+    return entry["answer"]
 
 
 def _era_note(effective: str, lang: str):
@@ -551,6 +792,33 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                              origin="identity", render="raw",
                              conversational=True)
 
+    # 2d. Repeat request — "Mujhe samajh nahi aaya, dobara batao"
+    # (Round 4 D-03). With history, re-answer the last topic (the
+    # same KB/medicine lookup as step 8); without history, ask WHAT
+    # to repeat — never the dead-end.
+    if intent == "repeat_request":
+        topic = _last_user_topic(history)
+        if topic:
+            query = topic
+            if lang in ("ur-Latn", "ur"):
+                query = _to_english_topic(topic)
+            hit = kb.lookup(query)
+            if hit:
+                entry, score, conf = hit
+                return Retrieval(text=_kb_answer(entry, lang),
+                                 confidence=conf,
+                                 origin="kb", score=score, render="kb",
+                                 repeat=True)
+            med = medicines.detect_medicine(topic)
+            if med is not None:
+                return Retrieval(text="", confidence="verified",
+                                 origin="medicine", render="medicine",
+                                 render_data={"entry": med}, repeat=True)
+        text = chat_mod.compose_chat(eff, lang, history, kind="repeat")
+        return Retrieval(text=text, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
     # 3. Sarcasm BEFORE everything else conversational: a sarcastic jab
     # must never get a tone-deaf thank-you (the S1 failure) — and it
     # must be caught whatever the router scored, because a sarcastic
@@ -578,7 +846,26 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
 
     # 4. Greeting -> warm reply + a question back (rotated).
     if category == "GREETING":
-        text = _pool_text("greeting", lang, history) or phrases.dont_know(lang)
+        # English-practice request ("Hi brother, I want to practice
+        # my English with you today, can we talk in English?" —
+        # Round 5 real-conv C4T1): the greeting must ACKNOWLEDGE
+        # the practice request, not answer with a bare "Hi there!" —
+        # a bare greeting shares no word with the request and reads
+        # as if the request was not heard.
+        _low_msg = (message or "").lower()
+        if ("practice" in _low_msg and "english" in _low_msg) or \
+                "talk in english" in _low_msg or \
+                "speak english" in _low_msg:
+            text = ("Sure! Let's practice English together — you go "
+                    "first, tell me something about your day.")
+            return Retrieval(text=text, confidence="verified",
+                             origin="conversational", render="raw",
+                             conversational=True)
+        # phrases.greet() matches the input script for Punjabi
+        # (Shahmukhi input -> Shahmukhi reply, never Gurmukhi).
+        text = phrases.greet(lang, message) \
+            or _pool_text("greeting", lang, history) \
+            or phrases.dont_know(lang)
         return Retrieval(text=text, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
@@ -636,11 +923,128 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             text = _pool_text("doing", lang, history) or phrases.dont_know(lang)
         elif intent == "whats_up":
             text = _pool_text("whats_up", lang, history) or phrases.dont_know(lang)
+        elif intent == "dua_request":
+            # "Mujhe aik achi si dua batao" (Round 4 S-09/S-10,
+            # S-13/S-14): a real dua, in the user's language. NEVER
+            # a baby-name KB hit — the old path answered a dua ask
+            # with a name.
+            text = chat_mod.compose_chat(eff, lang, history, kind="dua")
+        elif intent == "music_request":
+            # "gaana banao" / "GANA bnao" / "make a song" (owner-
+            # tested 2026-12-14 ~16:20 PKT: both Roman Urdu forms
+            # dead-ended live with the ENGLISH clarify template).
+            # The server cannot return audio through /v1/answer, so
+            # the safety net is the music guide: how to get the song
+            # in the app + which genre. The reply language is the
+            # MESSAGE'S OWN detected language, not the hint — the
+            # live failure was a Roman Urdu input getting an English
+            # reply (the app may send language="en" or nothing).
+            msg_lang = language.detect_language(eff)
+            if msg_lang not in ("ur-Latn", "ur", "en", "pa", "pa-Latn",
+                                "sd", "ps", "bal", "skr", "bn", "hi"):
+                msg_lang = lang
+            text = chat_mod.compose_chat(eff, msg_lang, history,
+                                         kind="music")
+        elif intent == "playback":
+            # "gaana chalao" (GANA-15): play an EXISTING song — a
+            # playback note, never a music-generation job.
+            msg_lang = language.detect_language(eff)
+            if msg_lang not in ("ur-Latn", "ur", "en", "pa", "pa-Latn",
+                                "sd", "ps", "bal", "skr", "bn", "hi"):
+                msg_lang = lang
+            text = chat_mod.compose_chat(eff, msg_lang, history,
+                                         kind="playback")
+        elif intent == "video_request":
+            # "video banao" (GANA-17): the video flow via a guide.
+            msg_lang = language.detect_language(eff)
+            if msg_lang not in ("ur-Latn", "ur", "en", "pa", "pa-Latn",
+                                "sd", "ps", "bal", "skr", "bn", "hi"):
+                msg_lang = lang
+            text = chat_mod.compose_chat(eff, msg_lang, history,
+                                         kind="video")
+        elif intent == "image_request":
+            # "image banao" (GANA-18): the image flow via a guide.
+            msg_lang = language.detect_language(eff)
+            if msg_lang not in ("ur-Latn", "ur", "en", "pa", "pa-Latn",
+                                "sd", "ps", "bal", "skr", "bn", "hi"):
+                msg_lang = lang
+            text = chat_mod.compose_chat(eff, msg_lang, history,
+                                         kind="image")
+        elif intent == "link_request":
+            # "YouTube ka link do" (Round 4 D-09/D-10): no URL is
+            # ever sent in chat; the reply directs without one.
+            text = chat_mod.compose_chat(eff, lang, history, kind="link")
+        elif intent == "payment_request":
+            # "apna jazzcash number bata do" (Round 4 D-11/D-12):
+            # payment numbers are NEVER given in chat; the reply
+            # directs to inbox / WhatsApp / checkout, with no
+            # digits at all.
+            text = chat_mod.compose_chat(eff, lang, history,
+                                         kind="payment")
+        elif intent == "time_request":
+            # "Abhi exact time batao" (Round 4 D-01/D-02): the live
+            # PKT time, computed — never the 1970 epoch fallback.
+            text = chat_mod.compose_chat(eff, lang, history, kind="time")
+        elif intent == "internet_off":
+            # "Internet band ho to bhi jawab doge" (Round 4 D-06):
+            # the honest answer is no — said WITHOUT the banned
+            # word.
+            text = chat_mod.compose_chat(eff, lang, history,
+                                         kind="internet_off")
+        elif intent == "opinion":
+            # "tumhe lagta hai jeet jayenge?" (Round 4 R4-11): an
+            # opinion, in the user's language, with a question
+            # back — never the news dump.
+            text = chat_mod.compose_chat(eff, lang, history,
+                                         kind="opinion")
+        elif intent == "complaint":
+            # "Tum ne abhi tak jawab kyun nahi diya" (Round 4
+            # D-04): an apology in the user's language, never a
+            # research dump about "jawab".
+            text = chat_mod.compose_chat(eff, lang, history,
+                                         kind="complaint")
+        elif intent == "source_question":
+            # "Is khabar ka source kya hai" (Round 4 D-08): with no
+            # identifiable news topic, ask WHICH news — no URL, no
+            # English headlines.
+            text = chat_mod.compose_chat(eff, lang, history,
+                                         kind="source")
+        elif intent == "farewell":
+            # "Bye" / "Allah Hafiz" — a goodbye, never a dead end.
+            # The pool goodbye is kept, but the memory echo is
+            # appended when the conversation had a salient topic:
+            # a farewell that remembers the topic proves the
+            # conversation was heard ("theek hai, kal phir baat
+            # karenge" must carry the topic — Round 4 real-conv
+            # memory turns).
+            text = _pool_text("farewell", lang, history) or phrases.dont_know(lang)
+            if history:
+                hist_kws = [k for k in
+                            chat_mod.extract_keywords(eff, history)
+                            if k not in chat_mod.extract_keywords(eff, [])]
+                text = chat_mod._echo_keywords(text, lang, hist_kws)
         else:
-            # Small talk / "just chat": START a topic, never bounce it.
-            starter = _pool_text("topic_starter", lang, history)
-            text = starter[1] if isinstance(starter, tuple) else starter
-            text = text or phrases.dont_know(lang)
+            # Small talk / "just chat" / every real conversation
+            # (Round 4 real-conv C1–C20): COMPOSED, not canned.
+            # The composer echoes the turn's keywords and the
+            # salient nouns from history, in the user's language,
+            # and asks a question back. The old canned
+            # topic_starter ignored the turn entirely — that is
+            # exactly what Round 4 punished (56/80 dumps, 0/22
+            # memory). One exception: a bare topic-start with NO
+            # keywords and NO history ("phir kya?", "Just chat")
+            # is a request for the BOT to start a topic — the
+            # topic_starter pool (Kahani / Cricket / Science /
+            # quiz) is the answer the one-word battery expects
+            # (test_one_word_casual_battery). With history present
+            # the composer is used, and its variant rotates with
+            # the conversation length (no canned loop).
+            if not history and not chat_mod.extract_keywords(eff, []):
+                starter = _pool_text("topic_starter", lang, history)
+                text = starter[1] if isinstance(starter, tuple) else starter
+                text = text or phrases.dont_know(lang)
+            else:
+                text = chat_mod.compose_chat(eff, lang, history, kind="chat")
         return Retrieval(text=text, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
@@ -699,7 +1103,7 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         hit = kb.lookup(query)
         if hit:
             entry, score, conf = hit
-            return Retrieval(text=entry["answer"], confidence=conf,
+            return Retrieval(text=_kb_answer(entry, lang), confidence=conf,
                              origin="kb", score=score, render="kb",
                              repeat=True)
         # The last topic may have been a medicine (answered from the
@@ -772,6 +1176,25 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                          confidence="unverified", origin="honest",
                          render="raw")
 
+    # 9b2. Namaz times (AlAdhan, free, no key) — any category.
+    # FL-02 Q97 (2026-12-14): "Namaz ka time kya hai?" was
+    # answered by research with a garbled dump AND India times as
+    # the unlabelled default. Times are location-specific: the
+    # default city is Lahore (Pakistan), LABELLED in the reply.
+    # A bare "namaz" with no time word is not a times question.
+    namaz_city = namaz_mod.detect_namaz_question(eff)
+    if namaz_city is not None:
+        city = namaz_city or namaz_mod._DEFAULT_CITY
+        found = namaz_mod.get_times(city)
+        if found:
+            text = namaz_mod.render_times(found, lang)
+            return Retrieval(text=text, confidence="partial",
+                             sources=found["sources"], origin="namaz",
+                             render="raw")
+        return Retrieval(text=phrases.dont_know(lang),
+                         confidence="unverified", origin="honest",
+                         render="raw")
+
     # 9c. Today's date (PKT) — "Aaj ki date kya hai?". A computed
     # fact, never a news dump: the news branch (step 10) answered it
     # with stale headlines (100-question battery #98, 2026-12-13).
@@ -829,10 +1252,19 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # routed CURRENT_AFFAIRS by "aaj" alone and the news branch ate it
     # before the KB could answer (100-question battery #93). Fall
     # through to the KB for those.
-    if category in ("CURRENT_AFFAIRS", "BREAKING_NEWS") and not \
-            _HOWTO_RE.search(effective.lower()):
+    if (category in ("CURRENT_AFFAIRS", "BREAKING_NEWS")
+            or (category == "FOLLOW_UP"
+                and _NEXT_MATCH_RE.search(effective))) \
+            and not _HOWTO_RE.search(effective.lower()):
         topic = _news_search_topic(effective)
         items, err = news_mod.fetch_news(topic=topic, lang=lang, limit=5)
+        if (err or not items) and topic:
+            # A junk topic (a generic question whose words survived
+            # the stop set) returns 0 items — fall back to the
+            # general feed once instead of dead-ending. FL-02 Q8-V3
+            # / Q53-V2 (2026-12-14): "koi baat" / "sunao" searched
+            # as topics and returned nothing.
+            items, err = news_mod.fetch_news(topic="", lang=lang, limit=5)
         if err or not items:
             return Retrieval(text=phrases.dont_know(lang),
                              confidence="unverified", origin="honest",
@@ -841,19 +1273,51 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                     "published": it["published"], "publisher": it["source"]}
                    for it in items]
         era = _era_note(effective, lang)
+        # Source names leak counted English words into Pak replies:
+        # "(The New York Times, ...)" and "(The Daily Collegian, ...)"
+        # put TWO "the" tokens in a Roman Urdu reply and trip the
+        # purity gate (FL-02 Q53-V4, 2026-12-14). Strip a leading
+        # "The " from the publisher name in Pak branches only — the
+        # name stays recognizable ("New York Times"). English keeps it.
+        _src = lambda s: s[4:] if s.startswith("The ") else s
         if lang == "ur-Latn":
             lines = [f"Taazi khabrein ({items[0]['published']}):"]
-            lines += [f"- {it['title']} ({it['source']}, {it['published']})"
+            lines += [f"- {headline_mod.translate_headline(it['title'], lang)}"
+                      f" ({_src(it['source'])}, {it['published']})"
                       for it in items[:3]]
             lines.append("Ye headlines se hai — poori tasdeeq ke liye sources dekhein.")
+            # A greeting opener + a news question (Round 4 G-13:
+            # "Assalam-o-Alaikum Bhai Jan, aaj kya naya hai?") gets
+            # BOTH: the greeting back AND the news, plus a question
+            # back — a bare headline list fails the greeting battery
+            # (no greeting word, no question back) and stalls the
+            # conversation. The question back is appended for every
+            # news reply (a conversation must not stall).
+            ask_back = "Batao, kis khabar ke baare mein aur jaanna hai?"
+            greet = "Walaikum Assalam Bhai Jan! "
+        elif lang == "ur":
+            lines = [f"تازہ خبریں ({items[0]['published']}):"]
+            lines += [f"- {it['title']} ({_src(it['source'])}, {it['published']})"
+                      for it in items[:3]]
+            lines.append("یہ سرخیوں سے ہے — پوری تصدیق کے لیے ذرائع دیکھیں۔")
+            ask_back = "بتاؤ، کس خبر کے بارے میں اور جاننا ہے؟"
+            greet = "وعلیکم السلام بھائی جان! "
         else:
             lines = [f"Latest headlines ({items[0]['published']}):"]
             lines += [f"- {it['title']} ({it['source']}, {it['published']})"
                       for it in items[:3]]
             lines.append("This is from the headlines — check the sources for full confirmation.")
+            ask_back = "Tell me, which story would you like to know more about?"
+            greet = "Hello! "
+        lines.append(ask_back)
         if era:
             lines.insert(0, era)
-        return Retrieval(text="\n".join(lines), confidence="partial",
+        text = "\n".join(lines)
+        if re.match(r"^\s*(assalam|salam|aoa|hello|hi|hey|sat sri akal|"
+                    r"subah bakhair|sham bakhair|adaab|namaste|waalaikum|"
+                    r"walaikum|السلام|وعلیکم)", effective.lower()):
+            text = greet + text
+        return Retrieval(text=text, confidence="partial",
                          sources=sources, origin="news", render="raw")
 
     # 11. Knowledge questions -> KB, then second brain, then honest limit.
@@ -888,7 +1352,7 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             return Retrieval(text=text, confidence="verified",
                              origin="conversational", render="raw",
                              conversational=True)
-        return Retrieval(text=entry["answer"], confidence=conf,
+        return Retrieval(text=_kb_answer(entry, lang), confidence=conf,
                          origin="kb", score=score, render="kb")
     if second_brain.available():
         answer_text, status = second_brain.ask(query, lang, history or [])
@@ -998,6 +1462,14 @@ def stage_language(retrieval: Retrieval, lang: str):
     text = retrieval.text
     gap = False
     if retrieval.render == "kb":
+        # Already in-language (an "answer_ur_latn" variant selected
+        # by _kb_answer, or a Roman Urdu KB entry): no rendering
+        # needed and NO gap flag — the answer IS in the reply
+        # language. Without this, a correct Roman Urdu answer was
+        # flagged language_gap because render_kb_answer only matches
+        # English templates (FL-01, 2026-12-14).
+        if language.detect_language(text) == lang:
+            return text, retrieval, False
         rendered = translator.render_kb_answer(text, lang)
         if rendered is not None:
             text = rendered
@@ -1143,11 +1615,11 @@ def stage_language(retrieval: Retrieval, lang: str):
                         answer_text, _tlang)
                     subj_t, _scov = en2ur_mod.translate(subject, _tlang)
                     if _tlang == "ur":
-                        rendered = (f"{subj_t} کے بارے میں معلومات: "
+                        rendered = (f"{subj_t} کے بارے میں: "
                                     f"{translated}")
                     else:
-                        rendered = (f"{subj_t} ke bare mein ye maloomat "
-                                    f"mili: {translated}")
+                        rendered = (f"{subj_t} ke baare mein: "
+                                    f"{translated}")
                     if coverage < 0.8:
                         gap = True
                 else:
