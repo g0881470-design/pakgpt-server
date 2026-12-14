@@ -128,6 +128,44 @@ def test_router_times_with_digits_still_mathematical():
 
 
 # ---------------------------------------------------------------------------
+# Volcano sibling (R4-16 follow-up, found live 2026-12-15): the
+# short superlative forms "largest volcano?" / "Sab se bara volcano
+# konsa hai?" got a generic volcano definition, and the Roman Urdu
+# full form got the English Mauna Loa answer (no answer_ur_latn).
+# ---------------------------------------------------------------------------
+
+def test_kb_search_largest_volcano_short_form():
+    hits = kb.search("largest volcano?")
+    assert hits
+    entry, _score, _conf = hits[0]
+    assert entry["trigger"] == "largest volcano"
+    assert "Mauna Loa" in entry["answer"]
+
+
+def test_largest_volcano_short_form_names_mauna_loa():
+    r = ask("largest volcano?")
+    assert r.status_code == 200
+    ans = r.json()["answer"]
+    assert "Mauna Loa" in ans and "Tamu Massif" in ans
+
+
+def test_largest_volcano_roman_urdu_answers_in_roman_urdu():
+    r = ask("Sab se bara volcano konsa hai?")
+    assert r.status_code == 200
+    ans = r.json()["answer"]
+    assert "Mauna Loa" in ans
+    assert "is the largest active volcano on Earth" not in ans
+
+
+def test_largest_volcano_full_roman_form_answers_in_roman_urdu():
+    r = ask("duniya ka sab se bara volcano konsa hai?")
+    assert r.status_code == 200
+    ans = r.json()["answer"]
+    assert "Mauna Loa" in ans
+    assert "is the largest active volcano on Earth" not in ans
+
+
+# ---------------------------------------------------------------------------
 # R4-12 — code-switch + dua in one turn.
 # ---------------------------------------------------------------------------
 

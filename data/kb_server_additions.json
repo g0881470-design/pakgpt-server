@@ -8806,7 +8806,8 @@
   },
   {
     "trigger": "largest volcano in the world",
-    "answer": "Mauna Loa in Hawaii is the largest active volcano on Earth. Tamu Massif, a volcano under the Pacific Ocean, is the largest single volcano known."
+    "answer": "Mauna Loa in Hawaii is the largest active volcano on Earth. Tamu Massif, a volcano under the Pacific Ocean, is the largest single volcano known.",
+    "answer_ur_latn": "Duniya ka sab se bara faal volcano Mauna Loa hai, jo Hawaii mein hai. Tamu Massif, jo Pacific Ocean ke neeche hai, sab se bara aik volcano hai."
   },
   {
     "trigger": "world of most largest volcano who sa is",
@@ -9149,5 +9150,10 @@
     "trigger": "modern times",
     "answer": "Modern Times is a famous silent film by Charlie Chaplin, made in 1936. Chaplin plays his character The Tramp — a poor but dignified man with a small hat, baggy trousers and a cane — who struggles with machines and modern factory life.",
     "answer_ur_latn": "Modern Times Charlie Chaplin ki mashhoor silent film hai jo 1936 mein bani thi. Is mein Chaplin apne character The Tramp ka kirdar nibhate hain — aik gareeb lekin izzatdar aadmi, chhoti si topi, badi si pant aur cane ke saath — jo machine aur modern factory ki zindagi se ladta hai."
+  },
+  {
+    "trigger": "largest volcano",
+    "answer": "Mauna Loa in Hawaii is the largest active volcano on Earth. Tamu Massif, a volcano under the Pacific Ocean, is the largest single volcano known.",
+    "answer_ur_latn": "Duniya ka sab se bara faal volcano Mauna Loa hai, jo Hawaii mein hai. Tamu Massif, jo Pacific Ocean ke neeche hai, sab se bara aik volcano hai."
   }
 ]
