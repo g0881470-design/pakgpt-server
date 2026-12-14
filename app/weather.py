@@ -49,11 +49,11 @@ _WEATHER_EN_RE = re.compile(
     r"|what(?:'s| is) the weather (?:in |like in )?([a-z][a-z ]+?)[?.,!]*$"
     r"|temperature (?:in|of) ([a-z][a-z ]+?)[?.,!]*$")
 _WEATHER_UR_RE = re.compile(
-    r"([a-z][a-z ]+?) (?:ka|ki|ke) mausam\b"
+    r"([a-z][a-z ]+?) (?:ka|ki|ke) (?:mausam|mosam)\b"
     r"|([a-z][a-z ]+?) (?:ka|ki|ke) weather\b"
-    r"|mausam (?:kaisa|kesa|kaisa hai)\b")
+    r"|(?:mausam|mosam) (?:kaisa|kesa|kaisa hai)\b")
 _WEATHER_BARE_RE = re.compile(
-    r"^\s*(mausam kaisa hai|mausam kesa hai|how is the weather|"
+    r"^\s*((?:mausam|mosam) kaisa hai|(?:mausam|mosam) kesa hai|how is the weather|"
     r"what is the weather|what's the weather)\s*[?.!]*\s*$")
 # Rain forecast — "Karachi mein aaj barish hogi?" (100-question
 # battery #52: the honest limitation — "barish" was not even a
@@ -77,8 +77,8 @@ def detect_weather_question(message: str):
     # below ate that question and the pipeline asked "Kis sheher ka
     # mausam poochna hai?" instead. A real weather question never
     # contains "kis mausam" or "mausam mein".
-    if re.search(r"\bkis mausam\b", norm) or \
-            re.search(r"\bmausam (?:mein|main|me)\b", norm):
+    if re.search(r"\bkis (?:mausam|mosam)\b", norm) or \
+            re.search(r"\b(?:mausam|mosam) (?:mein|main|me)\b", norm):
         return None
     if "mausam" in norm or "weather" in norm or "temperature" in norm \
             or "mosam" in norm:
@@ -95,9 +95,18 @@ def detect_weather_question(message: str):
         if _WEATHER_BARE_RE.search(norm):
             return ""
         # "Mausam kaisa hai?" with no city -> bare weather question.
-        if re.search(r"\bmausam\b", norm):
+        # Class fix (merge 2026-12-14 — owner order 2026-12-14 ~07:33 PKT:
+        # fix by DESIGN, whole classes). A bare "mausam" is NOT a weather
+        # question: "kis mausam mein boi jati hai" (season), "mausam ki
+        # tabdeeli" (climate change), "mausami phal" (seasonal fruit),
+        # "temperature kya hoti hai" (a concept, not a forecast) must all
+        # reach the KB. Only a weather-QUESTION shape counts: mausam/mosam
+        # or temperature next to kaisa/kesa/kitna/hoga/hogi.
+        if (re.search(r"\b(mausam|mosam)\b[^.?!]{0,40}\b(kaisa|kesa|hoga|hogi)\b", norm)
+                or re.search(r"\b(kaisa|kesa)\b[^.?!]{0,40}\b(mausam|mosam)\b", norm)
+                or re.search(r"\btemperature\b[^.?!]{0,40}\b(kitna|kitni|kaisa|kesa|hoga|hogi)\b", norm)):
             return ""
-        return ""
+        return None
     return None
 
 
