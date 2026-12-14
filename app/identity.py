@@ -370,3 +370,87 @@ def answer(topic: str, lang: str) -> str | None:
     if table is None:
         return None
     return table.get(lang) or table.get("ur-Latn")
+
+
+# ---------------------------------------------------------------------------
+# FC-103 (2026-12-14): SELF-LAUNCH — a statement/question about PakGPT
+# ITSELF (its Play Store launch / arrival) is conversational, NEVER
+# research. Live bug: "I launched you soon on Play Store" was parsed as
+# a research query about app launches and dumped an irrelevant SoonPlay
+# article (Tavily). Fix by design: detect the CLASS, not the input —
+# the detector requires BOTH a self-reference AND a self-topic, so a
+# real launch question ("When will the new iPhone launch?") or a
+# definition ("What is the Play Store?") still reaches KB/research.
+# Maker/name questions are NOT covered here — they are IDENTITY-routed.
+# ---------------------------------------------------------------------------
+
+# Verbatim conversational replies (rotated), never researched.
+SELF_LAUNCH = {
+    "en": [
+        "Yes — I'm coming to the Play Store soon, and the launch is being prepared. What would you like me to do first once I'm there?",
+        "Soon! The team is getting me ready for the Play Store launch. Tell me — what should I be able to do for you on day one?",
+    ],
+    "ur-Latn": [
+        "Ji haan — main jald hi Play Store par aa raha hoon, launch ki tayyari chal rahi hai. Aap batayein, wahan aakar sab se pehle aap mujh se kya karwana chahenge?",
+        "Jald hi! Play Store par launch ki tayyari chal rahi hai. Aap batayein — pehle din se main aap ke liye kya karoon?",
+    ],
+    "ur": [
+        "جی ہاں — میں جلد ہی Play Store پر آ رہا ہوں، لانچ کی تیاری چل رہی ہے۔ آپ بتائیں، وہاں آ کر سب سے پہلے آپ مجھ سے کیا کروانا چاہیں گے؟",
+        "جلد ہی! Play Store پر لانچ کی تیاری چل رہی ہے۔ آپ بتائیں — پہلے دن سے میں آپ کے لیے کیا کروں؟",
+    ],
+}
+
+# Self-reference words (the assistant itself, or PakGPT by name).
+_SELF_REF_WORDS = frozenset({
+    "you", "your", "tum", "tumhe", "tumhain", "tumhara", "tumhari",
+    "tujhe", "tera", "teri", "aap", "apko", "pakgpt",
+})
+# First-person words (the user acting on the assistant).
+_FIRST_PERSON_WORDS = frozenset({"i", "maine", "main", "hum", "humne"})
+# Self-topics: the assistant's own store listing / launch / arrival.
+_LAUNCH_WORDS = frozenset({"launch", "launched", "launching", "release", "released", "releasing"})
+
+
+def detect_self_launch(message: str) -> bool:
+    """True when `message` is about PakGPT's OWN Play Store launch.
+
+    Requires BOTH a self-reference AND a self-topic. "Play Store" (the
+    store listing) fires with any self-reference; "launch" fires only
+    with a self-object construction (I launched you / tum launch ho
+    rahe ho / PakGPT launch hoga) so "You launched a new phone?" and
+    "When will the new iPhone launch?" stay research. A bare arrival
+    ("tum kab aaoge?") fires with a self-reference.
+    """
+    norm = (message or "").lower()
+    words = set(re.findall(r"[a-z]+", norm))
+    if not words:
+        return False
+    has_playstore = "play store" in norm or "playstore" in words
+    has_launch = bool(words & _LAUNCH_WORDS)
+    has_arrival = "aaoge" in words or (
+        "when" in words and "you" in words and bool(words & {"come", "coming"})
+    )
+    self_refs = words & _SELF_REF_WORDS
+    if not self_refs:
+        return False
+    if has_playstore:
+        return True
+    if has_arrival:
+        return True
+    if has_launch:
+        if "pakgpt" in words:
+            return True
+        if "tum" in words or "aap" in words:
+            return True
+        if words & _FIRST_PERSON_WORDS and (
+            "you" in words or bool(words & {"tumhe", "tumhain", "tujhe"})
+        ):
+            return True
+    return False
+
+
+def self_launch_reply(lang: str, history) -> str:
+    """A conversational self-launch reply in `lang` (rotated)."""
+    variants = SELF_LAUNCH.get(lang) or SELF_LAUNCH.get("ur-Latn")
+    idx = (len(history) % len(variants)) if history else 0
+    return variants[idx]

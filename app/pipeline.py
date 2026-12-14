@@ -1406,6 +1406,21 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         return Retrieval(text=text, confidence="partial",
                          sources=sources, origin="news", render="raw")
 
+    # 10b. SELF-LAUNCH (FC-103, 2026-12-14): a statement/question about
+    # PakGPT ITSELF — its Play Store launch / arrival — is
+    # conversational, NEVER research. Live bug: "I launched you soon
+    # on Play Store" reached step 11b and returned an irrelevant
+    # SoonPlay research dump. The detector (app/identity.py) requires
+    # BOTH a self-reference AND a self-topic, so real launch questions
+    # and Play Store definitions still reach KB/research. Runs after
+    # news (step 10) and BEFORE KB (step 11) so a self-launch input
+    # can never be swallowed by a KB entry or a research dump.
+    if identity_mod.detect_self_launch(effective):
+        text = identity_mod.self_launch_reply(lang, history)
+        return Retrieval(text=text, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
     # 11. Knowledge questions -> KB, then second brain, then honest limit.
     query = effective
     if lang in ("ur-Latn", "ur"):
