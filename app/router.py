@@ -467,6 +467,16 @@ def _switch_target(norm: str) -> str:
     return "ur-Latn"
 
 
+# Time phrases that are NOT a factual subject: "aaj ka din" is
+# "today" (a time expression), not a topic about "din" (day). Without
+# this, "mujhe nahi pata ke aaj ka din kaisa hai" kept "din" as a
+# false subject and the "I don't know" early rule never fired — the
+# message fell to research and came back as a mangled translation
+# (live 2026-12-14 ~08:20 PKT, F-C). "aaj ka mausam" is deliberately
+# NOT here: that IS a weather question and must keep its subject.
+_TIME_PHRASES = ["aaj ka din", "kal ka din"]
+
+
 def _factual_subject(norm: str) -> bool:
     """True when the message carries a factual subject.
 
@@ -481,7 +491,7 @@ def _factual_subject(norm: str) -> bool:
     phrases = sorted(
         set(_PRAISE + _COMPLIMENT + _FEELINGS + _ANGER + _JOKE
             + _WHATS_UP + _GREETING + _CREATIVE + _SPORTS + _CURRENT
-            + _NEWS + _NOTHING + _DONT_KNOW),
+            + _NEWS + _NOTHING + _DONT_KNOW + _TIME_PHRASES),
         key=len, reverse=True)
     for p in phrases:
         t = re.sub(r"\b" + re.escape(p) + r"\b", " ", t)
