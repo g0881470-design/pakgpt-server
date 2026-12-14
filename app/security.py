@@ -97,6 +97,15 @@ class RateLimiter:
         self._ip_hits[ip].append(now)
         return True, 0
 
+    def remaining(self, token: str):
+        """(requests_left, reset_in_seconds) for a bucket, WITHOUT
+        recording a hit — used for the X-RateLimit-* headers."""
+        now = time.time()
+        hits = self._prune(self._token_hits[token], now)
+        left = max(0, self.limit_per_token - len(hits))
+        reset = int(3600 - (now - hits[0])) + 1 if hits else 3600
+        return left, reset
+
 
 def meta_log(*parts):
     """Metadata-only log line. Callers must never pass message text,
