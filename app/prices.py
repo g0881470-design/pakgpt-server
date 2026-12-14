@@ -874,6 +874,25 @@ def research_price(commodity: str, subject: str, client=None,
     if deadline is None:
         deadline = time.monotonic() + 10
     hits = search.collect_sources(subject, client=client, deadline=deadline)
+    # NEWS-TOPIC HIT (Deploy C round 5, 2026-12-15): the general mix
+    # cannot source a same-day OGRA revision — stale SEO pages
+    # outrank the hours-old news articles (diesel Rs 323: ZERO texts
+    # in the live debug2 mix). Tavily's news vertical ranks by
+    # recency, so the revision articles enter the mix here. Its
+    # generated answer is stripped: the answer is a summary, and a
+    # value stated only by it must stay unverified (it would sit at
+    # idx > 0 and look like a verbatim snippet). Only its verbatim
+    # result snippets enter the vote. Failure/empty is silent — the
+    # general mix still works. Guarded by remaining deadline.
+    if time.monotonic() < deadline - 2:
+        try:
+            news_hit = search.tavily_search_news(subject, client=client)
+        except Exception:
+            news_hit = None
+        if news_hit:
+            news_hit = dict(news_hit)
+            news_hit["answer"] = None
+            hits.append((0, "tavily-news", news_hit))
     today = _today_pkt()
     newest = None
     texts = []  # (text, publisher, age_days) from fresh hits only
@@ -1039,6 +1058,18 @@ def research_price(commodity: str, subject: str, client=None,
                 # petrol "Rs 390.79", diesel "Rs 353").
                 weight += 2 if fresh else 0
                 weight -= 5 if stale else 0
+                # NEWS-VERTICAL bonus (+2, round 5): a snippet from
+                # Tavily's news topic is the recency-ranked
+                # authoritative source for an official same-day
+                # revision (OGRA rates are announced as news). The
+                # general mix's SEO tracker pages claim "today" but
+                # are stale for weeks; without this the news value
+                # (2 texts) loses to the stale value's answer +
+                # snippets (live 2026-12-15: petrol Rs 311 in 2 news
+                # snippets vs Rs 313 in answer + 2 tracker snippets).
+                # Same size as the fresh bonus, not decisive alone:
+                # a stale news value still carries -5.
+                weight += 2 if pub == "Tavily News" else 0
                 # Commodity-proximity bonus (+2): the amount next to the
                 # ASKED commodity's name is the asked price — a snippet
                 # listing several prices ("Petrol Rs 313, Diesel Rs 328")

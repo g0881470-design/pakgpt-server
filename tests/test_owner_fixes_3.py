@@ -2204,17 +2204,16 @@ def test_deploy_c_answer_date_label_does_not_poison_band(monkeypatch):
     assert found["value"] == "Rs 323", found
 
 
-def test_debug_search_requires_token():
-    """TEMPORARY diagnostic endpoint: without the exact token it
-    404s (and never calls collect_sources)."""
+def test_debug_search_endpoint_removed():
+    """The temporary /v1/_debug_search diagnostic (Deploy C round 4)
+    was removed in round 5 — it must 404, never serve the mix."""
     from fastapi.testclient import TestClient
     from app.main import app
     c = TestClient(app, raise_server_exceptions=False)
     assert c.get("/v1/_debug_search",
-                 params={"subject": "diesel price Pakistan today"}).status_code == 404
-    assert c.get("/v1/_debug_search",
                  params={"subject": "diesel price Pakistan today",
-                         "token": "wrong"}).status_code == 404
+                         "token": "398f5614-e134-4735-a765-49fe167bcf66"}
+                 ).status_code == 404
 
 
 # ---------------------------------------------------------------------------
@@ -2318,3 +2317,150 @@ def test_deploy_c_cluster_beats_lone_outlier(monkeypatch):
     val = float(found["value"].replace("$", "").replace(",", ""))
     assert 41.0 <= val <= 45.0, found
     assert found["unit"] == "per ounce", found
+
+
+# ---------------------------------------------------------------------------
+# Round 5 (Deploy C, 2026-12-15 ~02:00 PKT): Tavily NEWS-topic hit —
+# the general mix cannot source a same-day OGRA revision: stale SEO
+# pages outrank the hours-old news articles (live debug2 mix: diesel
+# Rs 323 ZERO texts, petrol Rs 311 two texts vs Rs 313 eight). The
+# news vertical ranks by recency, so the revision articles enter the
+# mix as verbatim snippets; the generated news answer is stripped so
+# it can never pose as a snippet.
+# ---------------------------------------------------------------------------
+def _deploy_c_news_hit(answer, results):
+    """Fake Tavily news-topic hit: answer + (content, published_date)."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    return {
+        "origin": "tavily-news",
+        "answer": answer,
+        "results": [{"content": c, "title": "t", "url": "https://news",
+                     "published_date": d} for c, d in results],
+        "sources": [{"title": "Tavily", "url": "https://news",
+                     "published": today, "publisher": "Tavily News"}],
+        "evidence": answer,
+    }
+
+
+def test_deploy_c_news_hit_sources_dec15_diesel(monkeypatch):
+    """Diesel: general mix has only stale Rs 332/328 (no 323 at all,
+    like the live debug2 mix); the news hit carries the Dec-15
+    revision (Dawn/Geo wording) and must win."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Diesel price in Pakistan is Rs 332 per litre.",
+        [("Diesel price in Pakistan is Rs 332 per litre.", today),
+         ("High-speed diesel costs Rs 328 per litre.", today)])
+    news = _deploy_c_news_hit(
+        "The government reduced diesel by Rs 5 per litre.",
+        [("The government has reduced the price of petrol by Rs 2 and "
+          "diesel by Rs 5 per litre, effective December 15. Petrol will "
+          "cost Rs 311 per litre and diesel Rs 323 per litre.", today),
+         ("Petrol down to Rs 311, diesel to Rs 323 for 15 December.",
+          today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    monkeypatch.setattr(prices_mod.search, "tavily_search_news",
+                        lambda q, client=None: news)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 323", found
+
+
+def test_deploy_c_news_hit_sources_dec15_petrol(monkeypatch):
+    """Petrol: general mix says Rs 313 eight times over; the news
+    hit's two revision snippets stating Rs 311 must win."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Petrol price in Pakistan is Rs 313 per litre.",
+        [("Petrol is Rs 313 per litre today.", today),
+         ("Petrol Rs 313, diesel Rs 328, effective 12 December.", today)])
+    news = _deploy_c_news_hit(
+        "Petrol price cut by Rs 2 per litre.",
+        [("Petrol price in Pakistan from 15 December: Rs 311.00 per "
+          "litre.", today),
+         ("The government cut petrol by Rs 2 to Rs 311 per litre from "
+          "December 15.", today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    monkeypatch.setattr(prices_mod.search, "tavily_search_news",
+                        lambda q, client=None: news)
+    found = prices_mod.research_price("petrol", "petrol price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 311", found
+
+
+def test_deploy_c_news_answer_only_value_is_unverified(monkeypatch):
+    """The news hit's generated answer is stripped in research_price:
+    a value stated ONLY by the news answer (not in any news snippet)
+    must not be served."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Diesel price in Pakistan is Rs 332 per litre.",
+        [("Diesel price in Pakistan is Rs 332 per litre.", today)])
+    news = _deploy_c_news_hit(
+        "Diesel is now Rs 323 per litre as of today.",
+        [("The government reviews fuel prices every fortnight.",
+          today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    monkeypatch.setattr(prices_mod.search, "tavily_search_news",
+                        lambda q, client=None: news)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is None or found["value"] != "Rs 323", found
+
+
+def test_deploy_c_no_news_hit_still_works(monkeypatch):
+    """tavily_search_news returning None (no key / quota / error)
+    must not break the price path — the general mix still serves."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Diesel price in Pakistan is Rs 328 per litre.",
+        [("Diesel price in Pakistan is Rs 328 per litre.", today),
+         ("OGRA: diesel Rs 328 per litre.", today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    monkeypatch.setattr(prices_mod.search, "tavily_search_news",
+                        lambda q, client=None: None)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
+
+
+def test_deploy_c_tavily_news_topic_payload(monkeypatch):
+    """tavily_search_news posts topic='news', max_results=5 to the
+    Tavily /search endpoint (documented params)."""
+    from app import search as search_mod
+
+    seen = {}
+
+    class _Resp:
+        status_code = 200
+
+        def json(self):
+            return {"answer": "news summary",
+                    "results": [{"title": "t", "url": "https://n",
+                                 "content": "Petrol Rs 311 per litre.",
+                                 "published_date": "2026-12-14"}]}
+
+    class _Client:
+        def post(self, url, json=None):
+            seen["url"] = url
+            seen["json"] = json
+            return _Resp()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(search_mod.config, "TAVILY_API_KEY", "fake-key")
+    hit = search_mod.tavily_search_news("petrol price Pakistan today",
+                                        client=_Client())
+    assert hit is not None and hit["origin"] == "tavily-news", hit
+    assert seen["json"]["topic"] == "news", seen["json"]
+    assert seen["json"]["max_results"] == 5, seen["json"]
+    assert seen["json"]["search_depth"] == "basic", seen["json"]

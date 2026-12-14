@@ -93,7 +93,8 @@ def _today() -> str:
     return time.strftime("%d %b %Y", time.gmtime())
 
 
-def tavily_search(query: str, client=None):
+def tavily_search(query: str, client=None, topic: str | None = None,
+                  max_results: int = 10):
     """Tavily basic search. Returns {"answer", "results", "sources"}
     or None (no key / quota exhausted / error — all silent)."""
     if not tavily_configured():
@@ -101,7 +102,7 @@ def tavily_search(query: str, client=None):
     http, owned = _client(client)
     try:
         _USAGE["tavily"]["calls"] += 1
-        r = http.post(TAVILY_URL, json={
+        payload = {
             "api_key": config.TAVILY_API_KEY,
             "query": query,
             "search_depth": "basic",
@@ -112,10 +113,13 @@ def tavily_search(query: str, client=None):
             # revision articles never entered the mix — petrol Rs 311
             # had ZERO supporting texts, diesel Rs 323 had one Serper
             # snippet. The true price cannot win a vote it is not in.
-            "max_results": 10,
+            "max_results": max_results,
             "include_answer": True,
             "include_raw_content": False,
-        })
+        }
+        if topic is not None:
+            payload["topic"] = topic
+        r = http.post(TAVILY_URL, json=payload)
         _USAGE["tavily"]["last_status"] = r.status_code
         if r.status_code != 200:
             # 402/429 = quota exhausted -> silent fallback, never an
@@ -146,6 +150,36 @@ def tavily_search(query: str, client=None):
     finally:
         if owned:
             http.close()
+
+
+def tavily_search_news(query: str, client=None):
+    """Tavily NEWS-topic search (Deploy C round 5, 2026-12-15).
+
+    The general-topic mix for fuel is dominated by stale SEO pages
+    ("price today" pages that have not been updated for weeks) — the
+    Dec-15 OGRA revision articles never ranked in it (live debug
+    mixes: diesel Rs 323 ZERO texts, petrol Rs 311 two texts vs
+    Rs 313 eight). News-topic search queries Tavily's news vertical,
+    which ranks by recency, so the hours-old Dawn/Geo revision
+    articles enter the mix. Same hit shape as tavily_search, origin
+    "tavily-news"; callers must treat its generated answer like any
+    other generated answer (never a verbatim snippet). 1 extra
+    Tavily credit per price question; None on any failure — the
+    general mix still works without it.
+    """
+    hit = tavily_search(query, client=client, topic="news",
+                        max_results=5)
+    if hit is None:
+        return None
+    hit = dict(hit)
+    hit["origin"] = "tavily-news"
+    # News-vertical texts are identifiable in the price vote by
+    # publisher: they are the recency-ranked authoritative source
+    # for an official same-day revision (see the +2 news bonus in
+    # prices._pick). Sources are copied, never mutated in place.
+    hit["sources"] = [dict(s, publisher="Tavily News")
+                      for s in (hit.get("sources") or [])]
+    return hit
 
 
 def ddg_instant_answer(query: str, client=None):
