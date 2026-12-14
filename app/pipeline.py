@@ -77,6 +77,15 @@ TRANSLATE = {
     "phool": "flower", "phal": "fruit", "zuban": "language",
     "darakht": "tree", "mashroob": "drink", "libas": "dress",
     "duniya": "world", "pehla": "first", "mahina": "month",
+    # FC-080/088 (E3, 2026-12-14): first-ascent words. "pehle"/
+    # "pehli" are the "first" forms the "pehla" mapping missed, so
+    # "pehli baar kab sar hua" became "... pehli ... sar" and the
+    # first-ascent entry could never match. "sar" (summited) and
+    # "chadhai" (climb/ascent) map to "climb" — in a mountain
+    # question they mean the climb, and the doctor step (0b)
+    # intercepts "sar dard" (headache) before the KB ever sees it.
+    "pehle": "first", "pehli": "first", "sar": "climb",
+    "chadhai": "climb",
     "bab": "chapter", "youm": "day", "azadi": "independence",
     "islami": "islamic",
     # Round 2 (100-question battery): places of worship + news words.

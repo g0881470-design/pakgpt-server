@@ -8888,8 +8888,9 @@
   },
   {
     "trigger": "mount everest height",
-    "answer": "Mount Everest is 8,849 metres high, making it the highest mountain in the world, located on the Nepal-China border.",
-    "answer_ur_latn": "Mount Everest 8,849 meter uncha hai — ye duniya ka sab se uncha pahar hai, Nepal aur China ki sarhad par hai."
+    "override": true,
+    "answer": "Mount Everest is 8,849 metres high, making it the highest mountain in the world, located on the Nepal-China border in the Himalayas.",
+    "answer_ur_latn": "Mount Everest 8,849 meter uncha hai — ye duniya ka sab se uncha pahar hai, Nepal aur China ki sarhad par Himalaya mein hai."
   },
   {
     "trigger": "k2 mountain height",
@@ -8975,5 +8976,20 @@
     "trigger": "broad peak mountain",
     "answer": "Broad Peak is a mountain in the Karakoram range on the Pakistan-China border, named for its broad summit ridge over 8,000 metres high.",
     "answer_ur_latn": "Broad Peak 8,051 meter uncha hai — ye Karakoram mein Pakistan aur China ki sarhad par hai."
+  },
+  {
+    "trigger": "mount everest first climb",
+    "answer": "Mount Everest first ascent — Edmund Hillary and Tenzing Norgay reached the summit on 29 May 1953.",
+    "answer_ur_latn": "Mount Everest first ascent 29 May 1953 ko hui thi, jab Edmund Hillary aur Tenzing Norgay (Nepali Sherpa) ne aik saath choti sar ki thi."
+  },
+  {
+    "trigger": "everest first climb",
+    "answer": "Mount Everest first ascent — Edmund Hillary and Tenzing Norgay reached the summit on 29 May 1953.",
+    "answer_ur_latn": "Mount Everest first ascent 29 May 1953 ko hui thi, jab Edmund Hillary aur Tenzing Norgay (Nepali Sherpa) ne aik saath choti sar ki thi."
+  },
+  {
+    "trigger": "sagarmatha",
+    "answer": "Mount Everest (Sagarmatha) is 8,849 metres high — the highest mountain in the world, on the Nepal-China border in the Himalayas. In Nepal it is called Sagarmatha.",
+    "answer_ur_latn": "Mount Everest (Sagarmatha) 8,849 meter uncha hai — ye duniya ka sab se uncha pahar hai, Nepal aur China ki sarhad par Himalaya mein hai. Nepal mein isay Sagarmatha kehte hain."
   }
 ]

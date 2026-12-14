@@ -133,18 +133,31 @@ def load_kb() -> list:
             if key not in seen:
                 seen.add(key)
                 _KB.append(entry)
-            elif entry.get("answer_ur_latn"):
+            elif entry.get("answer_ur_latn") or entry.get("override"):
                 # FC-069 (2026-12-14): variant-only addition — the
                 # bundled entry exists but has no Roman Urdu answer
                 # (Kilimanjaro/Nanga Parbat/Everest/K2 height entries
                 # match no render_kb_answer template, so Roman Urdu
                 # questions leaked English). Merge the variant into
                 # the bundled entry instead of skipping it.
+                # E3 (2026-12-14): an addition may also carry
+                # "override": true to REPLACE the bundled entry's
+                # answer (and/or answer_ur_latn) instead of only
+                # filling a missing variant. data/kb.json is the
+                # extracted on-device KB and is never edited in
+                # place; the override is the explicit, opt-in way
+                # to correct a bundled answer (e.g. the Everest
+                # height entry lacking "Himalayas"). Without
+                # "override", behaviour is unchanged.
                 for existing in _KB:
-                    if existing["trigger"].lower() == key \
-                            and not existing.get("answer_ur_latn"):
-                        existing["answer_ur_latn"] = \
-                            entry["answer_ur_latn"]
+                    if existing["trigger"].lower() == key:
+                        if entry.get("answer_ur_latn") and (
+                                not existing.get("answer_ur_latn")
+                                or entry.get("override")):
+                            existing["answer_ur_latn"] = \
+                                entry["answer_ur_latn"]
+                        if entry.get("override") and entry.get("answer"):
+                            existing["answer"] = entry["answer"]
                         break
         # LIVE Firestore KB (Admin Panel + app share this collection):
         # entries the owner adds in the Admin Panel become answerable
