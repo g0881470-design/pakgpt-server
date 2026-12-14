@@ -164,19 +164,49 @@ def _candidates(text: str, min_pkr: float | None = None,
     # "November" leaks backward onto 328 (live 2026-12-14 ~12:30
     # PKT: both values came out stale+fresh and the disagreement
     # guard killed a correct price). ":" is NOT a separator — a
-    # label ends in a colon ("Nov 2026: Rs 390.79").
-    _SEPS = (",", ";", "|", "—", "–", "\n", "(", ")", ".")
+    # label ends in a colon ("Nov 2026: Rs 390.79"). A "." counts
+    # only when it is NOT a decimal point (a digit on both sides,
+    # e.g. "$15.20" — live 2026-12-14 ~12:45 PKT: the decimal in
+    # an earlier amount cut the clause window and hid "Gold" from
+    # the proximity check).
+    _SEPS = (",", ";", "|", "—", "–", "\n", "(", ")")
+
+    def _sep_positions(seg: str) -> list:
+        pos = []
+        for i, ch in enumerate(seg):
+            if ch in _SEPS:
+                pos.append(i)
+            elif ch == "." and (i + 1 >= len(seg)
+                                or not seg[i + 1].isdigit()):
+                pos.append(i)
+        return pos
 
     def _back(start: int, n: int) -> str:
         seg = text[max(0, start - n):start]
-        cut = max(seg.rfind(s) for s in _SEPS)
+        cuts = _sep_positions(seg)
+        cut = max(cuts) if cuts else -1
         return seg[cut + 1:].lower() if cut >= 0 else seg.lower()
 
     def _fwd(end: int, n: int) -> str:
         seg = text[end:end + n]
-        cuts = [seg.find(s) for s in _SEPS if seg.find(s) >= 0]
+        cuts = _sep_positions(seg)
         cut = min(cuts) if cuts else -1
         return seg[:cut].lower() if cut >= 0 else seg.lower()
+
+    # A CHANGE amount, not a price: "fell $15.20", "rose $15",
+    # "down Rs 5", "up Rs 5" — the amount after a change verb is how
+    # much the price MOVED, never the price itself. Live 2026-12-14
+    # ~12:45 PKT: "Gold fell $15.20 per ounce to $3,753.80" — the
+    # $15.20 was extracted as a "per ounce" candidate and the
+    # disagreement guard saw a 99.6% spread and returned NO price
+    # at all. "up to $3,800" is NOT a change (the "to" breaks it).
+    _CHANGE_RE = re.compile(
+        r"\b(fell|fall|falls|rose|rise|rises|down|up|gained|lost"
+        r"|dropped|climbed|surged|plunged|slipped|jumped|declined"
+        r"|increased|decreased|higher|lower)\s+(by\s+)?$")
+
+    def _is_change(start: int) -> bool:
+        return bool(_CHANGE_RE.search(_back(start, 15)))
 
     def _fresh(start: int, end: int) -> bool:
         window = _back(start, 60) + " " + _fwd(end, 60)
@@ -261,6 +291,8 @@ def _candidates(text: str, min_pkr: float | None = None,
                         _fresh(*m.span(1)), _stale(*m.span(1)),
                         _near_commodity(*m.span(1))))
     for m in _AMOUNT_RE.finditer(text):
+        if _is_change(m.start()):
+            continue  # a move ("fell $15.20"), never the price
         amt = m.group(0).strip()
         val = _amount_value(amt)
         if val is None or val <= 0:
