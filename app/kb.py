@@ -51,6 +51,31 @@ _KB = None
 _DICT = None  # single-word translation pairs, kept OUT of general QA
 _VOCAB_INDEX = None  # (first letter, length) -> trigger tokens, for fuzzy match
 
+# Superlative adjectives and generic scope words — they describe HOW
+# big/first something is, not WHAT it is. "largest" matches every
+# "largest X in the world" entry equally, so it must never decide
+# which entry wins: the TOPIC noun decides (volcano fix case
+# 2026-12-14 — "What is the largest volcano in the world?" came back
+# as Russia, because "largest" + "world" tied the country entry while
+# the topic noun "volcano" matched nothing strongly). A candidate
+# that shares NO topic token with the question is skipped whenever
+# the question HAS a topic noun; ties are broken by topic overlap
+# first, then score, then trigger length.
+_SUPERLATIVES = {
+    "largest", "biggest", "tallest", "longest", "shortest", "smallest",
+    "highest", "lowest", "deepest", "shallowest", "oldest", "newest",
+    "best", "worst", "fastest", "slowest", "heaviest", "lightest",
+    "richest", "poorest", "first", "last", "greatest", "widest",
+    "narrowest", "strongest", "weakest", "most", "least",
+}
+_SCOPE_WORDS = {"world", "earth"}  # generic scope, not a topic noun
+
+
+def _topic_tokens(tokens: set) -> set:
+    """The tokens that say WHAT the question/entry is about."""
+    return {t for t in tokens if t not in _SUPERLATIVES
+            and t not in _SCOPE_WORDS}
+
 
 def load_dict() -> dict:
     """English <-> Urdu word pairs ("food" -> "Khana").
@@ -158,6 +183,10 @@ def search(question: str, top_n: int = 1):
                 if vw not in q_tokens and fuzzy.close_enough(qw, vw):
                     fuzzy_tokens.add(vw)
     q_eff = q_tokens | fuzzy_tokens
+    # Topic-noun weighting (volcano fix 2026-12-14): the question's
+    # topic nouns, from the effective token set (fuzzy tokens count —
+    # a typo'd "volcno" still means volcano).
+    q_topic = _topic_tokens(q_eff)
     results = []
     for entry in kb:
         t_tokens = entry["_tokens"]
@@ -166,12 +195,26 @@ def search(question: str, top_n: int = 1):
         overlap = len(t_tokens & q_eff)
         if overlap == 0:
             continue
+        # A candidate that shares NO topic token with the question
+        # cannot win it when the question HAS a topic noun: "largest
+        # volcano" must never return the "largest country" entry on
+        # the strength of "largest" + "world" alone.
+        topic_overlap = len(_topic_tokens(t_tokens) & q_eff)
+        if q_topic and topic_overlap == 0:
+            continue
         # Did this entry match ONLY through a fuzzy token?
         fuzzy_used = bool((t_tokens & fuzzy_tokens) - q_tokens)
         score = overlap / len(t_tokens)
         # Full trigger phrase present in the question: strong signal.
+        # It is ALSO a sort key (below): an exact-phrase match beats a
+        # token-set tie — the Roman-Urdu trigger "world of most
+        # largest volcano who is" must beat the English "largest
+        # volcano in the world" for the translated Roman question,
+        # whose token set is identical to the English trigger's.
+        phrase_match = 0
         if (" " + entry["trigger"].lower() + " ") in q_norm:
             score = min(1.0, score + 0.3)
+            phrase_match = 1
         # Collapsed multi-word trigger: stopwords stripped the trigger
         # down to one token ("tell me a joke" -> {"joke"}), so a single
         # shared word scored a perfect 1.0 and the literal sentinel
@@ -197,11 +240,16 @@ def search(question: str, top_n: int = 1):
         if fuzzy_used:
             score = min(score, 0.85)
         confidence = "verified" if score >= 0.95 else "partial"
-        results.append((entry, round(score, 2), confidence))
-    # Best score first; on a tie the LONGER (more specific) trigger wins —
-    # "pakistan economy" must beat bare "pakistan" for "Pakistan economy?".
-    results.sort(key=lambda r: (r[1], len(r[0]["_tokens"])), reverse=True)
-    return results[:top_n]
+        results.append((entry, round(score, 2), confidence,
+                        topic_overlap, phrase_match))
+    # Best topic overlap first (the topic noun decides), then the
+    # exact-phrase match, then score, then the longer (more specific)
+    # trigger — "pakistan economy" must beat bare "pakistan" for
+    # "Pakistan economy?".
+    results.sort(key=lambda r: (r[3], r[4], r[1], len(r[0]["_tokens"])),
+                 reverse=True)
+    return [(entry, score, conf)
+            for entry, score, conf, _, _ in results[:top_n]]
 
 
 def lookup(question: str):
