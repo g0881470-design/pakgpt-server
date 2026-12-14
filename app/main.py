@@ -11,6 +11,10 @@ Rate limiting: per token + per IP, 429 with Retry-After.
 Logging: metadata only — never message text, never keys, never tokens.
 Timeouts: the app gives up after 15s; this service answers KB questions
 in milliseconds and fails fast on upstream errors (no hangs).
+
+Public API (owner order 2026-12-14 ~08:32 PKT): the same endpoints
+under /api/v1/* with per-developer API keys — see app/public_api.py.
+No signup yet (owner decision D5); keys are issued by the owner.
 """
 import time
 
@@ -23,6 +27,7 @@ from pydantic import BaseModel, Field, field_validator
 from . import answer as answer_mod
 from . import cache as cache_mod
 from . import config, firestore_client, imagegen, kb, learn, news as news_mod
+from . import public_api
 from . import research_engine as research_engine_mod
 from . import search as search_mod
 from . import second_brain
@@ -31,6 +36,9 @@ from .language import detect_language, reply_language
 from .security import RateLimiter, is_valid_install_token, meta_log
 
 app = FastAPI(title="PakGPT Server", version=config.VERSION)
+# Public API (owner order 2026-12-14 ~08:32 PKT): /api/v1/* with
+# per-developer API keys — the same engine, a second auth door.
+app.include_router(public_api.router)
 _limiter = RateLimiter(config.RATE_LIMIT_PER_TOKEN, config.RATE_LIMIT_PER_IP)
 
 # In-process latency tracker (metadata only — never message text).
