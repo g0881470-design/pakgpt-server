@@ -1297,3 +1297,73 @@ def test_r8_newer_revision_outvotes_older(monkeypatch):
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
     assert found["value"] == "Rs 328", found
+
+
+# ---------------------------------------------------------------------------
+# ROUND 9 (2026-12-14 ~14:00 PKT) — FC-029 price blackout + a wrong
+# petrol price for a diesel question. Local replay of the live
+# Tavily-style payload returned Rs 313 (petrol) for diesel. Two
+# class fixes:
+#   (1) WHOLE-WORD commodity matching: substring matching made
+#       "rice" match inside "price", so "Diesel price is Rs 332"
+#       scored near_commodity False — the nearest 'commodity word'
+#       was rice-in-price. The standard "X price is Rs Y" pattern
+#       lost its +2 everywhere.
+#   (2) CANONICAL-UNIT vote key: "to Rs328." (no unit after it)
+#       and "Rs 328 per litre" are the same quote but voted under
+#       two keys, splitting diesel's vote so petrol's 313 won
+#       between them. A bare value now votes under its canonical
+#       unit (fuel per litre, gold/silver per ounce).
+# ---------------------------------------------------------------------------
+def test_r9_rice_in_price_is_not_a_commodity():
+    """'Diesel price is Rs 332 per litre': the word 'price' must not
+    contribute 'rice' — diesel IS the nearest commodity word."""
+    cands = prices_mod._candidates("Diesel price is Rs 332 per litre.",
+                                   commodity="diesel")
+    by_val = {round(c[1], 2): c[6] for c in cands}
+    assert by_val[332.0] is True, by_val
+    cands = prices_mod._candidates("Gold price is $3,753.80 per ounce.",
+                                   commodity="gold")
+    by_val = {round(c[1], 2): c[6] for c in cands}
+    assert by_val[3753.80] is True, by_val
+
+
+def test_r9_wrong_answer_still_returns_diesel(monkeypatch):
+    """The exact live replay that returned petrol's Rs 313 for a
+    diesel question: the Tavily answer says the OLD Rs 332, the
+    snippets carry 'falls from Rs332 to Rs328' + a Dec 11 'Rs 332
+    today' + 'Rs 328 per litre' rows. Must return Rs 328."""
+    from datetime import date as _date, timedelta as _td
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 332 per litre.",
+            "results": [
+                {"content": "Petrol falls from Rs315 to Rs313 per litre "
+                            "and diesel from Rs332 to Rs328.",
+                 "title": "t", "url": "https://x",
+                 "published_date": d(0)},
+                {"content": "High-speed diesel is Rs328 per litre, down "
+                            "Rs4. Petrol costs Rs313 per litre.",
+                 "title": "t2", "url": "https://y",
+                 "published_date": d(2)},
+                {"content": "Diesel costs Rs 332 per litre today.",
+                 "title": "t3", "url": "https://z",
+                 "published_date": d(3)},
+                {"content": "OGRA: diesel Rs 328 per litre, petrol Rs 313.",
+                 "title": "t4", "url": "https://w",
+                 "published_date": d(2)}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": d(0), "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 332 per litre.",
+        })]
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
+    assert found["unit"] == "per litre", found
