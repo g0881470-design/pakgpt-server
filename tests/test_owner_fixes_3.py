@@ -1225,3 +1225,75 @@ def test_r7_current_date_markers_are_dynamic():
         "Gold is $3,753.80 per ounce, %s." % marker, commodity="gold")
     by_val = {round(c[1], 2): c[4] for c in cands}
     assert by_val[3753.80] is True, by_val
+
+
+# ---------------------------------------------------------------------------
+# ROUND 8 (2026-12-14 ~13:50 PKT) — diesel came back Rs 332 LIVE after
+# the Round 7 fix: the 3-day window admitted the Dec 11 articles,
+# where the OLD price Rs 332 was still current, and every revision
+# article states "falls from Rs332 to Rs328" — X and Y sit in the
+# same snippet with the same bonuses, so X won on count. Two class
+# fixes:
+#   (1) "from X to Y" pair rule: the X is the PREVIOUS price — the
+#       candidate is skipped, never voted on;
+#   (2) recency decay on the vote (today 1.0, 1 day 0.8, 2 days 0.6,
+#       3 days 0.4) — the Dec 12 revision outvotes the Dec 11 one.
+# ---------------------------------------------------------------------------
+def test_r8_from_x_to_y_old_value_skipped():
+    """'Diesel falls from Rs332 to Rs328': 332 is the old price and
+    must not even be a candidate; 328 must be."""
+    cands = prices_mod._candidates(
+        "Diesel falls from Rs332 to Rs328 per litre today.",
+        commodity="diesel")
+    vals = [round(c[1], 2) for c in cands]
+    assert 332.0 not in vals, vals
+    assert 328.0 in vals, vals
+    cands = prices_mod._candidates(
+        "Petrol falls from Rs315 to Rs313 per litre.",
+        commodity="petrol")
+    vals = [round(c[1], 2) for c in cands]
+    assert 315.0 not in vals, vals
+    assert 313.0 in vals, vals
+
+
+def test_r8_bare_from_is_still_a_price():
+    """A bare 'from Rs313' with no 'to' after it is a price, not a
+    change — the pair rule must not eat it."""
+    cands = prices_mod._candidates("Petrol starts from Rs313 per litre.",
+                                   commodity="petrol")
+    vals = [round(c[1], 2) for c in cands]
+    assert 313.0 in vals, vals
+
+
+def test_r8_newer_revision_outvotes_older(monkeypatch):
+    """The exact live failure, replayed: a 3-day-old (Dec 11) result
+    states the old Rs 332 as 'today'; a 2-day-old (Dec 12) result
+    states Rs 328. Recency decay + the pair rule must return 328."""
+    from datetime import date as _date, timedelta as _td
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today()
+    two_days_ago = (today - _td(days=2)).strftime("%Y-%m-%d")
+    three_days_ago = (today - _td(days=3)).strftime("%Y-%m-%d")
+    today_s = today.strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 328 per litre.",
+            "results": [
+                {"content": "High-speed diesel costs Rs 328 per litre "
+                            "from 12 December 2026.",
+                 "title": "t", "url": "https://x",
+                 "published_date": two_days_ago},
+                {"content": "Diesel costs Rs 332 per litre today.",
+                 "title": "t2", "url": "https://y",
+                 "published_date": three_days_ago}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today_s, "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 328 per litre.",
+        })]
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
