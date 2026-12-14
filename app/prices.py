@@ -228,6 +228,17 @@ def _extract_value(text: str, min_pkr: float | None = None,
     return best[0], best[2]
 
 
+# Canonical quote units per commodity: gold is quoted per ounce
+# (internationally) or per tola (Pakistan) — never per gram as the
+# headline quote. Live 2026-12-14 ~08:55 PKT: the vote picked
+# "$121.62 per gram" (correct as a gram price, wrong as the quote
+# the user expects). A candidate in the canonical unit gets +2.
+_UNIT_PREFERENCE = {
+    "gold": {"per ounce": 2, "per tola": 2, "per 10 gram": 1},
+    "sona": {"per ounce": 2, "per tola": 2, "per 10 gram": 1},
+}
+
+
 def research_price(commodity: str, subject: str, client=None,
                    deadline: float | None = None):
     """Live price for a commodity. Returns a dict or None when no
@@ -284,6 +295,9 @@ def research_price(commodity: str, subject: str, client=None,
                 continue
             seen.add(key)
             weight = (1 if idx == 0 else 2) + (1 if near_unit else 0)
+            # Canonical-unit bonus (gold: per ounce / per tola, not
+            # per gram — live 2026-12-14 ~08:55 PKT).
+            weight += _UNIT_PREFERENCE.get(commodity, {}).get(unit, 0)
             if key in votes:
                 votes[key][1] += weight
             else:
