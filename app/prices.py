@@ -117,23 +117,69 @@ def _amount_value(amount: str) -> float | None:
         return None
 
 
-def _extract_value(text: str):
-    """The price value in a text: amounts near a unit phrase win;
-    among them the largest $ amount (a "$10 rise" is not the price),
-    else the first Rs amount. Returns (display, unit) or None."""
+# Currency-rate patterns: "1 USD = 277.50 PKR" and "277.50 PKR"
+# (the number BEFORE the currency). The generic amount regexes miss
+# both — "1 USD = 277.50 PKR" has no Rs/$ before the number, and
+# "277.50 PKR" has the currency after it. Without these, the
+# extractor fell back to an inverse rate ("PKR 0.76", "1 PKR =
+# 0.0036 USD") — live 2026-12-14 ~08:20 PKT, F-A.
+_RATE_RE = re.compile(
+    r"1\s*(?:USD|EUR|GBP|US Dollar|Euro|British Pound|dollar|euro|pound)"
+    r"\s*(?:=|equals?)\s*([\d,]+(?:\.\d+)?)\s*"
+    r"(?:PKR|Rs\.?|Pakistani Rupees?|Pakistan Rupees?|rupees)", re.I)
+_NUM_BEFORE_PKR_RE = re.compile(
+    r"([\d,]+(?:\.\d+)?)\s*(?:PKR|Pakistani Rupees?|Pakistan Rupees?)", re.I)
+
+
+def _candidates(text: str, min_pkr: float | None = None):
+    """All price candidates in a text: (display, value, unit,
+    near_unit). Rate patterns first, then the generic amounts. A PKR
+    value below min_pkr is an inverse rate (1 PKR = 0.0036 USD) —
+    skipped for currency commodities (dollar/euro/pound)."""
+    out = []
     if not text:
-        return None
-    cands = []
+        return out
+    for m in _RATE_RE.finditer(text):
+        val = _amount_value(m.group(1))
+        if val is None or val <= 0:
+            continue
+        if min_pkr is not None and val < min_pkr:
+            continue
+        out.append((f"Rs {m.group(1)}", val, "", True))
+    for m in _NUM_BEFORE_PKR_RE.finditer(text):
+        val = _amount_value(m.group(1))
+        if val is None or val <= 0:
+            continue
+        if min_pkr is not None and val < min_pkr:
+            continue
+        out.append((f"Rs {m.group(1)}", val, "", True))
     for m in _AMOUNT_RE.finditer(text):
         amt = m.group(0).strip()
         val = _amount_value(amt)
         if val is None or val <= 0:
             continue
+        is_pkr = amt.startswith("Rs") or amt.startswith("PKR")
+        if is_pkr and min_pkr is not None and val < min_pkr:
+            continue
         window = text[max(0, m.start() - 40):m.end() + 40].lower()
         unit_m = _UNIT_RE.search(window)
         unit = unit_m.group(1).lower() if unit_m else ""
-        near_unit = bool(unit_m)
-        cands.append((amt, val, unit, near_unit))
+        if amt.startswith("$"):
+            display = "$" + amt[1:].replace(" ", "")
+        elif is_pkr:
+            display = "Rs " + re.sub(r"[^\d.]", "", amt.replace(",", ""))
+        else:
+            display = amt
+        out.append((display, val, unit, bool(unit_m)))
+    return out
+
+
+def _extract_value(text: str, min_pkr: float | None = None):
+    """The price value in ONE text: the candidate nearest a unit
+    phrase wins; among $ amounts the largest (a "$10 rise" is not
+    the price); else the first Rs amount. Kept for single-text use
+    and the unit tests — research_price aggregates across texts."""
+    cands = _candidates(text, min_pkr)
     if not cands:
         return None
     near = [c for c in cands if c[3]]
@@ -143,10 +189,7 @@ def _extract_value(text: str):
         best = max(dollars, key=lambda c: c[1])
     else:
         best = pool[0]
-    display = best[0]
-    if display.startswith("$"):
-        display = "$" + display[1:].replace(" ", "")
-    return display, best[2]
+    return best[0], best[2]
 
 
 def research_price(commodity: str, subject: str, client=None,
@@ -182,34 +225,56 @@ def research_price(commodity: str, subject: str, client=None,
             t = res.get("content") or res.get("snippet") or ""
             if t.strip():
                 texts.append((t, publisher))
+    # Aggregate candidates across ALL fresh texts and let the value
+    # most sources agree on win. The Tavily answer counts triple (it
+    # is the freshest synthesis); a value near a unit phrase counts
+    # double. This beats "largest $" (a Dec 9 high of $3,881 is not
+    # today's price) and "first Rs" (an old Rs 378 in a table is not
+    # today's Rs 328) — live 2026-12-14 ~08:20 PKT, F-A: dollar came
+    # back "PKR 1", euro "PKR 0.76", diesel "Rs 378" (true: ~Rs 277,
+    # ~Rs 302, Rs 328).
+    min_pkr = 10.0 if commodity in ("dollar", "usd", "euro", "pound") else None
+    votes = {}  # (value, unit) -> [display, score, first_idx, evidence]
+    for idx, (text, pub) in enumerate(texts):
+        clean = research.sanitize_fetched_text(text)
+        seen = set()
+        for display, val, unit, near_unit in _candidates(clean, min_pkr):
+            key = (round(val, 2), unit)
+            if key in seen:
+                continue
+            seen.add(key)
+            weight = (3 if idx == 0 else 1) + (1 if near_unit else 0)
+            if key in votes:
+                votes[key][1] += weight
+            else:
+                votes[key] = [display, weight, idx, clean[:400], pub]
     result = None
-    for text, pub in texts:
-        got = _extract_value(research.sanitize_fetched_text(text))
-        if got:
-            display, unit = got
-            result = {"commodity": commodity, "value": display,
-                      "unit": unit,
-                      "date": newest.strftime("%d %b %Y") if newest else "",
-                      # The quality gate's no_invention rule requires
-                      # a "published" date on >= 1 source for any
-                      # research_* origin — without it the gate fails
-                      # the price reply (live 2026-12-14 ~08:15 PKT
-                      # follow-up: the claim fix alone was not enough).
-                      "sources": [{"title": pub or "Tavily",
-                                   "publisher": pub or "Tavily",
-                                   "published": newest.strftime("%Y-%m-%d")
-                                   if newest else ""}],
-                      # The snippet the value came from: the pipeline
-                      # sets it as the Retrieval's evidence, so the
-                      # reasoning stage's research-claim guard
-                      # (stage 4) and the quality gate's
-                      # claim-in-evidence check can verify it. Without
-                      # this, stage 4 replaced the price reply with
-                      # the dead-end (live 2026-12-14 ~08:15 PKT:
-                      # every price question dead-ended even though
-                      # the lookup had succeeded).
-                      "evidence": research.sanitize_fetched_text(text)[:400]}
-            break
+    if votes:
+        best_key = max(votes, key=lambda k: (votes[k][1], -votes[k][2]))
+        display, _score, _idx, evidence, pub = votes[best_key]
+        _val, unit = best_key
+        result = {"commodity": commodity, "value": display,
+                  "unit": unit,
+                  "date": newest.strftime("%d %b %Y") if newest else "",
+                  # The quality gate's no_invention rule requires
+                  # a "published" date on >= 1 source for any
+                  # research_* origin — without it the gate fails
+                  # the price reply (live 2026-12-14 ~08:15 PKT
+                  # follow-up: the claim fix alone was not enough).
+                  "sources": [{"title": pub or "Tavily",
+                               "publisher": pub or "Tavily",
+                               "published": newest.strftime("%Y-%m-%d")
+                               if newest else ""}],
+                  # The snippet the value came from: the pipeline
+                  # sets it as the Retrieval's evidence, so the
+                  # reasoning stage's research-claim guard
+                  # (stage 4) and the quality gate's
+                  # claim-in-evidence check can verify it. Without
+                  # this, stage 4 replaced the price reply with
+                  # the dead-end (live 2026-12-14 ~08:15 PKT:
+                  # every price question dead-ended even though
+                  # the lookup had succeeded).
+                  "evidence": evidence}
     cache.RESEARCH_CACHE.set(cache_key, dict(result) if result else {},
                              PRICE_TTL_S)
     return result
