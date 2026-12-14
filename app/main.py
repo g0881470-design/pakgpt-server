@@ -251,43 +251,6 @@ def health():
     }
 
 
-# TEMPORARY DIAGNOSTIC (Deploy C round 8, 2026-12-15): dumps the raw
-# collect_sources mix AND the research_price result for a price
-# subject — silver regressed to $44.20 after the timestamp-first
-# deploy (was $42.02) and the mix must be seen to tell whether the
-# latest-stamp text was a $44.20 page or the vote itself shifted.
-# Token-gated with a fresh random UUID, used once from this shell,
-# never shared; REMOVE this endpoint in the very next commit,
-# immediately after the probe. Returns public web-search results
-# only — no user data, no keys.
-_DEBUG_MIX_TOKEN = "8f20cdef-8157-4ee9-b227-659243142280"
-
-
-@app.get("/v1/_debug_mix")
-def debug_mix(subject: str = "", token: str = ""):
-    if token != _DEBUG_MIX_TOKEN or not subject:
-        raise HTTPException(status_code=404, detail="Not Found")
-    hits = search_mod.collect_sources(
-        subject, deadline=time.monotonic() + 10)
-    out = []
-    for _prio, origin, hit in hits:
-        out.append({
-            "origin": origin,
-            "answer": hit.get("answer"),
-            "results": [{"content": (r.get("content") or r.get("snippet")
-                                     or ""),
-                         "published_date": (r.get("published_date")
-                                            or r.get("published"))}
-                        for r in (hit.get("results") or [])],
-            "sources": hit.get("sources") or [],
-        })
-    from app import prices as _prices
-    _commodity = {"silver price today": "silver",
-                  "gold price today": "gold"}.get(subject, "silver")
-    _found = _prices.research_price(_commodity, subject)
-    return {"subject": subject, "hits": out, "research_price": _found}
-
-
 @app.post("/v1/answer")
 def answer(req: AnswerRequest, request: Request,
            authorization: str | None = Header(default=None)):

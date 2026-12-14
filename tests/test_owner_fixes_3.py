@@ -2783,14 +2783,78 @@ def test_deploy_c_old_timestamp_does_not_win(monkeypatch):
     assert found["value"] == "$3,730.84", found
 
 
-def test_debug_mix_endpoint_requires_token():
-    """TEMPORARY diagnostic endpoint: without the exact token it
-    404s (and never calls collect_sources)."""
+def test_debug_mix_endpoint_removed():
+    """The temporary /v1/_debug_mix diagnostic (Deploy C round 8)
+    was removed in round 9 — it must 404, never serve the mix."""
     from fastapi.testclient import TestClient
     from app.main import app
     c = TestClient(app, raise_server_exceptions=False)
     assert c.get("/v1/_debug_mix",
-                 params={"subject": "silver price today"}).status_code == 404
-    assert c.get("/v1/_debug_mix",
                  params={"subject": "silver price today",
-                         "token": "wrong"}).status_code == 404
+                         "token": "8f20cdef-8157-4ee9-b227-659243142280"}
+                 ).status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Round 9 (Deploy C, 2026-12-15 ~04:00 PKT): guard artifact filter +
+# truncated-amount skip — the timestamp-first gold text carried
+# "$3,665.10" AND a Serper-truncated "$3, ..." tail; the guard
+# compared $3,665.10 with $3.00, tripped, found no cluster, and
+# returned no-price, killing the correct timestamped quote. A
+# contender orders of magnitude from the leader is an artifact,
+# not a competing price; a bare integer cut off by "..." is an
+# incomplete value, never a price.
+# ---------------------------------------------------------------------------
+def test_deploy_c_truncated_amount_skipped():
+    """_candidates drops the truncated '$3' from '$3, ...' (a
+    Serper snippet cut off mid-number) but keeps the complete
+    '$3,665.10' and '$64.70' is dropped as a change amount."""
+    cands = prices_mod._candidates(
+        "The current price of gold is $3,665.10 per troy ounce as of "
+        "December 14, 2026, 3:28 p.m. ET, down $64.70 today. One "
+        "troy ounce of gold is currently worth $3, ...",
+        None, "gold")
+    vals = sorted(c[1] for c in cands)
+    assert vals == [3665.1], vals
+
+
+def test_deploy_c_guard_ignores_truncated_artifact(monkeypatch):
+    """REGRESSION (live 2026-12-15 ~03:50 PKT): the timestamped
+    gold snippet ('as of December 14, 3:28 p.m. ET, $3,665.10')
+    ends in a truncated '$3, ...' tail. Timestamp-first must
+    return $3,665.10 — the '$3' artifact must not trip the guard
+    and kill the correct quote."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Gold is $3,730.84 per troy ounce today.",
+        [("The live gold price is $3,730.84 per troy ounce.", today),
+         ("Gold $3,729.80 per troy ounce.", today),
+         ("The current price of gold is $3,665.10 per troy ounce as "
+          "of December 14, 2026, 3:28 p.m. ET, down $64.70 today. "
+          "One troy ounce of gold is currently worth $3, ...",
+          today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("gold", "gold price today")
+    assert found is not None, found
+    assert found["value"] == "$3,665.10", found
+
+
+def test_deploy_c_guard_still_trips_real_disagreement(monkeypatch):
+    """R5 preserved: two genuine competing prices far apart
+    ($47,600 in answer + 1 snippet vs $81,516.2 in 1 snippet,
+    71% apart, 1.7x — well within the 20x artifact filter) still
+    trip the guard and return no-price. (The leader in 3 texts
+    would NOT trip by design — a well-supported leader beats a
+    lone wild value — so the fixture keeps the R5 shape.)"""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    fake = _deploy_c_collect(
+        "Bitcoin is $47,600 today.",
+        [("Bitcoin is $47,600 today.", today),
+         ("Bitcoin is trading at $81,516.2.", today)])
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    found = prices_mod.research_price("bitcoin", "bitcoin price today")
+    assert found is None, found

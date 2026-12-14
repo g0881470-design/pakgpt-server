@@ -555,6 +555,14 @@ def _candidates(text: str, min_pkr: float | None = None,
         val = _amount_value(amt)
         if val is None or val <= 0:
             continue
+        # A number cut off by the snippet itself ("$3, ..." — Serper
+        # truncated "$3,665.10" to "$3, ..."): a bare integer (no
+        # decimal, no comma-grouping) immediately followed by "..."
+        # is an incomplete value, never a price. A complete amount
+        # ("$42.05...") has a decimal and is kept.
+        if ("." not in amt and "," not in amt
+                and "..." in text[m.end():m.end() + 6]):
+            continue
         is_pkr = amt.startswith("Rs") or amt.startswith("PKR")
         if is_pkr and min_pkr is not None and val < min_pkr:
             continue
@@ -1305,6 +1313,22 @@ def research_price(commodity: str, subject: str, client=None,
                  and verified[k][9] > 0
                  and not (verified[k][7] == 0 and verified[k][8] > 0)),
                 key=lambda t: -t[1])
+            # ARTIFACT FILTER (round 9): a contender orders of
+            # magnitude away from the leader is not a competing
+            # price — it is a parsing artifact (a snippet truncated
+            # mid-number, "$3, ...", a time fragment, a change
+            # amount that slipped the filters). Live 2026-12-15:
+            # the timestamp-first gold text carried "$3,665.10" AND
+            # a truncated "$3" tail; the guard compared $3,665.10
+            # with $3.00 (122,000% apart), tripped, found no
+            # cluster, and returned no-price — killing the correct
+            # timestamped quote. Contenders within 20x of the
+            # leader still trip the guard (R5 BTC $47,600 vs
+            # $81,516 is 1.7x; silver $42.05 vs $57.69 is 1.4x).
+            if _contenders:
+                _lead_v = _contenders[0][0]
+                _contenders = [c for c in _contenders
+                               if _lead_v / 20 <= c[0] <= _lead_v * 20]
             if len(_contenders) >= 2:
                 (_v1, _w1, _n1, _k1), (_v2, _w2, _n2, _k2) = (
                     _contenders[0], _contenders[1])
