@@ -73,7 +73,13 @@ def counters() -> dict:
 
 def parse_date(value) -> date | None:
     """Parse a source's published date. Handles '10 Dec 2026',
-    '2026-12-10', '2026-12-10T08:00:00Z' and 'Dec 10, 2026'.
+    '2026-12-10', '2026-12-10T08:00:00Z', 'Dec 10, 2026' and
+    RFC-2822 'Mon, 14 Dec 2026 16:00:00 GMT' (the format Tavily's
+    NEWS-topic results use for published_date — round 7, 2026-12-15:
+    the old parser returned None for it, so the news-first hit-level
+    freshness check saw zero parseable source dates and silently
+    skipped the whole news hit; diesel/petrol fell back to the stale
+    general mix live even though the news hit had fired).
     Returns None when the value carries no parseable date."""
     if not value or not isinstance(value, str):
         return None
@@ -98,6 +104,15 @@ def parse_date(value) -> date | None:
         if month:
             try:
                 return date(int(m.group(3)), month, int(m.group(2)))
+            except ValueError:
+                return None
+    m = re.match(r"^[A-Za-z]{3,9}, (\d{1,2}) ([A-Za-z]{3,9}) (\d{4})",
+                 text)
+    if m:
+        month = _MONTHS.get(m.group(2).lower()[:3])
+        if month:
+            try:
+                return date(int(m.group(3)), month, int(m.group(1)))
             except ValueError:
                 return None
     return None

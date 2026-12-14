@@ -2616,3 +2616,60 @@ def test_deploy_c_news_hit_not_called_for_metals(monkeypatch):
     assert calls == [], calls
     assert found is not None, found
     assert found["value"] == "$42.05", found
+
+
+# ---------------------------------------------------------------------------
+# Round 7 (Deploy C, 2026-12-15 ~03:00 PKT): RFC-2822 parse_date —
+# Tavily's NEWS-topic results carry published_date as
+# 'Mon, 14 Dec 2026 16:00:00 GMT' and the old parser returned None
+# for it, so the news-first hit-level freshness check saw zero
+# parseable source dates and silently skipped the whole news hit.
+# Live, diesel fell back to Rs 328 and petrol to Rs 313 even though
+# the news hit had fired (Tavily calls 6 = 4 general + 2 news).
+# ---------------------------------------------------------------------------
+def test_deploy_c_parse_date_rfc2822():
+    """parse_date handles the RFC-2822 format Tavily news results
+    use, and the old formats still parse."""
+    from datetime import date as _d
+    from app.research_engine import parse_date as _pd
+    assert _pd("Mon, 14 Dec 2026 16:00:00 GMT") == _d(2026, 12, 14)
+    assert _pd("Sun, 06 Dec 2026 20:00:00 GMT") == _d(2026, 12, 6)
+    assert _pd("Fri, 11 Dec 2026 13:15:00 GMT") == _d(2026, 12, 11)
+    assert _pd("14 Dec 2026") == _d(2026, 12, 14)
+    assert _pd("2026-12-14") == _d(2026, 12, 14)
+    assert _pd("2026-12-14T16:00:00Z") == _d(2026, 12, 14)
+    assert _pd("Dec 14, 2026") == _d(2026, 12, 14)
+    assert _pd("not a date") is None
+    assert _pd(None) is None
+
+
+def test_deploy_c_news_hit_rfc2822_dates_kept(monkeypatch):
+    """REGRESSION (live 2026-12-15 ~02:50 PKT): the news hit's
+    sources AND results carry RFC-2822 published dates (as Tavily
+    news returns them). Before the parse fix the hit-level check
+    saw no parseable dates and skipped the news hit, so diesel
+    fell back to the general mix's Rs 332. Now it must return
+    Rs 323 from the news snippet."""
+    from datetime import date as _date
+    today = _date.today().strftime("%Y-%m-%d")
+    rfc = "Mon, 14 Dec 2026 16:00:00 GMT"
+    fake = _deploy_c_collect(
+        "Diesel price in Pakistan is Rs 332 per litre.",
+        [("Diesel price in Pakistan is Rs 332 per litre.", today),
+         ("High-speed diesel costs Rs 332 per litre.", today)])
+    news = {
+        "origin": "tavily-news",
+        "answer": None,
+        "results": [{"content": _REVISION_SNIPPET, "title": "t",
+                     "url": "https://news", "published_date": rfc}],
+        "sources": [{"title": "Tavily", "url": "https://news",
+                     "published": rfc, "publisher": "Tavily News"}],
+        "evidence": "",
+    }
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
+    monkeypatch.setattr(prices_mod.search, "tavily_search_news",
+                        lambda q, client=None: news)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 323", found
