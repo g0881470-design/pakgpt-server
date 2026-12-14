@@ -82,6 +82,11 @@ TRANSLATE = {
     "qomi": "national", "janwar": "animal", "parinda": "bird",
     "phool": "flower", "phal": "fruit", "zuban": "language",
     "darakht": "tree", "mashroob": "drink", "libas": "dress",
+    # FC-081 (E3, 2026-12-14): "doosra" (second) was never
+    # translated, so "Duniya ka doosra sab se uncha pahar" became
+    # "... doosra ..." and the generic Everest entry won on
+    # "tallest mountain" alone.
+    "doosra": "second",
     "duniya": "world", "pehla": "first", "mahina": "month",
     # FC-080/088 (E3, 2026-12-14): first-ascent words. "pehle"/
     # "pehli" are the "first" forms the "pehla" mapping missed, so

@@ -8894,13 +8894,15 @@
   },
   {
     "trigger": "k2 mountain height",
-    "answer": "K2 is 8,611 metres high, making it the second-highest mountain in the world after Mount Everest.",
-    "answer_ur_latn": "K2 8,611 meter uncha hai — ye duniya ka doosra sab se uncha pahar hai, Mount Everest ke baad."
+    "answer": "K2 is 8,611 metres high — the second-highest mountain in the world, in the Karakoram range in Gilgit-Baltistan, Pakistan.",
+    "answer_ur_latn": "K2 8,611 meter uncha hai — ye duniya ka doosra sab se uncha pahar hai, Karakoram mein Gilgit-Baltistan, Pakistan mein hai.",
+    "override": true
   },
   {
     "trigger": "what is k2",
-    "answer": "K2 (8,611 m) is the second-highest mountain in the world, in Gilgit-Baltistan, Pakistan. It is called the 'Savage Mountain' because it is very hard to climb.",
-    "answer_ur_latn": "K2 8,611 meter uncha hai — ye duniya ka doosra sab se uncha pahar hai, Gilgit-Baltistan, Pakistan mein hai. Isay 'Savage Mountain' kaha jata hai."
+    "answer": "K2 (8,611 m) is the second-highest mountain in the world, in the Karakoram range in Gilgit-Baltistan, Pakistan. It is called the 'Savage Mountain' because it is very hard to climb.",
+    "answer_ur_latn": "K2 8,611 meter uncha hai — ye duniya ka doosra sab se uncha pahar hai, Karakoram mein Gilgit-Baltistan, Pakistan mein hai. Isay 'Savage Mountain' kaha jata hai.",
+    "override": true
   },
   {
     "trigger": "mount kilimanjaro",
@@ -9019,5 +9021,10 @@
     "trigger": "how tall is k2",
     "answer": "K2 is 8,611 metres high — the second-highest mountain in the world, in the Karakoram range in Gilgit-Baltistan, Pakistan.",
     "answer_ur_latn": "K2 8,611 meter uncha hai — ye duniya ka doosra sab se uncha pahar hai, Karakoram mein Gilgit-Baltistan, Pakistan mein hai."
+  },
+  {
+    "trigger": "second tallest mountain in the world",
+    "answer": "K2 is the second-highest mountain in the world — 8,611 metres high, in the Karakoram range in Gilgit-Baltistan, Pakistan.",
+    "answer_ur_latn": "K2 duniya ka doosra sab se uncha pahar hai — 8,611 meter uncha hai, Karakoram mein Gilgit-Baltistan, Pakistan mein hai."
   }
 ]
