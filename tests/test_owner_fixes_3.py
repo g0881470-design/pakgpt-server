@@ -91,13 +91,32 @@ def test_fa_non_price_not_detected(msg):
     ("1 PKR = 0.003619 USD. 1 USD = 276.3487 PKR", "Rs 276.3487", ""),
     ("1 EUR = 302.10 PKR today.", "Rs 302.10", ""),
     ("1 Euro equals 302.10 Pakistani Rupee", "Rs 302.10", ""),
+    # Inverse rate only (live 2026-12-14 ~08:50 PKT, F-A): the
+    # sources stated only "1 PKR = 0.0036 USD" and the old code
+    # returned NOTHING (dollar/euro fell to "Samajh nahi aaya").
+    ("1 PKR = 0.003619 USD", "Rs 276.32", ""),
+    ("1 PKR = 0.0033 EUR", "Rs 303.03", ""),
 ])
 def test_fa_value_extraction(text, value, unit):
     got = prices_mod._extract_value(
         text, min_pkr=10.0 if any(w in text for w in ("PKR", "USD", "EUR"))
-        else None)
+        else None,
+        commodity=("dollar" if "USD" in text else
+                   "euro" if "EUR" in text else None))
     assert got is not None, text
     assert got[0] == value and got[1] == unit, got
+
+
+def test_fa_gold_per_gram_mislabel_dropped():
+    # "$3,782.90 per gram" is impossible (per gram is ~$120) — the
+    # unit is mis-attached to an ounce price; keep the value, drop
+    # the unit (live 2026-12-14 ~08:50 PKT, F-A).
+    got = prices_mod._extract_value(
+        "Gold is trading at $3,782.90 per gram today.", commodity="gold")
+    assert got == ("$3,782.90", ""), got
+    got = prices_mod._extract_value(
+        "Gold is $120.11 per gram today.", commodity="gold")
+    assert got == ("$120.11", "per gram"), got
 
 
 def test_fa_vote_beats_stale_table_value(monkeypatch):
@@ -128,6 +147,60 @@ def test_fa_vote_beats_stale_table_value(monkeypatch):
     assert found is not None, found
     assert found["value"] == "Rs 328", found
     assert found["unit"] == "per litre", found
+
+
+def test_fa_inverse_rate_only_still_returns_price(monkeypatch):
+    """REGRESSION (live 2026-12-14 ~08:50 PKT, F-A): dollar + euro
+    fell to "Samajh nahi aaya" — the sources stated only the inverse
+    rate ("1 PKR = 0.0036 USD"). The extractor must invert it."""
+    from datetime import date as _date
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        today = _date.today().strftime("%Y-%m-%d")
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "1 PKR = 0.003619 USD, mid-market rate.",
+            "results": [
+                {"content": "1 PKR = 0.003619 USD, mid-market rate.",
+                 "title": "t", "url": "https://x", "published_date": today}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": "1 PKR = 0.003619 USD.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("dollar", "dollar price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 276.32", found
+
+
+def test_fa_snippets_outweigh_wrong_answer(monkeypatch):
+    """REGRESSION (live 2026-12-14 ~08:50 PKT, F-A): the Tavily
+    answer said diesel "Rs 353" while the sources said Rs 328.
+    Verbatim snippets must outweigh the generated summary."""
+    from datetime import date as _date
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        today = _date.today().strftime("%Y-%m-%d")
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 353 per litre.",
+            "results": [
+                {"content": "High-speed diesel costs Rs 328 per litre.",
+                 "title": "t", "url": "https://x", "published_date": today},
+                {"content": "OGRA: diesel Rs 328 per litre, petrol Rs 313.",
+                 "title": "t2", "url": "https://y", "published_date": today}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": today, "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 353 per litre.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
 
 
 def test_fa_no_price_reply_is_roman_urdu_not_headlines():
