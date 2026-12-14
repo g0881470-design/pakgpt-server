@@ -827,3 +827,191 @@ every time.
   squad is this Live Research Engine — it is the code that answers
   internet questions with verification.
 
+
+## 12. Live casual-chat fix — 14 Dec morning (owner phone test ~06:05 PKT)
+
+Owner tested the app on his phone at 06:05 PKT and caught two live
+failures in plain casual chat (screenshot). He asked why the whole
+night's team was built if the app still answers like this. Both were
+SERVER bugs — the app reaches the server (same replies by curl), not
+an on-device fallback. Fixed, deployed and live-verified the same
+morning. Single writer for this fix (Round 2 writer done).
+
+### 12.1 The three exact owner phrases (live before → live after)
+
+| Owner phrase | Before (live, WRONG) | After (live, verified) |
+|---|---|---|
+| "Kia baat hy" | "Shukriya Bhai Jan! Bohat khushi hui — main aur achha karne ki koshish karunga..." (praise pool — treated a check-in as a compliment) | "Kuch khaas nahi Bhai Jan, bas aap batao — kya poochna hai?" (whats_up) |
+| "Acha" | Correct, kept | "Ji Bhai Jan, samajh gaya — aur kya poochna hai?" (acknowledge) |
+| "Kuch bhii nahii" | "I don't have a verified answer for that yet..." — ENGLISH dead-end, GENERAL_KNOWLEDGE / unverified | "Theek hai Bhai Jan, koi baat nahi — jab kuch poochna ho to bata dena." (nothing, Roman Urdu) |
+
+### 12.2 Root causes (all three found by reading the code, not guessing)
+
+- **F1 — "kia baat hy" → praise:** `_PRAISE` in `app/router.py`
+  contains "kya baat" / "kya baat hai", and the intent refinement
+  checks praise before whats_up. A standalone "kia baat hy" is a
+  check-in ("what's up?"), not praise — praise needs a second signal
+  ("wah", "bohat acha", "acha kaam").
+- **F2 — "kuch bhi nahi" → dead-end:** "kuch nahi" / "kuch bhi nahi"
+  existed in NO casual list, so the message fell through to
+  GENERAL_KNOWLEDGE and the honest-limitation dead-end. "Nothing" is
+  a conversational close, never a knowledge question.
+- **F3 — English dead-end:** language detection missed the input
+  entirely — "kuch" / "bhii" / "nahii" were all missing from
+  `ROMAN_URDU_WORDS` in `app/language.py`, so "Kuch bhii nahii"
+  detected as "other" and, with no client hint, fell back to English.
+  (In the app the hint is "ur-Latn", so the app showed the Roman Urdu
+  dead-end — the English one only appeared on hint-less calls.) Audit:
+  no hardcoded English user-facing strings in the answer path outside
+  `app/phrases.py` (era note is lang-aware); the fix is detection.
+
+### 12.3 What changed (files)
+
+- `app/fuzzy.py` — CANONICAL: "hy"→"hai", "bhii"→"bhi",
+  "nahii"→"nahi", "nahin"→"nahi", "kuchh"→"kuch".
+- `app/language.py` — ROMAN_URDU_WORDS: "kuch", "kuchh", "bhi",
+  "bhii", "nahii", "nahin", "hy"; plus "han", "haan", "sahi", "bas",
+  "ji", "allah", "hafiz", "khuda" (single-word "han"/"sahi"/"bas"/
+  "ji"/"Allah Hafiz" detected as "other" before — they are Roman
+  Urdu words and must answer in Roman Urdu).
+- `app/router.py` — new lists `_CHECK_IN` ("kya baat hai", "kya baat"),
+  `_NOTHING` (+ `_NOTHING_UR`), `_FAREWELL` (+ `_FAREWELL_UR`);
+  early rules 1a4 (standalone check-in → whats_up, whole message
+  only, optional "bhai"/"bhai jan" tail), 1a5 ("nothing" → nothing,
+  whole message only), 1a6 (farewell → farewell); "sunao"/"suna" added
+  to `_INTERJECTION`; "nahi"/"nhi"/"nahii"/"nahin"/"no"/"bas" added to
+  `_ACKNOWLEDGE`; scored signals + intent refinement for nothing /
+  farewell. Longer praise sentences ("wah kya baat hai, bohat acha
+  kaam kiya") still route as praise — guard-tested.
+- `app/phrases.py` — `_WHATS_UP` ur-Latn is now a 2-variant rotating
+  list (owner's wording first); new `_NOTHING` and `_FAREWELL` pools
+  (en / ur-Latn / ur); both mapped to HOW_ARE_YOU for the Pak
+  languages; added to `_POOLS`.
+- `app/pipeline.py` — casual branches for intents "nothing" and
+  "farewell".
+- `tests/test_casual_battery.py` (new) — 30-case regression battery:
+  router-level + HTTP-level, plus the 3 exact owner phrases, the
+  praise guard, the hint test, and the detection test (64 tests).
+- `tests/test_round2.py` — `test_detect_language_inconclusive_returns_other`
+  updated: "haan"/"ji" are Roman Urdu markers now (not "other"); the
+  genuinely inconclusive words ("ok", "okay", "achha", "accha",
+  "France", "bbbb") still return "other".
+- `scripts/casual_battery_live.py` (new) — same 30 cases against the
+  live Railway URL. NOTE: the transport-retry added to this script
+  after the push is not in the pushed copy yet — push it with the next
+  deploy (server code is identical; no re-deploy needed for it).
+
+### 12.4 Verification
+
+- pytest (local venv, Python 3.12): **414 passed, 0 failed** (350
+  baseline + 64 new battery tests). One failure on the way
+  (`test_detect_language_inconclusive_returns_other`) was the outdated
+  test above, updated — not a code regression.
+- Push: **64 files pushed** to
+  https://github.com/g0881470-design/pakgpt-server (push_server.py);
+  Railway auto-deployed. New code confirmed live on the first probe.
+- Live battery (Railway, `scripts/casual_battery_live.py`):
+  **30/30 passed** (final clean run). Two earlier runs showed 26/30
+  with DIFFERENT cases failing each time — all 8 failures were
+  "Remote end closed connection without response" (transport drops
+  under a 30-request burst, not wrong answers); every dropped case
+  passed on immediate retry. The script now retries transport errors
+  (up to 3 attempts); answer failures are never retried.
+- Health after deploy: ok, kb_docs 2640, firestore disabled,
+  second_brain false (unchanged).
+
+### 12.5 Still open from this fix
+
+- The Railway endpoint drops ~4/30 connections under a rapid burst
+  (different cases each run, all pass on retry). Worth watching: if
+  the app ever fires bursts, the same drops could surface as a failed
+  first reply. Not a code bug — transport-level, Railway free tier.
+- The 1,000,000-question battery stays PAUSED for redesign (owner's
+  order 2026-12-13). This 30-case battery is separate and live.
+
+## 13. Staging-to-live KB merge — import-readiness audit (14 Dec 2026, merge writer)
+
+Owner order 2026-12-14 ~06:25 PKT: the all-night staging work must REACH the
+phone. This section is the audit; §14+ record each imported batch.
+
+### 13.1 How the live KB loads (read from app/kb.py, app/medicines.py)
+
+- Live KB = `data/kb.json` (2,596 entries) + `data/kb_server_additions.json`
+  (89 entries), deduped by trigger (case-insensitive) at load. Health
+  `kb_docs` 2,640 = loaded QA entries after the single-word dictionary split.
+- Firestore is DISABLED — irrelevant to this merge: the disk file IS the
+  import path. No code change is needed to grow the KB.
+- Entry format: `{"trigger": "<english-ish phrase>", "answer": "<text>"}`.
+  The pipeline translates a Roman Urdu question word-by-word to English
+  (`_to_english_topic`) and then runs token-overlap search (score >= 0.5,
+  question coverage >= 0.4).
+- Medicines = `data/medicines.json["medicines"]` (36 live). Entry schema:
+  key/name/generic/group/use/for + _ur/_script variants + script + aliases.
+  Detection is brand-name substring match; render uses pack disclaimers.
+
+### 13.2 Trigger-strategy test (LOCAL, real pipeline + real kb.search, round 10, 100 entries)
+
+Staging entries carry a `triggers` list (Roman Urdu + English + Urdu script),
+but the live loader reads ONE `trigger` string and Urdu-script triggers can
+never match (the query path drops non-[a-z] words). Five conversion
+strategies were tested against the entries' own Roman Urdu questions:
+
+| Strategy | Matched |
+|---|---|
+| S1 English trigger variant verbatim | 35/100 |
+| S2 Roman Urdu trigger variant verbatim | 46/100 |
+| S4 one live entry per Latin trigger variant | 65/100 |
+| S3 translated question as trigger | 100/100 |
+| **S5 translated question + English variant (ADOPTED)** | **100/100** |
+
+Why S1/S2/S4 fail: the translated query keeps untranslated Roman words
+("zyada", "pani", "kyun"), so neither the English nor the Roman variant
+shares enough tokens. S3 works because the trigger IS the translated query.
+S5 adds the English variant so English-phrased questions match too.
+Live verification (5 questions/round) confirms each batch on the real server.
+
+### 13.3 Round verdicts (wash reports read in staging/kb, medicines/)
+
+| Round | Wash verdict | Importable | Action before/at merge |
+|---|---|---|---|
+| KB 5 | PASS-WITH-CORRECTIONS | 100 | None on entries (C-7/C-8 README-only). Keep R5 side of C-1/C-2 dupes. |
+| KB 6 | PASS-WITH-CORRECTIONS | 96 | DROP health-01, travel-01, tech-01, tech-08 (C-1–C-4). Reword 3 triggers (C-5). C-6 moot (source_name not imported). |
+| KB 7 | PASS-WITH-CORRECTIONS | 100 | Reword 1 trigger (K-C1). K-C2/K-C3 README-only. |
+| KB 8 | PASS-WITH-CORRECTIONS | 100 | README wording only, no entry change. |
+| KB 9 | PASS-WITH-CORRECTIONS | 100 | README wording only, no entry change. |
+| KB 10 | PASS-WITH-CORRECTIONS | 100 | C-1 Etna 3,357 -> 3,403 fixed in v2 file (verified present). Use v2 for volcanoes. |
+| KB 11 | PASS WITH GAPS | 100 | C-1–C-4 fixed in v2 files (verified: Greenwich/Orient Express/Darjeeling replaced; Kitt Peak "taqreeban 26"). Use v2 for observatories + trains. |
+| KB 12 | PASS WITH GAPS | 100 | C-1/C-2 fixed in v2 files (verified: Denali/McKinley + EO 14172; Oxford 39). Use v2 for mountains-peaks + universities. |
+| KB 13 | PASS WITH GAPS | 99 | DROP stadium-08 Modi Stadium (G1, parent call pending). Reword Sahara trigger (G2). Bengali 270M -> 274M (G4). G7 second-set caveat flagged to parent. |
+| **KB total** | | **895 entries -> ~1,790 live triggers** | |
+| Meds 7–8 | PASS-WITH-CORRECTIONS | 20 | README-only corrections, no entry change. |
+| Meds 9 | PASS-WITH-CORRECTIONS | 10 | README-only. |
+| Meds 10 | PASS | 10 | — |
+| Meds 11 | PASS | 10 | — |
+| Meds 12 | PASS WITH GAPS | 10 | Gaps non-blocking (§7), README meta-text only. |
+| Meds 13 | PASS WITH GAPS | 10 | Gap 1 (generic-layer question) is a PARENT decision, not blocking: keys are brand names, all new. |
+| **Meds total** | | **70 brands (live 36 -> 106)** | |
+
+### 13.4 NOT import-ready / out of scope
+
+- **KB rounds 1–4: NOT FOUND.** No `kb-round1..4-*.json` file exists anywhere
+  in staging (full-tree search). The "1,300 entries" figure in the morning
+  reports is 13 x 100 arithmetic; verifiable on disk is kb-round5..13 =
+  900 entries. The only "rounds 1–4" candidates are the old `kb_growth_round*`
+  line, whose wash is MIXED (4C NEEDS FIX, 4E NEEDS FIX, 4F NEEDS FIX per the
+  figures sheet) — importing it would break the verified-only rule. NEEDS
+  PARENT CLARIFICATION: which files are "rounds 1–4"?
+- **Languages packs (Sindhi/Bengali/Punjabi/Pashto):** language-learning
+  packs (dialogues/grammar), not server-KB entries. Different workstream;
+  not part of this merge.
+- **Test bank (1,400 questions):** batteries only, never KB content.
+- **On-device KB rounds:** for the app, not the server.
+- **Known limitation (flagged, not blocking):** staging answers are Roman
+  Urdu. A Roman Urdu user gets a Roman Urdu answer (correct). An English
+  user asking the same question gets the Roman Urdu answer (wrong language)
+  — the pipeline returns KB answers verbatim with no answer translation.
+  Fixing that is a renderer change, out of scope for this merge.
+- **G8 (server-KB dedup):** the converter checks every converted trigger
+  against the live `kb.json` + `kb_server_additions.json` triggers by
+  TOKEN SET (not just string) — an entry whose trigger token-set already
+  exists live is dropped as "already covered" and reported per round.
