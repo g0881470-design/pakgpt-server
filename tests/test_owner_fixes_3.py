@@ -768,7 +768,7 @@ def test_r4_candidates_stale_flags():
     cands = prices_mod._candidates(
         "Nov 2026: Rs 390.79 per litre | Dec 2026: Rs 313 per litre",
         commodity="petrol")
-    by_val = {round(v, 2): (f, s) for _d, v, _u, _n, f, s in cands}
+    by_val = {round(v, 2): (f, s) for _d, v, _u, _n, f, s, _c in cands}
     assert by_val[390.79] == (False, True), by_val
     assert by_val[313.0] == (False, False), by_val
     # December is the current month: a December value is never stale
@@ -933,3 +933,139 @@ def test_r4_fresh_beats_history_table(monkeypatch):
     found = prices_mod.research_price("petrol", "petrol price today")
     assert found is not None, found
     assert found["value"] == "Rs 313", found
+
+
+# ---------------------------------------------------------------------------
+# ROUND 5 (2026-12-14 ~12:20 PKT) — live re-run still 27/33, but the
+# failures changed: dollar/euro now RETURN a price (gate fix works
+# live) yet the values are wrong — dollar "Rs 285.05" (true ~276.3),
+# euro "Rs 322.42" (true ~304), petrol "Rs 328" (DIESEL's price),
+# diesel "Rs 353" (old), BTC "$81,516" (true ~$47,600). Three new
+# class fixes:
+#   (1) commodity-proximity bonus — a snippet listing several prices
+#       must hand each commodity its own price;
+#   (2) year-stale — a year other than this one next to the amount
+#       is a history row ("2023: 285.05");
+#   (3) disagreement guard — verified values for the same unit that
+#       disagree by >15% mean the sources contradict each other:
+#       honest no-price, never a coin flip.
+# ---------------------------------------------------------------------------
+def test_r5_year_stale_flag():
+    cands = prices_mod._candidates(
+        "USD to PKR rate history 2023: Rs 285.05", commodity="dollar")
+    assert cands[0][5] is True, cands
+    cands = prices_mod._candidates("Dec 2026: Rs 313 per litre",
+                                   commodity="petrol")
+    assert cands[0][5] is False, cands
+
+
+def test_r5_commodity_proximity_flag():
+    """In 'Petrol Rs 313, Diesel Rs 328', only 313 sits next to the
+    asked commodity's name (commodity=petrol)."""
+    cands = prices_mod._candidates(
+        "Petrol Rs 313 per litre, Diesel Rs 328 per litre",
+        commodity="petrol")
+    by_val = {round(c[1], 2): c[6] for c in cands}
+    assert by_val[313.0] is True, by_val
+    assert by_val[328.0] is False, by_val
+
+
+def test_r5_petrol_gets_petrol_not_diesel(monkeypatch):
+    """A snippet listing both fuels must return the asked fuel's
+    price (live: petrol question returned diesel's Rs 328)."""
+    from datetime import date as _date
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return _r4_hit(
+            "Petrol Rs 313 per litre, Diesel Rs 328 per litre today.",
+            [{"content": "Petrol Rs 313 per litre, Diesel Rs 328 "
+                         "per litre today.",
+              "title": "Fuel prices", "url": "https://x",
+              "published_date": today}], today)
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("petrol", "petrol price today")
+    assert found is not None, found
+    assert found["value"] == "Rs 313", found
+
+
+def test_r5_wild_disagreement_returns_none(monkeypatch):
+    """BTC '$81,516' vs '$47,600' — both snippet-backed, 71% apart.
+    The sources contradict each other: honest no-price, not a pick."""
+    from datetime import date as _date
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return _r4_hit(
+            "Bitcoin price today is $47,600.",
+            [{"content": "Bitcoin price today is $47,600.",
+              "title": "BTC now", "url": "https://x",
+              "published_date": today},
+             {"content": "Bitcoin is trading at $81,516.2.",
+              "title": "BTC other", "url": "https://x",
+              "published_date": today}], today)
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    assert prices_mod.research_price("bitcoin", "bitcoin price today") is None
+
+
+def test_r5_close_values_do_not_trip_guard(monkeypatch):
+    """A normal day's spread (gold $3,753.80 vs $3,770) must still
+    return a price — the guard fires only on wild disagreement."""
+    from datetime import date as _date
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return _r4_hit(
+            "Gold is trading at $3,753.80 per ounce today.",
+            [{"content": "Gold is trading at $3,753.80 per ounce today.",
+              "title": "Gold now", "url": "https://x",
+              "published_date": today},
+             {"content": "Gold futures at $3,770 per ounce.",
+              "title": "Gold fut", "url": "https://x",
+              "published_date": today}], today)
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("gold", "gold price today")
+    assert found is not None, found
+    assert "3,753.80" in found["value"] or "3,770" in found["value"], found
+
+
+def test_r5_dollar_beats_old_year_row(monkeypatch):
+    """Today's rate beats a 2023 history row for the dollar."""
+    from datetime import date as _date
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    today = _date.today().strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return _r4_hit(
+            "1 USD = 276.50 PKR today.",
+            [{"content": "1 USD = 276.50 PKR today.",
+              "title": "USD/PKR", "url": "https://x",
+              "published_date": today},
+             {"content": "USD to PKR rate history 2023: 285.05.",
+              "title": "USD history", "url": "https://x",
+              "published_date": today}], today)
+
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price(
+        "dollar", "US dollar to PKR exchange rate today")
+    assert found is not None, found
+    assert "276.50" in found["value"], found
+
+
+def test_r5_clause_boundary_flags():
+    """'Diesel was Rs 378 in early November, now Rs 328': the
+    November marker belongs to 378's clause and 'now' to 328's —
+    neither may stain the other (live 2026-12-14 ~12:30 PKT: both
+    values came out stale+fresh and the guard killed the price)."""
+    cands = prices_mod._candidates(
+        "Diesel was Rs 378 per litre in early November, now Rs 328.",
+        commodity="diesel")
+    by_val = {round(c[1], 2): (c[4], c[5]) for c in cands}
+    assert by_val[378.0] == (False, True), by_val
+    assert by_val[328.0] == (True, False), by_val
