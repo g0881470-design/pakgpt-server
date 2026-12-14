@@ -577,6 +577,15 @@ _COMMODITY_WORDS = {
     "onion": ("onion", "piyaz"), "piyaz": ("onion", "piyaz"),
     "tomato": ("tomato", "tamatar"), "tamatar": ("tomato", "tamatar"),
     "chicken": ("chicken",), "cement": ("cement",), "steel": ("steel",),
+    # Competing products (never asked for — no COMMODITIES entry — but
+    # they must count as NEARER commodity words so their prices do not
+    # steal the asked commodity's proximity bonus: "light diesel oil
+    # Rs193.61" contains the word "diesel", and "kerosene Rs241.41" /
+    # "hi-octane Rs385" share the "per litre" unit (Deploy C live
+    # 0/11: the guard compared them all against diesel Rs 328).
+    "ldo": ("light diesel oil", "ldo"),
+    "kerosene": ("kerosene", "sko"),
+    "hobc": ("hi-octane", "hobc", "high octane"),
 }
 
 def _current_markers():
@@ -762,10 +771,11 @@ def research_price(commodity: str, subject: str, client=None,
                     votes[key][6] = votes[key][6] or idx > 0
                     votes[key][7] += 1 if fresh else 0
                     votes[key][8] += 1 if stale else 0
+                    votes[key][9] += 1 if near_com else 0
                 else:
                     votes[key] = [display, weight, idx, clean[:400], pub,
                                   1, idx > 0, 1 if fresh else 0,
-                                  1 if stale else 0]
+                                  1 if stale else 0, 1 if near_com else 0]
         # Verification filter: drop answer-only values. If nothing
         # verified remains, return None (honest no-price) — never an
         # unverified generated number.
@@ -808,7 +818,7 @@ def research_price(commodity: str, subject: str, client=None,
             # candidate processed, Deploy C: the guard compared the
             # wrong unit's values).
             _val, unit, currency = best_key
-            display, _score, _idx, evidence, pub, _n, _s, n_fresh, n_stale = (
+            display, _score, _idx, evidence, pub, _n, _s, n_fresh, n_stale, _n_near = (
                 verified[best_key])
             # Stale-only winner: every verified occurrence of the winning
             # value is a history row — no text states it as today's
@@ -842,6 +852,7 @@ def research_price(commodity: str, subject: str, client=None,
             # notification") must not trip the guard either.
             same_unit = [k[0] for k in verified
                          if (k[1], k[2]) == (unit, currency)
+                         and verified[k][9] > 0
                          and not (verified[k][7] == 0 and verified[k][8] > 0)]
             if len(same_unit) >= 2:
                 _lo, _hi = min(same_unit), max(same_unit)

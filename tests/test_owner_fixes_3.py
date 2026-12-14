@@ -1698,3 +1698,58 @@ def test_deploy_c_negated_commodity_not_asked():
         "Aaj petrol aur diesel dono ka rate batao") == [
             ("petrol", "petrol price Pakistan today"),
             ("diesel", "diesel price Pakistan today")]
+
+
+def test_deploy_c_other_products_do_not_trip_guard(monkeypatch):
+    """REGRESSION (Deploy C live 0/11): kerosene Rs241.41, light
+    diesel Rs193.61 and hi-octane Rs385 share "per litre" but are
+    NOT diesel's price — they must not enter the disagreement
+    guard's comparison (nor steal the proximity bonus: "light
+    diesel oil" contains the word "diesel")."""
+    cands = prices_mod._candidates(
+        "Kerosene Rs241.41 per litre, light diesel oil Rs193.61.",
+        None, "diesel")
+    by_val = {round(c[1], 2): c[6] for c in cands}
+    assert by_val[241.41] is False, cands
+    assert by_val[193.61] is False, cands
+    cands = prices_mod._candidates("Hi-Octane Rs385 per litre.",
+                                   None, "diesel")
+    assert cands[0][6] is False, cands
+
+
+def test_deploy_c_dec14_evening_mix_returns_328(monkeypatch):
+    """REGRESSION (Deploy C live 0/11): the Dec 14 evening mix —
+    new-revision articles (diesel Rs323 from Dec 15), a history
+    table (328/332), other products' prices, and the current
+    Rs 328 — must return Rs 328 (the rate in effect on Dec 14),
+    never no-price."""
+    from datetime import date as _date, timedelta as _td
+    today = _date.today()
+    d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
+
+    def fake_collect(query, client=None, deadline=None, parallel=None):
+        return [(0, "tavily", {
+            "origin": "tavily",
+            "answer": "Diesel price in Pakistan is Rs 328 per litre.",
+            "results": [
+                {"content": "Petrol down Rs2 to Rs311, diesel down Rs5 to Rs323 "
+                            "per litre, effective December 15. Kerosene Rs241.41 "
+                            "per litre, light diesel oil Rs193.61.",
+                 "title": "t", "url": "https://x", "published_date": d(0)},
+                {"content": "Daily revisions: 14 December petrol Rs311 diesel "
+                            "Rs323; 11 December petrol Rs313 diesel Rs328; "
+                            "10 December petrol Rs315 diesel Rs332.",
+                 "title": "t2", "url": "https://y", "published_date": d(0)},
+                {"content": "High speed diesel costs Rs 328.00 per litre today, "
+                            "the same in every city.",
+                 "title": "t3", "url": "https://z", "published_date": d(0)}],
+            "sources": [{"title": "Tavily", "url": "https://x",
+                         "published": d(0), "publisher": "Tavily"}],
+            "evidence": "Diesel price in Pakistan is Rs 328 per litre.",
+        })]
+
+    prices_mod.cache.RESEARCH_CACHE.clear()
+    monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
+    found = prices_mod.research_price("diesel", "diesel price Pakistan today")
+    assert found is not None, found
+    assert found["value"] == "Rs 328", found
