@@ -7,7 +7,7 @@ or logged anywhere in this service.
 """
 import os
 
-VERSION = "1.0.0"
+VERSION = "1.0.0-deploy-b"
 
 # Firestore project (state lives here; no new database).
 FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "pakgpt-63669")
