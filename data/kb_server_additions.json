@@ -8915,5 +8915,65 @@
     "trigger": "mount elbrus",
     "answer": "Mount Elbrus (5,642 m) in Russia is the highest mountain in Europe.",
     "answer_ur_latn": "Mount Elbrus Russia ke Caucasus paharon mein hai aur 5,642 meter uncha hai — Europe ki sab se unchi choti hai."
+  },
+  {
+    "trigger": "kangchenjunga mountain height",
+    "answer": "Kangchenjunga is 8,586 metres high, the third-highest mountain in the world, on the Nepal-India border in the Himalayas.",
+    "answer_ur_latn": "Kangchenjunga 8,586 meter uncha hai — ye duniya ka teesra sab se uncha pahar hai, Himalaya mein Nepal aur India ki sarhad par hai."
+  },
+  {
+    "trigger": "lhotse mountain height",
+    "answer": "Lhotse is 8,516 metres high, the fourth-highest mountain in the world, in Nepal close to Mount Everest.",
+    "answer_ur_latn": "Lhotse 8,516 meter uncha hai — ye duniya ka chautha sab se uncha pahar hai, Nepal mein Himalaya mein hai."
+  },
+  {
+    "trigger": "makalu mountain height",
+    "answer": "Makalu is 8,485 metres high, the fifth-highest mountain in the world, on the Nepal-China border in the Himalayas.",
+    "answer_ur_latn": "Makalu 8,485 meter uncha hai — ye duniya ka panchwan sab se uncha pahar hai, Nepal aur China ki sarhad par Himalaya mein hai."
+  },
+  {
+    "trigger": "cho oyu mountain height",
+    "answer": "Cho Oyu is 8,188 metres high, on the Nepal-China border in the Himalayas. It is often considered the easiest of the eight-thousanders to climb.",
+    "answer_ur_latn": "Cho Oyu 8,188 meter uncha hai — ye Nepal aur China ki sarhad par Himalaya mein hai, aath-hazari paharon mein sab se aasan mana jata hai."
+  },
+  {
+    "trigger": "dhaulagiri mountain height",
+    "answer": "Dhaulagiri is 8,167 metres high, a large mountain in the Himalayas of Nepal. From 1808 to 1838 it was thought to be the highest mountain in the world.",
+    "answer_ur_latn": "Dhaulagiri 8,167 meter uncha hai — ye Nepal mein Himalaya ka aik bara pahar hai."
+  },
+  {
+    "trigger": "manaslu mountain height",
+    "answer": "Manaslu is 8,163 metres high, the eighth-highest mountain in the world, in the Himalayas of Nepal.",
+    "answer_ur_latn": "Manaslu 8,163 meter uncha hai — ye duniya ka aathwan sab se uncha pahar hai, Nepal mein Himalaya mein hai."
+  },
+  {
+    "trigger": "annapurna mountain height",
+    "answer": "Annapurna is 8,091 metres high, in the Himalayas of Nepal. It was the first eight-thousander ever climbed, in 1950.",
+    "answer_ur_latn": "Annapurna 8,091 meter uncha hai — ye Nepal mein Himalaya mein hai, pehla aath-hazari pahar tha jo sar kiya gaya (1950 mein)."
+  },
+  {
+    "trigger": "gasherbrum mountain height",
+    "answer": "Gasherbrum I is 8,080 metres high, in the Karakoram on the Pakistan-China border. It is also called the Hidden Peak.",
+    "answer_ur_latn": "Gasherbrum I 8,080 meter uncha hai — ye Karakoram mein Pakistan aur China ki sarhad par hai, isay Hidden Peak bhi kehte hain."
+  },
+  {
+    "trigger": "mont blanc mountain height",
+    "answer": "Mont Blanc is 4,810 metres high, the highest peak in the Alps, on the France-Italy border.",
+    "answer_ur_latn": "Mont Blanc France aur Italy ki sarhad par hai aur 4,810 meter uncha hai — Alps ki sab se unchi choti hai."
+  },
+  {
+    "trigger": "aconcagua mountain height",
+    "answer": "Aconcagua is 6,961 metres high, in the Andes of Argentina — the highest mountain in the world outside Asia.",
+    "answer_ur_latn": "Aconcagua Argentina ke Andes paharon mein hai aur 6,961 meter uncha hai — Asia se bahar duniya ka sab se uncha pahar hai."
+  },
+  {
+    "trigger": "denali mountain height",
+    "answer": "Denali is about 6,190 metres high, the highest mountain in North America, in Alaska, USA. It was formerly called Mount McKinley.",
+    "answer_ur_latn": "Denali 6,190 meter uncha hai — ye North America ka sab se uncha pahar hai, Alaska, America mein hai."
+  },
+  {
+    "trigger": "broad peak mountain",
+    "answer": "Broad Peak is a mountain in the Karakoram range on the Pakistan-China border, named for its broad summit ridge over 8,000 metres high.",
+    "answer_ur_latn": "Broad Peak 8,051 meter uncha hai — ye Karakoram mein Pakistan aur China ki sarhad par hai."
   }
 ]

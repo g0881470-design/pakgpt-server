@@ -29,6 +29,13 @@ _STOPWORDS = {
     "mujhe", "bata", "do", "zara", "karo",
     "kaun", "sa", "si", "konsa", "kaunsa", "kaunsi",
     "kahan", "kab", "kaise", "kitna", "kitne", "kitni",
+    "aoa", "bhai", "jan",
+    # FC-100 (2026-12-14): greeting/address particles are never the
+    # topic of a KB entry — "aoa bhai, K2 kahan hai?" carried {aoa,
+    # bhai, k2}, so the K2 entry scored coverage 1/3 < 0.4 and the
+    # question dead-ended. Verified 0 live-KB triggers depend on
+    # "aoa"/"bhai"/"jan". "salam" is DELIBERATELY NOT here: the
+    # Abdus Salam entries need it as a content word.
     # FC-069 (2026-12-14): "kitni" was the ONLY "how much/many" form
     # missing here — it survived as a content token and inflated wrong
     # entries' topic overlap. "much"/"many" are question words too:

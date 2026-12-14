@@ -57,6 +57,9 @@ CANONICAL = {
     # brother" fell to a web-research dump about the greeting itself.
     # "wsalam" is the common contraction of "walaikum assalam".
     "asslam": "assalam", "aslam": "assalam", "assalaam": "assalam",
+    # FC-101 (2026-12-14): "slam" is the commonest Pakistani greeting
+    # abbreviation — it matched nothing, so the lone word dead-ended.
+    "slam": "salam",
     "wsalam": "walaikum assalam", "wslam": "walaikum assalam",
     "waalaikum": "walaikum", "wlaikum": "walaikum",
     "walikum": "walaikum", "waleikum": "walaikum",
@@ -115,9 +118,22 @@ def canonicalize(text: str) -> str:
     Non-Latin words pass through untouched (script text is never
     rewritten). Only words in CANONICAL change.
     """
+    # FC-101 (2026-12-14): phrase-level first — the spaced/hyphenated
+    # greeting "assalam o alaikum" / "salam-o-alaikum" / "salaam o
+    # alaikum" is ONE greeting, but word-by-word canonicalization
+    # leaves "assalam" as a topic noun and "alaikum" as a salient word
+    # ("assalam ki baat ... alaikum ki baat yaad rahegi"). Normalise
+    # the whole phrase to "assalamualaikum" before word substitution.
+    # The pattern needs the full greeting frame, so a bare "o" in any
+    # other sentence is untouched.
+    text = re.sub(
+        r"\b(?:assalam|salam|salaam)\s*[- ]\s*o\s*[- ]\s*alaikum\b",
+        "assalamualaikum", text.lower())
+    text = text.lower()
+
     def _sub(m):
         return CANONICAL.get(m.group(0), m.group(0))
-    return _WORD_RE.sub(_sub, text.lower())
+    return _WORD_RE.sub(_sub, text)
 
 
 def levenshtein(a: str, b: str) -> int:

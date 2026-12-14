@@ -59,6 +59,9 @@ ROMAN_URDU_WORDS = {
     "assalamualaikum", "assalam", "alaikum", "salaam",
     "salam", "walaikum", "aoa",
     "asslam", "aslam", "wsalam", "wslam",
+    # FC-101 (2026-12-14): "slam" — the commonest greeting
+    # abbreviation — so a lone "slam" detects as ur-Latn, never English.
+    "slam",
     # FC-070 (2026-12-14): "asslam" / "wsalam" spellings — without them
     # a lone "wsalam" detected as English and its dead-end came back
     # in English.

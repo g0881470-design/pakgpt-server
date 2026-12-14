@@ -109,7 +109,7 @@ def greet(lang: str, message: str = ""):
 _GREETING = {
     "en": ["Hello! I'm doing well, thank you! How are things going with you?",
            "Hi there! I'm great — how's your day going?"],
-    "ur-Latn": ["Alhamdulillah Bhai Jan! Main theek hoon, sab zabardast hai. Aap sunao, kya haal hain? Aaj ka din kaisa guzar raha hai?",
+    "ur-Latn": ["Alhamdulillah Bhai Jan! Walaikum assalam — main theek hoon, sab zabardast hai. Aap sunao, kya haal hain? Aaj ka din kaisa guzar raha hai?",
                 "Assalamualaikum Bhai Jan! Main theek hoon, shukriya. Aap sunao, kya ho raha hai aaj?"],
     "ur": ["السلام علیکم! میں ٹھیک ہوں، شکریہ۔ آپ سناؤ، کیا حال ہیں؟"],
 }

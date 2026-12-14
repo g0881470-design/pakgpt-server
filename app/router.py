@@ -55,6 +55,9 @@ _GREETING = [
     # greeting-opener remainder check and the GREETING score both miss,
     # and "Walaikum asslam brother" falls to web research.
     "asslam", "aslam", "assalaam", "wsalam", "wslam",
+    # FC-101 (2026-12-14): "slam" is the commonest Pakistani greeting
+    # abbreviation — without it the lone word dead-ends (AMBIGUOUS).
+    "slam",
     "assalam o alaikum", "salaam", "salaam o alaikum", "aoa",
     "good morning", "good evening", "good afternoon", "how are you",
     "kaisay ho", "kaisa hai", "kaisy hain", "kya haal", "kia haal",
@@ -641,6 +644,21 @@ _SOURCE_Q = [
     "khabar ka source", "is khabar ka source", "source batao",
 ]
 
+# Islamic greeting words ONLY (a subset of _GREETING, without
+# "hello"/"hi"/"hey" and without the _GREETING_OPENER time-of-day
+# forms "good morning"/"good evening"). Used by the FC-101 guards
+# in rules 1c/1d: a message carrying one of these is a greeting,
+# not an interjection/acknowledgement. Deliberately narrow — "Gud
+# morning" must keep routing ACKNOWLEDGE (test_spelling battery:
+# "good" is in _ACKNOWLEDGE and "good morning" is an opener), so
+# the guard must not fire on time-of-day or English greetings.
+_GREETING_ISLAMIC = [
+    "salam", "assalamualaikum", "assalam", "asslam", "aslam",
+    "assalaam", "wsalam", "wslam", "slam",
+    "assalam o alaikum", "salaam", "salaam o alaikum", "aoa",
+    "walaikum", "waalaikum",
+]
+
 # Greeting openers — the first word/phrase of a greeting. A message
 # that OPENS with a greeting and has no factual subject after it is
 # a greeting, even when a greeting word also sits inside a longer
@@ -648,7 +666,11 @@ _SOURCE_Q = [
 # matched because _norm() strips the hyphen and _GREETING only had
 # the hyphenated form).
 _GREETING_OPENER = [
-    "assalam", "salam", "aoa", "hello", "hi", "hey",
+    # FC-101 (2026-12-14): "assalamualaikum" FIRST, before "assalam" —
+    # the opener is a plain prefix match, so "assalam" inside
+    # "assalamualaikum" left the remainder "ualaikum", which counted
+    # as a factual subject and defeated the opener rule. Longest first.
+    "assalamualaikum", "assalam", "salam", "aoa", "hello", "hi", "hey",
     "sat sri akal", "subah bakhair", "sham bakhair",
     "good morning", "good evening", "good afternoon",
     "adaab", "namaste", "waalaikum", "walaikum",
@@ -685,6 +707,13 @@ _SUBJECT_STRIP = {
     "hain", "ho", "hu", "hun", "hoga", "hogi", "hota", "hoti", "hote",
     "hua", "hui", "hogya", "bhai", "jan", "brother", "bro", "ab",
     "mujhe", "mera",
+    # FC-101 (2026-12-14): "dost" is an address term, like "bhai"/
+    # "brother" — "walaikum assalam dost" left "dost" as a supposed
+    # factual subject, so GREETING never fired and the composer
+    # chatted about the greeting word itself ("walaikum ki yaadein").
+    # ("mere" was already in this set, so "mere dost" is covered
+    # once "dost" is added.)
+    "dost",
     # FC-070 (2026-12-14): "brother"/"bro" are address terms, like
     # "bhai"/"jan" — a message whose only leftover word after greeting
     # stripping is an address term carries no factual subject, so
@@ -1061,8 +1090,16 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     # has "aik"/"ek" + a form word — a creative request, never an
     # interjection. The bare forms ("sunao", "Kahani sunao") have no
     # "aik" and stay interjections.
+    # FC-101 (2026-12-14): a greeting is not an interjection.
+    # "slam bhai" / "salam-o-alaikum bhai" contain "bhai", so this
+    # rule stole them before the greeting-opener rule (1e2) ever ran,
+    # and the reply came back with no greeting in it. A message
+    # carrying an Islamic greeting word skips this rule and falls
+    # through to 1e2. (Guard is _GREETING_ISLAMIC, not the full
+    # opener list — "good morning" must keep its old routing.)
     if len(text.split()) <= 3 and _contains(norm, _INTERJECTION) > 0 \
             and _contains(norm, _PRAISE) == 0 \
+            and _contains(norm, _GREETING_ISLAMIC) == 0 \
             and not (re.search(r"\b(aik|ek|one)\b", norm)
                      and _contains(norm, _COMPOSE_FORMS) > 0) \
             and not (_contains(norm, _MUSIC_FORMS) > 0
@@ -1076,11 +1113,17 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     # EVERY input gets a reply, even one word. Praise and
     # interjection win where they overlap (they are checked first).
     # Urdu-script short messages match exactly (whole message).
+    # FC-101 (2026-12-14): "ji" is an acknowledgement — but "ji
+    # walaikum assalam" is a GREETING that happens to start with "ji".
+    # A message carrying an Islamic greeting word skips the
+    # acknowledgement rule and falls through to the opener rule (1e2),
+    # which strips the leading "ji"/"je" and routes GREETING.
     if len(text.split()) <= 3 and (
             (_contains(norm, _ACKNOWLEDGE) > 0
              and _contains(norm, _PRAISE) == 0
              and _contains(norm, _INTERJECTION) == 0
-             and _contains(norm, _NOTHING) == 0)
+             and _contains(norm, _NOTHING) == 0
+             and _contains(norm, _GREETING_ISLAMIC) == 0)
             or text.strip() in _ACKNOWLEDGE_UR):
         return RouteDecision("CASUAL_CONVERSATION", "acknowledge", 0.9,
                              language=language)
@@ -1105,11 +1148,19 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     # has the subject words "din"/"mausam", but "kaisa guzar raha
     # hai" is a how-is-your-day greeting formula, not a fact. A
     # remainder that is a day/how-are-you formula is a greeting.
+    # FC-101 (2026-12-14): a leading politeness particle ("ji"/"je")
+    # is never a factual subject — strip ONE leading "ji "/"je "
+    # before the opener test, so "ji walaikum assalam" routes
+    # GREETING instead of a generic casual reply with no greeting
+    # back. Only the opener test uses the stripped form; `norm`
+    # itself is unchanged for every other rule.
+    _opener_norm = norm.strip()
+    _opener_norm = re.sub(r"^(ji|je)\s+", "", _opener_norm)
     _opener = next((p for p in _GREETING_OPENER
-                    if norm.strip().startswith(p)
-                    or norm.strip().startswith(" " + p)), None)
+                    if _opener_norm.startswith(p)
+                    or _opener_norm.startswith(" " + p)), None)
     if _opener is not None:
-        _rest = norm.strip()[len(_opener):].strip()
+        _rest = _opener_norm[len(_opener):].strip()
         if _rest == "" or not _factual_subject(_rest) \
                 or _GREETING_FORMULA_RE.search(_rest):
             return RouteDecision("GREETING", "greeting", 0.9,
@@ -1558,8 +1609,8 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     if not _suppress_casual:
         scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _WHATS_UP)
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _DOING)
-    if lower.strip() in ("hi", "hello", "hey", "salam", "aoa") or \
-            lower.strip().startswith(("hi ", "hello ", "salam ")):
+    if lower.strip() in ("hi", "hello", "hey", "salam", "aoa", "slam") or \
+            lower.strip().startswith(("hi ", "hello ", "salam ", "slam ")):
         scores["GREETING"] += 3.0
     scores["CASUAL_CONVERSATION"] += 3.0 * _contains(norm, _SMALL_TALK)
     if not _suppress_casual:
