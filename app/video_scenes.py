@@ -1,0 +1,83 @@
+"""Video scene registry — the sample-first gate, machine-readable.
+
+A scene is servable ONLY after: (a) the clip-builder renders it,
+(b) the independent verifier passes it with measured numbers,
+(c) the parent passes the technical gate, (d) the owner watches it
+and answers APPROVED. Until all four are done, the scene is NOT in
+APPROVED and submits for it get 422 scene_not_available.
+
+APPROVED is EMPTY at launch (2026-12-14): clip 1 (U2, walk, 6 s)
+passed all verifier gates, but owner approval is still pending
+(CLIP2-PLAN.md blocker B-CLIP2-1 / B-SB-1 — "Clip-1 owner approval
+is STILL pending — no approval is recorded anywhere in staging").
+An empty registry is the safe default, not a failure: the route
+exists and answers honestly, and U2 enters APPROVED the moment the
+owner approves clip 1 (one line: move the record + fill the
+approval note).
+
+PENDING holds the specs that are built but not yet approved, so the
+server can name WHY a scene is unavailable instead of pretending
+it does not exist. A PENDING scene is never servable.
+"""
+
+# scene_id -> spec. Fields: motion, character lock, camera, default
+# duration (s), audio ("silent" | "music-only" | "voiceover"),
+# voice_id (None for non-speaking scenes), renderer module,
+# verifier function, prompt_keywords (for prompt-only mapping).
+APPROVED: dict = {}
+
+PENDING = {
+    "U2": {
+        "motion": "walk",
+        "character": "Ayaan (16, spiky black hair, dark shalwar kameez, grey cloak)",
+        "camera": "side view, single shot, tracking beside the character",
+        "duration_s": 6,
+        "audio": "silent",
+        "voice_id": None,
+        "renderer": "render_clip1",
+        "verifier": "verify_clip1",
+        "prompt_keywords": ("walk", "chalna", "chal", "village", "gaaon",
+                            "sunrise", "subah", "path", "rasta", "ayaan"),
+        "approval": None,  # owner approval pending (B-CLIP2-1)
+        "approval_note": "Clip 1 passed all verifier gates (V1–V7, "
+                         "2026-12-14); owner approval still pending.",
+    },
+}
+
+
+def get_scene(scene_id: str) -> dict | None:
+    """The approved spec for a scene_id, or None (unknown or not
+    yet approved — both are 422 scene_not_available at submit)."""
+    return APPROVED.get(scene_id)
+
+
+def is_approved(scene_id: str) -> bool:
+    return scene_id in APPROVED
+
+
+def live_scene_ids() -> list:
+    """Scene ids the server will actually serve (health + app)."""
+    return sorted(APPROVED.keys())
+
+
+def map_prompt_to_scene(prompt: str) -> str | None:
+    """Prompt-only mapping: the prompt must match an APPROVED scene
+    by keyword. No approved scene matches -> None (422
+    scene_not_available). The server never invents a scene."""
+    low = (prompt or "").lower()
+    best = None
+    best_hits = 0
+    for sid, spec in APPROVED.items():
+        hits = sum(1 for kw in spec.get("prompt_keywords", ())
+                   if kw in low)
+        if hits > best_hits:
+            best, best_hits = sid, hits
+    return best if best_hits > 0 else None
+
+
+def why_not_available(scene_id: str) -> str:
+    """Human reason for a 422 (logs only — never a user-facing
+    string that leaks the gate)."""
+    if scene_id in PENDING:
+        return "pending owner approval"
+    return "unknown scene"
