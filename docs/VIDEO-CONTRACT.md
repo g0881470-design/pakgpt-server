@@ -143,6 +143,30 @@ fps and frame count (re-checked before ready).
 - Scene-vs-prompt conflict: the scene wins, recorded on the job.
 - A job belonging to another install is 404, not 403.
 - Download is not separately rate-limited in v1.
+- **Jobs do NOT survive a server redeploy (KNOWN LIMIT, 2026-12-14
+  ~14:05 PKT).** The job store is disk-JSON under
+  `data/video_jobs/` on the Railway ephemeral filesystem; a
+  deploy wipes it. A job submitted across a redeploy 404s on
+  status AND download, and a re-submit after the wipe returns
+  202 (no 429) because the first record is gone. This is
+  exactly what happened to the parent's jobs
+  `vid_e715688f0ef65d7e` / `vid_b46385bf9944a407` during the
+  Round 9 redeploy — the status route itself is proven live
+  (2026-12-14 ~14:12 PKT: submit 202 in 0.51 s, poll 200s,
+  ready ~22 s, download 200 in 0.81 s, ffprobe 144 frames /
+  6.000 s / 1280×720 / 24 fps, frame 72 P logo bottom-right).
+  Durable fix: persistent job store — Railway Volume (owner
+  dashboard action) or Firestore (still "disabled" on the
+  server; needs the owner's `FIRESTORE_ENABLED=1` + service
+  account). Until then the APP CLIENT must treat a status 404
+  on a job it submitted as "job lost, re-submit once" — never
+  as a permanent failure.
+- **APP CLIENT TIMEOUT (flagged for the app builder, 2026-12-14
+  ~14:10 PKT):** the v1.16.16 video download uses a 15 s read
+  timeout while the server cold start is ~20 s — downloads
+  fail on cold starts. The app must raise that timeout
+  (≥ 60 s) in v1.16.17, alongside removing the scene picker
+  (§0.2).
 
 ## §6. Errors
 
@@ -171,6 +195,17 @@ Error order: body validation (422) BEFORE auth (401), then
   downloaded mp4 280,455 B, H.264, 1280×720, 24 fps, 144 frames,
   6.000 s; frame 72 parent-verified: Ayaan walking at sunrise,
   green P logo bottom-right corner, no text.
+- 2026-12-14 ~14:12 PKT: **404 BUG CLOSED — status route proven
+  live end-to-end.** Parent's jobs `vid_e715688f0ef65d7e` /
+  `vid_b46385bf9944a407` 404'd during the Round 9 redeploy
+  (ephemeral disk wiped the job store — see §5). Fresh live
+  job `vid_ae89f9452f3d57fe`: submit 202 in 0.51 s → rendering
+  125/144 → 144/144 → verifying → ready ~22 s (checks
+  `verdict: pass`, foot_slide 0.0, flicker 0.16%) → download
+  200 in 0.81 s, 273,617 B; ffprobe h264 1280×720 24 fps
+  144 frames 6.000 s; frame 72: 1,650 green-dominant px in
+  the bottom-right 90×90 (P logo), 0 in centre. The route
+  was never broken; the durable fix is a persistent store.
 - Stage 2 (this contract): prompt-driven + invisible. First
   prompt-driven live render: see SERVER-STRENGTHENING-REPORT.md §17.
 
