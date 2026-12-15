@@ -37,6 +37,35 @@ _UR_CITY_LATIN = {
 _TIME_WORDS = {"kal", "aaj", "parson", "abhi", "today", "tomorrow"}
 
 
+# Pakistani places the Open-Meteo geocoder misses or mis-resolves
+# (live 2026-12-15: "Naran" -> Hongor, Mongolia; "Hunza" -> Hunza,
+# Iran — the Pakistani towns are absent from its results). The
+# coordinates are the towns themselves (Naran town, Karimabad in
+# Hunza), so the forecast is the right valley's weather — a real
+# API value at the right coordinates, never an invented one.
+_PAK_COORDS = {
+    "naran": (34.9055, 73.6506, "Naran"),
+    "hunza": (36.3144, 74.6577, "Hunza"),
+}
+
+
+def _resolve_loc(place, http, deadline):
+    """(latitude, longitude, name, country) for a place: hardcoded
+    Pakistani coordinates first, else the geocoder's first result."""
+    name = _geo_name(place)
+    key = name.strip().lower()
+    if key in _PAK_COORDS:
+        lat, lon, disp = _PAK_COORDS[key]
+        return {"latitude": lat, "longitude": lon, "name": disp,
+                "country": "Pakistan"}
+    geo = _get_json(http, _GEO_URL,
+                    {"name": name, "count": 1,
+                     "language": "en", "format": "json"}, deadline)
+    if not geo or not geo.get("results"):
+        return None
+    return geo["results"][0]
+
+
 def _geo_name(place):
     """The name to send to the geocoder: Latin, never a time word."""
     place = (place or "").strip()
@@ -240,13 +269,9 @@ def get_rain(place: str, client=None):
     http, owned = (client, False) if client is not None else (
         http_client.make_client(config.RESEARCH_TIMEOUT_S), True)
     try:
-        geo = _get_json(http, _GEO_URL,
-                        {"name": _geo_name(place), "count": 1,
-                         "language": "en",
-                         "format": "json"}, deadline)
-        if not geo or not geo.get("results"):
+        loc = _resolve_loc(place, http, deadline)
+        if loc is None:
             return None
-        loc = geo["results"][0]
         fc = _get_json(http, _FORECAST_URL,
                        {"latitude": loc["latitude"],
                         "longitude": loc["longitude"],
@@ -303,13 +328,9 @@ def get_tomorrow(place: str, client=None):
     http, owned = (client, False) if client is not None else (
         http_client.make_client(config.RESEARCH_TIMEOUT_S), True)
     try:
-        geo = _get_json(http, _GEO_URL,
-                        {"name": _geo_name(place), "count": 1,
-                         "language": "en",
-                         "format": "json"}, deadline)
-        if not geo or not geo.get("results"):
+        loc = _resolve_loc(place, http, deadline)
+        if loc is None:
             return None
-        loc = geo["results"][0]
         fc = _get_json(http, _FORECAST_URL,
                        {"latitude": loc["latitude"],
                         "longitude": loc["longitude"],
@@ -382,13 +403,9 @@ def get_weather(place: str, client=None):
     http, owned = (client, False) if client is not None else (
         http_client.make_client(config.RESEARCH_TIMEOUT_S), True)
     try:
-        geo = _get_json(http, _GEO_URL,
-                        {"name": _geo_name(place), "count": 1,
-                         "language": "en",
-                         "format": "json"}, deadline)
-        if not geo or not geo.get("results"):
+        loc = _resolve_loc(place, http, deadline)
+        if loc is None:
             return None
-        loc = geo["results"][0]
         fc = _get_json(http, _FORECAST_URL,
                        {"latitude": loc["latitude"],
                         "longitude": loc["longitude"],
