@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import answer as answer_mod
 from . import cache as cache_mod
-from . import config, firestore_client, imagegen, kb, learn, news as news_mod
+from . import config, firestore_client, image_engine, imagegen, kb, learn, news as news_mod
 from . import music_api
 from . import music_genres as music_genres_mod
 from . import music_jobs as music_jobs_mod
@@ -248,6 +248,11 @@ def health():
             "genres_live": music_genres_mod.live_genre_ids(),
             "voices_live": music_genres_mod.live_voice_ids(),
         },
+        # Own image engine (owner order 2026-12-15 ~07:49 PKT):
+        # DORMANT until a LoRA checkpoint is registered — enabled is
+        # False, no checkpoint, no image. Booleans only; never a
+        # path, prompt, job id or key in a public response.
+        "image": image_engine.describe(),
     }
 
 
