@@ -1244,6 +1244,223 @@ _ECHO_SALIENT = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Batch 2 echo-cap fix (2026-12-15) — the history echo names the
+# thread's TOPIC, not the earliest keyword.
+#
+# The old code let the current-turn echo fire first and block the
+# history echo, and capped nothing on the feeling/current paths —
+# so C1T3 got four current-turn suffixes ("ghar/kaam/ami/dard")
+# and never mentioned the remembered topic ("bukhaar"), and C17T4
+# never mentioned "camera". The fix: ONE history keyword, chosen
+# by thread — the history turn this turn continues (most shared
+# keywords with the current turn, ties -> earliest) — and at most
+# ONE more current-turn keyword. The history echo fires only when
+# the user reaches BACK past the latest turn (the anchor is not
+# the most recent turn): a turn that continues the latest thread
+# needs no history echo, its topic is already in the current turn.
+# ---------------------------------------------------------------------------
+
+_RETURN_RE = re.compile(
+    r"\btum ne (kaha|bola|bataya)\b|\bpehle\b|\bwapas\b|"
+    r"\babhi (baqi|bhi)\b|\byaad hai\b",
+    re.IGNORECASE)
+
+
+def _salient_in_order(text: str) -> list:
+    """Salient keywords of one text, in message order (deduped)."""
+    return [k for k in extract_keywords(text, [])
+            if k.lower() in _ECHO_SALIENT]
+
+
+def _exchange_topic(user_text: str, assistant_text: str,
+                    reply_text: str) -> str | None:
+    """The topic of one exchange: the salient keyword that occurs
+    most across the user turn and the assistant's reply to it, and
+    is still missing from the reply being composed. Frequency
+    beats position — a turn's time adjunct ("subah se") loses to
+    its topic ("bukhaar"), because the assistant's reply names the
+    topic again while the adjunct appears once. Returns the
+    first-seen spelling of the winning keyword, or None."""
+    counts: dict = {}
+    forms: dict = {}
+    order: list = []
+
+    def _count(text: str):
+        for w in _LATIN_WORD.findall(text or ""):
+            lw = w.lower()
+            if lw in _ROMAN_STOP or lw not in _ECHO_SALIENT:
+                continue
+            if lw not in counts:
+                counts[lw] = 0
+                forms[lw] = w
+                order.append(lw)
+            counts[lw] += 1
+        for w in _SCRIPT_WORD.findall(text or ""):
+            if w in _SCRIPT_STOP or w not in _ECHO_SALIENT:
+                continue
+            if w not in counts:
+                counts[w] = 0
+                forms[w] = w
+                order.append(w)
+            counts[w] += 1
+
+    _count(user_text)
+    _count(assistant_text)
+    low_reply = (reply_text or "").lower()
+    for kw in sorted(order, key=lambda k: (-counts[k], order.index(k))):
+        if kw.lower() not in low_reply:
+            return forms[kw]
+    return None
+
+
+def _norm_overlap(word: str) -> str:
+    """Overlap form of a keyword: lowercased, repeated letters
+    collapsed ("araam" -> "aram", "bukhaar" -> "bukhar") — the
+    user and the assistant spell the same word differently, and
+    the thread link must survive that."""
+    return re.sub(r"(.)\1+", r"\1", (word or "").lower())
+
+
+def _history_echo_kw(text: str, message: str, history: list) -> str | None:
+    """The ONE history keyword the reply should carry, or None.
+
+    Anchor: the history EXCHANGE (user turn + the assistant's
+    reply to it) sharing the most keywords with the current turn
+    (ties -> earliest) — the exchange, not the user turn alone,
+    because the link often runs through the assistant's words
+    ("tum ne kaha tha araam karoon" links to the assistant's
+    "aram karein" in Turn 1, C1T3) and through the assistant's
+    rendering of the topic ("khaali maidan", C19T2). No shared
+    keyword -> a fresh turn, no history echo. Anchor == most
+    recent turn -> the turn continues the latest thread, no
+    history echo either (its topic is in the current turn
+    already). Otherwise the user reaches back: with an explicit
+    return marker ("tum ne kaha tha", "pehle", "wapas",
+    "abhi baqi hai", "X bhi" naming an older turn's keyword)
+    the echo is the anchor turn's topic; without one it is the
+    newest turn of the anchor's thread (turns from the anchor
+    onward sharing a keyword with the anchor or the current
+    turn) — the thread's latest unmentioned detail ("camera",
+    Turn 3)."""
+    user_turns = [(i, t.get("text", "") or "")
+                  for i, t in enumerate(history or [])
+                  if t.get("role") == "user"]
+    if not user_turns:
+        return None
+    cur_set = {_norm_overlap(k)
+               for k in extract_keywords(message, [])}
+    # Per-exchange CONTENT keywords (user turn + assistant reply),
+    # in order, deduped — ALL content words, not just salient
+    # ones: the thread link often runs through an ordinary word
+    # ("aram" in the assistant's "aram karein", C1T3), while the
+    # ECHOED keyword is always salient (see _exchange_topic).
+    per_turn: list = []
+    for hist_i, utext in user_turns:
+        atext = ""
+        _h = history or []
+        if hist_i + 1 < len(_h) and _h[hist_i + 1].get("role") == "assistant":
+            atext = _h[hist_i + 1].get("text", "") or ""
+        seen: set = set()
+        kws: list = []
+        for k in extract_keywords(utext, []) + extract_keywords(atext, []):
+            if k.lower() not in seen:
+                seen.add(k.lower())
+                kws.append(k)
+        per_turn.append(kws)
+    best_i, best_score = -1, 0
+    for i, kws in enumerate(per_turn):
+        s = len({_norm_overlap(k) for k in kws} & cur_set)
+        if s > best_score:
+            best_i, best_score = i, s
+    if best_score == 0:
+        return None
+    if best_i == len(user_turns) - 1:
+        return None
+    anchor_set = {_norm_overlap(k) for k in per_turn[best_i]}
+    thread = [best_i]
+    for j in range(best_i + 1, len(per_turn)):
+        js = {_norm_overlap(k) for k in per_turn[j]}
+        if js & anchor_set or js & cur_set:
+            thread.append(j)
+
+    def _topic_of(turn_idx: int) -> str | None:
+        hist_i, utext = user_turns[turn_idx]
+        atext = ""
+        _h = history or []
+        if hist_i + 1 < len(_h) and _h[hist_i + 1].get("role") == "assistant":
+            atext = _h[hist_i + 1].get("text", "") or ""
+        return _exchange_topic(utext, atext, text)
+
+    _return = bool(_RETURN_RE.search(message or ""))
+    if not _return and "bhi" in (message or "").lower().split():
+        older = set()
+        for kws in per_turn[:-1]:
+            older.update(_norm_overlap(k) for k in kws)
+        if older & cur_set:
+            _return = True
+    if _return:
+        return _topic_of(best_i)
+    for j in reversed(thread):
+        kw = _topic_of(j)
+        if kw:
+            return kw
+    return None
+
+
+def _names_in_history(history: list) -> set:
+    """Proper names the user mentioned: capitalized words that
+    appear mid-sentence in a USER history turn ("Bilal" in "Mera
+    beta Bilal hai"). Sentence-initial words do not count (a turn
+    starting "Bilal ko..." names him in passing, not as the
+    remembered person), and neither do stopwords. When the reply
+    being composed already names one, the history echo is
+    redundant — the reply already proves the memory (the Bilal
+    test, MEM-FIX Batch 1b: the lead already says "bilal", so
+    stapling "school wali baat bhi yaad hai" is a second memory
+    sentence the reply does not need)."""
+    names: set = set()
+    for t in history or []:
+        if t.get("role") != "user":
+            continue
+        text = t.get("text", "") or ""
+        for m in re.finditer(r"[A-Za-z]{3,}", text):
+            w = m.group(0)
+            if m.start() == 0:
+                continue
+            if w[0].isupper() and w.lower() not in _ROMAN_STOP:
+                names.add(w.lower())
+    return names
+
+
+def _single_echo(text: str, lang: str, message: str, history: list,
+                 cur_echo_kws: list, max_total: int = 3) -> str:
+    """At most `max_total` echo suffixes per reply: one history
+    keyword (the thread's topic) plus current-turn keywords — a
+    turn that names two or three things must be seen to hear them
+    (C2T3: "rang" AND "neela"; C19T3: "subah", "khaali" AND
+    "maidan"). The history keyword takes one slot, so the current
+    echo gets what is left. Switch turns get no echo at all. When
+    the reply already names a person from history, the history
+    echo is skipped (the memory is already proven in the reply)."""
+    if _is_switch_turn(message):
+        return text
+    _hist_fired = False
+    if history:
+        _named = _names_in_history(history)
+        if not any(n in text.lower() for n in _named):
+            kw = _history_echo_kw(text, message, history)
+            if kw:
+                text = _echo_keywords(text, lang, [kw],
+                                      salient_only=True, max_n=1)
+                _hist_fired = True
+    _max_cur = max_total - (1 if _hist_fired else 0)
+    if _max_cur <= 0:
+        return text
+    return _echo_keywords(text, lang, cur_echo_kws,
+                          salient_only=True, max_n=_max_cur)
+
+
 def compose_chat(message: str, lang: str, history: list | None = None,
                  kind: str = "chat", genre: str = "") -> str:
     """Compose a conversational reply. `kind` selects the special
@@ -1299,23 +1516,25 @@ def compose_chat(message: str, lang: str, history: list | None = None,
 
     def _with_echo(text: str) -> str:
         # Memory proof for the early-return kinds (dua / music /
-        # link / ...): the HISTORY keywords only, salient only.
-        # FC-051/FC-052 (2026-12-15): the old code echoed the
-        # CURRENT turn's salient keyword first — on a first turn
-        # that stapled the user's own just-said words onto the
-        # reply as "remembered" ("safar ki baat yaad rahegi" on a
-        # single-turn dua request, discipline CD2-LIST-11). A
-        # repeated topic is still memory (hist_kws now includes
-        # history keywords even when the current turn repeats them
-        # — C4T4 "interview"), so the history echo alone carries
-        # it, and a first turn gets no echo at all.
-        # Batch 1b: a switch turn gets NO echo at all (the reply
-        # must be only about the new topic), and the history echo
-        # is one natural sentence (max_n=1).
+        # link / ...): the HISTORY topic, chosen by thread (Batch 2
+        # echo-cap fix) — the anchor-thread selector first, and the
+        # earliest salient history keyword as fallback, so a memory
+        # turn answered by a fixed template (dua, Round 4 C4T4:
+        # the dua reply never mentioned "interview") still proves
+        # memory. One keyword only; a switch turn gets no echo.
         if _is_switch_turn(message):
             return text
-        return _echo_keywords(text, lang, hist_kws_echo,
-                              salient_only=True, max_n=1)
+        kw = _history_echo_kw(text, message, history)
+        if kw is None:
+            for k in hist_kws_echo:
+                if k.lower() in _ECHO_SALIENT \
+                        and k.lower() not in text.lower():
+                    kw = k
+                    break
+        if kw:
+            return _echo_keywords(text, lang, [kw],
+                                  salient_only=True, max_n=1)
+        return text
 
     if kind == "dua":
         dua = _pick(_lang_table(_DUA, lang), seed, offset)
@@ -1430,12 +1649,15 @@ def compose_chat(message: str, lang: str, history: list | None = None,
             _feel_echo = [k for k in cur_kws
                           if k.lower() in _ECHO_SALIENT
                           and k.lower() not in _feel_wl]
-            if _feel_echo:
-                _text = _echo_keywords(_text, lang, _feel_echo,
-                                       salient_only=True)
-            if history and not _is_switch_turn(message):
-                _text = _echo_keywords(_text, lang, hist_kws_echo,
-                                       salient_only=True, max_n=1)
+            # Batch 2 echo-cap fix: ONE history keyword (the
+            # thread's topic) + current-turn keywords, at most 3
+            # suffixes total — the old code ran the feel echo
+            # uncapped (up to 4 suffixes) AND the history echo, so
+            # C1T3 carried "ghar/kaam/ami/dard" and never mentioned
+            # "bukhaar".
+            if history or _feel_echo:
+                _text = _single_echo(_text, lang, message, history,
+                                     _feel_echo)
             return _text
 
     if kind == "opinion":
@@ -1455,28 +1677,10 @@ def compose_chat(message: str, lang: str, history: list | None = None,
         body = _pick(bodies, seed, offset).format(kw=kw)
     text = lead + " " + body
 
-    # The body already echoes the keyword; if a second current-turn
-    # keyword exists and is not yet in the reply, echo it too (a
-    # turn that names two things must be seen to hear both) — up to
-    # two of them, so a turn like "match ke baad chai, mausam bhi
-    # acha tha" echoes both "chai" AND "mausam" (Round 4 C3T4: the
-    # memory keyword "mausam" is the third current keyword).
-    # FC-051/FC-052 (2026-12-15): salient keywords only — filler
-    # words ("sirf", "tip", "cheeni", "dalni") never echo. The
-    # missing-check inside _echo_keywords skips keywords the
-    # lead/body already carries.
-    # Batch 1b: a switch turn skips BOTH echoes — the reply is
-    # only about the new topic (TS-01); the history echo is one
-    # natural sentence (max_n=1). ONE echo per reply: when the
-    # current-turn echo fires, the history echo is skipped — two
-    # memory sentences from two sources ("ghar wali baat... beta
-    # wali baat...", LH-07) read as a word list, not memory.
-    _switch = _is_switch_turn(message)
-    _before_echo = text
-    if len(cur_kws) > 1 and not _switch:
-        text = _echo_keywords(text, lang, _cur_echo, salient_only=True)
-    # History echo — the memory proof (earliest-first: the topic).
-    if history and not _switch and text == _before_echo:
-        text = _echo_keywords(text, lang, hist_kws_echo,
-                              salient_only=True, max_n=1)
-    return text
+    # Batch 2 echo-cap fix: ONE history keyword (the thread's
+    # topic) + at most ONE current-turn keyword. The old code let
+    # the current-turn echo fire first (up to 3 suffixes) and
+    # BLOCK the history echo, so C17T4 never mentioned "camera".
+    # A switch turn skips BOTH echoes — the reply is only about
+    # the new topic (TS-01); _single_echo enforces that.
+    return _single_echo(text, lang, message, history, _cur_echo)

@@ -191,16 +191,84 @@ def check_no_repeat(answer: str, language: str, history: list) -> bool:
     return True
 
 
+def check_intent_match(answer: str, intent: str, category: str,
+                       language: str, needs_clarification: bool,
+                       clarify_text: str | None) -> bool:
+    """Batch 2 pre-return verification (ANSWER_GENERATION.md): the
+    answer shape must match the intent.
+      - A conversational reply (chat / greeting / praise /
+        acknowledgement / capability / self-features / identity)
+        must NEVER carry a research source line or a dump marker —
+        that is the FC-105/FC-106 class: research leaking into a
+        casual reply.
+      - The generic clarify template is only a match when the
+        decision actually needed clarification; when a SPECIFIC
+        clarification was computed, the generic template is a
+        mismatch (the specific question should have ridden the
+        reply)."""
+    _conversational_intents = {
+        "chat", "greeting", "praise", "acknowledge", "dua",
+        "capability_question", "diagram_request", "coding_request",
+        "clarification_request", "self_features", "identity_maker",
+        "identity_mission", "identity_name", "identity",
+        "language_switch", "repeat_request", "sarcasm",
+    }
+    if intent in _conversational_intents or category in (
+            "CASUAL_CONVERSATION", "GREETING", "IDENTITY"):
+        low = answer.lower()
+        for marker in ("(source:", "(zariya:", "(ذریعہ:",
+                       "ke bare mein ye maloomat mili",
+                       "کے بارے میں معلومات", "sources mention",
+                       "the sources"):
+            if marker in low:
+                return False
+    _clarify_templates = {
+        phrases.clarify(language).strip(),
+        phrases.clarify("ur-Latn").strip(),
+        phrases.clarify("en").strip(),
+    }
+    if answer.strip() in _clarify_templates:
+        # The generic clarify template only matches a turn that
+        # needed clarification and had no specific question.
+        if clarify_text:
+            return False
+        if not needs_clarification:
+            return False
+    return True
+
+
+def check_completeness(answer: str, claim: str | None,
+                       origin: str) -> bool:
+    """Batch 2 pre-return verification: a factual answer-shape
+    reply must contain the claim it asserts. A research/KB answer
+    whose claim (name / amount) never appears in the rendered text
+    is incomplete — the render dropped the fact. No claim means
+    nothing to check (pools and computed answers without a claim
+    pass). Numbers are compared label-insensitively, like the
+    contradiction check."""
+    if not claim or origin in ("conversational", "honest"):
+        return True
+    if claim.lower() in answer.lower():
+        return True
+    nums = re.findall(r"\d[\d,]*\.?\d*", claim)
+    if nums:
+        ans = answer.replace(",", "")
+        return all(n.replace(",", "") in ans for n in nums)
+    return False
+
+
 def check(answer: str, *, question: str, language: str, category: str,
           confidence: str, sources: list, origin: str,
           conversational: bool = False, score: float | None = None,
           evidence: str | None = None, claim: str | None = None,
-          history: list | None = None):
+          history: list | None = None,
+          intent: str | None = None, needs_clarification: bool = False,
+          clarify_text: str | None = None):
     """Run all checks. Returns (passed, failed_check, gap).
 
     failed_check is one of: language_purity, relevance,
-    no_invention, no_echo, no_contradiction, no_repeat — or None
-    when passed.
+    no_invention, no_echo, no_contradiction, no_repeat,
+    intent_match, completeness — or None when passed.
     gap is "language_gap" when a factual answer stayed English for a
     non-English request (measured, not a failure)."""
     ok, gap = check_language_purity(answer, language, conversational)
@@ -216,4 +284,10 @@ def check(answer: str, *, question: str, language: str, category: str,
         return False, "no_contradiction", None
     if not check_no_repeat(answer, language, history or []):
         return False, "no_repeat", None
+    if intent is not None and not check_intent_match(
+            answer, intent, category, language,
+            needs_clarification, clarify_text):
+        return False, "intent_match", None
+    if not check_completeness(answer, claim, origin):
+        return False, "completeness", None
     return True, None, gap

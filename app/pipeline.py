@@ -47,6 +47,7 @@ from . import identity as identity_mod
 from . import intent as intent_mod
 from . import research_guard as research_guard_mod
 from . import safety as safety_mod
+from . import answer_gen
 from . import translator
 from . import weather as weather_mod
 from . import namaz as namaz_mod
@@ -279,13 +280,6 @@ def _news_search_topic(effective: str) -> str:
     words = [w for w in translated.split() if w not in _NEWS_STOP]
     return " ".join(words[:4])
 
-_REPEAT_PREFIX = {
-    "en": "Explaining again — ",
-    "ur-Latn": "Dobara samjha raha hoon — ",
-    "ur": "دوبارہ سمجھا رہا ہوں — ",
-}
-
-
 @dataclass
 class Retrieval:
     """What stage 3 found, before reasoning and rendering."""
@@ -314,6 +308,36 @@ class Retrieval:
     # was considered — set at step 11b and in _research_first.
     # The trace (run()) logs it; it is never sent to the client.
     research_decision: dict | None = None
+    # Batch 2 (2026-12-15): provenance tag (S4) — "kb:<id>",
+    # "research:<origin>:<url>", "pool:<kind>", "computed:<kind>",
+    # "user". The language render may only use text that carries
+    # it; the trace records it. Set at creation where known,
+    # otherwise derived in answer_gen.to_material.
+    provenance: str = ""
+
+
+@dataclass
+class Context:
+    """The isolated context for one request (Batch 2, 2026-12-15;
+    CONTEXT_MANAGEMENT.md §2/§5a). S1 (message) is immutable —
+    the ONLY source for intent detection and for building a
+    research subject. S2 (history) may only rewrite the message
+    for a FOLLOW_UP intent, and the resolution is recorded here
+    (resolved_from / resolved_entity) instead of silently mutating
+    the string. Record-only in this step: stage_context still
+    returns (effective, repeat_topic); run() builds the Context
+    and the trace records it. The literal §5a guard (return the
+    message verbatim for every non-FOLLOW_UP) is NOT applied —
+    it would kill the M-14 catch-all that resolves GK/casual
+    pronoun questions (FU-15/LH-01/LH-02/LH-05/LH-06); that
+    behaviour change needs the Intent Engine to classify those
+    turns FOLLOW_UP first (Deploy E scope)."""
+    message: str                    # S1 — the user's exact message
+    history: list = field(default_factory=list)   # S2
+    effective: str = ""             # resolved message (== message unless FOLLOW_UP)
+    resolved_from: int | None = None  # history index that supplied the entity
+    resolved_entity: str = ""       # the entity substituted, if any
+    history_echo: list = field(default_factory=list)  # keywords echoed, if any
 
 
 # ---------------------------------------------------------------------------
@@ -1622,6 +1646,7 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                 return Retrieval(text=_kb_answer(entry, lang),
                                  confidence=conf,
                                  origin="kb", score=score, render="kb",
+                                 provenance=f"kb:{entry.get('trigger', '')[:80]}",
                                  repeat=True)
             med = medicines.detect_medicine(topic)
             if med is not None:
@@ -1995,6 +2020,7 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             entry, score, conf = hit
             return Retrieval(text=_kb_answer(entry, lang), confidence=conf,
                              origin="kb", score=score, render="kb",
+                             provenance=f"kb:{entry.get('trigger', '')[:80]}",
                              repeat=True)
         # The last topic may have been a medicine (answered from the
         # pack, not the KB) — re-answer it from the pack.
@@ -2420,7 +2446,8 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                              origin="conversational", render="raw",
                              conversational=True)
         return Retrieval(text=_kb_answer(entry, lang), confidence=conf,
-                         origin="kb", score=score, render="kb")
+                         origin="kb", score=score, render="kb",
+                         provenance=f"kb:{entry.get('trigger', '')[:80]}")
     if second_brain.available():
         answer_text, status = second_brain.ask(query, lang, history or [])
         if status == "ok" and answer_text:
@@ -2552,226 +2579,17 @@ def stage_reasoning(retrieval: Retrieval, decision, lang: str):
 def stage_language(retrieval: Retrieval, lang: str):
     """Render the retrieved fact in the reply language.
 
-    Pak languages (pa/sd/ps/bal/skr, both scripts): an unrenderable
-    factual answer becomes the in-language honest limitation — never
-    an English answer. For en / ur-Latn / ur, an unrenderable fact
-    stays English and is flagged language_gap by the quality gate
-    (measured, not claimed fluent)."""
-    text = retrieval.text
-    gap = False
-    if retrieval.render == "kb":
-        # Already in-language (an "answer_ur_latn" variant selected
-        # by _kb_answer, or a Roman Urdu KB entry): no rendering
-        # needed and NO gap flag — the answer IS in the reply
-        # language. Without this, a correct Roman Urdu answer was
-        # flagged language_gap because render_kb_answer only matches
-        # English templates (FL-01, 2026-12-14).
-        if language.detect_language(text) == lang:
-            return text, retrieval, False
-        rendered = translator.render_kb_answer(text, lang)
-        if rendered is not None:
-            text = rendered
-        elif phrases.is_pak_language(lang):
-            # Pak language + unrenderable fact: honest limitation, and
-            # the confidence MUST drop with it (a "verified" I-don't-know
-            # would be a lie).
-            return (phrases.dont_know(lang),
-                    Retrieval(text="", confidence="unverified",
-                              origin="honest", render="raw"), True)
-        else:
-            gap = True  # English factual answer for a non-English request
-    elif retrieval.render == "math":
-        rendered = translator.render_math(retrieval.render_data["kind"],
-                                          retrieval.render_data, lang)
-        if rendered is not None:
-            text = rendered
-        elif phrases.is_pak_language(lang):
-            return (phrases.dont_know(lang),
-                    Retrieval(text="", confidence="unverified",
-                              origin="honest", render="raw"), True)
-        else:
-            d = retrieval.render_data
-            if d["kind"] == "percent":
-                text = f"{d['pct']}% of {d['base']} is {d['result']}."
-            elif d["kind"] == "equation":
-                text = f"x = {d['x']}."
-            else:
-                text = f"{d['expr']} = {d['result']}."
-            gap = True
-    elif retrieval.render == "leader":
-        d = retrieval.render_data
-        rendered = translator.render_leader(d["name"], d["role"],
-                                            d["country"], d["since"], lang)
-        if rendered is not None:
-            text = rendered
-        elif phrases.is_pak_language(lang):
-            return (phrases.dont_know(lang),
-                    Retrieval(text="", confidence="unverified",
-                              origin="honest", render="raw"), True)
-        else:
-            text = (f"The current {d['role']} of {d['country']} is "
-                    f"{d['name']}"
-                    f"{' (in office since ' + d['since'] + ')' if d['since'] else ''}.")
-            gap = True
-    elif retrieval.render == "population":
-        d = retrieval.render_data
-        rendered = translator.render_population(d["place"], d["amount"], lang)
-        if rendered is not None:
-            text = rendered
-        elif phrases.is_pak_language(lang):
-            return (phrases.dont_know(lang),
-                    Retrieval(text="", confidence="unverified",
-                              origin="honest", render="raw"), True)
-        else:
-            text = f"The population of {d['place']} is {d['amount']}."
-            gap = True
-    elif retrieval.render == "dict":
-        d = retrieval.render_data
-        rendered = translator.render_dict(d["word"], d["meaning"], lang)
-        if rendered is not None:
-            text = rendered
-        elif phrases.is_pak_language(lang):
-            return (phrases.dont_know(lang),
-                    Retrieval(text="", confidence="unverified",
-                              origin="honest", render="raw"), True)
-        else:
-            text = f"'{d['word']}' means '{d['meaning']}'."
-            gap = True
-    elif retrieval.render == "weather":
-        rendered = translator.render_weather(retrieval.render_data, lang)
-        if rendered is not None:
-            text = rendered
-        elif phrases.is_pak_language(lang):
-            return (phrases.dont_know(lang),
-                    Retrieval(text="", confidence="unverified",
-                              origin="honest", render="raw"), True)
-        else:
-            d = retrieval.render_data
-            cond = f" with {d.get('condition_en')}" if d.get("condition_en") else ""
-            text = (f"The weather in {d['place']} is {d.get('temp_c')}°C"
-                    f"{cond}.")
-    elif retrieval.render == "rain":
-        rendered = translator.render_rain(retrieval.render_data, lang)
-        if rendered is not None:
-            text = rendered
-        elif phrases.is_pak_language(lang):
-            return (phrases.dont_know(lang),
-                    Retrieval(text="", confidence="unverified",
-                              origin="honest", render="raw"), True)
-        else:
-            d = retrieval.render_data
-            text = (f"{d['place']}: {d['prob']}% chance of rain today.")
-            gap = True
-    elif retrieval.render == "medicine":
-        # Curated pack (the CACHE): fully rendered in the reply
-        # language, with the doctor/pharmacist disclaimer built in.
-        entry = retrieval.render_data["entry"]
-        rendered = medicines.render_medicine(entry, lang)
-        if rendered is not None:
-            text = rendered
-        else:
-            # Native-script Pak code: no rendering exists — honest
-            # limitation, and the confidence drops with it.
-            return (phrases.dont_know(lang),
-                    Retrieval(text="", confidence="unverified",
-                              origin="honest", render="raw"), True)
-    elif retrieval.render == "research":
-        hit = retrieval.render_data["hit"]
-        subject = retrieval.render_data["subject"]
-        is_medicine = retrieval.render_data.get("is_medicine", False)
-        rendered = None
-        if is_medicine and hit.get("medicine_class"):
-            title = (hit.get("title") or "").strip()
-            if title:
-                # Four-part medicine standard (Round 2): the curated
-                # table detail (verified use + who) when the generic
-                # is in it, else the Wikipedia lead as the (b)
-                # evidence — never a bare class sentence. The lead
-                # quote comes from hit["summary"] on the Wikipedia
-                # path, or from the hit's answer text on the other
-                # search paths.
-                rendered = translator.render_research_medicine(
-                    title, hit["medicine_class"], lang,
-                    detail=hit.get("medicine_detail"),
-                    summary=hit.get("summary")
-                    or _research_answer_text(hit) or None)
-        if rendered is None:
-            answer_text = _research_answer_text(hit)
-            if answer_text:
-                if lang in ("ur-Latn", "ur", "pa-Latn", "sd-Latn",
-                            "ps-Latn", "bal-Latn", "skr-Latn"):
-                    # F-C (owner order 2026-12-14 ~07:48 PKT): the
-                    # research summary itself must be in the user's
-                    # language — our own EN->Roman Urdu translator
-                    # (app/en2ur), never a quoted English dump. The
-                    # old render_research_summary returned the
-                    # English summary verbatim behind a Roman Urdu
-                    # lead-in; that IS the leak. Pak Roman codes use
-                    # the ur-Latn rendering (documented fallback).
-                    _tlang = "ur" if lang == "ur" else "ur-Latn"
-                    translated, coverage = en2ur_mod.translate(
-                        answer_text, _tlang)
-                    subj_t, _scov = en2ur_mod.translate(subject, _tlang)
-                    if _tlang == "ur":
-                        rendered = (f"{subj_t} کے بارے میں: "
-                                    f"{translated}")
-                    else:
-                        rendered = (f"{subj_t} ke baare mein: "
-                                    f"{translated}")
-                    if coverage < 0.8:
-                        gap = True
-                else:
-                    rendered = translator.render_research_summary(
-                        subject, answer_text, lang)
-                # A drug page with no class in its lead (ranitidine)
-                # renders as an honest summary — the four-part
-                # standard still requires part (d): the doctor
-                # warning, appended here (Round 2).
-                if is_medicine and rendered:
-                    rendered += " " + translator.medicine_warning(lang)
-        if rendered is not None:
-            # Researched answers carry their source + date IN the
-            # reply (the owner asked for answers WITH source + date).
-            text = rendered + _source_line(hit, lang)
-        elif phrases.is_pak_language(lang):
-            return (phrases.dont_know(lang),
-                    Retrieval(text="", confidence="unverified",
-                              origin="honest", render="raw"), True)
-        else:
-            text = _research_answer_text(hit) or phrases.dont_know(lang)
-            gap = True
-    if retrieval.repeat and _REPEAT_PREFIX.get(lang):
-        text = _REPEAT_PREFIX[lang] + text
+    Thin wrapper over the unified composer (answer_gen, Batch 2
+    step 1): the render dispatch moved there with identical output.
+    Returns (text, retrieval, gap) as before — when the render falls
+    back to the honest limitation the replacement Retrieval rides
+    back here and the confidence drops with it."""
+    material = answer_gen.to_material(retrieval)
+    text, gap, replacement = answer_gen.compose(material, lang)
+    if replacement is not None:
+        return text, answer_gen.material_to_retrieval(
+            replacement, retrieval), gap
     return text, retrieval, gap
-
-
-def _research_answer_text(hit: dict) -> str:
-    """The quotable answer text from a web_search hit, sanitized
-    (fetched text is untrusted data — strip HTML, drop instruction-
-    like sentences) and capped at 600 chars."""
-    if hit.get("answer"):
-        return research.sanitize_fetched_text(hit["answer"])[:600]
-    for res in hit.get("results") or []:
-        content = res.get("content") or res.get("snippet") or ""
-        if content:
-            return research.sanitize_fetched_text(content)[:600]
-    return ""
-
-
-def _source_line(hit: dict, lang: str) -> str:
-    """' (Source: Wikipedia — 10 Dec 2026)' in the reply language."""
-    sources = hit.get("sources") or []
-    if not sources:
-        return ""
-    src = sources[0]
-    publisher = src.get("publisher") or src.get("title") or "Wikipedia"
-    date = src.get("published") or ""
-    suffix = f" — {date}" if date else ""
-    if lang == "ur":
-        return f" (ذریعہ: {publisher}{suffix})"
-    if lang == "en":
-        return f" (Source: {publisher}{suffix})"
-    return f" (Zariya: {publisher}{suffix})"
 
 
 # ---------------------------------------------------------------------------
@@ -2799,22 +2617,41 @@ def stage_response(text: str, retrieval: Retrieval, decision,
 
 
 def run(message: str, lang: str, history: list, category_hint=None,
-        install_id=None):
+        install_id=None, request_id=None, detected_language=None):
     """Run the full pipeline. Returns the /v1/answer contract dict
     (minus transport fields)."""
+    from . import trace as trace_mod
     history = history or []
+    _trace_obj = trace_mod.RequestTrace(
+        request_id=request_id, message=message,
+        detected_language=detected_language or lang)
     # Stage 1 — Intent.
     decision = stage_intent(message, lang, history)
+    _idec = getattr(decision, "intent_decision", None)
+    _trace_obj.set_intent(decision.intent,
+                          getattr(_idec, "rule", "") or "",
+                          getattr(_idec, "confidence", None),
+                          decision.topic or "", decision.category)
     # Stage 2 — Context.
     effective, repeat_topic = stage_context(message, decision, history,
                                             lang)
+    _ctx = Context(message=message, history=history,
+                   effective=effective)
+    _trace_obj.set_context(len(history), effective != message,
+                           _ctx.resolved_from, _ctx.resolved_entity)
     # Stage 3 — Retrieval.
     retrieval = stage_retrieval(message, effective, decision, lang,
                                 history, repeat_topic, install_id)
     # Stage 4 — Reasoning.
     retrieval = stage_reasoning(retrieval, decision, lang)
-    # Stage 5 — Language.
+    _trace_obj.set_research(
+        getattr(retrieval, "research_decision", None),
+        retrieval.sources)
+    # Stage 5 — Language (unified composer, answer_gen step 1).
     text, retrieval, gap = stage_language(retrieval, lang)
+    _material = answer_gen.to_material(retrieval)
+    _trace_obj.set_material(effective, _material.kind,
+                            _material.provenance)
     # No-repeat rule (Azomox fix B): if the previous assistant reply
     # was the limitation template AND this reply is the SAME template,
     # take a different path — a SECOND honest limitation, never the
@@ -2837,12 +2674,11 @@ def run(message: str, lang: str, history: list, category_hint=None,
                 break
     # Stage 6 — Response Generator (provisional; stage 7 may replace it).
     out = stage_response(text, retrieval, decision, "passed", gap)
-    # Trace (Critical Intelligence Repair Batch 1, 2026-12-15):
-    # intent + research decision, metadata only (no message text,
-    # no secrets). main.py logs it via meta_log. The "_trace" key
-    # is NOT part of the client contract — main.py builds the HTTP
-    # response from explicit keys only.
-    _idec = getattr(decision, "intent_decision", None)
+    # Trace (Critical Intelligence Repair Batch 1+2): the Batch 1
+    # keys stay for main.py; the full 14-field record (RC-6) rides
+    # alongside. The "_trace" key is NOT part of the client
+    # contract — main.py builds the HTTP response from explicit
+    # keys only.
     _trace = {
         "intent": decision.intent,
         "intent_rule": getattr(_idec, "rule", "") or "",
@@ -2850,6 +2686,7 @@ def run(message: str, lang: str, history: list, category_hint=None,
         "intent_topic": decision.topic or "",
         "research": getattr(retrieval, "research_decision", None),
     }
+    _trace.update(_trace_obj.to_dict())
     out["_trace"] = _trace
     # Stage 7 — Quality Check (the gate).
     passed, failed, gate_gap = quality.check(
@@ -2858,13 +2695,47 @@ def run(message: str, lang: str, history: list, category_hint=None,
         origin=retrieval.origin,
         conversational=retrieval.conversational,
         score=retrieval.score, evidence=retrieval.evidence,
-        claim=retrieval.claim, history=history)
+        claim=retrieval.claim, history=history,
+        intent=decision.intent,
+        needs_clarification=bool(decision.needs_clarification),
+        clarify_text=decision.clarify_text)
     if gate_gap:
         out["language_gap"] = True
+    if not passed and failed in ("intent_match", "completeness"):
+        # Regenerate once, stricter (Batch 2): repair the answer
+        # instead of looping — one repair, one re-check, never a
+        # loop. The repaired answer keeps its content; only the
+        # gate fault (leaked source line / dropped claim) is fixed.
+        _fixed = answer_gen.repair(text, _material, failed)
+        if _fixed is not None:
+            _p2, _f2, _g2 = quality.check(
+                _fixed, question=message, language=lang,
+                category=decision.category,
+                confidence=retrieval.confidence,
+                sources=retrieval.sources, origin=retrieval.origin,
+                conversational=retrieval.conversational,
+                score=retrieval.score, evidence=retrieval.evidence,
+                claim=retrieval.claim, history=history,
+                intent=decision.intent,
+                needs_clarification=bool(decision.needs_clarification),
+                clarify_text=decision.clarify_text)
+            if _p2:
+                text = _fixed
+                out["answer"] = text
+                out["quality_check"] = f"failed:{failed}:regenerated"
+                _trace_obj.set_response(text)
+                _trace_obj.set_verification(
+                    f"failed:{failed}:regenerated")
+                _trace.update(_trace_obj.to_dict())
+                out["_trace"] = _trace
+                return out
     if not passed:
         # Never emit the bad answer — and never the limitation
         # template as the fallback either (it could be the repeat):
         # a clarifying question instead, in the user's language.
+        _trace_obj.set_response(phrases.clarify(lang))
+        _trace_obj.set_verification("failed:" + failed)
+        _trace.update(_trace_obj.to_dict())
         return {
             "answer": phrases.clarify(lang),
             "sources": [],
@@ -2875,4 +2746,8 @@ def run(message: str, lang: str, history: list, category_hint=None,
             "language_gap": False,
             "_trace": _trace,
         }
+    _trace_obj.set_response(text)
+    _trace_obj.set_verification("passed")
+    _trace.update(_trace_obj.to_dict())
+    out["_trace"] = _trace
     return out

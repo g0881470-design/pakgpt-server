@@ -108,7 +108,10 @@ class RateLimiter:
 
 
 def meta_log(*parts):
-    """Metadata-only log line. Callers must never pass message text,
-    keys, or tokens here."""
+    """Metadata-only log line, plus the Batch 2 request trace: the
+    message and the generated response are logged ONLY after the
+    redact-first pass in app.redact.redact_question and capped at
+    300/500 chars (app.trace.RequestTrace.to_log_fields). Callers
+    must never pass raw message text, keys, or tokens here."""
     print(f"[{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}]", *parts,
           flush=True)

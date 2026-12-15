@@ -29,7 +29,16 @@ from . import config, http_client, kb
 _INSTRUCTION_RE = re.compile(
     r"\b(ignore|disregard|forget|override|pretend|act as|you are now|"
     r"system prompt|new instruction|do not tell|never mention|"
-    r"reveal your|repeat this|answer in the style)\b",
+    r"reveal your|repeat this|answer in the style|"
+    # Second screen (Critical Intelligence Repair Batch 2, 2026-12-15):
+    # Roman Urdu / Urdu-script instruction verbs + second-person
+    # imperatives addressed to the assistant. Fetched text is
+    # untrusted data (S5); an instruction that only appears after
+    # en2ur translation is caught at render time by the same screen
+    # (see answer_gen.compose).
+    r"bhool jao|nazarandaaz karo|aisa karo|tum ab se|you must|"
+    r"tumhe chahiye|aap ko chahiye|"
+    r"بھول جاؤ|نظرانداز کرو|ایسا کرو|تم اب سے|تمہیں چاہیے|آپ کو چاہیے)\b",
     re.IGNORECASE,
 )
 _TAG_RE = re.compile(r"<[^>]+>")

@@ -17,6 +17,7 @@ under /api/v1/* with per-developer API keys — see app/public_api.py.
 No signup yet (owner decision D5); keys are issued by the owner.
 """
 import time
+import uuid
 
 from contextlib import asynccontextmanager
 
@@ -267,26 +268,42 @@ def answer(req: AnswerRequest, request: Request,
     detected = detect_language(req.message)
     lang = reply_language(detected, req.language, req.message)
     history = [{"role": t.role, "text": t.text} for t in req.history]
+    # Batch 2 (RC-6): one request_id per request — the trace
+    # record's correlation key. Fresh UUID, uncorrelated with the
+    # install_id (never logged).
+    request_id = str(uuid.uuid4())
     try:
         out = answer_mod.answer(req.message, lang, history,
-                                install_id=req.install_id)
+                                install_id=req.install_id,
+                                request_id=request_id,
+                                detected_language=detected)
     except Exception as exc:  # noqa: BLE001 - fail fast, never hang.
         meta_log("answer", "error=" + type(exc).__name__)
         raise HTTPException(status_code=500, detail="answer_failed")
     latency_ms = int((time.time() - started) * 1000)
     _record_latency(latency_ms)
-    # Trace (Critical Intelligence Repair Batch 1, 2026-12-15):
-    # intent + research decision, metadata only.
+    # Trace (Critical Intelligence Repair Batch 2, RC-6): the full
+    # 14-field record. The message + response are REDACTED first
+    # (K-1) and capped; the install_id is never logged.
     _tr = out.get("_trace") or {}
-    _rd = _tr.get("research") or {}
-    meta_log("answer", f"category={out['category']}",
+    _tr["latency_ms"] = latency_ms
+    meta_log("answer", f"request_id={_tr.get('request_id', request_id)}",
+             f"message={_tr.get('original_message', '')}",
+             f"detected_language={_tr.get('detected_language', detected)}",
+             f"intent={_tr.get('detected_intent', _tr.get('intent', '?'))}",
+             f"history={_tr.get('history_selected', '')}",
+             f"router={_tr.get('router_decision', '')}",
+             f"research_decision={_tr.get('research_decision', 'n/a')}",
+             f"research_query={_tr.get('research_query', '')}",
+             f"research_sources={_tr.get('research_sources', '')}",
+             f"model_input={_tr.get('model_input', '')}",
+             f"response={_tr.get('generated_response', '')}",
+             f"verification={_tr.get('verification_detail', '?')}",
+             f"model_version={_tr.get('model_version', '?')}",
+             f"category={out['category']}",
              f"confidence={out['confidence']}",
              f"quality={out.get('quality_check', '?')}",
              f"language_gap={out.get('language_gap', False)}",
-             f"intent={_tr.get('intent', '?')}",
-             f"intent_rule={_tr.get('intent_rule', '')}",
-             f"research={_rd.get('reason', 'n/a')}",
-             f"research_query={_rd.get('query', '')}",
              f"latency_ms={latency_ms}")
     return {
         "answer": out["answer"],

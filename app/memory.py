@@ -498,6 +498,38 @@ def _history_candidates(message: str, history: list) -> list:
     return found
 
 
+# Same-message person referent (Batch 2, 2026-12-15): a
+# person-directed pronoun ("us ke liye", "us ko", "us se") whose
+# person is named BEFORE it in the same message is not dangling —
+# "mere dost ki shaadi ... us ke liye tohfa" (C16T2): "us" is the
+# friend, named in the same sentence. Clarifying "kis ki baat kar
+# rahe hain?" there is a mis-clarification. A bare possessive
+# ("us ki price") is NOT covered — the person is not the
+# referent there, so it still clarifies.
+_SAME_MSG_PERSON_RE = re.compile(
+    r"\b(mer[aei]|meray|apn[aei]|hamar[aei]|tumhar[aei]|us\s?k[aei]|"
+    r"is\s?k[aei])\s+"
+    r"(dost|saheli|ami|abu|abbu|bhai|behen|behna|beta|beti|chacha|"
+    r"chachi|mama|mami|dada|dadi|nana|nani|ustad|teacher|boss|"
+    r"shohar|biwi|saas|sasur|bhabhi|devar|nand|yaar|banda|larka|"
+    r"larki|aadmi|aurat|bacha|bachi)\b",
+    re.IGNORECASE)
+_PERSON_DIRECTED_RE = re.compile(
+    r"\b(us ke liye|uske liye|us ko|usko|us se|usse|"
+    r"us ka naam|uska naam|us ki shaadi|uski shaadi)\b",
+    re.IGNORECASE)
+
+
+def _same_message_person(message: str) -> bool:
+    """True when a person-directed pronoun in the message points
+    at a person named before it IN the same message."""
+    dm = _PERSON_DIRECTED_RE.search(message or "")
+    if not dm:
+        return False
+    pm = _SAME_MSG_PERSON_RE.search(message or "")
+    return pm is not None and pm.start() < dm.start()
+
+
 def dangling_pronoun_question(message: str, lang: str,
                               history: list) -> str | None:
     """M-16: the clarification question for a dangling pronoun, or
@@ -514,6 +546,11 @@ def dangling_pronoun_question(message: str, lang: str,
     if not _REFERENCE_RE.search(message):
         return None
     if not _QUESTION_WORDS.search(message):
+        return None
+    # Same-message referent (Batch 2, 2026-12-15): the pronoun
+    # points at a person named in this very message (C16T2) —
+    # nothing is dangling, so there is nothing to clarify.
+    if _same_message_person(message):
         return None
     cands = _history_candidates(message, history)
     kind = _pronoun_kind(message)
