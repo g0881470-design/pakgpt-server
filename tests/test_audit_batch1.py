@@ -191,6 +191,85 @@ def test_engine_keeps_language_as_topic():
     assert d.category == "EDUCATIONAL" and d.intent == "learn_request"
 
 
+# --- Batch 1b: two pre-existing live fails (Dec 14 snapshots) ----
+
+def test_taza_khabar_detects_roman_urdu():
+    # FL-02 Q53-V3: "Taza khabar batao" detected ps-Latn because
+    # the Pashto phrase "za kha" matched INSIDE "taZA KHAbar" —
+    # a raw-substring accident. Multi-word markers now need word
+    # boundaries, so the news ask detects Roman Urdu and the news
+    # step renders Roman Urdu headlines, never English ones.
+    from app.language import detect_language
+    assert detect_language("Taza khabar batao") == "ur-Latn"
+
+
+def test_english_pronoun_followup_resolves():
+    # FC-046 EN-01: "Where is he now?" (Imran Khan history) never
+    # scored FOLLOW_UP — "he"/"she"/"they" were missing from the
+    # reference words and the resolver, so the research subject
+    # became "he now" and returned a song album.
+    from app.router import route as _route
+    from app.pipeline import stage_context as _stage
+    hist = [{"role": "user", "text": "Who is Imran Khan?"},
+            {"role": "assistant",
+             "text": "Imran Khan — the former cricketer who led "
+                     "Pakistan to win the 1992 Cricket World Cup, "
+                     "and later became the Prime Minister of "
+                     "Pakistan (2018–2022)."},
+            {"role": "user", "text": "Who is his son?"},
+            {"role": "assistant",
+             "text": "I don't have the answer to this yet."}]
+    d = _route("Where is he now?", "en", hist)
+    assert d.category == "FOLLOW_UP"
+    eff, _rep = _stage("Where is he now?", d, hist)
+    assert "Imran Khan" in eff
+    # The no-pronoun guard still holds (FL-03 Q10).
+    assert _route("Phir kya hua?", "ur-Latn", hist).category \
+        == "CASUAL_CONVERSATION"
+
+
+def test_research_guard_uses_resolved_message():
+    # TSB-03: a switch-back rewrite ("wapas train ki baat...") is
+    # a recorded resolution — the guard must build the query from
+    # the RESOLVED message, not the original. Before this fix the
+    # query was "wapas train baat us" ("us" read as United States
+    # by the search engine) and the answer came back as American
+    # rail content.
+    from app import research_guard as _rg
+    d = _rg.decide_research(intent="question",
+                            category="GENERAL_KNOWLEDGE",
+                            message="wapas train ki baat karte hain "
+                                    "— us train mein sab se sasti "
+                                    "class kaun si hai?",
+                            effective="train train mein sab se sasti "
+                                      "class kaun si hai?",
+                            kb_missed=True, history_resolved=False)
+    assert d.allowed
+    assert "wapas" not in d.query and "us" not in d.query.split()
+    assert "train" in d.query
+
+
+def test_tsb03_train_cheapest_class_from_kb():
+    # The cheapest-train-class fact now lives in the KB, so the
+    # topic-switch-back answer never goes to the research lottery.
+    from app.pipeline import run as _run
+    hist = [{"role": "user",
+             "text": "Rawalpindi jaane wali train ka ticket kitne "
+                     "ka hota hai?"},
+            {"role": "assistant",
+             "text": "Ticket ki qeemat class par depend karti hai, "
+                     "AC class mehengi hoti hai."},
+            {"role": "user", "text": "ab mujhe aik kahani sunao."},
+            {"role": "assistant",
+             "text": "Aik dafa aik badshah tha jo apni riaya se "
+                     "bohat pyar karta tha..."}]
+    out = _run("wapas train ki baat karte hain — us train mein sab "
+               "se sasti class kaun si hai?", "ur-Latn", hist)
+    ans = (out.get("answer") or "").lower()
+    assert "economy" in ans and "sasti" in ans, out.get("answer")
+    assert "badshah" not in ans and "kahani" not in ans
+
+
 # --- Research guard unit tests -----------------------------------------
 
 DENY_CASES = [

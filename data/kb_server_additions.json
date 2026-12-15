@@ -9733,5 +9733,15 @@
   "trigger": "explain what an ai model is",
   "answer": "An AI model is a mathematical function trained on data that learns to map inputs to outputs, functioning as a sophisticated pattern-recognition engine. It adjusts internal parameters to make predictions, generate content, or make decisions based on learned patterns from data.",
   "answer_ur_latn": "AI model aik mathematical function hai jo data par train hota hai aur inputs ko outputs mein badalna seekhta hai. Ye patterns pehchan kar predictions karta hai, content banata hai ya faisle karta hai, data se seekhe hue patterns ki bunyaad par."
+ },
+ {
+  "trigger": "train mein sab se sasti class",
+  "answer": "The cheapest class on the train is Economy class. After it come AC Standard, then AC Business and AC Sleeper, which cost more than Economy.",
+  "answer_ur_latn": "Train mein sab se sasti class Economy class hoti hai. Is ke baad AC Standard, phir AC Business aur AC Sleeper aate hain, jo Economy se mehenge hote hain."
+ },
+ {
+  "trigger": "train ki sab se sasti class kaun si hai",
+  "answer": "The cheapest class on the train is Economy class. After it come AC Standard, then AC Business and AC Sleeper, which cost more than Economy.",
+  "answer_ur_latn": "Train mein sab se sasti class Economy class hoti hai. Is ke baad AC Standard, phir AC Business aur AC Sleeper aate hain, jo Economy se mehenge hote hain."
  }
 ]

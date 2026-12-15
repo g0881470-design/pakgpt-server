@@ -235,7 +235,12 @@ def _score_roman_pak(words: list, text_lower: str) -> dict:
         hits = 0
         for m in markers:
             if " " in m:
-                if m in text_lower:
+                # Word-boundary match, never a raw substring: the
+                # Pashto phrase "za kha" matched inside "taZA KHAbar"
+                # ("Taza khabar batao" detected ps-Latn on an
+                # accident, FL-02 Q53-V3, 2026-12-15) and flipped a
+                # Roman Urdu news ask to English headlines.
+                if re.search(r"\b" + re.escape(m) + r"\b", text_lower):
                     hits += 1
             elif m in words:
                 hits += 1

@@ -388,7 +388,7 @@ def _norm_country(raw: str) -> str:
 
 
 _PRONOUNS_RE = re.compile(
-    r"\b(its|his|her|their|him|them|uska|uski|iska|iski|us ka|us ke|"
+    r"\b(its|his|her|their|him|them|he|she|they|uska|uski|iska|iski|us ka|us ke|"
     r"us ki|is ki|is ka|is ke|usko|isko|"
     # A3 §4 (2026-12-15): the respectful plural possessive family
     # "unka/unke/unki/unko/unse" — the pronoun every user uses for
@@ -775,7 +775,11 @@ def _resolve_followup(message: str, history: list) -> str:
     # crash (A3 §4: the new "is" lookahead branch tripped this).
     ref = (matched.group(1).lower()
            if matched and matched.group(1) else "")
-    is_person = ref in ("his", "her", "him", "their", "them", "uska",
+    is_person = ref in ("his", "her", "him", "their", "them",
+                        # Batch 1b (2026-12-15): "he"/"she"/"they"
+                        # are person pronouns (FC-046 EN-01).
+                        "he", "she", "they",
+                        "uska",
                         "uski", "us ka", "us ke",
                         # A3 §4: the respectful plural possessive
                         # family — "unki" is a person pronoun.
@@ -2444,8 +2448,17 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         _rdec = research_guard_mod.decide_research(
             intent=intent, category=category, message=message,
             effective=effective, kb_missed=True,
+            # A recorded resolution counts, whatever shape it took:
+            # repeat-topic, FOLLOW_UP, OR a stage_context rewrite
+            # (switch-back "wapas X ki baat", same-message topic).
+            # Without the effective!=message clause the guard built
+            # the query from the ORIGINAL message — for TSB-03 that
+            # was "wapas train baat us" ("us" = United States to the
+            # search engine) and the answer came back as American
+            # rail content. The resolved message IS the subject.
             history_resolved=(repeat_topic is not None
-                              or decision.category == "FOLLOW_UP"))
+                              or decision.category == "FOLLOW_UP"
+                              or effective != message))
         _rdec_record = {"allowed": _rdec.allowed,
                         "reason": _rdec.reason,
                         "query": _rdec.query, "intent": _rdec.intent,

@@ -2091,6 +2091,13 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     # real pronoun/reference ("us ki", "wahan", "it") or a
     # repeat-topic pattern scores here.
     _REFERENCE_WORDS = ["its", "his", "her", "their", "him", "them",
+                        # Batch 1b (2026-12-15): the subject pronouns
+                        # "he"/"she"/"they" were missing, so "Where is
+                        # he now?" (FC-046 EN-01, Imran Khan history)
+                        # never scored FOLLOW_UP and the resolver
+                        # never saw it — the research subject became
+                        # "he now" and returned a song album.
+                        "he", "she", "they",
                         "uska", "uski", "iska", "iski", "us ka", "us ke",
                         "us ki", "is ki", "is ka", "is ke", "yeh", "wo",
                         "that", "this", "it", "wahan", "wahaan",
@@ -2112,7 +2119,7 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         # the tie on category order (FC-046 Q103-V1, 2026-12-14: the
         # follow-up went to generic news instead of the Imran Khan
         # KB entry). The pronoun lead breaks the tie.
-        if re.match(r"^(wo|us|yeh|is|uska|uski|iska|iski)\b",
+        if re.match(r"^(wo|us|yeh|is|uska|uski|iska|iski|he|she|they)\b",
                     lower.strip()):
             scores["FOLLOW_UP"] += 1.0
     # A3 §4 slot-change ellipsis (2026-12-15): a short "Aur X?"

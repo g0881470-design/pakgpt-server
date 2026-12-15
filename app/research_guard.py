@@ -110,8 +110,16 @@ def decide_research(*, intent: str, category: str, message: str,
     # Check 4 — a distinctive, researchable subject. The subject
     # comes from the CURRENT message (S1); for a recorded follow-up
     # resolution it comes from the resolved (effective) message, and
-    # the trace records that source.
-    source_text = effective if history_resolved else message
+    # the trace records that source. A resolution is recorded
+    # whenever stage_context rewrote the message (effective !=
+    # message: switch-back, same-message topic, repeat-topic,
+    # follow-up) — NOT only when the caller sets history_resolved.
+    # Falling back to the original message here built "wapas train
+    # baat us" for TSB-03 (Batch 1b, 2026-12-15): "us" read as
+    # United States by the search engine, and the answer came back
+    # as American rail content.
+    resolved = history_resolved or (effective or "") != (message or "")
+    source_text = effective if resolved else message
     subject = extract_subject_checked(source_text)
     if not subject:
         return ResearchDecision(False, "denied_no_subject",
@@ -132,4 +140,5 @@ def decide_research(*, intent: str, category: str, message: str,
         "allowed_explicit" if explicit else "allowed_kb_miss_factual",
         query=subject, intent=intent,
         subject_source=("follow_up" if history_resolved
+                        else "resolved_message" if resolved
                         else "current_message"))
