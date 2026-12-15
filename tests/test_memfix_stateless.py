@@ -43,9 +43,13 @@ def test_delete_name():
 
 
 def test_delete_all_asks_confirmation_first():
+    # Batch 1c (2026-12-15): the 'sab' request turn emits NO
+    # action — it only asks the one confirmation question; the
+    # app clears on the turn-2 "clear_all" / "cancel_all" signal
+    # (DEL-A gate: an action on the request turn fails).
     out = memory_mod.detect_deletion("sab bhool jao", "ur-Latn", [])
     assert out is not None
-    assert out["action"] == "confirm_all_pending"
+    assert out["action"] is None
     assert "Sab kuch bhool jaun" in out["reply"]
 
 
@@ -217,7 +221,8 @@ def test_pipeline_delete_name():
 
 def test_pipeline_delete_all_confirmation():
     out = _run("sab bhool jao")
-    assert out.get("memory_action") == "confirm_all_pending"
+    # Batch 1c: no memory_action on the request turn — ask only.
+    assert out.get("memory_action") is None
     assert "Sab kuch bhool jaun" in out["answer"]
 
 

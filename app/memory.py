@@ -145,7 +145,12 @@ _REFERENCE_RE = re.compile(
     r"us(?= (?:ko|ka|ki|ke|se|ne|mein|par|tak|sheher|shehar|shahar|"
     r"aadmi|aurat|kitab|film|gaana|jagah|cheez|kaam|baat|banda|"
     r"larka|larki|dost|safar|final|train|waqt|din|saal|match|"
-    r"school|ghar|mulk)))\b",
+    r"school|ghar|mulk)))\b|"
+    # "pehle wala / wale / wali" (the earlier one) — a referent
+    # with no history at all (CL-04: "pehle wale ki price kya
+    # thi?" with an empty session) must clarify, never guess a
+    # price from an unrelated "pehle" KB entry (the first PM).
+    r"\bpehle\s+wal[aei]\b",
     re.IGNORECASE)
 
 _QUESTION_WORDS = re.compile(
@@ -220,7 +225,12 @@ def _pronoun_kind(message: str) -> str:
     m = _REFERENCE_RE.search(message)
     if not m:
         return "neutral"
-    ref = m.group(1).lower()
+    # The "pehle wala/wale/wali" alternative sits OUTSIDE the
+    # capturing group (Batch 1c) — group(1) is None for it, and it
+    # is a generic referent, never a person/place pronoun.
+    ref = (m.group(1) or "").lower()
+    if not ref:
+        return "neutral"
     if ref in ("wahan", "wahaan"):
         return "place"
     if ref in ("his", "her", "him", "their", "them", "uska",
@@ -240,6 +250,10 @@ def _predicate_kind(message: str) -> str:
         return "person"
     if re.search(r"\b(score|match|fixture|muqabla|khel|khiladi)\b", low):
         return "match"
+    if re.search(r"\b(namak|masala|masale|khana|pakana|pakao|dala|"
+                 r"dalna|banaya|banayi|recipe|daal|biryani|salan|"
+                 r"sabzi|roti|chawal|gosht|pulao|karahi)\b", low):
+        return "food"
     return "neutral"
 
 
@@ -271,7 +285,54 @@ _NOT_ENTITIES = {"tell", "what", "when", "where", "which", "how", "why",
                  "bara", "bari", "bade", "chhota", "chhoti",
                  "chhote", "acha", "achi", "ache", "bura", "buri",
                  "zyada", "kam", "naya", "nayi", "purana",
-                 "purani", "jaane", "jaana", "aana", "jana"}
+                 "purani", "jaane", "jaana", "aana", "jana",
+                 # Ergative pronouns + quantifiers (Batch 1c):
+                 # "Maine" (I, sentence-initial) and "Dono" (both)
+                 # were counted as candidates (CL-09/CL-10, live
+                 # 2026-12-15) — neither is ever a referent.
+                 "maine", "tune", "humne", "aapne", "tumne",
+                 "dono", "donon"}
+
+# Food words (Batch 1c): "us mein namak kitna dala tha?" after
+# "Maine daal bhi banayi aur biryani bhi." (CL-09) has TWO dish
+# candidates, but the candidate scan only knows persons/places/
+# cities — "daal"/"biryani" never counted, so the two-candidate
+# clarification never fired and research dumped about pasta salt.
+_FOOD_WORDS = {
+    "daal", "dal", "biryani", "salan", "sabzi", "roti", "chawal",
+    "gosht", "chicken", "pulao", "karahi", "nihari", "paye",
+    "lassi", "chai", "paratha", "aalu", "gobhi", "palak",
+    "bhindi", "karela", "haleem", "qorma", "kebab", "tikka",
+    "seekh", "malai", "dahi", "raita", "achar", "papad",
+    "samosa", "pakora", "jalebi", "gulab", "kheer", "halwa",
+    "custard", "cake", "biscuit", "bread", "anda", "machhli",
+    "jhinga", "namak", "masala", "masale", "mirch", "haldi",
+    "zeera", "dhania", "adrak", "lehsun", "pyaaz", "tamatar",
+}
+
+
+def _co_topics(message: str, history: list) -> bool:
+    """Do two or more history candidates share one user turn as
+    CO-TOPICS — joined by "aur" or marked "dono/donon" (both)?
+    That is the marker of genuine equal salience: "Murree aur
+    Hunza dono ki sair ka plan hai." (CL-08) and "Quaid-e-Azam
+    aur Allama Iqbal dono..." (CL-10) must clarify, while
+    "Pakistan is in South Asia." (ECON) must NOT — South Asia
+    is a location adjunct there, not a co-topic, so Pakistan
+    resolves. A turn with no "aur"/"dono" never co-topics."""
+    cands = _history_candidates(message, history)
+    if len(cands) < 2:
+        return False
+    for turn in history or []:
+        if turn.get("role") != "user":
+            continue
+        text = (turn.get("text", "") or "").lower()
+        present = [c for c in cands if c.lower() in text]
+        if len(present) >= 2 and (" aur " in text
+                                  or "dono" in text
+                                  or "donon" in text):
+            return True
+    return False
 
 _MULTI_RE = re.compile(
     r"\b([A-Z][a-z]+-e-[A-Z][a-z]+)\b"
@@ -323,6 +384,8 @@ def _history_candidates(message: str, history: list) -> list:
                            for w in words)
             if want == "match":
                 return any(w in person_tokens for w in words)
+            if want == "food":
+                return any(w in _FOOD_WORDS for w in words)
             return any(w in kb_tokens for w in words)
 
         _fits = _fits_user if _is_user_turn else _fits_asst
@@ -335,6 +398,17 @@ def _history_candidates(message: str, history: list) -> list:
             words = [w for w in re.findall(r"[a-z]+", low)
                      if len(w) >= 4]
             if not words or words[0] in _NOT_ENTITIES:
+                continue
+            # A hyphenated izafat name ("Quaid-e-Azam",
+            # "Minar-e-Pakistan") is ONE name — the old code ran
+            # the 2-word fused-pair split on it ("quaid"+"azam"
+            # are both KB words) and recorded only "Quaid", a
+            # fragment (CL-10, live 2026-12-15). Group 1 matches
+            # only that pattern, so it stays whole.
+            if m.group(1):
+                if _fits(words) and low not in seen:
+                    seen.add(low)
+                    found.append(cand)
                 continue
             # A 3-word match that is really a PERSON + a PLACE
             # ("Babar Azam Pakistan" in "Babar Azam Pakistan ke
@@ -413,7 +487,9 @@ def _history_candidates(message: str, history: list) -> list:
                 continue
             if word not in person_tokens \
                     and word not in place_tokens \
-                    and word not in city_tokens:
+                    and word not in city_tokens \
+                    and not (want == "food"
+                             and word in _FOOD_WORDS):
                 continue
             if not _fits([word]):
                 continue
@@ -644,6 +720,128 @@ def recall_taught_word(message: str, history: list,
     return None
 
 
+def recall_name(message: str, history: list,
+                lang: str = "ur-Latn") -> str | None:
+    """\"mera naam kya hai?\" — the name the user stated earlier in
+    THIS conversation (FU-09). The history is the session: "Mera
+    naam Ali hai." in a user turn is the saved name, and the
+    answer comes from history, never the KB (which dumped an
+    English etymology of the word "naam"). Returns the recall
+    reply, or None when the message is not a name question or no
+    name was stated. Stateless within the session: if the name
+    was deleted (M-26 delete_name), the app no longer sends the
+    name-bearing history, so this finds nothing — exactly right."""
+    if not re.search(r"\b(mera|apna|my)\s+naam\s+kya\s+hai\b|"
+                     r"\bwhat('| i)s my name\b",
+                     message, re.IGNORECASE):
+        return None
+    for turn in reversed(history or []):
+        if turn.get("role") != "user":
+            continue
+        text = turn.get("text", "")
+        m = re.search(r"\bmera\s+naam\s+([A-Z][a-z]{2,})\s+hai\b",
+                      text, re.IGNORECASE)
+        if not m:
+            m = re.search(r"\bmy\s+name\s+is\s+([A-Z][a-z]{2,})\b",
+                          text, re.IGNORECASE)
+        if not m:
+            continue
+        name = m.group(1)
+        if lang == "ur":
+            return f"آپ کا نام {name} ہے۔"
+        if lang == "en":
+            return f"Your name is {name}."
+        return f"Aap ka naam {name} hai."
+
+
+_WEEKDAYS_EN = ["monday", "tuesday", "wednesday", "thursday",
+                "friday", "saturday", "sunday"]
+_WEEKDAYS_UR = {"monday": "Peer", "tuesday": "Mangal",
+                "wednesday": "Budh", "thursday": "Jumeraat",
+                "friday": "Jumma", "saturday": "Hafta",
+                "sunday": "Itwar"}
+
+
+def recall_relative_day(message: str, history: list,
+                        lang: str = "ur-Latn") -> str | None:
+    """\"kal kya hoga?\" after "Aaj Friday hai." (FU-12) — the next
+    weekday, computed from the day STATED in history, not from
+    today's date. The server cannot know the real date the user
+    means (the battery's "today" is Friday in the story), so the
+    stated day is the anchor. Handles "kal" (tomorrow) and
+    "parson" (day after tomorrow); English and Roman Urdu day
+    names both."""
+    if not re.search(r"\bkal\s+(kya|kaun\s+sa|konsa)\b|"
+                     r"\bparson\s+(kya|kaun\s+sa|konsa)\b|"
+                     r"\bwhat\s+(day\s+)?is\s+tomorrow\b",
+                     message, re.IGNORECASE):
+        return None
+    _step = 2 if re.search(r"\bparson\b", message, re.IGNORECASE) \
+        else 1
+    for turn in reversed(history or []):
+        text = (turn.get("text", "") or "").lower()
+        m = re.search(r"\baaj\s+(monday|tuesday|wednesday|thursday|"
+                      r"friday|saturday|sunday|peer|mangal|budh|"
+                      r"jumeraat|jumma|hafta|itwar)\s+hai\b", text)
+        if not m:
+            m = re.search(r"\btoday\s+is\s+(monday|tuesday|"
+                          r"wednesday|thursday|friday|saturday|"
+                          r"sunday)\b", text)
+        if not m:
+            continue
+        day = m.group(1)
+        _ur_to_en = {"peer": "monday", "mangal": "tuesday",
+                     "budh": "wednesday", "jumeraat": "thursday",
+                     "jumma": "friday", "hafta": "saturday",
+                     "itwar": "sunday"}
+        day_en = _ur_to_en.get(day, day)
+        nxt = _WEEKDAYS_EN[
+            (_WEEKDAYS_EN.index(day_en) + _step) % 7]
+        if lang == "ur":
+            return f"کل {_WEEKDAYS_UR[nxt]} ہوگا۔"
+        if lang == "en":
+            return f"Tomorrow will be {nxt.capitalize()}."
+        return f"Kal {_WEEKDAYS_UR[nxt]} hoga."
+
+
+def recall_back_translation(message: str, history: list,
+                            lang: str = "ur-Latn") -> str | None:
+    """\"ab isko English mein wapas translate karo.\" (FU-13) —
+    the English sentence just translated into Urdu, quoted in
+    history: "'I am happy today' ka Urdu tarjuma hai: 'Main aaj
+    khush hoon'." The back-translation is the quoted English
+    sentence itself — returned verbatim, never re-translated
+    (re-translation is what dead-ended the live run)."""
+    # "wapas" + "english" + "translate" in any order — the
+    # battery's wording is "ab isko English mein wapas translate
+    # karo." (English before wapas before translate).
+    _low = message.lower()
+    if not ("wapas" in _low or "dobara" in _low
+            or "phir se" in _low or "back" in _low):
+        return None
+    if "english" not in _low and "angrezi" not in _low:
+        return None
+    if "translate" not in _low and "tarjuma" not in _low:
+        return None
+    for turn in reversed(history or []):
+        if turn.get("role") != "assistant":
+            continue
+        text = turn.get("text", "")
+        m = re.search(r"'([^']+)'\s+ka\s+urdu\s+tarjuma\s+hai",
+                      text, re.IGNORECASE)
+        if not m:
+            m = re.search(r"urdu\s+translation\s+of\s+'([^']+)'",
+                          text, re.IGNORECASE)
+        if not m:
+            continue
+        eng = m.group(1)
+        if lang == "ur":
+            return f"اس کا انگریزی ترجمہ ہے: '{eng}'"
+        if lang == "en":
+            return f"The English translation is: '{eng}'"
+        return f"Is ka English tarjuma hai: '{eng}'"
+
+
 def detect_switchback(message: str, history: list) -> str | None:
     """M-18: rewrite a switch-back turn into a question about the
     restored topic, or None when this is not a switch-back.
@@ -703,14 +901,26 @@ def _norm_text(message: str) -> str:
 
 _ALL_RE = re.compile(
     r"\b(sab\s+kuch\s+bhool\s+jao|sab\s+bhool\s+jao|"
+    r"sab\s+kuch\s+mita\s+do|saari\s+yaadein\s+mita\s+do|"
+    r"yaadein\s+mita\s+do|"
     r"forget\s+everything|forget\s+it\s+all)\b|"
     r"\bسب\s+کچھ\s+بھول\s+جاؤ\b|\bسب\s+بھول\s+جاؤ\b")
 _NAME_RE = re.compile(
-    r"\b(mera\s+naam\s+bhool\s+jao|forget\s+my\s+name)\b|"
+    r"\b(mera\s+naam\s+bhool\s+jao|forget\s+my\s+name|"
+    r"naam\s+bhool\s+jao|naam\s+yaad\s+mat\s+rakho|"
+    r"naam\s+delete\s+kar\s+do|"
+    r"naam\s+(?:apne\s+)?zehen\s+se\s+nikal\s+do)\b|"
     r"\bمیرا\s+نام\s+بھول\s+جاؤ\b")
 _BARE_RE = re.compile(
     r"\b(bhool\s+jao|forget\s+it|forget\s+all\s+this|"
     r"forget\s+this)\b|\bبھول\s+جاؤ\b")
+# "Ye sab bhool jao" (this all — the current conversation) is a
+# BARE session deletion, not the 'sab' confirm flow: the pack's
+# DEL-B-02 expects an immediate clear_session, while "Sab kuch
+# bhool jao" (everything) asks first. Checked before _ALL_RE
+# because "sab bhool jao" is a substring of "ye sab bhool jao".
+_BARE_SAB_RE = re.compile(
+    r"\b(?:ye|yeh|is|in)\s+sab\s+bhool\s+jao\b")
 _FUTURE_RE = re.compile(
     r"\b(bhool\s+jao\s+(ga|gi|ge|gha)|bhool\s+jana|bhool\s+jaye)\b")
 
@@ -798,10 +1008,14 @@ def detect_deletion(message: str, lang: str,
 
     Returns {"action", "reply"} — action is the signal for the app
     (memory_action in the /v1/answer response): "clear_session",
-    "delete_name", "clear_all", "confirm_all_pending" (ask once,
-    clear nothing yet), "cancel_all" (user declined the confirm).
-    The server itself holds no session state — the reply text is the
-    confirmation the user sees, the action is what the app acts on.
+    "delete_name", "clear_all", "cancel_all" (user declined the
+    confirm). The 'sab' request turn emits NO action (action is
+    None) — it only asks the one confirmation question; the
+    app clears on the turn-2 "clear_all" / "cancel_all" signal
+    (DEL-A gate, live runner 2026-12-15: an action on the
+    request turn fails the gate). The server itself holds no
+    session state — the reply text is the confirmation the user
+    sees, the action is what the app acts on.
     A future-tense "bhool jao ga" or infinitive "bhool jana" is a
     statement about forgetting, never a command."""
     norm = _norm_text(message)
@@ -819,9 +1033,15 @@ def detect_deletion(message: str, lang: str,
         return None
     if _FUTURE_RE.search(norm):
         return None
+    # "Ye sab bhool jao" is bare session deletion (DEL-B-02) —
+    # before _ALL_RE, whose "sab bhool jao" is a substring of it.
+    if _BARE_SAB_RE.search(norm):
+        table = _REPLY["clear_session"]
+        return {"action": "clear_session",
+                "reply": table.get(lang) or table["ur-Latn"]}
     if _ALL_RE.search(norm):
         table = _CONFIRM_Q
-        return {"action": "confirm_all_pending",
+        return {"action": None,
                 "reply": table.get(lang) or table["ur-Latn"]}
     if _NAME_RE.search(norm):
         table = _REPLY["delete_name"]

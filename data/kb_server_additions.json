@@ -9535,5 +9535,70 @@
     "trigger": "best time to visit hunza",
     "answer": "The best time to visit Hunza is April to May, when the cherry and apricot blossoms bloom, and September to October, when the autumn colours turn the valley gold and red. Summer (June to August) is also good, with clear roads and green valleys. Winter is very cold and some roads close.",
     "answer_ur_latn": "Hunza jaane ka behtareen waqt April se May hai, jab cherry aur khubani ke phool khilte hain, aur September se October hai, jab khizan ke rang wadi ko sunehra aur surkh kar dete hain. Garmiyan (June se August) bhi achi hoti hain, sadkein khuli aur wadiyan hari hoti hain. Sardiyon mein bohat thand hoti hai aur kuch sadkein band ho jati hain."
+  },
+  {
+    "trigger": "lahore ki sab se mashhoor jagah kaun si hai",
+    "answer": "Lahore ki sab se mashhoor jagah Badshahi Masjid hai — Pakistan ki sab se bari aur khoobsurat masajid mein se aik, Lahore Fort ke saath. Lahore Fort (Shahi Qila) bhi Lahore ki pehchan hai.",
+    "answer_ur_latn": "Lahore ki sab se mashhoor jagah Badshahi Masjid hai — Pakistan ki sab se bari aur khoobsurat masajid mein se aik, Lahore Fort ke saath. Lahore Fort (Shahi Qila) bhi Lahore ki pehchan hai."
+  },
+  {
+    "trigger": "lahore famous place",
+    "answer": "Lahore ki sab se mashhoor jagah Badshahi Masjid hai — Pakistan ki sab se bari aur khoobsurat masajid mein se aik, Lahore Fort ke saath. Lahore Fort (Shahi Qila) bhi Lahore ki pehchan hai.",
+    "answer_ur_latn": "Lahore ki sab se mashhoor jagah Badshahi Masjid hai — Pakistan ki sab se bari aur khoobsurat masajid mein se aik, Lahore Fort ke saath. Lahore Fort (Shahi Qila) bhi Lahore ki pehchan hai."
+  },
+  {
+    "trigger": "muhammad ali jinnah kab wafat pa gaye",
+    "answer": "Muhammad Ali Jinnah passed away on 11 September 1948 in Karachi, just over a year after Pakistan was created on 14 August 1947.",
+    "answer_ur_latn": "Muhammad Ali Jinnah 11 September 1948 ko Karachi mein wafat pa gaye — Pakistan banne ke aik saal se thora zyada arsa baad (Pakistan 14 August 1947 ko bana tha)."
+  },
+  {
+    "trigger": "quaid e azam kab wafat pa gaye",
+    "answer": "Muhammad Ali Jinnah passed away on 11 September 1948 in Karachi, just over a year after Pakistan was created on 14 August 1947.",
+    "answer_ur_latn": "Muhammad Ali Jinnah 11 September 1948 ko Karachi mein wafat pa gaye — Pakistan banne ke aik saal se thora zyada arsa baad (Pakistan 14 August 1947 ko bana tha)."
+  },
+  {
+    "trigger": "quaid e azam ki wafat kab hui",
+    "answer": "Muhammad Ali Jinnah passed away on 11 September 1948 in Karachi, just over a year after Pakistan was created on 14 August 1947.",
+    "answer_ur_latn": "Muhammad Ali Jinnah 11 September 1948 ko Karachi mein wafat pa gaye — Pakistan banne ke aik saal se thora zyada arsa baad (Pakistan 14 August 1947 ko bana tha)."
+  },
+  {
+    "trigger": "walk kitni dair karni chahiye",
+    "answer": "Rozana kam az kam 30 minute tez walk karni chahiye — ye sehat ke liye behtareen hai. Shuruaat mein 15 minute se shuru karein aur ahista ahista 30 minute tak le jayein.",
+    "answer_ur_latn": "Rozana kam az kam 30 minute tez walk karni chahiye — ye sehat ke liye behtareen hai. Shuruaat mein 15 minute se shuru karein aur ahista ahista 30 minute tak le jayein."
+  },
+  {
+    "trigger": "islamabad jaane ka behtareen waqt kab hai",
+    "answer": "Islamabad jaane ka behtareen waqt spring (March se May) aur autumn (September se November) hai — mausam khushgawar hota hai, na zyada garmi na zyada sardi. Sardiyon mein bhi Islamabad khoobsurat hota hai, lekin raat ko thand hoti hai.",
+    "answer_ur_latn": "Islamabad jaane ka behtareen waqt spring (March se May) aur autumn (September se November) hai — mausam khushgawar hota hai, na zyada garmi na zyada sardi. Sardiyon mein bhi Islamabad khoobsurat hota hai, lekin raat ko thand hoti hai."
+  },
+  {
+    "trigger": "islamabad best time to visit",
+    "answer": "Islamabad jaane ka behtareen waqt spring (March se May) aur autumn (September se November) hai — mausam khushgawar hota hai, na zyada garmi na zyada sardi. Sardiyon mein bhi Islamabad khoobsurat hota hai, lekin raat ko thand hoti hai.",
+    "answer_ur_latn": "Islamabad jaane ka behtareen waqt spring (March se May) aur autumn (September se November) hai — mausam khushgawar hota hai, na zyada garmi na zyada sardi. Sardiyon mein bhi Islamabad khoobsurat hota hai, lekin raat ko thand hoti hai."
+  },
+  {
+    "trigger": "biryani mein kitne masale dalne hain",
+    "answer": "Biryani ke liye ye masale chahiye: 1 chammach laal mirch, aadha chammach haldi, 1 chammach garam masala, 1 chammach zeera, 1 chammach dhania powder, aur namak hasb-e-zaiqa. 1 kilo chawal ke liye ye miqdar kaafi hai.",
+    "answer_ur_latn": "Biryani ke liye ye masale chahiye: 1 chammach laal mirch, aadha chammach haldi, 1 chammach garam masala, 1 chammach zeera, 1 chammach dhania powder, aur namak hasb-e-zaiqa. 1 kilo chawal ke liye ye miqdar kaafi hai."
+  },
+  {
+    "trigger": "karachi mein aik aadmi ka kharcha kitna hoga",
+    "answer": "Karachi mein aik aadmi ka mahana kharcha aam tor par 30,000 se 50,000 rupees ke darmiyan hota hai — kiraya, khana, bijli aur pani, aur transport mila kar.",
+    "answer_ur_latn": "Karachi mein aik aadmi ka mahana kharcha aam tor par 30,000 se 50,000 rupees ke darmiyan hota hai — kiraya, khana, bijli aur pani, aur transport mila kar."
+  },
+  {
+    "trigger": "karachi mein aik aadmi ka mahana kharcha kitna hai",
+    "answer": "Karachi mein aik aadmi ka mahana kharcha aam tor par 30,000 se 50,000 rupees ke darmiyan hota hai — kiraya, khana, bijli aur pani, aur transport mila kar.",
+    "answer_ur_latn": "Karachi mein aik aadmi ka mahana kharcha aam tor par 30,000 se 50,000 rupees ke darmiyan hota hai — kiraya, khana, bijli aur pani, aur transport mila kar."
+  },
+  {
+    "trigger": "rich dad poor dad ka sab se bara sabak kya hai",
+    "answer": "The main lesson of Rich Dad Poor Dad by Robert Kiyosaki is: buy assets, avoid liabilities — make money work for you. Rich people buy assets (things that put money in your pocket, like property or a business); poor and middle-class people buy liabilities (things that take money out of your pocket) thinking they are assets.",
+    "answer_ur_latn": "Rich Dad Poor Dad ka sab se bara sabak hai: assets khareedo, liabilities se bacho — paisa aapke liye kaam kare. Ameer log assets khareedte hain (wo cheezein jo jeb mein paisa dalti hain, jaise property ya business); ghareeb aur middle-class log liabilities khareedte hain (wo cheezein jo jeb se paisa nikalti hain) aur samajhte hain ke ye assets hain."
+  },
+  {
+    "trigger": "rich dad poor dad main lesson",
+    "answer": "The main lesson of Rich Dad Poor Dad by Robert Kiyosaki is: buy assets, avoid liabilities — make money work for you. Rich people buy assets (things that put money in your pocket, like property or a business); poor and middle-class people buy liabilities (things that take money out of your pocket) thinking they are assets.",
+    "answer_ur_latn": "Rich Dad Poor Dad ka sab se bara sabak hai: assets khareedo, liabilities se bacho — paisa aapke liye kaam kare. Ameer log assets khareedte hain (wo cheezein jo jeb mein paisa dalti hain, jaise property ya business); ghareeb aur middle-class log liabilities khareedte hain (wo cheezein jo jeb se paisa nikalti hain) aur samajhte hain ke ye assets hain."
   }
 ]

@@ -349,6 +349,11 @@ def _sub_pronoun(pronouns, message, word):
     m = pronouns.search(message)
     if not m:
         return message
+    # The "pehle wala/wale/wali" alternative sits outside the
+    # capturing group (Batch 1c) — group(1) is None for it; the
+    # whole match is the referent, so it is replaced wholesale.
+    if m.group(1) is None:
+        return message[:m.start()] + word + message[m.end():]
     # "us sheher ki abadi" — the pronoun is bare "us" and "sheher"
     # is part of the reference ("that city"), not the place name:
     # the whole "us sheher" is replaced by the city, so the place
@@ -375,6 +380,145 @@ def _norm_country(raw: str) -> str:
                   re.sub(r"^the ", "", raw.strip().lower())).strip()
 
 
+_PRONOUNS_RE = re.compile(
+    r"\b(its|his|her|their|him|them|uska|uski|iska|iski|us ka|us ke|"
+    r"us ki|is ki|is ka|is ke|usko|isko|"
+    r"yeh|wo|woh|uss|iss|that|this|it|wahan|wahaan|"
+    r"us(?= (?:ko|ka|ki|ke|se|ne|mein|par|tak|sheher|shehar|shahar|"
+    r"aadmi|aurat|kitab|film|gaana|jagah|cheez|kaam|baat|banda|"
+    r"larka|larki|dost|safar|final|train|waqt|din|saal|match|"
+    r"school|ghar|mulk)))\b|"
+    r"\bpehle\s+wal[aei]\b",
+    re.IGNORECASE)
+
+
+# Regions are NEVER referents (Batch 1c): "South Asia" in
+# "Pakistan is in South Asia." is neither a person nor a place,
+# and the multi-word scan's user-turn exception ("the user defines
+# the topic") let it steal "its" from Pakistan (ECON regression —
+# the design comment already said so, but the code never enforced
+# it). A region phrase is skipped in both multi-word scans, so
+# the single-word scan can return the country itself.
+_REGION_PHRASES = {
+    "south asia", "southeast asia", "south east asia",
+    "central asia", "middle east", "far east", "north america",
+    "south america", "latin america", "sub saharan africa",
+    "east africa", "west africa", "north africa",
+    "southern africa", "eastern europe", "western europe",
+    "northern europe", "southern europe", "east asia",
+    "south east", "north east",
+}
+
+
+def _resolve_ref_noun(message: str, history: list) -> str | None:
+    """\"us <noun>\" typing (Batch 1b/1c): the noun after "us"/"is"
+    says WHAT the pronoun refers to. "us final" is the EVENT (the
+    World Cup), "us safar" is the JOURNEY, "us kitab" is the BOOK
+    (LH-14: the quoted title 'Rich Dad Poor Dad' from history).
+    Runs before the generic entity scan, which has no notion of
+    the noun, AND before the ambiguity check — a typed noun is
+    deterministic, never a guess (LH-05 would otherwise clarify
+    because "World Cup" is not a _history_candidates entity).
+    Returns the substituted message, or None when no typed noun
+    resolves."""
+    _ref_m = re.search(
+        r"\b(?:us|is)\s+(?:(?:ko|ka|ki|ke|se|ne|mein|par|tak)\s+)?"
+        r"([a-z]{3,})", message, re.IGNORECASE)
+    _ref_noun = _ref_m.group(1).lower() if _ref_m else ""
+    if _ref_noun in ("final", "match"):
+        for _turn in reversed(history or []):
+            _t = _turn.get("text", "")
+            _ym = re.search(r"\b((?:19|20)\d{2})\b", _t)
+            if _ym and re.search(r"\bworld cup\b", _t, re.IGNORECASE):
+                return _sub_pronoun(
+                    _PRONOUNS_RE, message,
+                    f"{_ym.group(1)} World Cup")
+            if re.search(r"\bcricket\s+world cup\b", _t, re.IGNORECASE):
+                return _sub_pronoun(_PRONOUNS_RE, message,
+                                    "Cricket World Cup")
+            if re.search(r"\bworld cup\b", _t, re.IGNORECASE):
+                return _sub_pronoun(_PRONOUNS_RE, message, "World Cup")
+    if _ref_noun == "safar":
+        for _turn in reversed(history or []):
+            _t = _turn.get("text", "")
+            _jm = re.search(
+                r"\b([A-Z][a-z]{3,})\s+se\s+([A-Z][a-z]{3,})\s+"
+                r"(train|bus|car|jahaz|plane|flight)\b", _t)
+            if _jm:
+                return _sub_pronoun(
+                    _PRONOUNS_RE, message,
+                    f"{_jm.group(1)} se {_jm.group(2)} "
+                    f"{_jm.group(3)}")
+            _jm = re.search(
+                r"\b([A-Z][a-z]{3,})\s+se\s+([A-Z][a-z]{3,})\b", _t)
+            if _jm:
+                return _sub_pronoun(
+                    _PRONOUNS_RE, message,
+                    f"{_jm.group(1)} se {_jm.group(2)}")
+    if _ref_noun in ("kitab", "book"):
+        for _turn in reversed(history or []):
+            _t = _turn.get("text", "")
+            if "kitab" not in _t.lower() and "book" not in _t.lower():
+                continue
+            _qm = re.search(r"'([^']{3,})'", _t)
+            if _qm:
+                return _sub_pronoun(_PRONOUNS_RE, message,
+                                    _qm.group(1))
+    return None
+
+
+def _clarify_if_ambiguous(message: str, history: list,
+                          lang: str) -> str | None:
+    """M-16 (MEM-FIX Batch 1c): when the pronoun is genuinely
+    ambiguous — two or more history candidates AND they are
+    co-topics (joined by "aur" or marked "dono") — return the
+    two-candidate clarification instead of guessing one. Returns
+    None when the pronoun resolves (one candidate, a type rule,
+    or the candidates are NOT co-topics: "Pakistan is in South
+    Asia." names Pakistan as the topic and South Asia only as a
+    location adjunct, so ECON still resolves to Pakistan).
+    Zero candidates also clarify (CL-04: no history at all)."""
+    q = memory_mod.dangling_pronoun_question(message, lang, history)
+    if q is None:
+        return None
+    cands = memory_mod._history_candidates(message, history)
+    if len(cands) >= 2 and not memory_mod._co_topics(message,
+                                                    history):
+        return None
+    return q
+
+
+def _carry_topic(message: str, history: list) -> str | None:
+    """A continuation question with no topic of its own ("aur aik
+    aadmi ka kitna hoga?" after a Karachi-cost exchange, FU-05)
+    inherits the last topic's PLACE — "Karachi mein aik aadmi ka
+    kitna hoga?" — so the KB can answer it instead of dead-ending
+    or dumping a "2+2" research result. Narrow by design: only
+    an "aur"-led cost question that names no entity of its own;
+    only the place (not the whole last question) is carried."""
+    low = message.strip().lower()
+    if not low.startswith("aur "):
+        return None
+    if not re.search(r"\b(kitna|kitni|kitne|kharcha|price|rate)\b",
+                     low):
+        return None
+    if re.search(r"\b([A-Z][a-z]{3,})\b", message):
+        return None
+    _, _, place_tokens, city_tokens = \
+        memory_mod._entity_token_sets()
+    for turn in reversed(history or []):
+        if turn.get("role") != "user":
+            continue
+        text = turn.get("text", "")
+        for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
+            if word.lower() in place_tokens \
+                    or word.lower() in city_tokens:
+                rest = re.sub(r"^aur\s+", "", message.strip(),
+                              flags=re.IGNORECASE)
+                return f"{word} mein {rest}"
+    return None
+
+
 def _resolve_followup(message: str, history: list) -> str:
     """Resolve pronouns (its/his/uska/iska/wahan) from history.
 
@@ -388,23 +532,7 @@ def _resolve_followup(message: str, history: list) -> str:
     """
     if not history:
         return message
-    pronouns = re.compile(
-        r"\b(its|his|her|their|him|them|uska|uski|iska|iski|us ka|us ke|"
-        r"us ki|is ki|is ka|is ke|usko|isko|"
-        r"yeh|wo|woh|uss|iss|that|this|it|wahan|wahaan|"
-        # Bare "us" before a postposition or a noun ("us safar",
-        # "us final", "us ne", "us mein", "us ko") — the old
-        # lookahead only covered a short noun list, so FU-15
-        # ("us mein kaun si machhliyan"), LH-02 ("us ne woh
-        # century"), LH-04 ("us safar mein"), LH-05 ("us final
-        # mein") and LH-07 ("us ko") never matched the pronoun at
-        # all (live 2026-12-15). The lookahead keeps it from
-        # matching English "tell us".
-        r"us(?= (?:ko|ka|ki|ke|se|ne|mein|par|tak|sheher|shehar|shahar|"
-        r"aadmi|aurat|kitab|film|gaana|jagah|cheez|kaam|baat|banda|"
-        r"larka|larki|dost|safar|final|train|waqt|din|saal|match|"
-        r"school|ghar|mulk)))\b",
-        re.IGNORECASE)
+    pronouns = _PRONOUNS_RE
     if not pronouns.search(message):
         return message
     entries = kb.load_kb()
@@ -599,51 +727,14 @@ def _resolve_followup(message: str, history: list) -> str:
                 if _ok_city(word):
                     return _sub_pronoun(pronouns, message, word)
 
-    # "us <noun>" typing (Batch 1b, 2026-12-15): the noun after
-    # "us"/"is" says WHAT the pronoun refers to. "us final" is the
-    # EVENT (the World Cup), not the captain named beside it
-    # (LH-05: "us final" resolved to Imran Khan); "us safar" is
-    # the JOURNEY (LH-04). Runs before the generic entity scan,
-    # which has no notion of the noun.
-    _ref_m = re.search(
-        r"\b(?:us|is)\s+(?:(?:ko|ka|ki|ke|se|ne|mein|par|tak)\s+)?"
-        r"([a-z]{3,})", message, re.IGNORECASE)
-    _ref_noun = _ref_m.group(1).lower() if _ref_m else ""
-    if _ref_noun in ("final", "match"):
-        for _turn in reversed(history):
-            _t = _turn.get("text", "")
-            # The year and "World Cup" need not be adjacent
-            # ("1992 mein World Cup jeeta tha" — the old regex
-            # wanted "1992 World Cup" and fell through to the bare
-            # "World Cup", which matched the 1950 football final,
-            # LH-05).
-            _ym = re.search(r"\b((?:19|20)\d{2})\b", _t)
-            if _ym and re.search(r"\bworld cup\b", _t, re.IGNORECASE):
-                return _sub_pronoun(
-                    pronouns, message,
-                    f"{_ym.group(1)} World Cup")
-            if re.search(r"\bcricket\s+world cup\b", _t, re.IGNORECASE):
-                return _sub_pronoun(pronouns, message,
-                                    "Cricket World Cup")
-            if re.search(r"\bworld cup\b", _t, re.IGNORECASE):
-                return _sub_pronoun(pronouns, message, "World Cup")
-    if _ref_noun == "safar":
-        for _turn in reversed(history):
-            _t = _turn.get("text", "")
-            _jm = re.search(
-                r"\b([A-Z][a-z]{3,})\s+se\s+([A-Z][a-z]{3,})\s+"
-                r"(train|bus|car|jahaz|plane|flight)\b", _t)
-            if _jm:
-                return _sub_pronoun(
-                    pronouns, message,
-                    f"{_jm.group(1)} se {_jm.group(2)} "
-                    f"{_jm.group(3)}")
-            _jm = re.search(
-                r"\b([A-Z][a-z]{3,})\s+se\s+([A-Z][a-z]{3,})\b", _t)
-            if _jm:
-                return _sub_pronoun(
-                    pronouns, message,
-                    f"{_jm.group(1)} se {_jm.group(2)}")
+    # "us <noun>" typing (Batch 1b/1c): extracted to
+    # _resolve_ref_noun so stage_context can run it BEFORE the
+    # ambiguity check — a typed noun is deterministic, never a
+    # guess (LH-05 would otherwise clarify because "World Cup"
+    # is not a _history_candidates entity).
+    _typed = _resolve_ref_noun(message, history)
+    if _typed is not None:
+        return _typed
 
     # Multi-word entities (FC-046, 2026-12-14): a pronoun must resolve
     # to the FULL name — "Wo" after "Imran Khan kaun hai?" is "Imran
@@ -673,7 +764,7 @@ def _resolve_followup(message: str, history: list) -> str:
         for m in _multi_re.finditer(text):
             cand = m.group(1) or m.group(2)
             low = cand.lower()
-            if low in _MULTI_SKIP:
+            if low in _MULTI_SKIP or low in _REGION_PHRASES:
                 continue
             words = [w for w in re.findall(r"[a-z]+", low)
                      if len(w) >= 4]
@@ -798,7 +889,8 @@ def _resolve_followup(message: str, history: list) -> str:
             for m in _multi_re.finditer(text):
                 cand = m.group(1) or m.group(2)
                 low = cand.lower()
-                if low in _MULTI_SKIP or low not in _phrases:
+                if low in _MULTI_SKIP or low in _REGION_PHRASES \
+                        or low not in _phrases:
                     continue
                 words = [w for w in re.findall(r"[a-z]+", low)
                          if len(w) >= 4]
@@ -880,6 +972,19 @@ def stage_context(message: str, decision, history: list,
             return last, last
         return message, None
     if decision.category == "FOLLOW_UP":
+        # (1) A typed noun ("us final", "us kitab") is
+        # deterministic — it runs before the ambiguity check
+        # (LH-05/LH-14, Batch 1c).
+        typed = _resolve_ref_noun(message, history or [])
+        if typed is not None:
+            return typed, None
+        # (2) Genuine ambiguity clarifies, never guesses
+        # (CL-08: Murree ya Hunza).
+        q = _clarify_if_ambiguous(message, history or [],
+                                   lang or decision.language)
+        if q is not None:
+            decision.clarify_text = q
+            return message, None
         resolved = _resolve_followup(message, history or [])
         if resolved == message:
             # M-16 (MEM-FIX, 2026-12-15): the pronoun did not
@@ -919,6 +1024,14 @@ def stage_context(message: str, decision, history: list,
     # nothing resolves. Question-shaped messages only — a
     # statement ("This is good") keeps the old behaviour.
     if _QUESTION_SHAPE_RE.search(message):
+        typed = _resolve_ref_noun(message, history or [])
+        if typed is not None:
+            return typed, None
+        q = _clarify_if_ambiguous(message, history or [],
+                                   lang or decision.language)
+        if q is not None:
+            decision.clarify_text = q
+            return message, None
         resolved = _resolve_followup(message, history or [])
         if resolved != message:
             return resolved, None
@@ -926,6 +1039,12 @@ def stage_context(message: str, decision, history: list,
             message, lang or decision.language, history or [])
         if q is not None:
             decision.clarify_text = q
+            return message, None
+        # A topic-less continuation ("aur aik aadmi ka kitna
+        # hoga?", FU-05) inherits the last topic's place.
+        carried = _carry_topic(message, history or [])
+        if carried is not None:
+            return carried, None
     return message, None
 
 
@@ -1166,6 +1285,36 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # is answered from history before the KB/research can dump
     # a song article about the phrase.
     recalled = memory_mod.recall_taught_word(message, history, lang)
+    if recalled is not None:
+        return Retrieval(text=recalled, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
+    # 0e. NAME RECALL (MEM-FIX Batch 1c, 2026-12-15): "mera naam
+    # kya hai?" after "Mera naam Ali hai." (FU-09) — the name
+    # lives in this session's history, so it is answered from
+    # history before the KB can dump an etymology of "naam".
+    recalled = memory_mod.recall_name(message, history, lang)
+    if recalled is not None:
+        return Retrieval(text=recalled, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
+    # 0f. RELATIVE DAY (Batch 1c): "kal kya hoga?" after "Aaj
+    # Friday hai." (FU-12) — the next weekday from the day
+    # STATED in history, not from today's date.
+    recalled = memory_mod.recall_relative_day(message, history,
+                                              lang)
+    if recalled is not None:
+        return Retrieval(text=recalled, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
+    # 0g. BACK-TRANSLATION (Batch 1c): "ab isko English mein
+    # wapas translate karo." (FU-13) — the quoted English sentence
+    # from history, returned verbatim.
+    recalled = memory_mod.recall_back_translation(message, history,
+                                                  lang)
     if recalled is not None:
         return Retrieval(text=recalled, confidence="verified",
                          origin="conversational", render="raw",
