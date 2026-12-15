@@ -165,9 +165,9 @@ COMMODITIES = {
     "cement": ("cement price Pakistan today", "cement", "سیمنٹ"),
     "steel": ("steel price Pakistan today", "steel", "سٹیل"),
 }
-_PRICE_WORDS = {"price", "rate", "qemat", "qeemat", "kimat", "keemat",
-                "bhaav", "bhav", "bhao", "value", "kitne", "kitna",
-                "kitni", "qimat"}
+_PRICE_WORDS = {"price", "prices", "rate", "rates", "qemat", "qeemat",
+                "kimat", "keemat", "bhaav", "bhav", "bhao", "value",
+                "cost", "costs", "kitne", "kitna", "kitni", "qimat"}
 _NEGATION_RE = re.compile(
     r"\b(nahi|nahin|nahiN|not|na|mat|beghair|without|except|siwa)\b")
 
@@ -206,11 +206,14 @@ def detect_price_questions(message: str):
     low = (message or "").lower()
     words = set(re.findall(r"[a-z]+", low))
     # A stated-price ask (commodity + amount + confirmation cue)
-    # is a price question even with no price word in it.
+    # is a price question even with no price word in it. The amount
+    # match is case-insensitive: stage_retrieval canonicalizes the
+    # message to lowercase ("Rs.332" -> "rs.332") before step 9d,
+    # and _AMOUNT_RE itself is case-sensitive.
     _has_stated = (
         re.search(r"\b(sahi hai na|sahi hai|right\?|correct|likha hai|"
                   r"kitne paisay|kitne paise)", low)
-        and _AMOUNT_RE.search(message or "")
+        and re.search(_AMOUNT_RE.pattern, message or "", re.IGNORECASE)
         and any(re.search(r"\b" + re.escape(k) + r"\b", low)
                 for k in COMMODITIES))
     if not (words & _PRICE_WORDS
@@ -1786,7 +1789,7 @@ def yesterday_text(commodity, lang):
         return (f"کل {name_script} کی قیمت Rs {val} per litre تھی "
                 f"({date_str}, OGRA)۔")
     if lang == "en":
-        return (f"Yesterday {name_ur} was Rs {val} per litre "
+        return (f"Yesterday {_en_name(commodity)} was Rs {val} per litre "
                 f"({date_str}, OGRA).")
     return (f"Kal {name_ur} Rs {val} per litre tha "
             f"({date_str}, OGRA).")
@@ -1807,7 +1810,7 @@ def dated_fallback_text(commodity, lang):
                 f"({eff}, OGRA)۔ نیا ریٹ ابھی کنفرم نہیں ہوا — تھوڑی دیر "
                 f"بعد دوبارہ پوچھیں۔")
     if lang == "en":
-        return (f"The last verified {name_ur} rate was Rs {val} per litre "
+        return (f"The last verified {_en_name(commodity)} rate was Rs {val} per litre "
                 f"({eff}, OGRA). The new rate is not confirmed yet — "
                 f"please check again shortly.")
     return (f"{name_ur} ka aakhri tasdeeq-shuda rate Rs {val} per litre tha "
@@ -1832,7 +1835,7 @@ def metal_dated_fallback(commodity, lang):
         return (f"آج {name_script} کا لائیو ریٹ ابھی نہیں مل سکا — آخری "
                 f"تصدیق شدہ ریٹ {disp} per ounce تھا ({stamp})۔")
     if lang == "en":
-        return (f"I could not get a live {name_ur} quote right now — the "
+        return (f"I could not get a live {_en_name(commodity)} quote right now — the "
                 f"last verified rate was {disp} per ounce ({stamp}).")
     return (f"Aaj {name_ur} ka live rate abhi nahi mil saka — aakhri "
             f"tasdeeq-shuda rate {disp} per ounce tha ({stamp}).")
@@ -1852,7 +1855,10 @@ def detect_stated_price(message: str, commodity: str):
     if not re.search(r"\b(sahi hai na|sahi hai|right\?|correct|"
                      r"likha hai|kitne paisay|kitne paise)", low):
         return None
-    for m in _AMOUNT_RE.finditer(message):
+    # Case-insensitive amount match: stage_retrieval canonicalizes
+    # the message to lowercase ("Rs.332" -> "rs.332") before step
+    # 9d, and _AMOUNT_RE itself is case-sensitive.
+    for m in re.finditer(_AMOUNT_RE.pattern, message, re.IGNORECASE):
         val = _amount_value(m.group(0))
         if val is None or val <= 0:
             continue
@@ -1876,7 +1882,7 @@ def correction_text(commodity, stated, lang, message: str):
     # rupees, not paisa. The reply explains this WITHOUT writing
     # the broken string (any "Rs." + digits is an automatic
     # battery fail) and gives today's correct price.
-    if re.search(r"Rs\.\s*\d", message or "") and canon in (
+    if re.search(r"Rs\.\s*\d", message or "", re.IGNORECASE) and canon in (
             "petrol", "diesel"):
         row = fuel_row(commodity)
         if row is None:
@@ -1891,7 +1897,7 @@ def correction_text(commodity, stated, lang, message: str):
         if lang == "en":
             return (f"The dot after Rs is punctuation, not a decimal "
                     f"point — so it is the whole amount, not a few "
-                    f"paisa. Today {name_ur} is Rs {current} per litre "
+                    f"paisa. Today {_en_name(commodity)} is Rs {current} per litre "
                     f"({eff}, OGRA).")
         return (f"Rs ke baad wala dot decimal point nahi hai — woh sirf "
                 f"punctuation hai, is liye woh poori raqam hai, chand "
@@ -1909,7 +1915,7 @@ def correction_text(commodity, stated, lang, message: str):
                 return (f"جی ہاں — آج {name_script} Rs {int(current)} "
                         f"per litre ہے ({eff}, OGRA)۔")
             if lang == "en":
-                return (f"Yes — today {name_ur} is Rs {int(current)} "
+                return (f"Yes — today {_en_name(commodity)} is Rs {int(current)} "
                         f"per litre ({eff}, OGRA).")
             return (f"Haan, sahi hai — aaj {name_ur} Rs {int(current)} "
                     f"per litre hai ({eff}, OGRA).")
@@ -1920,7 +1926,7 @@ def correction_text(commodity, stated, lang, message: str):
                         f"({eff}, OGRA)۔")
             if lang == "en":
                 return (f"No — Rs {int(prev)} was yesterday's rate; "
-                        f"today {name_ur} is Rs {int(current)} per litre "
+                        f"today {_en_name(commodity)} is Rs {int(current)} per litre "
                         f"({eff}, OGRA).")
             return (f"Nahi — Rs {int(prev)} kal ka rate tha; aaj "
                     f"{name_ur} Rs {int(current)} per litre hai "
@@ -1929,7 +1935,7 @@ def correction_text(commodity, stated, lang, message: str):
             return (f"نہیں — آج {name_script} Rs {int(current)} per litre ہے "
                     f"({eff}, OGRA)۔")
         if lang == "en":
-            return (f"No — today {name_ur} is Rs {int(current)} per litre "
+            return (f"No — today {_en_name(commodity)} is Rs {int(current)} per litre "
                     f"({eff}, OGRA).")
         return (f"Nahi — aaj {name_ur} Rs {int(current)} per litre hai "
                 f"({eff}, OGRA).")
@@ -1946,13 +1952,13 @@ def correction_text(commodity, stated, lang, message: str):
                 return (f"جی ہاں — آج {name_script} {disp} per ounce ہے "
                         f"({stamp})۔")
             if lang == "en":
-                return f"Yes — today {name_ur} is {disp} per ounce ({stamp})."
+                return f"Yes — today {_en_name(commodity)} is {disp} per ounce ({stamp})."
             return f"Haan, sahi hai — aaj {name_ur} {disp} per ounce hai ({stamp})."
         if lang == "ur":
             return (f"نہیں — آج {name_script} {disp} per ounce ہے "
                     f"({stamp})۔")
         if lang == "en":
-            return f"No — today {name_ur} is {disp} per ounce ({stamp})."
+            return f"No — today {_en_name(commodity)} is {disp} per ounce ({stamp})."
         return f"Nahi — aaj {name_ur} {disp} per ounce hai ({stamp})."
     return None
 
@@ -1989,6 +1995,34 @@ def resolve_price(commodity, subject, message, lang, deadline=None):
             "table_version": table_version(), "source": "live"}
 
 
+# Deploy C: English commodity names. The COMMODITIES table's
+# second field is the ROMAN URDU name ("sona", "chandi") — correct
+# for ur-Latn replies, but an English reply must say "gold" /
+# "silver", never "sona" / "chandi" (language purity: English in
+# -> English out, no Roman Urdu leakage).
+_EN_NAMES = {
+    "gold": "gold", "sona": "gold", "sone": "gold",
+    "silver": "silver", "chandi": "silver",
+    "petrol": "petrol", "diesel": "diesel",
+    "dollar": "dollar", "usd": "dollar",
+    "euro": "euro", "pound": "pound",
+    "bitcoin": "bitcoin", "btc": "bitcoin",
+    "ethereum": "ethereum", "eth": "ethereum",
+    "wheat": "wheat", "gandum": "wheat",
+    "sugar": "sugar", "cheeni": "sugar",
+    "flour": "flour", "aata": "flour",
+    "rice": "rice", "chawal": "rice",
+    "onion": "onion", "piyaz": "onion",
+    "tomato": "tomato", "tamatar": "tomato",
+    "chicken": "chicken", "cement": "cement", "steel": "steel",
+}
+
+
+def _en_name(commodity: str) -> str:
+    """The English name for a commodity key (for 'en' replies)."""
+    return _EN_NAMES.get(commodity or "", commodity or "")
+
+
 def _render_one(found: dict, lang: str) -> str:
     """One commodity's price sentence, no date suffix."""
     _subject, name_ur, name_script = COMMODITIES[found["commodity"]]
@@ -2005,8 +2039,10 @@ def _render_one(found: dict, lang: str) -> str:
         # "The X price today is ..." carries two function words
         # ("the", "is") so the English reply passes the language
         # gate; "Today's X price is ..." scored eng_strength 1
-        # (Deploy C, F-A-03/F-A-08).
-        return f"The {name_ur} price today is {value}{unit}."
+        # (Deploy C, F-A-03/F-A-08). X is the ENGLISH name — never
+        # the Roman Urdu name ("sona"/"chandi").
+        return (f"The {_en_name(found['commodity'])} price today is "
+                f"{value}{unit}.")
     return f"Aaj {name_ur} ka price {value}{unit} hai."
 
 

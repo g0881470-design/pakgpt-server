@@ -92,6 +92,30 @@ def test_render_table_price():
     assert "(15 December 2026, OGRA)" in render_price(f, "ur-Latn")
 
 
+def test_render_english_uses_english_names():
+    # Language purity: an English reply says "gold"/"silver",
+    # never the Roman Urdu "sona"/"chandi" (live FA-P2-11/13/16).
+    f = {"commodity": "gold", "value": "$3,705.64", "unit": "per ounce",
+         "date": "15 Dec 2026",
+         "sources": [{"publisher": "Tavily"}]}
+    assert render_price(f, "en") == (
+        "The gold price today is $3,705.64 per ounce. (15 Dec 2026)")
+    f = {"commodity": "silver", "value": "$42.71", "unit": "per ounce",
+         "date": "15 Dec 2026",
+         "sources": [{"publisher": "Tavily"}]}
+    assert render_price(f, "en") == (
+        "The silver price today is $42.71 per ounce. (15 Dec 2026)")
+    # Roman Urdu keeps sona/chandi (correct there).
+    assert "sona" in render_price(
+        {"commodity": "gold", "value": "$3,705.64", "unit": "per ounce",
+         "date": "15 Dec 2026", "sources": []}, "ur-Latn")
+    # English correction names the metal in English too.
+    t = correction_text("gold", (3730.84, "$"), "en",
+                        "Gold is $3,730.84 today, right?")
+    assert "sona" not in t and "gold" in t
+    assert "$3,694" in t
+
+
 def test_price_timeframe():
     assert price_timeframe("Aaj diesel kitne ka hai?") == "today"
     assert price_timeframe("Kal diesel kitne ka tha?") == "yesterday"
@@ -117,6 +141,11 @@ def test_detect_stated_price():
         "Gold is $3,730.84 today, right?", "gold") == (3730.84, "$")
     assert detect_stated_price(
         "Diesel Rs.332 likha hai, ye kitne paisay hain?",
+        "diesel") == (332.0, "Rs")
+    # Canonicalized (lowercase) form — stage_retrieval lowercases
+    # the message before step 9d, and _AMOUNT_RE is case-sensitive.
+    assert detect_stated_price(
+        "diesel rs.332 likha hai, ye kitne paisay hain?",
         "diesel") == (332.0, "Rs")
     # No cue -> not a stated-price ask.
     assert detect_stated_price("Aaj diesel kitne ka hai?",
