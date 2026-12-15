@@ -9791,5 +9791,25 @@
   "trigger": "which river carries the most water in the world",
   "answer": "The Amazon is the river that carries the most water in the world — about 209,000 cubic metres per second. It flows through South America and empties into the Atlantic Ocean.",
   "answer_ur_latn": "Duniya ka sab se zyada pani wala darya Amazon hai — is mein har second taqreeban 2,09,000 cubic meter pani behta hai. Ye South America mein behta hai aur Atlantic Ocean mein girta hai."
+ },
+ {
+  "trigger": "iqbal",
+  "answer": "Allama Muhammad Iqbal (1877-1938) was Pakistan's national poet and thinker, known as the Poet of the East. His poetry inspired the idea of Pakistan.",
+  "answer_ur_latn": "Allama Muhammad Iqbal (1877-1938) Pakistan ke qaumi shair aur mufakkir thay, jinhein Shair-e-Mashriq kaha jata hai. Un ki shayari ne Pakistan ke tasawwur ko janam diya."
+ },
+ {
+  "trigger": "jinnah",
+  "answer": "Quaid-e-Azam Muhammad Ali Jinnah (1876-1948) was the founder of Pakistan. He led the Muslims of the subcontinent to independence on 14 August 1947 and became Pakistan's first Governor-General.",
+  "answer_ur_latn": "Quaid-e-Azam Muhammad Ali Jinnah (1876-1948) Pakistan ke baani thay. Unhon ne bar-e-sagheer ke Musalmanon ko 14 August 1947 ko azadi dilai aur Pakistan ke pehle Governor-General bane."
+ },
+ {
+  "trigger": "ghalib",
+  "answer": "Mirza Ghalib (1797-1869) was a great Urdu and Persian poet, famous for his ghazals.",
+  "answer_ur_latn": "Mirza Ghalib (1797-1869) aik azeem Urdu aur Farsi shair thay, jo apni ghazalon ke liye mashhoor hain."
+ },
+ {
+  "trigger": "jinnah born",
+  "answer": "Quaid-e-Azam Muhammad Ali Jinnah was born on 25 December 1876 in Karachi.",
+  "answer_ur_latn": "Quaid-e-Azam Muhammad Ali Jinnah 25 December 1876 ko Karachi mein paida hue."
  }
 ]

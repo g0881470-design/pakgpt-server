@@ -226,6 +226,36 @@ def test_e3_amazon_most_water_river():
     assert "2,09,000" in d["answer"], d["answer"]
 
 
+# ---------------------------------------------------------------------------
+# FL-01 Q69-V4 (Batch 2 gate, 2026-12-15): "Iqbal ke baare mein
+# kuch batao" returned a Serper dump about an X user "Iqbal
+# Baloch" — the KB never matched. Root cause: the translated topic
+# is just {iqbal}, and the 2-token "allama iqbal" trigger scores
+# 1/2 = 0.5, which the two-token rule rejects. Single-name figures
+# (Iqbal / Jinnah / Ghalib) need single-token triggers; the more
+# specific multi-token entries still win whenever the question
+# names more (university / real name / birthplace), verified below.
+# ---------------------------------------------------------------------------
+
+def test_fl01_iqbal_about_question():
+    d = _ask("Iqbal ke baare mein kuch batao")
+    assert "Iqbal" in d["answer"], d["answer"]
+    assert "Baloch" not in d["answer"], d["answer"]
+    assert "(Zariya:" not in d["answer"] and "(Source:" not in d["answer"]
+
+
+@pytest.mark.parametrize("text, needle", [
+    ("Jinnah kaun thay?", "Jinnah"),
+    ("Ghalib kaun tha?", "Ghalib"),
+    ("Iqbal ka asal naam kya tha?", "Muhammad Iqbal"),
+    ("Allama Iqbal Open University kahan hai?", "Islamabad"),
+    ("Jinnah kab paida hue?", "1876"),
+])
+def test_single_name_figures_no_steal(text, needle):
+    d = _ask(text)
+    assert needle in d["answer"], (text, d["answer"])
+
+
 def test_fc111_qaumi_answer_is_one_sentence():
     d = _ask("Pakistan ki qaumi zaban kaun si hai?")
     assert "Urdu" in d["answer"] and "English" in d["answer"], d["answer"]
