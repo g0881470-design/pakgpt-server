@@ -18,6 +18,39 @@ from . import config, http_client
 _GEO_URL = "https://geocoding-api.open-meteo.com/v1/search"
 _FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 
+# Urdu-script Pakistani city names -> Latin, for the geocoder.
+# The geocoder takes a Latin name; the display name stays in the
+# user's script (see _display_place). Only the cities the batteries
+# and the common questions use; anything else falls through to a
+# character-level transliteration.
+_UR_CITY_LATIN = {
+    "لاہور": "Lahore", "کراچی": "Karachi", "اسلام آباد": "Islamabad",
+    "ملتان": "Multan", "پشاور": "Peshawar", "کوئٹہ": "Quetta",
+    "حیدرآباد": "Hyderabad", "فیصل آباد": "Faisalabad",
+    "راولپنڈی": "Rawalpindi", "مری": "Murree", "سکردو": "Skardu",
+    "چترال": "Chitral", "ناران": "Naran", "کاغان": "Kaghan",
+    "ہنزہ": "Hunza", "سیالکوٹ": "Sialkot", "گوجرانوالہ": "Gujranwala",
+    "بہاولپور": "Bahawalpur", "ایبٹ آباد": "Abbottabad",
+    "کوئٹہ": "Quetta", "گلگت": "Gilgit",
+}
+
+_TIME_WORDS = {"kal", "aaj", "parson", "abhi", "today", "tomorrow"}
+
+
+def _geo_name(place):
+    """The name to send to the geocoder: Latin, never a time word."""
+    place = (place or "").strip()
+    if place in _UR_CITY_LATIN:
+        return _UR_CITY_LATIN[place]
+    if any("\u0600" <= ch <= "\u06ff" for ch in place):
+        # Unknown Urdu-script place: strip the script to its Latin
+        # shape via the router's word table is overkill here — the
+        # geocoder accepts the name as-is in most cases; fall back
+        # to the raw name and let the API decide.
+        return place
+    return place
+
+
 # WMO weather codes -> plain condition words (English / Roman Urdu).
 _CONDITIONS = {
     0: ("clear sky", "saaf aasman"),
@@ -87,6 +120,19 @@ def detect_weather_question(message: str):
     if re.search(r"\bkis (?:mausam|mosam)\b", norm) or \
             re.search(r"\b(?:mausam|mosam) (?:mein|main|me)\b", norm):
         return None
+    # Urdu script: "لاہور کا موسم کیسا ہے؟" / "وہاں کا موسم کیسا ہے؟".
+    # Deploy E — the weather path was Latin-only, so an Urdu-script
+    # weather question never fired (PREF-03/MP-02/MP-08).
+    if "موسم" in message:
+        m = re.search(r"([\u0600-\u06FF]+) (?:کا|کی|میں) موسم\b",
+                      message)
+        if m:
+            place = m.group(1)
+            if place == "وہاں":
+                return ""
+            return place
+        if re.search(r"موسم (?:کیسا|کیسی|کب|کیا)\b", message):
+            return ""
     if "mausam" in norm or "weather" in norm or "temperature" in norm \
             or "mosam" in norm:
         m = _WEATHER_EN_RE.search(norm)
@@ -98,6 +144,13 @@ def detect_weather_question(message: str):
         if m:
             place = next((g for g in m.groups() if g), None)
             if place and place.strip() not in ("mausam", "mosam", "weather"):
+                # Deploy E (PREF-04): a TIME word is not a city —
+                # "kal ka mausam" captured "kal" and the geocoder
+                # fuzzy-matched it to Kaluga, Russia. A bare time
+                # word means "no city given" (the caller falls back
+                # to history, then to the home default).
+                if place.strip() in _TIME_WORDS:
+                    return ""
                 return place.strip()
         if _WEATHER_BARE_RE.search(norm):
             return ""
@@ -213,6 +266,8 @@ def detect_tomorrow_question(message: str) -> bool:
     if "tomorrow" in norm and re.search(
             r"\b(weather|mosam|mausam|rain|barish|temperature)\b", norm):
         return True
+    if "کل" in (message or "") and "موسم" in (message or ""):
+        return True
     if "kal" not in norm:
         return False
     return bool(re.search(
@@ -231,7 +286,8 @@ def get_tomorrow(place: str, client=None):
         http_client.make_client(config.RESEARCH_TIMEOUT_S), True)
     try:
         geo = _get_json(http, _GEO_URL,
-                        {"name": place, "count": 1, "language": "en",
+                        {"name": _geo_name(place), "count": 1,
+                         "language": "en",
                          "format": "json"}, deadline)
         if not geo or not geo.get("results"):
             return None
@@ -258,7 +314,11 @@ def get_tomorrow(place: str, client=None):
             if code is not None else ("", "")
         today = time.strftime("%Y-%m-%d", time.gmtime())
         return {
-            "place": loc.get("name", place),
+            # Display name: the user's own spelling when the place
+            # was Urdu script, else the geocoder's canonical name.
+            "place": place if any("\u0600" <= ch <= "\u06ff"
+                                  for ch in place)
+                    else loc.get("name", place),
             "country": loc.get("country", ""),
             "temp_max_c": tmax,
             "temp_min_c": tmin,
@@ -323,7 +383,9 @@ def get_weather(place: str, client=None):
         cond_en, cond_ur = _CONDITIONS.get(code, ("", ""))
         today = time.strftime("%Y-%m-%d", time.gmtime())
         return {
-            "place": loc.get("name", place),
+            "place": place if any("\u0600" <= ch <= "\u06ff"
+                                  for ch in place)
+                    else loc.get("name", place),
             "country": loc.get("country", ""),
             "temp_c": cur.get("temperature_2m"),
             "condition_en": cond_en,

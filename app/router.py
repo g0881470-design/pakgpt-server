@@ -1099,6 +1099,16 @@ _SCRIPT_WORDS = {
     "سال": "saal", "نام": "naam", "کیسا": "kaisa", "کیسی": "kaisi",
     "کونسی": "kaunsi", "کونسا": "kaunsa", "کدھر": "kidhar",
     "کرنا": "karna", "کرو": "karo", "دارالحکومت": "dar-ul-hakumat",
+    # Deploy E (MP-02/MP-08): city + common question words, so
+    # Urdu-script questions transliterate to matchable Roman Urdu
+    # ("ملتان" was "mltan", "مشہور" was "mshhwr" — no KB trigger
+    # could ever match them).
+    "ملتان": "multan", "پشاور": "peshawar", "کوئٹہ": "quetta",
+    "حیدرآباد": "hyderabad", "فیصل آباد": "faisalabad",
+    "مشہور": "mashhoor", "چیز": "cheez", "کھانے": "khane",
+    "کھانا": "khana", "موسم": "mausam", "وہاں": "wahan",
+    "سب": "sab", "بڑا": "bara", "بڑی": "bari", "پارک": "park",
+    "مری": "murree", "سکردو": "skardu", "چترال": "chitral",
 }
 
 _SCRIPT_CHARS = {

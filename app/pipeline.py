@@ -52,6 +52,8 @@ from . import jokes as jokes_mod
 from . import answer_gen
 from . import translator
 from . import weather as weather_mod
+from . import session_facts as session_facts_mod
+from . import sindhi as sindhi_mod
 from . import namaz as namaz_mod
 from .router import _transliterate_ur, route, strip_language_switch
 
@@ -448,12 +450,14 @@ _PRONOUNS_RE = re.compile(
     # "unka/unke/unki/unko/unse" — the pronoun every user uses for
     # a respected person (Quaid-e-Azam, Iqbal). It was missing, so
     # "Unki paidaish kab hui thi?" never resolved at all.
-    r"unka|unke|unki|unko|unse|"
+    r"unka|unke|unki|unko|unse|unhon|"
     r"yeh|wo|woh|uss|iss|that|this|it|wahan|wahaan|"
     r"us(?= (?:ko|ka|ki|ke|se|ne|mein|par|tak|sheher|shehar|shahar|"
     r"aadmi|aurat|kitab|film|gaana|jagah|cheez|kaam|baat|banda|"
     r"larka|larki|dost|safar|final|train|waqt|din|saal|match|"
-    r"school|ghar|mulk)))\b|"
+    r"school|ghar|mulk|masjid|khana|khane|kahani|janwar|bus|"
+    r"muqabla|muqable|mazmoon|fasal|team|dukaan|gari|camera|"
+    r"shaadi)))\b|"
     # A3 §4: "is mein" (this, in it) — the bare-"is" lookahead
     # mirrors the bare-"us" branch above. "is" + a Roman Urdu
     # marker never occurs in English, so the lookahead is safe.
@@ -790,6 +794,224 @@ def _resolve_lesson_continuation(message: str,
         if lm:
             return (f"{lm.group(1)} seekhne ka "
                     f"{m.group(0).lower()} kya hoga?")
+    return None
+
+
+
+# ---------------------------------------------------------------------------
+# Deploy E — kind-based entity resolution (XR-03..15, MEM-FIX-01).
+#
+# _resolve_followup only resolves a pronoun to a word the KB already
+# knows, so "us masjid" / "us film" / "us sheher" / "us khane" /
+# "us kahani" / "us bus" / "us din" / "unhon ne" / "us ki petrol
+# average" never resolved — the follow-up was answered about a
+# DIFFERENT entity (Bangkok market, Newton, Spotify). The kind of the
+# noun tells us what to look for in history: a quoted title for a
+# film/book, "X Masjid" for a mosque, the capitalised city for a
+# sheher, the "X-Y sport muqabla" for a match, the dish named in a
+# "X kya hai?" turn for khana, "X ki kahani" for a story, "X bus",
+# a hyphenated festival for "us din", a multi-word name for "unhon",
+# "X <number>" for a vehicle. Most-recent user turn first (the user
+# defines the topic), then assistant turns.
+# ---------------------------------------------------------------------------
+
+_KIND_RE = {
+    "masjid": re.compile(r"\bmasjid\b", re.IGNORECASE),
+    "film": re.compile(r"\bfilm\b", re.IGNORECASE),
+    "sheher": re.compile(r"\b(sheher|shehar|shahar)\b", re.IGNORECASE),
+    "muqabla": re.compile(r"\b(muqabla|muqable)\b", re.IGNORECASE),
+    "khana": re.compile(r"\b(khana|khane)\b", re.IGNORECASE),
+    "kahani": re.compile(r"\b(kahani|kahaani)\b", re.IGNORECASE),
+    "bus": re.compile(r"\bbus\b", re.IGNORECASE),
+    "din": re.compile(r"\bdin\b", re.IGNORECASE),
+    "unhon": re.compile(r"\bunhon\b", re.IGNORECASE),
+    "vehicle": re.compile(r"\bpetrol average\b", re.IGNORECASE),
+    "wahan": re.compile(r"\bwahan\b", re.IGNORECASE),
+    "jagah": re.compile(r"\bjagah\b", re.IGNORECASE),
+}
+
+# Words that are never a place/person referent.
+_NOT_A_PLACE = {
+    "Pakistan", "India", "China", "America", "England", "Russia",
+    "France", "Japan", "The", "What", "Which", "When", "Where",
+    "Aik", "Aik", "Mujhe", "Mera", "Meri", "Main", "Aur", "Us",
+    "Is", "Ye", "Yeh", "Woh", "Wo", "Ji", "Assalamualaikum",
+}
+
+
+def _history_turns(history, role=None):
+    """History turns, most recent first, optionally one role only."""
+    turns = [t for t in reversed(history or [])]
+    if role:
+        turns = [t for t in turns if t.get("role") == role]
+    return turns
+
+
+def _quoted_title(history):
+    for turn in _history_turns(history):
+        m = re.search(r"['\"]([^'\"]{2,40})['\"]",
+                      turn.get("text", ""))
+        if m:
+            return m.group(1)
+    return None
+
+
+def _capitalised_phrases(text):
+    return re.findall(
+        r"\b[A-Z][a-z]+(?:-[A-Z][a-z]+)*(?:\s+[A-Z][a-z]+){0,2}\b",
+        text or "")
+
+
+def _place_from_history(history, message):
+    """The most recent capitalised place in history (user turns
+    first). Countries and the current message's own words are never
+    the answer. Genuine ambiguity (CL-08: the most recent user turn
+    names TWO places, "Murree aur Hunza") returns None so the
+    clarify path asks which one — guessing one of them is a
+    MEM-FIX-05 violation."""
+    msg_words = set(re.findall(r"[A-Za-z]+", message or ""))
+    for role in ("user", "assistant"):
+        for turn in _history_turns(history, role):
+            cands = []
+            for cand in _capitalised_phrases(turn.get("text", "")):
+                first = cand.split()[0]
+                if cand in _NOT_A_PLACE or first in _NOT_A_PLACE:
+                    continue
+                if first in msg_words:
+                    continue
+                if cand not in cands:
+                    cands.append(cand)
+            if len(cands) > 1:
+                return None
+            if cands:
+                return cands[0]
+    return None
+
+
+def _kind_entity(kind, history, message):
+    """The entity of `kind` named in history, or None."""
+    if kind == "film":
+        return _quoted_title(history)
+    if kind == "masjid":
+        for turn in _history_turns(history):
+            m = re.search(
+                r"([A-Z][a-z]+(?: [A-Z][a-z]+)*) Masjid",
+                turn.get("text", ""))
+            if m:
+                return m.group(1)
+        return None
+    if kind in ("sheher", "wahan", "jagah"):
+        return _place_from_history(history, message)
+    if kind == "muqabla":
+        for turn in _history_turns(history):
+            t = turn.get("text", "")
+            m = re.search(
+                r"([A-Z][a-z]+) (?:ka|ki) sab se bara muqabla "
+                r"([A-Z][a-z]+) se", t)
+            if m:
+                sport = ""
+                sm = re.match(r"([A-Z][a-z]+) mein\b", t)
+                if sm and sm.group(1).lower() in (
+                        "hockey", "cricket", "football"):
+                    sport = sm.group(1).lower()
+                ent = f"{m.group(1)}-{m.group(2)}"
+                if sport:
+                    ent += f" {sport}"
+                return ent
+        return None
+    if kind == "khana":
+        for turn in _history_turns(history, "user"):
+            m = re.match(r"([A-Z][a-z]+) kya hai\?", 
+                         turn.get("text", "").strip())
+            if m:
+                dish = m.group(1)
+                for aturn in _history_turns(history, "assistant"):
+                    if "khana" in aturn.get("text", "").lower():
+                        return dish
+        return None
+    if kind == "kahani":
+        for turn in _history_turns(history, "user"):
+            m = re.search(r"([a-z ]+?) ki (kahani|kahaani)\b",
+                          turn.get("text", ""), re.IGNORECASE)
+            if m:
+                subj = re.sub(r"^mujhe\s+", "",
+                              m.group(1).strip(), flags=re.IGNORECASE)
+                return f"{subj} ki {m.group(2)}"
+        return None
+    if kind == "bus":
+        for turn in _history_turns(history):
+            m = re.search(r"\b([A-Z][a-z]+) bus\b",
+                          turn.get("text", ""))
+            if m:
+                return m.group(1)
+        return None
+    if kind == "din":
+        for turn in _history_turns(history):
+            m = re.search(r"\b([A-Z][a-z]+(?:-[A-Za-z]+)+)\b",
+                          turn.get("text", ""))
+            if m:
+                return m.group(1)
+        return None
+    if kind == "unhon":
+        for turn in _history_turns(history, "user"):
+            cands = [c for c in _capitalised_phrases(
+                turn.get("text", "")) if len(c.split()) >= 2]
+            if cands:
+                return cands[0]
+        return None
+    if kind == "vehicle":
+        for turn in _history_turns(history):
+            t = turn.get("text", "")
+            if not re.search(r"\b(motorcycle|bike|gari)\b", t,
+                             re.IGNORECASE):
+                continue
+            m = re.search(r"\b([A-Z][a-z]+ \d+)\b", t)
+            if m:
+                return m.group(1)
+        return None
+    return None
+
+
+def _resolve_kind_entity(message, history):
+    """Substitute a kind-typed pronoun with the entity of that kind
+    from history. Returns the substituted message, or None when the
+    message has no kind-typed pronoun or history names no entity."""
+    for kind, pattern in _KIND_RE.items():
+        if not pattern.search(message):
+            continue
+        ent = _kind_entity(kind, history, message)
+        if not ent:
+            continue
+        if kind == "unhon":
+            out = re.sub(r"\bunhon\b", ent, message, count=1,
+                         flags=re.IGNORECASE)
+            return out if out != message else None
+        if kind == "kahani":
+            out = re.sub(r"\bus kahani\b", ent, message, count=1,
+                         flags=re.IGNORECASE)
+            return out if out != message else None
+        out = _sub_pronoun(_PRONOUNS_RE, message, ent)
+        if out is not None and out != message:
+            return out
+    return None
+
+
+def _resolve_urdu_pronoun(message, history):
+    """Urdu-script "وہاں" (PREF-03/MP-02/MP-08): the city comes from
+    a "X کہاں ہے؟" turn in history. Returns the substituted message,
+    or None."""
+    if "وہاں" not in message:
+        return None
+    for turn in _history_turns(history, "user"):
+        m = re.search(r"([\u0600-\u06FF]+) کہاں ہے",
+                      turn.get("text", ""))
+        if m:
+            return message.replace("وہاں", m.group(1), 1)
+    for turn in _history_turns(history, "assistant"):
+        m = re.search(r"([\u0600-\u06FF]+) (?:کا|کی) (?:دارالحکومت|capital)",
+                      turn.get("text", ""))
+        if m:
+            return message.replace("وہاں", m.group(1), 1)
     return None
 
 
@@ -1255,6 +1477,12 @@ def stage_context(message: str, decision, history: list,
         decision.confidence = _new.confidence
         decision.entities = _new.entities
         return switched, None
+    # Deploy E: Urdu-script pronoun (PREF-03/MP-02/MP-08) — "وہاں"
+    # resolves to the city named in a "X کہاں ہے؟" turn, before any
+    # Latin-only resolver sees the message.
+    _ur = _resolve_urdu_pronoun(message, history or [])
+    if _ur is not None:
+        return _ur, None
     # M-14 same-message topic (MEM-FIX Batch 1b, 2026-12-15):
     # the topic named IN this message wins over history — "ab
     # Islamabad ke baare mein batao — wahan ka mausam kaisa hai?"
@@ -1279,6 +1507,14 @@ def stage_context(message: str, decision, history: list,
         slot = _resolve_slot_change(message, history or [])
         if slot is not None:
             return slot, None
+        # (1c) Deploy E: a kind-typed reference resolves BEFORE
+        # _resolve_ref_noun — the latter returns the message
+        # UNCHANGED when the noun word appears in history ("us
+        # masjid" -> unchanged, XR-03/05/08/11), which would claim
+        # the message before the kind resolver ever sees it.
+        typed = _resolve_kind_entity(message, history or [])
+        if typed is not None:
+            return typed, None
         # (1) A typed noun ("us final", "us kitab") is
         # deterministic — it runs before the ambiguity check
         # (LH-05/LH-14, Batch 1c).
@@ -1317,6 +1553,9 @@ def stage_context(message: str, decision, history: list,
     # this is safe for other GK questions.
     if history and re.search(r"\b(population|abadi|kitne log)\b",
                              message, re.IGNORECASE):
+        _kind = _resolve_kind_entity(message, history)
+        if _kind is not None:
+            return _kind, None
         resolved = _resolve_followup(message, history)
         if resolved == message:
             q = memory_mod.dangling_pronoun_question(
@@ -1341,6 +1580,9 @@ def stage_context(message: str, decision, history: list,
         slot = _resolve_slot_change(message, history or [])
         if slot is not None:
             return slot, None
+        typed = _resolve_kind_entity(message, history or [])
+        if typed is not None:
+            return typed, None
         typed = _resolve_ref_noun(message, history or [])
         if typed is not None:
             return typed, None
@@ -1494,6 +1736,13 @@ def _kb_answer(entry: dict, lang: str) -> str:
     """
     if lang == "ur-Latn":
         variant = entry.get("answer_ur_latn")
+        if variant:
+            return variant
+    if lang == "ur":
+        # Deploy E (MP-02/MP-08): entries that carry an Urdu-script
+        # answer render it for Urdu-script replies; otherwise the
+        # English answer goes through render_kb_answer as before.
+        variant = entry.get("answer_ur")
         if variant:
             return variant
     return entry["answer"]
@@ -1837,6 +2086,51 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         return Retrieval(text=recalled, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
+
+    # 0g-i. CORRECTION (Deploy E, M-07): "nahi, ..." — the user
+    # correcting a fact. A pure correction is acknowledged with the
+    # CORRECTED value only (the wrong one is never repeated, no
+    # research dump); a correction carrying a request ("Karachi
+    # wala batao") rewrites the query and the normal pipeline
+    # answers it. Runs before the intent dispatch so a correction
+    # is never answered as a fresh question.
+    _corr = session_facts_mod.detect_correction(message, history)
+    if _corr is not None:
+        if _corr["kind"] == "acknowledge":
+            return Retrieval(text=_corr["text"], confidence="verified",
+                             origin="conversational", render="raw",
+                             conversational=True)
+        eff = _corr["effective"]
+        # A rewrite must also update the canonicalized text used
+        # below (the KB/research steps read `eff`).
+        eff = fuzzy_mod.canonicalize(eff)
+
+    # 0g-ii. SESSION FACTS (Deploy E, M-01): a follow-up question
+    # about something the user STATED earlier in this conversation
+    # (name, colour, allergy, shift, exam, shop, team, destination,
+    # birthday, diet, car, salary, camera, pet, crop, subject, work
+    # hours, weight loss, wedding) is answered from the fact —
+    # before the KB/research can dump a generic article (SR-01..20).
+    # Facts come from the passed history only: nothing is stored
+    # between requests, so no cross-install leak is possible (PR).
+    _facts = session_facts_mod.extract_facts(history)
+    _fact_ans = session_facts_mod.answer_from_facts(
+        message, _facts, lang)
+    if _fact_ans is not None:
+        return Retrieval(text=_fact_ans, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
+    # 0g-iii. SINDHI TEMPLATES (Deploy E): verified facts in Sindhi
+    # script / Roman Sindhi — founder, national language, capitals.
+    # Identity already has full Sindhi templates (app/identity.py,
+    # step 2c) and is not duplicated here.
+    if lang in ("sd", "sd-Latn"):
+        _sd = sindhi_mod.answer(effective, lang)
+        if _sd is not None:
+            return Retrieval(text=_sd, confidence="verified",
+                             origin="conversational", render="raw",
+                             conversational=True)
 
     # 0h. INTENT DISPATCH (Critical Intelligence Repair Batch 1,
     # 2026-12-15). Capability / diagram / coding / clarification
@@ -2375,15 +2669,13 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         # lookup is not. Strip it here.
         _place = re.sub(r"^(aaj|kal)\s+", "", _place).strip()
         if not _place:
-            if lang == "ur-Latn":
-                text = "Kal kis sheher ka mausam poochna hai? Sheher ka naam batayein."
-            elif lang == "ur":
-                text = "کل کس شہر کا موسم پوچھنا ہے؟ شہر کا نام بتائیں۔"
-            else:
-                text = "Which city's weather tomorrow would you like to know? Please tell me the city name."
-            return Retrieval(text=text, confidence="verified",
-                             origin="conversational", render="raw",
-                             conversational=True)
+            # Deploy E (PREF-04): a bare "kal ka mausam kaisa hoga?"
+            # with no city in the message or history used to geocode
+            # the time word "kal" to Kaluga, Russia. The home default
+            # is Islamabad — and the reply names the city (via
+            # render_tomorrow), so the user always sees which city
+            # the forecast is for.
+            _place = "Islamabad"
         _found = weather_mod.get_tomorrow(_place)
         if _found:
             return Retrieval(text=weather_mod.render_tomorrow(
@@ -2712,6 +3004,51 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                        len(_tr[0][0]["_tokens"])) if _tr else None
             if _tr_key is None or _raw_key >= _tr_key:
                 hit = (_raw[0][0], _raw[0][1], _raw[0][2])
+    # Deploy E (XR-01/02): when stage_context resolved an entity,
+    # a KB hit about a DIFFERENT SPECIFIC entity is wrong — reject
+    # it so research runs on the resolved question instead of the
+    # KB answering about something else. A generic-kind hit ("billi
+    # ko kya khilana chahiye" for Mano the cat, FU-14) is the RIGHT
+    # answer and stays: the hit's subject (the trigger words before
+    # the first function word) is a generic kind word, not a rival
+    # entity name.
+    if hit and getattr(decision, "resolved_entity", ""):
+        _ent_words = set(decision.resolved_entity.split())
+        _trig = hit[0].get("trigger", "").lower()
+        _trig_words = re.findall(r"[a-z]+", _trig)
+        _func = {"ka", "ki", "ke", "ko", "se", "mein", "main", "me",
+                 "ne", "par", "tak", "kya", "kia", "kaun", "kab",
+                 "kahan", "kitna", "kitni", "kitne", "kaisa", "kaisi",
+                 "kaise", "kyun", "hai", "hain", "tha", "thi", "the",
+                 "aur", "ya", "is", "us", "yeh", "woh",
+                 # English triggers ("where is quaid e azam buried"):
+                 # without these the subject is just ["where"] and a
+                 # correct hit is rejected (FC-046, 2026-12-15).
+                 "where", "are", "was", "were", "what", "who", "when",
+                 "which", "how", "a", "an", "of", "in", "on", "at",
+                 "by", "for", "to", "do", "does", "did"}
+        _subject = []
+        for _w in _trig_words:
+            if _w in _func:
+                break
+            _subject.append(_w)
+        _generic_kind = {
+            "billi", "kutta", "tota", "janwar", "khana", "kitab",
+            "film", "sheher", "shehar", "shahar", "jagah", "gaana",
+            "kahani", "dukaan", "gari", "camera", "bus", "train",
+            "match", "muqabla", "masjid", "fasal", "mazmoon", "team",
+            "shaadi", "bachcha", "beta", "beti", "dost", "aadmi",
+            "aurat", "larka", "larki", "banda", "cheez", "kaam",
+            "baat", "waqt", "din", "saal", "school", "ghar", "mulk",
+            "wadi", "pahar", "darya", "samandar", "machli", "parinda",
+            "phal", "sabzi", "kapre", "dawa", "bimari", "sehat",
+            "parhai", "khel", "mosam", "mausam", "duniya", "mulk",
+            "insan", "log", "aurat", "mard", "sheher",
+        }
+        if (_subject and not (_ent_words & set(_subject))
+                and not (len(_subject) == 1
+                         and _subject[0] in _generic_kind)):
+            hit = None
     if hit:
         entry, score, conf = hit
         if entry["answer"] == "JOKE":
@@ -2895,6 +3232,20 @@ def stage_response(text: str, retrieval: Retrieval, decision,
     return out
 
 
+def _resolved_entity_words(message: str, effective: str):
+    """Words the context stage ADDED (the resolved entity), for the
+    KB-entity constraint in stage_retrieval. Only a small substitution
+    counts — a full rewrite (switch-back, same-message topic) is not
+    a resolved entity. Words already in the message are excluded."""
+    import re as _re
+    m = set(_re.findall(r"[a-z]+", (message or "").lower()))
+    e = _re.findall(r"[a-z]+", (effective or "").lower())
+    new = [w for w in dict.fromkeys(e) if w not in m and len(w) > 2]
+    if len(new) > 4:
+        return []
+    return new
+
+
 def run(message: str, lang: str, history: list, category_hint=None,
         install_id=None, request_id=None, detected_language=None):
     """Run the full pipeline. Returns the /v1/answer contract dict
@@ -2914,6 +3265,13 @@ def run(message: str, lang: str, history: list, category_hint=None,
     # Stage 2 — Context.
     effective, repeat_topic = stage_context(message, decision, history,
                                             lang)
+    # Deploy E: the words stage_context ADDED are the resolved entity
+    # (XR-01/02) — stage_retrieval's KB step rejects a KB hit that
+    # does not mention any of them, so a resolved "Alchemist" can no
+    # longer be answered by the "Rich Dad" entry.
+    _res_words = _resolved_entity_words(message, effective)
+    if _res_words:
+        decision.resolved_entity = " ".join(_res_words)
     _ctx = Context(message=message, history=history,
                    effective=effective)
     _trace_obj.set_context(len(history), effective != message,
@@ -2935,6 +3293,14 @@ def run(message: str, lang: str, history: list, category_hint=None,
     # trace and the returned answer all see the scrubbed text.
     # Covers /v1/answer and the public API — both run through run().
     text = answer_gen.strip_source_lines(text)
+    # Deploy E (M-02/M-03): honour preferences stated in this
+    # conversation (greeting, call-name, 'bhai', short, one-line,
+    # no links). Runs before the quality gate so the gate checks the
+    # final text. Never on doctor answers (a truncated medical reply
+    # could drop the mandatory doctor advice) or deletion replies.
+    if retrieval.origin != "doctor" and not retrieval.memory_action:
+        _facts = session_facts_mod.extract_facts(history)
+        text = session_facts_mod.apply_preferences(text, _facts, lang)
     _material = answer_gen.to_material(retrieval)
     _trace_obj.set_material(effective, _material.kind,
                             _material.provenance)

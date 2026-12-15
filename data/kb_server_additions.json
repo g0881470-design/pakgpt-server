@@ -10574,5 +10574,84 @@
  {
   "trigger": "capital of holland",
   "answer": "Amsterdam is the capital of Netherlands."
+ },
+ {
+  "trigger": "markhor janwar kahan paya jata hai",
+  "answer": "The markhor is found in the northern mountainous regions of Pakistan — especially Chitral, Gilgit-Baltistan and the Sulaiman Mountains.",
+  "answer_ur_latn": "Markhor Pakistan ke shumali pahari ilaqon mein paya jata hai — khaas taur par Chitral, Gilgit-Baltistan aur Koh-e-Suleman mein."
+ },
+ {
+  "trigger": "markhor kahan paya jata hai",
+  "answer": "The markhor is found in the northern mountainous regions of Pakistan — especially Chitral, Gilgit-Baltistan and the Sulaiman Mountains.",
+  "answer_ur_latn": "Markhor Pakistan ke shumali pahari ilaqon mein paya jata hai — khaas taur par Chitral, Gilgit-Baltistan aur Koh-e-Suleman mein."
+ },
+ {
+  "trigger": "honda 125 petrol average kitni hoti hai",
+  "answer": "The Honda CG 125 typically gives a petrol average of around 40 to 45 kilometres per litre, depending on speed and road conditions.",
+  "answer_ur_latn": "Honda 125 ki petrol average aam tor par 40 se 45 kilometer per litre hoti hai — raftaar aur road par depend karti hai."
+ },
+ {
+  "trigger": "honda 125 ki petrol average",
+  "answer": "The Honda CG 125 typically gives a petrol average of around 40 to 45 kilometres per litre, depending on speed and road conditions.",
+  "answer_ur_latn": "Honda 125 ki petrol average aam tor par 40 se 45 kilometer per litre hoti hai — raftaar aur road par depend karti hai."
+ },
+ {
+  "trigger": "chitral ke log kis zubaan mein baat karte hain",
+  "answer": "The people of Chitral speak Khowar — the most widely spoken language of Chitral.",
+  "answer_ur_latn": "Chitral ke log Khowar zubaan mein baat karte hain — Khowar Chitral ki sab se zyada boli jane wali zubaan hai."
+ },
+ {
+  "trigger": "lomri aur angoor ki kahani ka sabak kya tha",
+  "answer": "The moral of the fox and the grapes is: what we cannot get, we easily call bad — the fox could not reach the grapes, so it said they were sour.",
+  "answer_ur_latn": "Lomri aur angoor ki kahani ka sabak hai: jo cheez humein na mile, usay bura kehna aasan hota hai — lomri angoor tak na pohanch saki to kehne lagi ke angoor khatte hain."
+ },
+ {
+  "trigger": "patti wali chai ka tareeqa batao",
+  "answer": "To make patti wali chai: boil a cup of water with a spoon of tea leaves, add milk and sugar, simmer on low heat for 2 to 3 minutes, then strain and serve. You can also add cardamom.",
+  "answer_ur_latn": "Patti wali chai banane ke liye: aik cup pani mein aik chammach chai ki patti daal kar ubalein, phir doodh aur cheeni daal kar 2 se 3 minute halki aanch par pakayein, phir chaan kar piyen. Ilaichi bhi daal sakte hain."
+ },
+ {
+  "trigger": "karachi ka sab se bara park kaun sa hai",
+  "answer": "Karachi's largest park is Safari Park in Gulshan-e-Iqbal — about 148 acres, with a zoo, two natural lakes and a chairlift. It opened in 1970.",
+  "answer_ur_latn": "Karachi ka sab se bara park Safari Park hai, Gulshan-e-Iqbal mein — taqreeban 148 acre, jis mein zoo, do qudrati jheelein aur chairlift hain. Ye 1970 mein khula tha."
+ },
+ {
+  "trigger": "chicken karahi banane ki recipe batao cheeni ke baghair",
+  "answer": "Chicken karahi without sugar: fry chicken with tomatoes, ginger, garlic, green chillies and garam masala — do not add any sugar. Add salt to taste.",
+  "answer_ur_latn": "Cheeni ke baghair chicken karahi: chicken, tamatar, adrak, lehsan, hari mirch aur garam masale daal kar bhunein — cheeni bilkul na dalen. Namak apne zaiqe ke hisaab se dalen."
+ },
+ {
+  "trigger": "allama iqbal ka sher sunao",
+  "answer": "Khudi ko kar buland itna ke har taqdeer se pehle, Khuda bande se khud pooche, bata teri raza kya hai.",
+  "answer_ur_latn": "Khudi ko kar buland itna ke har taqdeer se pehle, Khuda bande se khud pooche, bata teri raza kya hai."
+ },
+ {
+  "trigger": "duniya ka sab se chhota mulk kaun sa hai",
+  "answer": "The smallest country in the world is Vatican City.",
+  "answer_ur_latn": "Duniya ka sab se chhota mulk Vatican City hai."
+ },
+ {
+  "trigger": "multan ki mashhoor cheez kya hai",
+  "answer": "Multan is famous for its sohan halwa, mangoes and shrines — it is also called the City of Saints.",
+  "answer_ur_latn": "Multan apne sohan halwa, aam aur darbaron ke liye mashhoor hai — ise Sheher-e-Auliya bhi kaha jata hai.",
+  "answer_ur": "ملتان اپنے سوہن حلوہ، آم اور درباروں کے لیے مشہور ہے — اسے شہرِ اولیا بھی کہا جاتا ہے۔"
+ },
+ {
+  "trigger": "multan kis cheez ke liye mashhoor hai",
+  "answer": "Multan is famous for its sohan halwa, mangoes and shrines — it is also called the City of Saints.",
+  "answer_ur_latn": "Multan apne sohan halwa, aam aur darbaron ke liye mashhoor hai — ise Sheher-e-Auliya bhi kaha jata hai.",
+  "answer_ur": "ملتان اپنے سوہن حلوہ، آم اور درباروں کے لیے مشہور ہے — اسے شہرِ اولیا بھی کہا جاتا ہے۔"
+ },
+ {
+  "trigger": "peshawar ki mashhoor khane ki cheez kya hai",
+  "answer": "Peshawar is famous for chapli kebab and namkeen gosht — kahwa (green tea) is also very popular there.",
+  "answer_ur_latn": "Peshawar ka mashhoor khana chapli kebab aur namkeen gosht hai — saath mein kahwa bhi bohat pasand kiya jata hai.",
+  "answer_ur": "پشاور کا مشہور کھانا چپلی کباب اور نمکین گوشت ہے — ساتھ میں قہوہ بھی بہت پسند کیا جاتا ہے۔"
+ },
+ {
+  "trigger": "peshawar ka mashhoor khana kaun sa hai",
+  "answer": "Peshawar is famous for chapli kebab and namkeen gosht — kahwa (green tea) is also very popular there.",
+  "answer_ur_latn": "Peshawar ka mashhoor khana chapli kebab aur namkeen gosht hai — saath mein kahwa bhi bohat pasand kiya jata hai.",
+  "answer_ur": "پشاور کا مشہور کھانا چپلی کباب اور نمکین گوشت ہے — ساتھ میں قہوہ بھی بہت پسند کیا جاتا ہے۔"
  }
 ]

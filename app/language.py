@@ -202,12 +202,14 @@ ROMAN_PAK_MARKERS = {
 # letters, so Saraiki is detected by words, not letters. Balochi has
 # no unique letters — detected by words only.
 ARABIC_SCRIPT_LETTERS = {
-    "sd": set("ٺٿڄڳڻڦ"),
+    "sd": set("ٺٿڄڳڻڦڌڍڙڪ"),
     "ps": set("څځږښړ"),
 }
 
 ARABIC_SCRIPT_WORDS = {
-    "sd": {"آهيان", "ڪيئن", "توهان", "مونکي", "ٻيو", "مهرباني", "ڪنداسين"},
+    "sd": {"آهيان", "ڪيئن", "توهان", "توھان", "مونکي", "ٻيو",
+           "مهرباني", "ڪنداسين", "ڪير", "چا", "ڪهڙي", "ڪهڙو", "ڪيو",
+           "آهين", "سنڌ", "سنڌي", "ڪٿي", "ڪڏهن", "ڇا", "مون"},
     "ps": {"څنګه", "زه", "یم", "مننه", "کولی", "شم"},
     # Balochi: "ہاں" is NOT distinctive — it is the everyday Punjabi /
     # Urdu word for "yes" ("ہاں بھائی، کنک دی فصل تیار اے" detected as
@@ -341,6 +343,18 @@ def detect_language(text: str) -> str:
         # Heuristic: common Urdu words in script.
         if re.search(r"[\u0627\u0644\u0644\u06C1][\u06BE\u06CC]", text):
             return _detect_arabic_script(text)
+        # Deploy E (Sindhi fix): a distinctive letter or marker word
+        # of any Pak Arabic-script language (Sindhi ڌ ڍ ڙ ڪ, Pashto
+        # څ ځ ږ, Balochi, Saraiki) also routes to the scorer — such
+        # text used to fall through to "ar" and never be scored, so
+        # Sindhi questions got an Arabic/Urdu fallback instead of
+        # Sindhi answers.
+        for _letters in ARABIC_SCRIPT_LETTERS.values():
+            if any(ch in text for ch in _letters):
+                return _detect_arabic_script(text)
+        for _marker_words in ARABIC_SCRIPT_WORDS.values():
+            if any(w in text for w in _marker_words):
+                return _detect_arabic_script(text)
         return "ar"
     if DEVANAGARI_BLOCK.search(text):
         return "hi"
