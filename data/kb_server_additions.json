@@ -9655,5 +9655,11 @@
     "trigger": "bandy company ki history kya hai",
     "answer": "Bandy Incorporated is a privately-held American company based in Garland, Texas. It designs and manufactures stainless steel furniture and equipment — storage cabinets, base cabinets, work surfaces, workstations, carts and racks — for cleanroom, semiconductor, pharmaceutical, medical and food-processing facilities.",
     "answer_ur_latn": "Bandy Incorporated aik private American company hai jo Garland, Texas mein hai. Ye stainless steel ka furniture aur equipment banati hai — storage cabinets, base cabinets, work surfaces, workstations, carts aur racks — cleanroom, semiconductor, pharmaceutical, medical aur food-processing facilities ke liye."
+  },
+  {
+    "trigger": "lahore",
+    "override": true,
+    "answer": "Lahore is the cultural heart of Pakistan and the capital of Punjab province. The Badshahi Mosque, built in 1673, and the Lahore Fort are UNESCO World Heritage sites. Minar-e-Pakistan marks the spot where the Lahore Resolution was passed on 23 March 1940. The city is famous for its food streets, especially in the Walled City and Fort Food Street.",
+    "answer_ur_latn": "Lahore Pakistan ka saqafati dil aur Punjab ka capital hai. Badshahi Masjid, jo 1673 mein bani thi, aur Lahore Fort UNESCO World Heritage sites hain. Minar-e-Pakistan us jagah par hai jahan 23 March 1940 ko Lahore Resolution manzoor hui thi. Ye sheher apni food streets ke liye mashhoor hai, khaas taur par Walled City aur Fort Food Street mein."
   }
 ]

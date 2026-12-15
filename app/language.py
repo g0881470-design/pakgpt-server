@@ -58,7 +58,15 @@ ROMAN_URDU_WORDS = {
     # detect as ur-Latn on "mujhe"/"aik"/"sunao"/"latifa".
     "gaana", "gana", "banao", "bnao",
     "kaisa", "lagta", "chahiye", "chahta", "chahti", "karna", "hona",
-    "pakistan", "urdu", "sindh", "punjab", "lahore", "karachi",
+    # Proper nouns are deliberately NOT here (2026-12-15, CD-ECHO-04):
+    # "pakistan", "urdu", "sindh", "punjab", "lahore", "karachi" were
+    # markers, so any short English sentence naming one ("Tell me
+    # about Lahore", "What is Pakistan?") detected as ur-Latn on the
+    # 1-hit-short rule and got a Roman Urdu reply. A place/language
+    # name is not a language marker — Roman Urdu questions about
+    # them still detect as ur-Latn on real markers ("kaisa", "hai",
+    # "ke", "mein", "batao", "kab", "kahan"). Same pattern as the
+    # "joke" removal above.
     # Short function words that mark Roman Urdu in short questions
     # ("Wahan ki population kitni hai?" has only "hai" without these).
     "ki", "ka", "ke", "ko", "se", "mein", "main", "kitni", "kitna",
