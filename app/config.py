@@ -80,6 +80,14 @@ MAX_HISTORY_TURNS = 6
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KB_PATH = os.path.join(BASE_DIR, "data", "kb.json")
 LEARN_QUEUE_PATH = os.path.join(BASE_DIR, "data", "learn_queue.jsonl")
+# Deploy E follow-up (2026-12-15): per-install session facts — the
+# facts the user STATED, so the next turn remembers them even when
+# the app sends no history. SESSION_FACTS_PATH env-overrides the
+# default for tests; session_store.store_path() also re-checks the
+# env on every call.
+SESSION_FACTS_PATH = os.environ.get(
+    "SESSION_FACTS_PATH",
+    os.path.join(BASE_DIR, "data", "session_facts.json"))
 # Round 2: LEARN_QUEUE_DIR (env) points the learn queue at a
 # PERSISTENT directory (Railway Volume mounted at /data) so verified
 # learning survives redeploys. Without it the repo default above is

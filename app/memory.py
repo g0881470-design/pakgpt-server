@@ -758,7 +758,8 @@ def recall_taught_word(message: str, history: list,
 
 
 def recall_name(message: str, history: list,
-                lang: str = "ur-Latn") -> str | None:
+                lang: str = "ur-Latn",
+                facts: dict | None = None) -> str | None:
     """\"mera naam kya hai?\" — the name the user stated earlier in
     THIS conversation (FU-09). The history is the session: "Mera
     naam Ali hai." in a user turn is the saved name, and the
@@ -767,10 +768,21 @@ def recall_name(message: str, history: list,
     reply, or None when the message is not a name question or no
     name was stated. Stateless within the session: if the name
     was deleted (M-26 delete_name), the app no longer sends the
-    name-bearing history, so this finds nothing — exactly right."""
+    name-bearing history, so this finds nothing — exactly right.
+
+    Deploy E follow-up: `facts` is the merged session facts
+    (stored per-install facts under this conversation's history
+    facts). When history has no name, the stored name answers.
+    A compound name+origin question returns None here — it is
+    composed with BOTH facts by answer_from_facts, never the name
+    alone. A question word is never a name: "Mera naam kya hai?"
+    in history must not store "Kya" as the name."""
     if not re.search(r"\b(mera|apna|my)\s+naam\s+kya\s+hai\b|"
                      r"\bwhat('| i)s my name\b",
                      message, re.IGNORECASE):
+        return None
+    # Compound name+origin: answer_from_facts composes both.
+    if re.search(r"\bmain kahan se hoon\b", message, re.IGNORECASE):
         return None
     for turn in reversed(history or []):
         if turn.get("role") != "user":
@@ -784,6 +796,18 @@ def recall_name(message: str, history: list,
         if not m:
             continue
         name = m.group(1)
+        if name.lower() in ("kya", "kia", "kaun", "kon", "kahan",
+                            "kab", "kaise", "what", "who", "which"):
+            continue
+        if lang == "ur":
+            return f"آپ کا نام {name} ہے۔"
+        if lang == "en":
+            return f"Your name is {name}."
+        return f"Aap ka naam {name} hai."
+    # Stored session fact: the name from an earlier turn of this
+    # install, when the app sent no history.
+    if facts and facts.get("name"):
+        name = facts["name"]
         if lang == "ur":
             return f"آپ کا نام {name} ہے۔"
         if lang == "en":

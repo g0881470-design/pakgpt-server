@@ -53,6 +53,7 @@ from . import answer_gen
 from . import translator
 from . import weather as weather_mod
 from . import session_facts as session_facts_mod
+from . import session_store as session_store_mod
 from . import sindhi as sindhi_mod
 from . import namaz as namaz_mod
 from .router import _transliterate_ur, route, strip_language_switch
@@ -2134,11 +2135,19 @@ def _news_fallback_retrieval(topic: str, effective: str, lang: str):
 
 
 def stage_retrieval(message: str, effective: str, decision, lang: str,
-                    history: list, repeat_topic, install_id=None):
+                    history: list, repeat_topic, install_id=None,
+                    stored_facts=None):
     """Find the answer's raw material. Never invents: a miss returns
     an honest limitation (origin 'honest')."""
     category = decision.category
     intent = decision.intent
+    # Deploy E follow-up: facts for this session = stored per-install
+    # facts (earlier turns, when the app sent no history) merged
+    # UNDER this conversation's history facts — history wins per key
+    # (a correction replaces the stored value, M-07). Computed once
+    # here so 0e, 0g-ii and 0g-iia all see the same merged facts.
+    _facts = session_facts_mod.merge_facts(
+        stored_facts, session_facts_mod.extract_facts(history))
     # Spelling tolerance: the detection regexes below are exact, so
     # run them on the canonicalized message ("Lahore ki populaton
     # kitni hai?" -> population; "Lahore ka mosam kaisa hai?" ->
@@ -2255,7 +2264,12 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # kya hai?" after "Mera naam Ali hai." (FU-09) — the name
     # lives in this session's history, so it is answered from
     # history before the KB can dump an etymology of "naam".
-    recalled = memory_mod.recall_name(message, history, lang)
+    # Deploy E follow-up: `facts` is the merged session facts, so
+    # a name stated in an earlier turn of this install (app sent
+    # no history) is recalled too; a compound name+origin question
+    # returns None here and is composed by 0g-ii instead.
+    recalled = memory_mod.recall_name(message, history, lang,
+                                      facts=_facts)
     if recalled is not None:
         return Retrieval(text=recalled, confidence="verified",
                          origin="conversational", render="raw",
@@ -2311,15 +2325,37 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # birthday, diet, car, salary, camera, pet, crop, subject, work
     # hours, weight loss, wedding) is answered from the fact —
     # before the KB/research can dump a generic article (SR-01..20).
-    # Facts come from the passed history only: nothing is stored
-    # between requests, so no cross-install leak is possible (PR).
-    _facts = session_facts_mod.extract_facts(history)
+    # Facts are the merged session facts: stored per-install facts
+    # under this conversation's history facts, so no cross-install
+    # leak is possible (PR) and a stored fact is never overwritten
+    # by an older value.
     _fact_ans = session_facts_mod.answer_from_facts(
         message, _facts, lang)
     if _fact_ans is not None:
         return Retrieval(text=_fact_ans, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
+
+    # 0g-iia. STATEMENT ACK (Deploy E follow-up): a plain statement
+    # that states a NEW fact ("Mera naam Muzamil hai, main Sindh se
+    # hoon.") is acknowledged warmly, repeating the fact — it must
+    # never fall through to the honest limitation and get queued for
+    # learning (live, 2026-12-15 ~23:24 PKT). Fires only for
+    # non-question, non-request messages yielding >=1 new fact (not
+    # already known from history or the stored session). Doctor
+    # (0b), deletion (0c) and correction (0g-i) already returned
+    # above, so they can never be swallowed here.
+    _msg_facts = session_facts_mod.extract_facts(
+        [{"role": "user", "text": message}])
+    _new_facts = {k: v for k, v in _msg_facts.items()
+                  if k != "prefs" and _facts.get(k) != v}
+    if _new_facts and not session_facts_mod.is_question_or_request(
+            message):
+        _ack = session_facts_mod.statement_ack(_new_facts, lang)
+        if _ack is not None:
+            return Retrieval(text=_ack, confidence="verified",
+                             origin="conversational", render="raw",
+                             conversational=True)
 
     # 0g-iii. SINDHI TEMPLATES (Deploy E): verified facts in Sindhi
     # script / Roman Sindhi — founder, national language, capitals.
@@ -3551,8 +3587,16 @@ def run(message: str, lang: str, history: list, category_hint=None,
     _trace_obj.set_context(len(history), effective != message,
                            _ctx.resolved_from, _ctx.resolved_entity)
     # Stage 3 — Retrieval.
+    # Deploy E follow-up: load this install's stored session facts
+    # ({} when none / expired / the test sentinel) so a turn
+    # remembers what the user stated earlier even when the app sent
+    # no history. History facts merge OVER these inside
+    # stage_retrieval.
+    _stored_facts = session_store_mod.load(install_id) \
+        if install_id else {}
     retrieval = stage_retrieval(message, effective, decision, lang,
-                                history, repeat_topic, install_id)
+                                history, repeat_topic, install_id,
+                                stored_facts=_stored_facts)
     # Stage 4 — Reasoning.
     retrieval = stage_reasoning(retrieval, decision, lang)
     _trace_obj.set_research(
@@ -3573,7 +3617,9 @@ def run(message: str, lang: str, history: list, category_hint=None,
     # final text. Never on doctor answers (a truncated medical reply
     # could drop the mandatory doctor advice) or deletion replies.
     if retrieval.origin != "doctor" and not retrieval.memory_action:
-        _facts = session_facts_mod.extract_facts(history)
+        _facts = session_facts_mod.merge_facts(
+            _stored_facts,
+            session_facts_mod.extract_facts(history))
         text = session_facts_mod.apply_preferences(text, _facts, lang)
     _material = answer_gen.to_material(retrieval)
     _trace_obj.set_material(effective, _material.kind,

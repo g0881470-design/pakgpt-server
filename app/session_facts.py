@@ -34,8 +34,11 @@ import re
 # Fact extraction
 # ---------------------------------------------------------------------------
 
-_NAME_RE = re.compile(r"\bmera naam ([a-z]+) hai\b")
-_NAME_EN_RE = re.compile(r"\bmy name is ([a-z]+)\b")
+_NAME_RE = re.compile(
+    r"\bmera naam (?!kya\b|kia\b|kaun\b|kon\b|konsa\b|kahan\b|kab\b"
+    r"|kaise\b|kaisa\b|what\b|who\b|which\b)([a-z]+) hai\b")
+_NAME_EN_RE = re.compile(
+    r"\bmy name is (?!what\b|who\b|which\b)([a-z]+)\b")
 _COLOUR_RE = re.compile(
     r"\b(?:favourite|pasandeeda|favourite) (?:colour|color|rang) "
     r"([a-z]+) hai\b")
@@ -72,6 +75,10 @@ _WEIGHT_RE = re.compile(
 _WEDDING_RE = re.compile(
     r"\b(?:meri )?(?:behan|bhai) ki shaadi ([A-Za-z]+) mein hai\b")
 _CITY_RE = re.compile(r"\bmain ([a-z]+) mein rehta hoon\b")
+# Deploy E follow-up: "main Sindh se hoon" — where the user is
+# FROM (origin), not where they live (city). Distinct from _CITY_RE
+# ("main X mein rehta hoon") and from _PROF_RE ("main X hoon").
+_ORIGIN_RE = re.compile(r"\bmain ([a-z]+) se hoon\b")
 _PROF_RE = re.compile(r"\bmain ([a-z]+) hoon\b")
 _SUGAR_RE = re.compile(r"\bsugar level zyada hai\b")
 _INTERVIEW_RE = re.compile(r"\bkal mera job interview hai\b")
@@ -195,6 +202,9 @@ def extract_facts(history):
         m = _CITY_RE.search(t)
         if m:
             facts["city"] = m.group(1).capitalize()
+        m = _ORIGIN_RE.search(t)
+        if m:
+            facts["origin"] = m.group(1).capitalize()
         m = _PROF_RE.search(t)
         if m and m.group(1) in (
                 "teacher", "doctor", "student", "engineer", "kissan",
@@ -248,6 +258,26 @@ def extract_facts(history):
         if _PREF_STUDENT_RE.search(t):
             prefs["student"] = True
     return facts
+
+
+def merge_facts(stored, history_facts):
+    """Merge stored session facts with facts from the current
+    conversation's history. History wins per key (a correction in
+    this conversation replaces the stored value, M-07); prefs merge
+    key-wise the same way. Neither argument is mutated."""
+    merged = dict(stored or {})
+    stored_prefs = dict(merged.get("prefs") or {})
+    for key, value in (history_facts or {}).items():
+        if key == "prefs":
+            continue
+        merged[key] = value
+    hist_prefs = (history_facts or {}).get("prefs") or {}
+    prefs = {**stored_prefs, **hist_prefs}
+    if prefs:
+        merged["prefs"] = prefs
+    elif "prefs" in merged:
+        del merged["prefs"]
+    return merged
 
 
 # ---------------------------------------------------------------------------
@@ -315,6 +345,18 @@ def answer_from_facts(message, facts, lang="ur-Latn"):
             return None
 
     # --- Recall -------------------------------------------------------
+    # Compound name + origin (Deploy E follow-up): "Mera naam kya
+    # hai aur main kahan se hoon?" is answered with BOTH facts in
+    # one reply — never the name alone. Must run before the single
+    # name branch below, which would otherwise swallow the compound.
+    _name_q = re.search(r"\bmera naam kya hai\b", t)
+    _origin_q = re.search(r"\bmain kahan se hoon\b", t)
+    if _name_q and _origin_q and facts.get("name") \
+            and facts.get("origin"):
+        return (f"Aap ka naam {facts['name']} hai aur aap "
+                f"{facts['origin']} se hain.")
+    if _origin_q and facts.get("origin"):
+        return f"Aap {facts['origin']} se hain."
     if re.search(r"\bmera favourite colour kaun sa hai\b", t):
         if facts.get("colour"):
             return f"Aap ka favourite colour {facts['colour']} hai."
@@ -679,3 +721,126 @@ def apply_preferences(text, facts, lang="ur-Latn"):
     if prefix and not out.startswith(prefix.strip()):
         out = prefix + out
     return out
+
+
+# ---------------------------------------------------------------------------
+# Statement acknowledgement (Deploy E follow-up, pipeline 0g-iia)
+# ---------------------------------------------------------------------------
+
+_Q_WORD_RE = re.compile(
+    r"\b(kya|kia|kaun|kon|konsa|kahan|kab|kaise|kaisa|kyun|kyu|"
+    r"what|who|which|where|when|why|how|chha|cha)\b", re.IGNORECASE)
+_REQUEST_RE = re.compile(
+    r"\b(batao|batayen|bataein|sunao|sunayen|likho|likhen|banao|"
+    r"banayen|dikhao|dikhayen|samjhao|samjhayen)\b", re.IGNORECASE)
+
+
+def is_question_or_request(text):
+    """True when the message asks or requests something — a
+    statement-ack must never swallow it. A question mark, a
+    question word, or an imperative (batao/sunao/likho/...) all
+    count; a plain statement ("Mera naam Muzamil hai") does not."""
+    t = (text or "").strip()
+    if not t:
+        return True
+    if t.endswith(("?", "؟")):
+        return True
+    if _Q_WORD_RE.search(t):
+        return True
+    if _REQUEST_RE.search(t):
+        return True
+    return False
+
+
+_ACK_PREFIX = {
+    "ur-Latn": "Theek hai, yaad rakhunga — ",
+    "ur": "ٹھیک ہے، یاد رکھوں گا — ",
+    "en": "Got it, I'll remember — ",
+    "sd": "ٺيڪ آهي، ياد رکندس — ",
+    "sd-Latn": "Theek ahe, yaad rakhandus — ",
+}
+
+_ACK_GENERIC = {
+    "ur-Latn": "ye bhi yaad rakhunga",
+    "ur": "یہ بھی یاد رکھوں گا",
+    "en": "noted",
+    "sd": "هي به ياد رکندس",
+    "sd-Latn": "he bhi yaad rakhandus",
+}
+
+
+def _ack_clause(key, value, lang):
+    """One clause repeating a single stated fact, or None when the
+    key has no dedicated wording (the generic clause covers it)."""
+    table = {
+        "name": {
+            "ur-Latn": f"aap ka naam {value} hai",
+            "ur": f"آپ کا نام {value} ہے",
+            "en": f"your name is {value}",
+            "sd": f"توهانجو نالو {value} آهي",
+            "sd-Latn": f"tuhinjo nalo {value} ahe",
+        },
+        "origin": {
+            "ur-Latn": f"aap {value} se hain",
+            "ur": f"آپ {value} سے ہیں",
+            "en": f"you are from {value}",
+            "sd": f"توهان {value} جا آهيو",
+            "sd-Latn": f"tuhan {value} ja aahiyo",
+        },
+        "city": {
+            "ur-Latn": f"aap {value} mein rehte hain",
+            "ur": f"آپ {value} میں رہتے ہیں",
+            "en": f"you live in {value}",
+            "sd": f"توهان {value} ۾ رهو ٿا",
+            "sd-Latn": f"tuhan {value} me reho tha",
+        },
+        "colour": {
+            "ur-Latn": f"aap ka favourite colour {value} hai",
+            "ur": f"آپ کا پسندیدہ رنگ {value} ہے",
+            "en": f"your favourite colour is {value}",
+            "sd": f"tuhinjo pasandeeda rang {value} ahe",
+            "sd-Latn": f"tuhinjo pasandeeda rang {value} ahe",
+        },
+        "language": {
+            "ur-Latn": f"aap ki maa boli {value} hai",
+            "ur": f"آپ کی مادری زبان {value} ہے",
+            "en": f"your mother tongue is {value}",
+            "sd": f"tuhinji maa boli {value} ahe",
+            "sd-Latn": f"tuhinji maa boli {value} ahe",
+        },
+        "profession": {
+            "ur-Latn": f"aap {value} hain",
+            "ur": f"آپ {value} ہیں",
+            "en": f"you are a {value}",
+            "sd": f"tuhan {value} aahiyo",
+            "sd-Latn": f"tuhan {value} aahiyo",
+        },
+    }
+    return table.get(key, {}).get(lang)
+
+
+def statement_ack(new_facts, lang="ur-Latn"):
+    """Warm acknowledgement repeating newly stated facts.
+
+    Returns the ack string, or None when there is nothing to
+    repeat. Name, origin and city come first (the gate case);
+    any other new fact key gets the generic clause, so a stated
+    fact is never met with silence.
+    """
+    lang = lang if lang in _ACK_PREFIX else "ur-Latn"
+    clauses = []
+    for key in ("name", "origin", "city", "colour", "language",
+                "profession"):
+        if key in new_facts:
+            clause = _ack_clause(key, new_facts[key], lang)
+            if clause:
+                clauses.append(clause)
+    generic_keys = [k for k in new_facts
+                    if k not in ("name", "origin", "city", "colour",
+                                 "language", "profession", "prefs")]
+    if generic_keys:
+        clauses.append(_ACK_GENERIC[lang])
+    if not clauses:
+        return None
+    end = "۔" if lang in ("ur", "sd") else "."
+    return _ACK_PREFIX[lang] + "; ".join(clauses) + end

@@ -11,6 +11,7 @@ No "offline" wording exists anywhere in this service: the server IS
 the online brain. If the server itself cannot answer, it says so
 honestly in the user's language.
 """
+from . import session_store as session_store_mod
 from .pipeline import run
 
 
@@ -21,6 +22,21 @@ def answer(message: str, language: str, history: list, category_hint=None,
     factual questions can be queued for learning (the /v1/learn
     approval queue) without the pipeline knowing about HTTP.
     request_id / detected_language thread through to the per-request
-    trace record (RC-6, Batch 2)."""
-    return run(message, language, history or [], category_hint, install_id,
-               request_id=request_id, detected_language=detected_language)
+    trace record (RC-6, Batch 2).
+
+    Deploy E follow-up: after run(), the facts this install stated
+    (history + this turn) are persisted per-install, honouring the
+    pipeline's memory_action (delete_name drops the name only,
+    clear_session / clear_all drop the whole record) — so the next
+    turn remembers them even when the app sends no history. Covers
+    both /v1/answer and the public API: both run through here.
+    Persistence never raises and never changes the answer.
+    """
+    out = run(message, language, history or [], category_hint, install_id,
+              request_id=request_id, detected_language=detected_language)
+    try:
+        session_store_mod.persist(install_id, history or [], message,
+                                  out.get("memory_action"))
+    except Exception:
+        pass
+    return out

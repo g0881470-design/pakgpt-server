@@ -1,0 +1,175 @@
+"""Per-install session facts (Deploy E follow-up, 2026-12-15).
+
+The server was stateless between requests: session facts came only
+from the `history` the client sent with each request. The app does
+not always resend history, so a plain "Mera naam Muzamil hai" was
+treated as unanswerable and queued for learning, and the next turn
+forgot the name entirely (live, 2026-12-15 ~23:24 PKT).
+
+This module keeps a small per-install record of the facts the user
+STATED (extracted values only — never raw message text), keyed
+strictly by install_id:
+
+  load(install_id)   -> facts dict ({} when none / expired / sentinel)
+  save(install_id, facts) -> persist the merged record
+  clear(install_id, key=None) -> drop one key, or the whole record
+  persist(install_id, history, message, memory_action=None)
+      -> save the facts from this turn (history + current message),
+         honouring the memory_action from the pipeline.
+
+Rules (privacy + safety):
+- Only allowlisted fact keys (+ "prefs") are stored; anything else
+  is dropped on save. Raw message text never reaches disk.
+- Records expire after 30 days of no update.
+- The all-zeros install_id used by the test-suite is never stored
+  (the suite shares it across tests — storing under it would leak
+  facts between unrelated tests).
+- install_id is never logged. Writes are atomic (tmp + rename).
+- Single worker (Dockerfile --workers 1) so no two processes race
+  on the file; the atomic rename still protects a torn write.
+"""
+import json
+import os
+import time
+
+from . import config
+
+_EXPIRY_S = 30 * 24 * 3600
+_ZERO = "00000000-0000-0000-0000-000000000000"
+
+# Allowlist: exactly the keys extract_facts() can produce, plus the
+# "prefs" sub-dict. Anything else is dropped on save.
+_ALLOWED_KEYS = frozenset((
+    "name", "colour", "allergy", "shift", "language", "exam", "shop",
+    "shop_city", "team", "destination", "birthday_day", "birthday_age",
+    "birthday_who", "diet", "car", "salary", "camera", "pet",
+    "pet_name", "crop", "class", "subject", "work_end", "weight_lost",
+    "wedding_month", "wedding_who", "city", "profession", "sugar_high",
+    "interview", "bill_high", "solar", "child", "child_age",
+    "child_likes", "fav_sport", "origin",
+))
+
+
+def store_path():
+    """Where the store file lives (resolved on every call, so tests
+    and env changes take effect without a restart — mirrors
+    learn.queue_path())."""
+    return os.environ.get("SESSION_FACTS_PATH") or config.SESSION_FACTS_PATH
+
+
+def _valid(install_id):
+    return bool(install_id) and install_id != _ZERO
+
+
+def _read_all():
+    try:
+        with open(store_path(), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_all(data):
+    path = store_path()
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
+
+
+def _clean_facts(facts):
+    """Drop everything that is not an allowlisted extracted fact."""
+    out = {}
+    for key, value in (facts or {}).items():
+        if key == "prefs":
+            if isinstance(value, dict):
+                prefs = {pk: pv for pk, pv in value.items()
+                         if isinstance(pv, (str, bool, int))}
+                if prefs:
+                    out["prefs"] = prefs
+        elif key in _ALLOWED_KEYS and isinstance(value, (str, bool, int)):
+            out[key] = value
+    return out
+
+
+def load(install_id):
+    """Stored facts for this install, or {} when there is no record,
+    it expired (>30 days), or the install_id is unusable."""
+    if not _valid(install_id):
+        return {}
+    rec = _read_all().get(install_id)
+    if not isinstance(rec, dict):
+        return {}
+    try:
+        updated = float(rec.get("updated_at", 0))
+    except (TypeError, ValueError):
+        return {}
+    if time.time() - updated > _EXPIRY_S:
+        return {}
+    facts = rec.get("facts")
+    if not isinstance(facts, dict):
+        return {}
+    return _clean_facts(facts)
+
+
+def save(install_id, facts):
+    """Persist the (already merged) facts for this install."""
+    if not _valid(install_id):
+        return
+    facts = _clean_facts(facts)
+    if not facts:
+        return
+    data = _read_all()
+    data[install_id] = {"facts": facts, "updated_at": time.time()}
+    _write_all(data)
+
+
+def clear(install_id, key=None):
+    """Drop one fact key, or the whole record when key is None."""
+    if not _valid(install_id):
+        return
+    data = _read_all()
+    rec = data.get(install_id)
+    if not isinstance(rec, dict):
+        return
+    if key is None:
+        data.pop(install_id, None)
+    else:
+        facts = rec.get("facts")
+        if isinstance(facts, dict) and key in facts:
+            facts.pop(key, None)
+            rec["facts"] = facts
+            rec["updated_at"] = time.time()
+            data[install_id] = rec
+        else:
+            return
+    _write_all(data)
+
+
+def persist(install_id, history, message, memory_action=None):
+    """Save the facts from this turn (history + current message),
+    honouring the pipeline's memory_action. Called from
+    answer.answer() after run(). Never raises — persistence must
+    never break answering."""
+    if not _valid(install_id):
+        return
+    try:
+        if memory_action in ("clear_session", "clear_all"):
+            clear(install_id)
+            return
+        from . import session_facts as session_facts_mod
+        stored = load(install_id)
+        if memory_action == "delete_name":
+            stored.pop("name", None)
+        new_facts = session_facts_mod.extract_facts(
+            list(history or []) + [{"role": "user", "text": message}])
+        merged = session_facts_mod.merge_facts(stored, new_facts)
+        save(install_id, merged)
+    except Exception:
+        return
