@@ -421,3 +421,97 @@ def test_typed_noun_generic_fallback():
     # Typed noun with NO history mention: still unclear.
     assert pipeline._resolve_ref_noun(
         "us mobile ki battery kitni der chalti hai?", []) is None
+
+
+# ---------------------------------------------------------------------------
+# Bare-"today" news misrouting (Batch 2 follow-up, FL-01 Q21-V1):
+# "You look really nice today" / "Today is a nice day" routed
+# CURRENT_AFFAIRS on the word "today" alone (+2.0 _CURRENT).
+# ---------------------------------------------------------------------------
+
+def test_today_small_talk_never_routes_news():
+    from app import router as router_mod
+    for text, lang in [("You look really nice today", "en"),
+                       ("Today is a nice day", "en"),
+                       ("I had a nice day today", "en")]:
+        r = router_mod.route(text, lang, [])
+        assert r.category == "CASUAL_CONVERSATION", (text, r.category)
+    # Real news questions still route CURRENT_AFFAIRS.
+    for text, lang in [("Aaj kya naya hai?", "ur-Latn"),
+                       ("Kal ka match kaun jeeta?", "ur-Latn"),
+                       ("What is the current situation in Pakistan?",
+                        "en")]:
+        r = router_mod.route(text, lang, [])
+        assert r.category == "CURRENT_AFFAIRS", (text, r.category)
+    # A GK question with "really nice" still routes GK.
+    r = router_mod.route(
+        "What is a really nice place to visit in Pakistan?", "en", [])
+    assert r.category == "GENERAL_KNOWLEDGE", r.category
+
+
+# ---------------------------------------------------------------------------
+# News fallback (Batch 2 follow-up): Google News RSS rate-limits
+# Railway's shared egress IP (429/503 live, 2026-12-15). When RSS
+# fails, the news branch falls back to Tavily News, then Serper,
+# and renders the SAME headline list — only dead-ends when both
+# fail. Tavily/Serper are NOT configured in this VM, so the tests
+# stub them; the live gate proves the real providers.
+# ---------------------------------------------------------------------------
+
+_FAKE_NEWS_HITS = [
+    {"title": "Pakistan wins series - Dawn", "url": "https://dawn.com/x1",
+     "published_date": "2026-12-15"},
+    {"title": "Rain expected in Lahore - Geo", "url": "https://geo.tv/x2",
+     "published_date": "2026-12-15"},
+    {"title": "Stock market rises - Tribune",
+     "url": "https://tribune.com.pk/x3", "published_date": "2026-12-15"},
+]
+
+
+def _stub_tavily_news(query, client=None):
+    return {"origin": "tavily-news",
+            "results": [dict(r, content="x") for r in _FAKE_NEWS_HITS],
+            "sources": [], "evidence": ""}
+
+
+def _stub_serper(query, client=None):
+    return {"origin": "serper",
+            "results": [{"title": "Pakistan wins series - Dawn",
+                         "link": "https://dawn.com/x1",
+                         "snippet": "Pakistan won the series."}],
+            "sources": [], "evidence": ""}
+
+
+def test_news_fallback_tavily_when_rss_down(monkeypatch):
+    monkeypatch.setattr(pipeline.news_mod, "fetch_news",
+                        lambda topic="", lang="en", limit=5: ([], "news_http_429"))
+    monkeypatch.setattr(pipeline.search, "tavily_search_news",
+                        _stub_tavily_news)
+    out = _run("Aaj kya naya hai?")
+    assert "Taazi khabrein" in out["answer"], out["answer"]
+    assert "nahi hai" not in out["answer"], out["answer"]
+    assert out["answer"].count("- ") >= 2, out["answer"]
+    assert "Batao, kis khabar" in out["answer"], out["answer"]
+    assert out["category"] == "CURRENT_AFFAIRS"
+
+
+def test_news_fallback_serper_when_tavily_down(monkeypatch):
+    monkeypatch.setattr(pipeline.news_mod, "fetch_news",
+                        lambda topic="", lang="en", limit=5: ([], "news_http_503"))
+    monkeypatch.setattr(pipeline.search, "tavily_search_news",
+                        lambda q, client=None: None)
+    monkeypatch.setattr(pipeline.search, "serper_search", _stub_serper)
+    out = _run("Aaj kya naya hai?")
+    assert "Taazi khabrein" in out["answer"], out["answer"]
+    assert "nahi hai" not in out["answer"], out["answer"]
+
+
+def test_news_dead_end_only_when_all_sources_down(monkeypatch):
+    monkeypatch.setattr(pipeline.news_mod, "fetch_news",
+                        lambda topic="", lang="en", limit=5: ([], "news_http_429"))
+    monkeypatch.setattr(pipeline.search, "tavily_search_news",
+                        lambda q, client=None: None)
+    monkeypatch.setattr(pipeline.search, "serper_search",
+                        lambda q, client=None: None)
+    out = _run("Aaj kya naya hai?")
+    assert "nahi hai" in out["answer"], out["answer"]

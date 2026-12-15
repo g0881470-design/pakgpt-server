@@ -88,6 +88,13 @@ _COMPLIMENT = [
     "beautiful", "amazing", "awesome", "great", "wonderful", "bohat acha",
     "bahut acha", "bohat achay", "zabardast", "khoobsurat", "pyara",
     "love you", "you are looking", "looking so",
+    # Batch 2 follow-up (2026-12-15): "You look really nice today"
+    # routed CURRENT_AFFAIRS — the bare word "today" scores +2.0
+    # news (router.py _CURRENT), and no compliment phrase matched,
+    # so a compliment became a news request (FL-01 Q21-V1). The
+    # compliment score (+3.0) now beats the bare-"today" news score.
+    "you look really nice", "look really nice", "look nice",
+    "looking nice", "really nice",
     # 100-question battery 2026-12-13: "Mujhe aap pasand hain" was
     # answered with a Wikipedia village ("Pasand"); "Aap ki awaz achi
     # hai" got the honest limitation. Liking the AI / its voice is a
@@ -441,7 +448,13 @@ _SMALL_TALK = ["just chat", "casual chat", "bore ho raha", "bore ho raha hoon",
                "baat karte hain", "baat karni hai", "time pass",
                "tu btao", "tum batao", "tu batao", "aap batao", "btao bhai",
                "you tell me", "tum hi batao", "aap hi batao",
-               "phir kya"]  # "phir kya?" — casual "then what?", never a dead end.
+               "phir kya",  # "phir kya?" — casual "then what?", never a dead end.
+               # Batch 2 follow-up (2026-12-15): "Today is a nice day"
+               # / "I had a nice day today" routed CURRENT_AFFAIRS on
+               # the bare word "today" (+2.0 news) — small talk about
+               # the day is chat, never news. The small-talk score
+               # (+3.0) now beats the bare-"today" news score.
+               "nice day", "a nice day", "had a nice day"]
 # "What's up?" — a casual greeting of its own, never a KB question.
 # Phone-proven 2026-12-13: "Bhai q ab kia hogya hy" was misrouted to a
 # KB factual fallback. "q" is "kya" slang; the phrase must route casual.

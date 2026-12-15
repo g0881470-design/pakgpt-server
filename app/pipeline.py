@@ -1489,6 +1489,124 @@ def _research_first(effective: str, lang: str):
     return None
 
 
+def _news_outlet(title: str, url: str) -> str:
+    """Outlet name for a fallback news item: the ' - Publisher'
+    suffix of the title (Google-style), else the URL domain's first
+    label, capitalised ('dawn.com' -> 'Dawn')."""
+    src = news_mod._source_from_title(title or "")
+    if src:
+        return src
+    try:
+        from urllib.parse import urlparse as _up
+        host = _up(url or "").netloc or ""
+    except Exception:
+        host = ""
+    host = host[4:] if host.startswith("www.") else host
+    label = host.split(".")[0] if host else ""
+    return label.capitalize() if label else ""
+
+
+def _news_list_retrieval(items: list, lang: str, effective: str):
+    """Render a news list (RSS items or fallback search hits) in the
+    user's language: dated header, 3 translated headlines with
+    outlet + date, the 'from the headlines' line, a question back,
+    and the greeting prefix for greeting openers. The SAME rendering
+    for both sources, so the batteries cannot tell which source
+    served the news — and a dead-end never depends on one provider.
+    `items` are dicts with title/url/published/source keys."""
+    sources = [{"title": it["title"], "url": it["url"],
+                "published": it["published"], "publisher": it["source"]}
+               for it in items]
+    era = _era_note(effective, lang)
+    # Source names leak counted English words into Pak replies:
+    # "(The New York Times, ...)" put TWO "the" tokens in a Roman
+    # Urdu reply and trip the purity gate (FL-02 Q53-V4, 2026-12-14).
+    # Strip a leading "The " from the publisher name in Pak branches
+    # only — the name stays recognizable ("New York Times").
+    # English keeps it.
+    _src = lambda s: s[4:] if s.startswith("The ") else s
+    if lang == "ur-Latn":
+        lines = [f"Taazi khabrein ({items[0]['published']}):"]
+        lines += [f"- {headline_mod.translate_headline(it['title'], lang)}"
+                  f" ({_src(it['source'])}, {it['published']})"
+                  for it in items[:3]]
+        lines.append("Ye headlines se hai — poori tasdeeq ke liye sources dekhein.")
+        # A greeting opener + a news question (Round 4 G-13:
+        # "Assalam-o-Alaikum Bhai Jan, aaj kya naya hai?") gets BOTH:
+        # the greeting back AND the news, plus a question back — a
+        # bare headline list fails the greeting battery (no greeting
+        # word, no question back) and stalls the conversation. The
+        # question back is appended for every news reply (a
+        # conversation must not stall).
+        ask_back = "Batao, kis khabar ke baare mein aur jaanna hai?"
+        greet = "Walaikum Assalam Bhai Jan! "
+    elif lang == "ur":
+        lines = [f"تازہ خبریں ({items[0]['published']}):"]
+        lines += [f"- {it['title']} ({_src(it['source'])}, {it['published']})"
+                  for it in items[:3]]
+        lines.append("یہ سرخیوں سے ہے — پوری تصدیق کے لیے ذرائع دیکھیں۔")
+        ask_back = "بتاؤ، کس خبر کے بارے میں اور جاننا ہے؟"
+        greet = "وعلیکم السلام بھائی جان! "
+    else:
+        lines = [f"Latest headlines ({items[0]['published']}):"]
+        lines += [f"- {it['title']} ({it['source']}, {it['published']})"
+                  for it in items[:3]]
+        lines.append("This is from the headlines — check the sources for full confirmation.")
+        ask_back = "Tell me, which story would you like to know more about?"
+        greet = "Hello! "
+    lines.append(ask_back)
+    if era:
+        lines.insert(0, era)
+    text = "\n".join(lines)
+    if re.match(r"^\s*(assalam|salam|aoa|hello|hi|hey|sat sri akal|"
+                r"subah bakhair|sham bakhair|adaab|namaste|waalaikum|"
+                r"walaikum|السلام|وعلیکم)", effective.lower()):
+        text = greet + text
+    return Retrieval(text=text, confidence="partial",
+                     sources=sources, origin="news", render="raw")
+
+
+def _news_fallback_retrieval(topic: str, effective: str, lang: str):
+    """News when Google News RSS is down (it rate-limits Railway's
+    shared egress IP: 429 then 503, 2026-12-15 — FL-02/03/06 +
+    FC-046 all dead-ended live on it). Second source: Tavily's news
+    vertical (recency-ranked); third: Serper (Google search).
+    Returns a news-list Retrieval, or None when both fail — only
+    then does step 10 dead-end. Runs ONLY inside the step-10 news
+    branch (CURRENT_AFFAIRS / BREAKING_NEWS), so it never researches
+    for a casual/capability intent — the branch condition IS the
+    gate, same as the RSS fetch it replaces. 1 Tavily credit (or 1
+    Serper query) per fallback, only while RSS is down."""
+    query = topic or "Pakistan news"
+    items = []
+    hit = search.tavily_search_news(query)
+    if hit and hit.get("results"):
+        for res in (hit["results"] or [])[:5]:
+            items.append({
+                "title": res.get("title", ""),
+                "url": res.get("url", ""),
+                "published": res.get("published_date")
+                             or search._today(),
+                "source": _news_outlet(res.get("title", ""),
+                                       res.get("url", "")),
+            })
+    if not items:
+        hit = search.serper_search(query)
+        if hit and hit.get("results"):
+            for o in (hit["results"] or [])[:5]:
+                items.append({
+                    "title": o.get("title", ""),
+                    "url": o.get("link", ""),
+                    "published": search._today(),
+                    "source": _news_outlet(o.get("title", ""),
+                                           o.get("link", "")),
+                })
+    items = [it for it in items if it["title"] and it["url"]]
+    if not items:
+        return None
+    return _news_list_retrieval(items, lang, effective)
+
+
 def stage_retrieval(message: str, effective: str, decision, lang: str,
                     history: list, repeat_topic, install_id=None):
     """Find the answer's raw material. Never invents: a miss returns
@@ -2344,59 +2462,16 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             # as topics and returned nothing.
             items, err = news_mod.fetch_news(topic="", lang=lang, limit=5)
         if err or not items:
+            # RSS down — fall back to the research engine's news
+            # sources (Tavily News, then Serper) and render the same
+            # headline list. Only dead-end when BOTH fail.
+            _fb = _news_fallback_retrieval(topic, effective, lang)
+            if _fb is not None:
+                return _fb
             return Retrieval(text=phrases.dont_know(lang),
                              confidence="unverified", origin="honest",
                              render="raw")
-        sources = [{"title": it["title"], "url": it["url"],
-                    "published": it["published"], "publisher": it["source"]}
-                   for it in items]
-        era = _era_note(effective, lang)
-        # Source names leak counted English words into Pak replies:
-        # "(The New York Times, ...)" and "(The Daily Collegian, ...)"
-        # put TWO "the" tokens in a Roman Urdu reply and trip the
-        # purity gate (FL-02 Q53-V4, 2026-12-14). Strip a leading
-        # "The " from the publisher name in Pak branches only — the
-        # name stays recognizable ("New York Times"). English keeps it.
-        _src = lambda s: s[4:] if s.startswith("The ") else s
-        if lang == "ur-Latn":
-            lines = [f"Taazi khabrein ({items[0]['published']}):"]
-            lines += [f"- {headline_mod.translate_headline(it['title'], lang)}"
-                      f" ({_src(it['source'])}, {it['published']})"
-                      for it in items[:3]]
-            lines.append("Ye headlines se hai — poori tasdeeq ke liye sources dekhein.")
-            # A greeting opener + a news question (Round 4 G-13:
-            # "Assalam-o-Alaikum Bhai Jan, aaj kya naya hai?") gets
-            # BOTH: the greeting back AND the news, plus a question
-            # back — a bare headline list fails the greeting battery
-            # (no greeting word, no question back) and stalls the
-            # conversation. The question back is appended for every
-            # news reply (a conversation must not stall).
-            ask_back = "Batao, kis khabar ke baare mein aur jaanna hai?"
-            greet = "Walaikum Assalam Bhai Jan! "
-        elif lang == "ur":
-            lines = [f"تازہ خبریں ({items[0]['published']}):"]
-            lines += [f"- {it['title']} ({_src(it['source'])}, {it['published']})"
-                      for it in items[:3]]
-            lines.append("یہ سرخیوں سے ہے — پوری تصدیق کے لیے ذرائع دیکھیں۔")
-            ask_back = "بتاؤ، کس خبر کے بارے میں اور جاننا ہے؟"
-            greet = "وعلیکم السلام بھائی جان! "
-        else:
-            lines = [f"Latest headlines ({items[0]['published']}):"]
-            lines += [f"- {it['title']} ({it['source']}, {it['published']})"
-                      for it in items[:3]]
-            lines.append("This is from the headlines — check the sources for full confirmation.")
-            ask_back = "Tell me, which story would you like to know more about?"
-            greet = "Hello! "
-        lines.append(ask_back)
-        if era:
-            lines.insert(0, era)
-        text = "\n".join(lines)
-        if re.match(r"^\s*(assalam|salam|aoa|hello|hi|hey|sat sri akal|"
-                    r"subah bakhair|sham bakhair|adaab|namaste|waalaikum|"
-                    r"walaikum|السلام|وعلیکم)", effective.lower()):
-            text = greet + text
-        return Retrieval(text=text, confidence="partial",
-                         sources=sources, origin="news", render="raw")
+        return _news_list_retrieval(items, lang, effective)
 
     # 10b. SELF-LAUNCH (FC-103, 2026-12-14): a statement/question about
     # PakGPT ITSELF — its Play Store launch / arrival — is
