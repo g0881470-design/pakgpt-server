@@ -10818,5 +10818,15 @@
   "trigger": "sajji ke masale",
   "answer": "Real Balochi sajji uses only salt — the meat is rubbed with salt and slow-roasted over a wood fire; a little green chilli and lemon are sometimes added, but no heavy spice mix.",
   "answer_ur_latn": "Asli Balochi sajji mein sirf namak dalte hain — gosht par namak laga kar lakri ki aag par aahista bhoonte hain; halki si hari mirch aur leemoo bhi kabhi use hota hai, koi bhari masala nahi."
+ },
+ {
+  "trigger": "sindh jo mashhoor sheher kehrho ahe",
+  "answer": "Sindh jo sab khan mashhoor sheher Karachi ahe — Pakistan jo sab khan wado sheher ain ahim bandargah.",
+  "answer_ur_latn": "Sindh jo sab khan mashhoor sheher Karachi ahe — Pakistan jo sab khan wado sheher ain ahim bandargah."
+ },
+ {
+  "trigger": "sindhi boli ketra manhoo galhain tha",
+  "answer": "Sindhi boli taqreeban 30 million manhoo galhain tha — ghanu kare Sindh mein.",
+  "answer_ur_latn": "Sindhi boli taqreeban 30 million manhoo galhain tha — ghanu kare Sindh mein."
  }
 ]

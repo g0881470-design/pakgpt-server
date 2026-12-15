@@ -177,7 +177,17 @@ ROMAN_PAK_MARKERS = {
                 "chha", "chho", "ahe", "nalo", "kair", "aahiyo",
                 "aahiyan", "mukhe", "beeo", "galh", "galhiyoon",
                 "khabe", "khape", "khush", "meharbani", "kayoon",
-                "tawhin khe", "wadhi"},
+                "tawhin khe", "wadhi",
+                # Deploy E-7 (Sindhi battery, 2026-12-15): "kaehri"
+                # (which, f.), "keer" (who), "munhji" (my), "tuhin"
+                # (you) — without them "Sindh ji gadi kaehri ahe?",
+                # "Pakistan jo bani keer ahe?", "Maan Sindhi aahiyan,
+                # munhji madad karo" and "Chha tuhin Sindhi samjho
+                # tha?" each scored only 1 marker in 5-6 words and
+                # fell to Roman Urdu / English. "gadi" and "ji" are
+                # deliberately NOT markers: "gadi" is a car in Roman
+                # Urdu and "ji" is "sir" there too.
+                "kaehri", "keer", "munhji", "tuhin"},
     # Roman Pashto: "Sta num tsa de?" was "other".
     "ps-Latn": {"sanga", "za kha", "kha yam", "manana", "nor sa",
                 "khwakha", "loba", "kawaly", "tapus", "larh", "sari",

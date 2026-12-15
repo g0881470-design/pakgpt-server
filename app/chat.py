@@ -795,6 +795,14 @@ _LEAD = {
             "Changa, {kw} di gal samajh gaya.",
             "Theek hai, {kw} de baare vich sun ke changa lagga.",
         ],
+        "sd": [
+            "Acha, {kw} جي ڳالهه سمجھي ويس.",
+            "ٺيڪ آهي، {kw} جي باري ۾ ٻڌي ڪري اڇو لڳو.",
+        ],
+        "sd-Latn": [
+            "Acha, {kw} ji galh samjhi wayas.",
+            "Theek aahe, {kw} je baare mein budhi kare achho lagyo.",
+        ],
     },
 }
 
@@ -834,6 +842,12 @@ _OPINION = {
         "pa-Latn": [
             "Mera khayal hai {kw} vich changa mauqa hai — {kw} di gal sun ke lagda hai ke changa hoga.",
         ],
+        "sd": [
+            "منهنجو خيال آهي {kw} ۾ اڇو موقعو آهي — {kw} جي ڳالهه ٻڌي ڪري لڳندو آهي ته اڇو ٿيندو.",
+        ],
+        "sd-Latn": [
+            "Munhjo khayal aahe {kw} mein achho mauqo aahe — {kw} ji galh budhi kare lagando aahe te achho theendo.",
+        ],
     },
 }
 
@@ -860,6 +874,14 @@ _BODY_OPEN = {
         "Dasso, {kw} de baare vich hor ki sochya hai?",
         "Tainu {kw} vich sab ton zyada ki changa lagda hai?",
     ],
+    "sd": [
+        "ٻڌايو، {kw} جي باري ۾ ٻيو ڇا سوچيو آهي؟",
+        "توھان کي {kw} ۾ سڀ کان وڌيڪ ڇا اڇو لڳندو آهي؟",
+    ],
+    "sd-Latn": [
+        "Budhayo, {kw} je baare mein beeo chha sochyo aahe?",
+        "Tawahin khe {kw} mein sab khan wadhik chha achho lagando aahe?",
+    ],
 }
 
 # Closing bodies — warm, no new question, the memory echo is kept
@@ -880,6 +902,12 @@ _BODY_CLOSE = {
     "pa-Latn": [
         "Theek hai, tusi araam karo — kal {kw} de baare vich dassna.",
     ],
+    "sd": [
+        "ٺيڪ آهي، توهان آرام ڪريو — سڀاڻي {kw} جي باري ۾ ٻڌائجو.",
+    ],
+    "sd-Latn": [
+        "Theek aahe, tuhin aaram karo — subhane {kw} je baare mein budhajo.",
+    ],
 }
 
 # Memory echo — the proof of remembering: the reply carries the
@@ -897,6 +925,8 @@ _ECHO = {
     "en": " And yes, I remember the {kw} too.",
     "pa": " تے ہاں، {kw} والی گل وی یاد اے۔",
     "pa-Latn": " Te haan, {kw} wali gal vi yaad hai.",
+    "sd": " ۽ ها، {kw} واري ڳالهه به ياد آهي.",
+    "sd-Latn": " Ain haan, {kw} wari galh bhi yaad aahe.",
 }
 
 

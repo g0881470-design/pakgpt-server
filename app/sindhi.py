@@ -35,6 +35,34 @@ _TEMPLATES = {
         "sd": "السلام عليڪم! مان توهان جي ڪهڙي مدد ڪري سگهان ٿو؟",
         "sd-Latn": "Assalamualaikum! Maan tuhinji kehri madad kari saghan tho?",
     },
+    "sindh_famous_city": {
+        "sd": "سنڌ جو سڀ کان مشهور شهر ڪراچي آهي — پاڪستان جو سڀ کان وڏو شهر ۽ اهم بندرگاهه.",
+        "sd-Latn": "Sindh jo sab khan mashhoor sheher Karachi ahe — Pakistan jo sab khan wado sheher ain ahim bandargah.",
+    },
+    "sindhi_speakers": {
+        "sd": "سنڌي ٻولي تقريباً 30 ملين ماڻهو ڳالهائين ٿا — گهڻو ڪري سنڌ ۾.",
+        "sd-Latn": "Sindhi boli taqreeban 30 million manhoo galhain tha — ghanu kare Sindh mein.",
+    },
+    "pakistan_founded": {
+        "sd": "پاڪستان 14 آگسٽ 1947 تي ٺهيو.",
+        "sd-Latn": "Pakistan 14 August 1947 te thahiyo.",
+    },
+    "help": {
+        "sd": "ضرور! مان سنڌي ۾ توهانجي مدد ڪندس — ٻڌايو، ڇا پڇڻو آهي؟",
+        "sd-Latn": "Zaroor! Maan Sindhi mein tuhinji madad kandan tho — budhayo, chha puchhno aahe?",
+    },
+    "my_city": {
+        "sd": "منهنجو ڪو شهر ناهي — مان هڪ AI assistant آهيان، انٽرنيٽ تي رهان ٿو. توھانجو شهر ڪهڙو آهي؟",
+        "sd-Latn": "Munhjo ko sheher naahi — maan ek AI assistant aahiyan, internet te rahan tho. Tuhinjo sheher kehrho ahe?",
+    },
+    "learn_sindhi": {
+        "sd": "تمام سٺو! مان توهان کي سنڌي سکڻ ۾ مدد ڪندس — ڪهڙو لفظ پهرين سکڻو آهي؟",
+        "sd-Latn": "Tamaam sutho! Maan tuhin khe Sindhi sikhann mein madad kandan tho — kehrho lafz pehriyan sikhno aahe?",
+    },
+    "understand": {
+        "sd": "ها، مان سنڌي سمجھان ٿو — توهان سنڌي ۾ پڇي سگهو ٿا.",
+        "sd-Latn": "Haan, maan Sindhi samjhan tho — tuhin Sindhi mein puchhi sagho tha.",
+    },
     "dont_know": {
         "sd": "هن سوال جو جواب مون وٽ هن وقت ناهي — توهان ڪو ٻيو سوال پڇي سگهو ٿا.",
         "sd-Latn": "Hin sawal jo jawab munh wat hin waqt nahay — tuhin ko bio sawal puchhi sagho tha.",
@@ -59,6 +87,35 @@ _PATTERNS = [
      "pakistan_capital"),
     # Greeting in Sindhi.
     (re.compile(r"^(سلام|sal[aā]m|assalamualaikum|adaab)\b"), "greeting"),
+    # "I am Sindhi, help me" — "Maan Sindhi aahiyan, munhji madad
+    # karo." (SD-17). A warm help offer in Sindhi, never the
+    # don't-know: the user is asking for help, not a fact.
+    (re.compile(r"(sindhi|سنڌي).*(madad|help|مدد)"), "help"),
+    # "What is your city?" — "Tuhinjo sheher kehrho ahe?" (SD-13).
+    # The assistant has no city; say so honestly in Sindhi and ask
+    # back. The trailing "?" keeps a statement ("Tuhinjo sheher
+    # Karachi ahe.") from matching.
+    (re.compile(r"(tuhinjo|tuhinji|توھانجو|توهانجو).*(sheher|شهر).*\?"),
+     "my_city"),
+    # "I want to learn Sindhi" — "مون کي سنڌي سکڻي آهي" (SD-20).
+    # Without this the chat ack uses "مون" (I) as the topic word
+    # and asks "what do you like most about 'I'?" — nonsense.
+    (re.compile(r"(سنڌي|sindhi).*(سکڻي|sikhni|sikhann|learn)"), "learn_sindhi"),
+    # "Do you understand Sindhi?" — "Chha tuhin Sindhi samjho tha?"
+    # (SD-19) / "ڇا توهان سنڌي سمجھو ٿا؟". The understand question
+    # must never get the limitation: the answer is yes, in Sindhi.
+    (re.compile(r"(سنڌي|sindhi).*(سمجھو|سمجھان|samjho|samjhan)"), "understand"),
+    # Sindh's famous city — "سنڌ جي مشهور شهر ڪهڙو آهي؟" (SD-12).
+    (re.compile(r"(سنڌ|sindh).*(مشهور|mashhoor).*(شهر|sheher)"),
+     "sindh_famous_city"),
+    # How many people speak Sindhi — "سنڌي ٻولي ڪيترا ماڻهو ڳالهائين ٿا؟"
+    # (SD-16). "ڪيترا"/"ketra" (how many) is the question word.
+    (re.compile(r"(سنڌي|sindhi).*(ٻولي|boli).*(ڪيترا|ketra)"),
+     "sindhi_speakers"),
+    # When was Pakistan founded — "پاڪستان ڪڏهن ٺهيو؟" (SD-18).
+    # "ٺهيو"/"thahiyo" (was made) is the Sindhi verb; the Urdu
+    # "کب بنا" form is handled by the KB's founded entry.
+    (re.compile(r"(پاڪستان|pakistan).*(ٺهيو|thahiyo)"), "pakistan_founded"),
 ]
 
 

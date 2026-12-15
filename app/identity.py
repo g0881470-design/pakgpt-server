@@ -201,7 +201,7 @@ _NAME_WORDS = (
 )
 _NAME_Q = (
     "what", "kya", "kia", "ki", "chha", "cha", "chi", "tsa", "ke", "kaun",
-    "kun", "kair", "ਕੀ", "ਕੌਣ", "ڇا", "څه", "چی", "کی", "کیا", "کیر",
+    "kun", "kair", "ਕੀ", "ਕੌਣ", "ڇا", "چا", "څه", "چی", "کی", "کیا", "کیر",
     "কী", "কে",
 )
 # A name ASK — the phrases that actually ask PakGPT's name. Used by
