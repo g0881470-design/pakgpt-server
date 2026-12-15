@@ -44,6 +44,11 @@ CANONICAL = {
     "sikhna": "seekhna", "chahye": "chahiye",
     "tumhra": "tumhara", "tumra": "tumhara", "tmhra": "tumhara",
     "tuhda": "tuhada", "nam": "naam",
+    # Deploy E follow-up (Sindhi identity): the natural Roman
+    # Sindhi double-a spellings — "naalo" (name) and "aahe" (is) —
+    # must canonicalize to the single-a forms the identity rules
+    # match ("Tuhinjo naalo chha aahe?" -> "tuhinjo nalo chha ahe?").
+    "naalo": "nalo", "aahe": "ahe",
     "mosam": "mausam", "mousam": "mausam",
     "zabardst": "zabardast", "khusi": "khushi",
     "psand": "pasand", "gusa": "gussa", "nraz": "naraz", "maf": "maaf",

@@ -196,7 +196,7 @@ IDENTITY = {
 # about a thing, not us). A CEO question must not name another
 # company ("Apple ka CEO kaun hai?" goes to research).
 _NAME_WORDS = (
-    "name", "naam", "naa", "na", "nalo", "num",
+    "name", "naam", "naa", "na", "nalo", "naalo", "num",
     "ਨਾਮ", "ਨਾਂ", "نالو", "نوم", "نام", "ناں", "নাম",
 )
 _NAME_Q = (
@@ -213,7 +213,8 @@ _NAME_Q = (
 # a name question written without one.
 _NAME_ASK_RE = re.compile(
     r"(what is your name|tumhara naam|tuhada naa|tuhinjo nalo|"
-    r"taw naam|apnar naam|naam kya|naa ki|naa ke|nam ki|nalo chha|"
+    r"tuhinjo naalo|taw naam|apnar naam|naam kya|naa ki|naa ke|"
+    r"nam ki|nalo chha|naalo chha|"
     r"num tsa|naam chi|naam batao|naam batayen|"
     r"تمہارا نام|تہاڈا نام|تیڈا ناں|توهانجو نالو|آپنار نام|"
     r"আপনার নাম|ਤੁਹਾਡਾ ਨਾਮ|ستا نوم|تئی نام)")
@@ -323,6 +324,21 @@ _SELF_ABOUT_RE = re.compile(
     r"(\b(apne|tumhare|aapke)\s+baare\s+(mein|main|me)\b"
     r"|\btell me about yourself\b|\bintroduce yourself\b"
     r"|\bapna\s+(introduction|taaruf)\b|اپنے\s+بارے\s+میں)")
+# Deploy E follow-up (Sindhi identity, live 2026-12-15 ~23:24 PKT):
+# "توهان ڪير آهيو؟" / "تون ڪير آهين؟" and Roman "Tuhinjo keer
+# aahiyo?" got a Sindhi "don't know" — no Sindhi self pattern
+# existed. Script: توهان/تون + ڪير + آهيو/آهيون/آهي/آهين.
+# Roman: tuhinjo/tuhanjo/tu + keer/kair + aahiyo/aahyo/aahiyan/
+# ahe/aahe, plus the bare "keer aahiyo?" shape.
+_SELF_SD_SCRIPT_RE = re.compile(
+    r"(توهان|تون)\s+ڪير\s+(آهيو|آهيون|آهي|آهين)")
+_SELF_SD_SCRIPT_BARE_RE = re.compile(
+    r"^ڪير\s+(آهيو|آهيون|آهي|آهين)$")
+_SELF_SD_LATN_RE = re.compile(
+    r"\b(tuhinjo|tuhanjo|tu)\s+(keer|kair)\s+"
+    r"(aahiyo|aahyo|aahiyan|ahe|aahe)\b")
+_SELF_SD_LATN_BARE_RE = re.compile(
+    r"^(keer|kair)\s+(aahiyo|aahyo|aahiyan|ahe|aahe)$")
 
 
 def is_self_question(message: str) -> bool:
@@ -344,6 +360,12 @@ def is_self_question(message: str) -> bool:
     if _SELF_ABOUT_RE.search(norm):
         return True
     if _SELF_SCRIPT_RE.search(norm) or _SELF_SCRIPT_BARE_RE.match(norm):
+        return True
+    if _SELF_SD_SCRIPT_RE.search(norm) \
+            or _SELF_SD_SCRIPT_BARE_RE.match(norm):
+        return True
+    if _SELF_SD_LATN_RE.search(norm) \
+            or _SELF_SD_LATN_BARE_RE.match(norm):
         return True
     if _SELF_UR_RE.search(norm):
         # Second person present ("Kon ho aap", "Tum kaun ho"), or
