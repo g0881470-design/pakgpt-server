@@ -1547,7 +1547,8 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # Engine decided one of these intents (rule 0i); anything the
     # router scored falls through to the steps below as before.
     if intent in ("capability_question", "diagram_request",
-                  "coding_request", "clarification_request"):
+                  "coding_request", "clarification_request",
+                  "self_features"):
         _idec = getattr(decision, "intent_decision", None)
         _itopic = getattr(_idec, "topic", "") or decision.topic or ""
         _islot = getattr(_idec, "missing_slot", "") or ""

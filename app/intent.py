@@ -33,7 +33,7 @@ from dataclasses import dataclass
 INTENTS = ("GREETING", "CASUAL", "CAPABILITY_QUESTION", "DIRECT_QUESTION",
            "CREATIVE_REQUEST", "DIAGRAM_REQUEST", "IMAGE_REQUEST",
            "CODING_REQUEST", "RESEARCH_REQUEST", "EDUCATIONAL_REQUEST",
-           "FOLLOW_UP", "CLARIFICATION_REQUEST")
+           "FOLLOW_UP", "CLARIFICATION_REQUEST", "SELF_FEATURES")
 
 # Router category per intent (audit INTENT_ENGINE.md §4). The
 # /v1/answer contract (category field) is unchanged.
@@ -50,6 +50,10 @@ _CATEGORY = {
     "EDUCATIONAL_REQUEST": "EDUCATIONAL",
     "FOLLOW_UP": "FOLLOW_UP",
     "CLARIFICATION_REQUEST": "AMBIGUOUS",
+    # SELF_FEATURES (FC-106, 2026-12-15): a question about PakGPT's
+    # OWN features is conversational, never research — the web does
+    # not know what PakGPT can do.
+    "SELF_FEATURES": "CASUAL_CONVERSATION",
     # Genre follow-up resolves to the music flow, not a generic
     # follow-up (owner-reported 2026-12-15: "Lo-fi" after the genre
     # question must trigger music generation, never a dead-end).
@@ -207,6 +211,19 @@ def _genre_followup(message: str, history: list):
         return None
     return IntentDecision("music_request", 0.95, topic=genre,
                           rule="genre-followup")
+
+
+def _self_features(message: str):
+    """FC-106 (2026-12-15): a question about PakGPT's OWN features
+    ("What are your core features?", "tum kya kya kar sakte ho?").
+    The detector lives in app/features.py (the source of truth);
+    this is only the intent-engine wrapper. Runs right after the
+    greeting so a self question can never be scored into
+    GENERAL_KNOWLEDGE and researched."""
+    from . import features as _features
+    if _features.detect_self_features(message):
+        return IntentDecision("SELF_FEATURES", 0.95, rule="self-feat-1")
+    return None
 
 
 def _capability(norm: str, message: str):
@@ -399,6 +416,11 @@ def detect_intent(message: str, lang: str,
     d = _greeting(text)
     if d is not None:
         return d
+    # 2b. Self-features (FC-106): a question about PakGPT's OWN
+    # features must never reach the KB or research.
+    d = _self_features(text)
+    if d is not None:
+        return d
     # 3. Capability beats the artifact (T01): "Can you create a
     # diagram?" is a YES/NO question about ability, never a
     # diagram and never research.
@@ -480,6 +502,12 @@ def reply(intent: str, topic: str, missing_slot: str, lang: str,
           artifact: str = "") -> str | None:
     """Slot-aware reply for a step-0g intent, or None when the
     intent is not one this step answers."""
+    if intent == "self_features":
+        # FC-106: the curated own-features list, in the user's
+        # language, straight from the source of truth — never
+        # research, never a source line, never invented features.
+        from . import features as _features
+        return _features.features_text(lang)
     if intent == "capability_question":
         art = artifact or "general"
         # Image is PAUSED (owner order 2026-12-15): our own engine is

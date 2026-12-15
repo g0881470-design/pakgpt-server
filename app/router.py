@@ -393,12 +393,35 @@ _ACKNOWLEDGE = [
     "koi baat nahi", "koi baat nahin", "koi baat nahi hai",
     "samajh gaya", "samajh gya", "samajh agaya", "acha samajh gaya",
     "na", "good",
+    # FC-105 spelling tolerance (2026-12-15): "theek ha" is the
+    # misspelled "theek hai" (spelling battery) — the full-coverage
+    # rule needs the phrase itself, like "theek he" above.
+    "theek ha",
+    # FC-105 (2026-12-15): "OK, no problem brother" went to web
+    # research and came back as a Serper dump about a "no problem"
+    # meme. "no problem" / "no worries" is an acknowledgement, in
+    # English and in Roman Urdu ("koi masla nahi") — and it usually
+    # carries an address tail ("brother" / "bhai"), which rule 1d
+    # now strips before the word-count check (see below).
+    "no problem", "no problem at all", "no worries", "no probs",
+    "no issue", "all good", "you're welcome", "your welcome",
+    "my pleasure", "dont worry", "don't worry",
+    "koi masla nahi", "koi masla nahin", "koi masla nahi hai",
+    "bilkul koi baat nahi", "sab theek hai", "sab theek",
     # Standalone "no" / "bas" (casual battery 2026-12-14): a one-word
     # "nahi" or "bas" is conversation, never a dead end. Only the
     # short-message early rule uses this list, so a longer "nahi"
     # ("mujhe nahi pata") is untouched.
     "nahi", "nhi", "nahii", "nahin", "no", "bas",
 ]
+# The acknowledgement phrases as word tuples, for the rule-1d
+# full-coverage check (FC-105): a message is an acknowledgement
+# only when EVERY word is covered by one of these phrases. Phrases
+# are normalized exactly like _norm() (apostrophes become spaces),
+# so "you're welcome" segments as ("you", "re", "welcome") — the
+# same words the normalized message carries.
+_ACK_PHRASES = {tuple(re.sub(r"[^a-z0-9 ]", " ", p).split())
+                for p in _ACKNOWLEDGE}
 # The same acknowledgements in Urdu script. The router's word lists
 # are Latin-only, so a short Urdu-script message is matched EXACTLY
 # (whole message) — never by substring, never in a longer sentence.
@@ -406,6 +429,8 @@ _ACKNOWLEDGE_UR = {
     "اچھا", "ٹھیک ہے", "ٹھیک", "صحیح ہے", "صحیح", "بالکل",
     "ہاں", "جی", "شکریہ", "اوکے", "چلو", "کوئی بات نہیں",
     "سمجھ گیا", "واہ", "زبردست", "اچھا ٹھیک ہے",
+    # FC-105: Roman Urdu "koi masla nahi" in Urdu script.
+    "کوئی مسئلہ نہیں",
 }
 _JOKE = ["joke", "latifa", "funny", "hasao", "mazahiya", "make me laugh"]
 _ANGER = ["bhar main jao", "bhaar mein jao", "shut up", "bakwas", "ghatiya",
@@ -893,6 +918,29 @@ def _contains(norm: str, phrases) -> int:
         if re.search(r"\b" + re.escape(p) + r"\b", norm):
             count += 1
     return count
+
+
+def _ack_covered(norm_text: str) -> bool:
+    """True when every word of `norm_text` is covered by
+    _ACKNOWLEDGE phrases (FC-105, rule 1d). "theek hai koi baat
+    nahi" segments as "theek hai" + "koi baat nahi" (two
+    acknowledgements, not a question); "theek hai capital batao"
+    leaves "capital"/"batao" uncovered and is NOT an acknowledgement.
+    Greedy longest-match DP over the phrase set."""
+    words = norm_text.split()
+    if not words:
+        return False
+    max_len = max(len(p) for p in _ACK_PHRASES)
+    n = len(words)
+    can = [False] * (n + 1)
+    can[n] = True
+    for i in range(n - 1, -1, -1):
+        for ln in range(1, max_len + 1):
+            if i + ln <= n and tuple(words[i:i + ln]) in _ACK_PHRASES \
+                    and can[i + ln]:
+                can[i] = True
+                break
+    return can[0]
 
 
 def _has_negation(norm: str, raw_lower: str) -> bool:
@@ -1402,24 +1450,47 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         return RouteDecision("CASUAL_CONVERSATION", "interjection", 0.9,
                              language=language)
 
-    # 1d. Acknowledgement — a short message (<= 3 words) that is only
-    # an acknowledgement / confirmation ("acha", "ok", "theek hai",
-    # "haan", "ji", "hmm"). Owner's order 2026-12-13 ~19:51 PKT:
-    # EVERY input gets a reply, even one word. Praise and
-    # interjection win where they overlap (they are checked first).
+    # 1d. Acknowledgement — a message that says NOTHING but an
+    # acknowledgement / confirmation ("acha", "ok", "theek hai",
+    # "haan", "ji", "hmm", "no problem"). Owner's order 2026-12-13
+    # ~19:51 PKT: EVERY input gets a reply, even one word. Praise and
+    # interjection win over acknowledge where they overlap (they are
+    # checked first).
+    # FC-105 (2026-12-15): "OK, no problem brother" went to web
+    # research and came back as a Serper meme dump — TWO gaps: the
+    # old rule only fired at <= 3 words (the address tail "brother"
+    # made it 4), and "no problem" was not in _ACKNOWLEDGE at all.
+    # The rule is now FULL COVERAGE, not a word count: strip ONE
+    # trailing address tail ("brother" / "bhai" / "bhai jan" / "jan" /
+    # "dost" / "bro" — the same pattern rules 1a4/1a5 use), then the
+    # remaining words must segment ENTIRELY into _ACKNOWLEDGE phrases
+    # ("theek hai" + "koi baat nahi" is two acknowledgements, not a
+    # question). A longer sentence keeps its own meaning, because any
+    # content word ("capital", "batao") breaks the coverage
+    # ("theek hai, capital batao" never steals the answer).
     # Urdu-script short messages match exactly (whole message).
     # FC-101 (2026-12-14): "ji" is an acknowledgement — but "ji
     # walaikum assalam" is a GREETING that happens to start with "ji".
     # A message carrying an Islamic greeting word skips the
     # acknowledgement rule and falls through to the opener rule (1e2),
     # which strips the leading "ji"/"je" and routes GREETING.
-    if len(text.split()) <= 3 and (
-            (_contains(norm, _ACKNOWLEDGE) > 0
-             and _contains(norm, _PRAISE) == 0
-             and _contains(norm, _INTERJECTION) == 0
-             and _contains(norm, _NOTHING) == 0
-             and _contains(norm, _GREETING_ISLAMIC) == 0)
-            or text.strip() in _ACKNOWLEDGE_UR):
+    _ack_norm = norm.strip()
+    for _t in (" bhai jan", " brother", " bhai", " jan", " dost",
+               " bro"):
+        if _ack_norm.endswith(_t):
+            _ack_norm = _ack_norm[:-len(_t)].strip()
+            break
+    _ack_norm_padded = " " + _ack_norm + " "
+    _ack_latin = (
+        bool(_ack_norm)
+        and _ack_covered(_ack_norm)
+        and _contains(_ack_norm_padded, _PRAISE) == 0
+        and _contains(_ack_norm_padded, _INTERJECTION) == 0
+        and _contains(_ack_norm_padded, _NOTHING) == 0
+        and _contains(_ack_norm_padded, _GREETING_ISLAMIC) == 0
+    )
+    _ack_ur = text.strip() in _ACKNOWLEDGE_UR
+    if _ack_latin or _ack_ur:
         return RouteDecision("CASUAL_CONVERSATION", "acknowledge", 0.9,
                              language=language)
 

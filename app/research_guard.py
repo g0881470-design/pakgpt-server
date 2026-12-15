@@ -34,6 +34,11 @@ _DENY_INTENTS = {
     "video_request", "playback", "link_request", "payment_request",
     "opinion", "complaint", "source_question", "repeat_request",
     "negated_learn_request", "clarification_request",
+    # FC-106 (2026-12-15): a question about PakGPT's OWN features
+    # must never be researched — the web does not know what PakGPT
+    # can do (the intent engine + step 0h answer it from the
+    # curated list; this is the backstop if the intent is missed).
+    "self_features",
 }
 
 _EXPLICIT_MARKERS = (
@@ -87,6 +92,39 @@ def _content_tokens(text: str) -> set:
             if len(w) > 1}
 
 
+# FC-105 backstop (2026-12-15): the words an acknowledgement-only
+# message can be made of — acknowledgement words, address words and
+# fillers, nothing else. "OK, no problem brother" is exactly such a
+# message; the research engine turned it into a Serper meme dump.
+# A real question always carries a content word outside this set
+# ("no problem ka matlab kya hai?" keeps "matlab"/"kya"), so the
+# backstop can never swallow one. Urdu-script messages have no
+# Latin words and are never denied here (the router's script rule
+# owns them).
+_ACK_ONLY_WORDS = frozenset({
+    "ok", "okay", "okey", "theek", "hai", "he", "sahi", "bilkul",
+    "haan", "han", "ji", "yes", "yeah", "yep", "hmm", "hmmm",
+    "acha", "achha", "accha", "chalo", "koi", "baat", "nahi",
+    "nahin", "nhi", "nahii", "no", "problem", "worries", "probs",
+    "issue", "welcome", "pleasure", "dont", "worry", "masla",
+    "samajh", "gaya", "gya", "agaya", "bas", "good", "great",
+    "fine", "alright", "sure", "all", "thanks", "shukriya",
+    "shukran", "thank", "you", "brother", "bro", "bhai", "jan",
+    "dost", "na", "thk", "tk", "oh", "haha", "hahaha", "hehe",
+    "sab", "my", "at",
+})
+
+
+def _is_acknowledgement_only(message: str) -> bool:
+    """True when every word of the message is an acknowledgement /
+    address / filler word — the message says nothing researchable."""
+    low = (message or "").lower().replace("'", "")
+    words = re.findall(r"[a-z]+", low)
+    if not words:
+        return False
+    return all(w in _ACK_ONLY_WORDS for w in words)
+
+
 def decide_research(*, intent: str, category: str, message: str,
                     effective: str, kb_missed: bool,
                     history_resolved: bool = False) -> ResearchDecision:
@@ -98,6 +136,14 @@ def decide_research(*, intent: str, category: str, message: str,
     # message carries a news word.)
     if intent in _DENY_INTENTS:
         return ResearchDecision(False, "denied_intent:" + intent,
+                                intent=intent)
+    # FC-105 backstop (2026-12-15): an acknowledgement-only message
+    # ("OK, no problem brother") must never be researched, even if
+    # it slipped past the router's acknowledge rule — the research
+    # engine turned it into a Serper meme dump. The router rule is
+    # the primary fix; this is the second layer.
+    if _is_acknowledgement_only(message):
+        return ResearchDecision(False, "denied_acknowledgement_only",
                                 intent=intent)
     # Check 1 — explicit request for research / current information.
     low = (message or "").lower()
