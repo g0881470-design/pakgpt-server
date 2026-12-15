@@ -1080,6 +1080,13 @@ _SCRIPT_WORDS = {
     "پاکستان": "pakistan", "لاہور": "lahore", "کراچی": "karachi",
     "اسلام آباد": "islamabad", "قومی": "qaumi", "ترانہ": "tarana",
     "لکھا": "likha", "بنا": "bana", "بنی": "bani", "بنے": "bana",
+    # FC-110/111 (2026-12-15): "بانی" (baani, founder) and "زبان"
+    # (zaban, language) were missing, so the Urdu-script questions
+    # "پاکستان کے بانی کون ہیں؟" / "پاکستان کی قومی زبان کون سی ہے؟"
+    # fell through to character transliteration ("zban") and missed
+    # the founder / national-language entries. "قومی" -> "qaumi"
+    # was already mapped; the pipeline map turns it into "national".
+    "بانی": "baani", "زبان": "zaban", "قومی زبان": "qaumi zaban",
     "کب": "kab", "کیا": "kya", "کون": "kaun", "کہاں": "kahan",
     "کیسے": "kaise", "کتنا": "kitna", "کتنے": "kitne",
     "کتنی": "kitni", "کس": "kis", "کا": "ka", "کی": "ki",

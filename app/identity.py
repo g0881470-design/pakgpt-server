@@ -130,6 +130,18 @@ IDENTITY = {
         "bn": "The Unknown Interactive আমাকে বিশেষভাবে সেই গরিব মানুষদের জন্য তৈরি করেছে যারা ChatGPT-এর পেইড ভার্সন বা অন্যান্য AI-এর পেইড ভার্সন কিনতে পারে না — যাতে তারা একটি দুর্দান্ত AI বিনামূল্যে পায়। আর আমাদের উদ্দেশ্য পাকিস্তানকে বিশ্বের সামনে তুলে ধরা — প্রযুক্তিতে পাকিস্তান কারও চেয়ে কম নয়। এর CEO Muzamil Hussain Gupchani।",
         "bn-Latn": "Unknown Interactive amake bisheshbhabe shei gorib manushder jonno toiri korechhe jara ChatGPT-er paid version ba onnanno AI-er paid version kinte pare na — jate tara ekti durdanto AI binamulle pay. Ar amader uddeshyo Pakistan-ke bishwer shamne tule dhora — projuktite Pakistan karo cheye kom noy. Er CEO Muzamil Hussain Gupchani.",
     },
+    # FC-110/111 (2026-12-15): the COMPANY's founder. This topic
+    # fires ONLY when the company is named ("The Unknown
+    # Interactive ke founder kaun hain?") — "Pakistan ke baani
+    # kaun hain?" is a DIFFERENT question (Quaid-e-Azam Muhammad
+    # Ali Jinnah) and must never reach identity; it is answered by
+    # the KB founder entries. Only en/ur-Latn/ur are spelled out —
+    # answer() falls back to ur-Latn for the other languages.
+    "founder": {
+        "en": "The founder of The Unknown Interactive is Muzamil Hussain Gupchani — he is also its CEO, and he made PakGPT.",
+        "ur-Latn": "The Unknown Interactive ke founder Muzamil Hussain Gupchani hain — wo is ke CEO bhi hain, aur unhi ne PakGPT banaya hai.",
+        "ur": "The Unknown Interactive کے founder مزمل حسین گپچانی ہیں — وہ اس کے CEO بھی ہیں، اور انہی نے PakGPT بنایا ہے۔",
+    },
     # Online status (Round 4 S-01–S-04, D-05). The reply NEVER
     # contains the banned word — it is written without it in every
     # language. "yahin" / "here" is in the Roman Urdu answer so a
@@ -347,6 +359,17 @@ def detect(message: str) -> str | None:
     if any(p in norm for p in _MAKER_PHRASES) and (
             "pakgpt" in norm or _has_word(norm, _YOU_WORDS)):
         return "maker"
+    # FC-110/111 (2026-12-15): the COMPANY founder — fires ONLY
+    # when "unknown interactive" is named AND a founder word is
+    # present ("founder", "baani", "bani"). "Pakistan ke baani
+    # kaun hain?" names no company, so it never reaches identity;
+    # the KB founder entries answer it (Quaid-e-Azam Muhammad Ali
+    # Jinnah). Placed BEFORE the generic company rule so a founder
+    # question is not swallowed by the "company" topic, whose
+    # answer never names the founder.
+    if "unknown interactive" in norm and _has_word(
+            norm, ("founder", "baani", "bani", "بانی")):
+        return "founder"
     if "unknown interactive" in norm and _has_word(norm, _COMPANY_Q):
         return "company"
     if _has_word(norm, _NAME_WORDS) and _has_word(norm, _NAME_Q) \

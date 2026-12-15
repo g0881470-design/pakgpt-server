@@ -1,0 +1,176 @@
+"""FC-110 (Pakistan founder confusion) + FC-111 (qaumi zaban answers
+Punjabi) — 2026-12-15, owner phone tests, parent-verified with own
+curls ~12:10 PKT.
+
+Live bugs:
+  - "Pakistan ke baani kaun hain?" -> on his phone: "The Unknown
+    Interactive ke founder Muzamil Hussain Gupchani hain"; parent
+    curl: a generic Pakistan overview with NO founder at all.
+    Correct: Quaid-e-Azam Muhammad Ali Jinnah.
+  - "Pakistan ki qaumi zaban kaun si hai?" -> "Punjabi duniya mein
+    taqreeban 14 crore log bolte hain..." (identical on parent curl).
+    Correct: Urdu.
+
+Root causes (same identity-routing family as FC-059):
+  - "baani" (long-vowel spelling of "bani") was not in the
+    pipeline translation map, so the founder KB entries could never
+    match and the generic "pakistan" entry won.
+  - "qaumi"/"zaban" were not translated either, so "national
+    language of pakistan" never matched and research answered
+    about Punjabi.
+  - "The Unknown Interactive ke founder kaun hain?" routed
+    IDENTITY but hit the generic "company" topic, whose answer
+    never names the founder.
+
+Fixes by design:
+  - pipeline translation map: baani/baany -> founder, qaumi/qomi/
+    qoumi -> national, zaban/zuban/zubaan -> language.
+  - router _SCRIPT_WORDS: "بانی" -> baani, "زبان" -> zaban.
+  - kb_server_additions.json: Roman-Urdu triggers for both exact
+    owner wordings + answer_ur_latn for "national language of
+    pakistan" (it had none — a Roman Urdu user got English).
+  - identity.py: NEW "founder" topic, fired ONLY when the company
+    is named; "Pakistan ke baani" never reaches identity.
+"""
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app import identity as identity_mod
+from app import pipeline as pipeline_mod
+
+TOKEN = str(uuid.uuid4())
+HEADERS = {"Authorization": f"Bearer {TOKEN}"}
+
+
+def _ask(text, history=None):
+    with TestClient(app) as client:
+        resp = client.post(
+            "/v1/answer",
+            json={"install_id": TOKEN, "message": text,
+                  "history": history or []},
+            headers=HEADERS)
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+# ---------------------------------------------------------------------------
+# Translation map: the by-design fix (generalises to variants).
+# ---------------------------------------------------------------------------
+
+def test_fc110_baani_translates_to_founder():
+    topic = pipeline_mod._to_english_topic("Pakistan ke baani kaun hain?")
+    assert "founder" in topic, topic
+    assert "baani" not in topic, topic
+
+
+def test_fc111_qaumi_zaban_translates_to_national_language():
+    topic = pipeline_mod._to_english_topic(
+        "Pakistan ki qaumi zaban kaun si hai?")
+    assert "national" in topic and "language" in topic, topic
+    assert "qaumi" not in topic and "zaban" not in topic, topic
+
+
+@pytest.mark.parametrize("text", [
+    "Pakistan ka baani kaun hai?",
+    "Pakistan ke bani kaun thay?",
+    "Pakistan ki qomi zaban kya hai?",
+    "Pakistan ki qaumi zuban kaun si hai?",
+])
+def test_fc110_111_spelling_variants_translate(text):
+    topic = pipeline_mod._to_english_topic(text)
+    assert "baani" not in topic and "qaumi" not in topic, topic
+
+
+# ---------------------------------------------------------------------------
+# Exact owner wordings, end to end.
+# ---------------------------------------------------------------------------
+
+def test_fc110_founder_exact_owner_wording():
+    d = _ask("Pakistan ke baani kaun hain?")
+    ans = d["answer"]
+    assert "Jinnah" in ans, ans
+    assert "Quaid-e-Azam" in ans, ans
+    assert "Muzamil" not in ans, ans
+    assert "Unknown Interactive" not in ans, ans
+    assert "(Source:" not in ans and "(Zariya:" not in ans, ans
+
+
+def test_fc111_qaumi_zaban_exact_owner_wording():
+    d = _ask("Pakistan ki qaumi zaban kaun si hai?")
+    ans = d["answer"]
+    assert "Urdu" in ans, ans
+    assert "Punjabi" not in ans, ans
+    assert "(Source:" not in ans and "(Zariya:" not in ans, ans
+
+
+@pytest.mark.parametrize("text", [
+    "Pakistan ka baani kaun hai?",
+    "Pakistan ke bani kaun hain?",
+    "Who founded Pakistan?",
+    "Who is the founder of Pakistan?",
+    "Pakistan kis ne banaya?",
+])
+def test_fc110_founder_variants(text):
+    d = _ask(text)
+    assert "Jinnah" in d["answer"], (text, d["answer"])
+
+
+@pytest.mark.parametrize("text", [
+    "Pakistan ki qomi zaban kya hai?",
+    "What is the national language of Pakistan?",
+    "Pakistan ki national language kya hai?",
+])
+def test_fc111_qaumi_zaban_variants(text):
+    d = _ask(text)
+    assert "Urdu" in d["answer"], (text, d["answer"])
+    assert "Punjabi" not in d["answer"], (text, d["answer"])
+
+
+def test_fc110_111_urdu_script():
+    d = _ask("پاکستان کے بانی کون ہیں؟")
+    assert "Jinnah" in d["answer"] or "جناح" in d["answer"], d["answer"]
+    d = _ask("پاکستان کی قومی زبان کون سی ہے؟")
+    assert "Urdu" in d["answer"] or "اردو" in d["answer"], d["answer"]
+
+
+# ---------------------------------------------------------------------------
+# Company founder is a DIFFERENT question — only when named.
+# ---------------------------------------------------------------------------
+
+def test_fc110_company_founder_names_muzamil():
+    assert identity_mod.detect(
+        "The Unknown Interactive ke founder kaun hain?") == "founder"
+    d = _ask("The Unknown Interactive ke founder kaun hain?")
+    assert "Muzamil Hussain Gupchani" in d["answer"], d["answer"]
+
+
+def test_fc110_pakistan_founder_never_reaches_identity():
+    assert identity_mod.detect("Pakistan ke baani kaun hain?") is None
+    assert identity_mod.detect("Pakistan ka baani kaun hai?") is None
+    assert identity_mod.detect("Who founded Pakistan?") is None
+
+
+def test_fc110_company_founder_english():
+    d = _ask("Who is the founder of The Unknown Interactive?")
+    assert "Muzamil Hussain Gupchani" in d["answer"], d["answer"]
+
+
+# ---------------------------------------------------------------------------
+# Regressions: mission, maker, Everest, greeting still correct.
+# ---------------------------------------------------------------------------
+
+def test_fc110_111_no_regression_mission_and_maker():
+    d = _ask("PakGPT ko kyun banaya gaya hai? Koi khaas wajah?")
+    assert "ghareeb" in d["answer"] or "poor" in d["answer"], d["answer"]
+    d = _ask("PakGPT ko kis ne banaya?")
+    assert "Unknown Interactive" in d["answer"], d["answer"]
+
+
+def test_fc110_111_no_regression_everest_and_greeting():
+    d = _ask("Mount Everest ki unchai kitni hai?")
+    assert "8,849" in d["answer"], d["answer"]
+    d = _ask("Assalamualaikum")
+    assert d["answer"], d["answer"]

@@ -9743,5 +9743,19 @@
   "trigger": "train ki sab se sasti class kaun si hai",
   "answer": "The cheapest class on the train is Economy class. After it come AC Standard, then AC Business and AC Sleeper, which cost more than Economy.",
   "answer_ur_latn": "Train mein sab se sasti class Economy class hoti hai. Is ke baad AC Standard, phir AC Business aur AC Sleeper aate hain, jo Economy se mehenge hote hain."
+ },
+ {
+  "trigger": "pakistan ke baani kaun hain",
+  "answer": "Quaid-e-Azam Muhammad Ali Jinnah is the founder of Pakistan. He led the Pakistan Movement and Pakistan came into being on 14 August 1947. He became the country's first Governor-General.",
+  "answer_ur_latn": "Pakistan ke baani Quaid-e-Azam Muhammad Ali Jinnah hain. Unhon ne Pakistan Movement ki qayadat ki aur 14 August 1947 ko Pakistan wajood mein aaya. Wo Pakistan ke pehle Governor-General bane."
+ },
+ {
+  "trigger": "pakistan ki qaumi zaban kaun si hai",
+  "answer": "Urdu is the national language of Pakistan. English is the official language of Pakistan.",
+  "answer_ur_latn": "Pakistan ki qaumi zaban Urdu hai. English Pakistan ki official zaban hai."
+ },
+ {
+  "trigger": "national language of pakistan",
+  "answer_ur_latn": "Pakistan ki qaumi zaban Urdu hai. English Pakistan ki official zaban hai."
  }
 ]

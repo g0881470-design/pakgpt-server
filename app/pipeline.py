@@ -51,7 +51,7 @@ from . import answer_gen
 from . import translator
 from . import weather as weather_mod
 from . import namaz as namaz_mod
-from .router import route, strip_language_switch
+from .router import _transliterate_ur, route, strip_language_switch
 
 # ---------------------------------------------------------------------------
 # Roman Urdu -> English topic words (the app's translation table, S1 subset).
@@ -144,6 +144,20 @@ TRANSLATE = {
     # "hua"/"aaya" are dropped — they are verb endings, not
     # lookup words.
     "bana": "made", "banaya": "made", "bani": "founder",
+    # FC-110/111 (2026-12-15, owner phone test): "baani" is the
+    # common long-vowel spelling of "bani" (founder) and "qaumi
+    # zaban" is "national language" — neither was translated, so
+    # "Pakistan ke baani kaun hain?" translated to "pakistan of
+    # baani who" and the generic "pakistan" entry beat the founder
+    # entries, while "Pakistan ki qaumi zaban kaun si hai?" missed
+    # the "national language of pakistan" entry entirely and fell
+    # through to research, which answered about Punjabi. These
+    # maps are the by-design fix (they generalise to every
+    # spelling variant); the two exact owner wordings also get
+    # Roman-Urdu KB triggers in kb_server_additions.json.
+    "baani": "founder", "baany": "founder",
+    "qaumi": "national", "qomi": "national", "qoumi": "national",
+    "zaban": "language", "zuban": "language", "zubaan": "language",
     "wajood": "founded",
     # GANA-19/20 (2026-12-14): "gaana kaise banta hai" must reach
     # the "how is a song made" KB entry, and "song kya hota hai"
@@ -1378,6 +1392,17 @@ def _to_english_topic(text: str) -> str:
     # kahan hai?" into "... aaj yesterday ..." and the KB coverage
     # guard then rejected every entry (FC-046, 2026-12-14).
     text = re.sub(r"\baaj\s*kal\b", "now", text, flags=re.IGNORECASE)
+    # FC-110/111 (2026-12-15): Urdu-script questions transliterated
+    # to Roman Urdu FIRST. The word finder below only reads [a-z0-9],
+    # so every script word was silently dropped and the topic came
+    # back empty — "پاکستان کے بانی کون ہیں؟" (and even "پاکستان کا
+    # دارالحکومت کیا ہے؟") dead-ended. router._transliterate_ur
+    # already existed for script-switch remainders; the KB lookup
+    # simply never used it. Latin-only input is untouched (the
+    # transliterator returns ""), and mixed input keeps its Latin
+    # words plus the transliterated script words.
+    if re.search(r"[\u0600-\u06ff]", text):
+        text = text + " " + _transliterate_ur(text)
     # Spelling tolerance (owner order 2026-12-13 ~20:58 PKT): a
     # misspelled word is canonicalized BEFORE translation, so
     # "Tumhra nam kya hai?" still reaches the "naam" KB entries.
