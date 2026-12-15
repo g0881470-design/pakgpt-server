@@ -10798,5 +10798,25 @@
   "trigger": "karachi population",
   "answer": "The population of Karachi is about 20 million (2023 census) — Pakistan's largest city.",
   "answer_ur_latn": "Karachi ki abadi taqreeban 20 million hai (2023 census) — Pakistan ka sab se bara sheher."
+ },
+ {
+  "trigger": "faisalabad ki sab se bari market kaun si hai",
+  "answer": "Faisalabad's most famous cloth market is the bazaars around Ghanta Ghar (Clock Tower) — Gol Bazaar, Rail Bazaar and Montgomery Bazaar (Sutar Mandi), where cloth and yarn are sold wholesale.",
+  "answer_ur_latn": "Faisalabad ki sab se mashhoor kapra market Ghanta Ghar (Clock Tower) ke aas paas ke bazaar hain — Gol Bazaar, Rail Bazaar aur Montgomery Bazaar (Sutar Mandi), jahan kapra aur dhaaga wholesale milta hai."
+ },
+ {
+  "trigger": "faisalabad ki market",
+  "answer": "Faisalabad's most famous cloth market is the bazaars around Ghanta Ghar (Clock Tower) — Gol Bazaar, Rail Bazaar and Montgomery Bazaar (Sutar Mandi), where cloth and yarn are sold wholesale.",
+  "answer_ur_latn": "Faisalabad ki sab se mashhoor kapra market Ghanta Ghar (Clock Tower) ke aas paas ke bazaar hain — Gol Bazaar, Rail Bazaar aur Montgomery Bazaar (Sutar Mandi), jahan kapra aur dhaaga wholesale milta hai."
+ },
+ {
+  "trigger": "sajji mein kaun se masale dalte hain",
+  "answer": "Real Balochi sajji uses only salt — the meat is rubbed with salt and slow-roasted over a wood fire; a little green chilli and lemon are sometimes added, but no heavy spice mix.",
+  "answer_ur_latn": "Asli Balochi sajji mein sirf namak dalte hain — gosht par namak laga kar lakri ki aag par aahista bhoonte hain; halki si hari mirch aur leemoo bhi kabhi use hota hai, koi bhari masala nahi."
+ },
+ {
+  "trigger": "sajji ke masale",
+  "answer": "Real Balochi sajji uses only salt — the meat is rubbed with salt and slow-roasted over a wood fire; a little green chilli and lemon are sometimes added, but no heavy spice mix.",
+  "answer_ur_latn": "Asli Balochi sajji mein sirf namak dalte hain — gosht par namak laga kar lakri ki aag par aahista bhoonte hain; halki si hari mirch aur leemoo bhi kabhi use hota hai, koi bhari masala nahi."
  }
 ]
