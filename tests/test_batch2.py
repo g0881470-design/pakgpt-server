@@ -281,3 +281,138 @@ def test_second_screen_drops_urdu_script_instruction():
     clean = research.sanitize_fetched_text(text)
     assert "بھول جاؤ" not in clean, clean
     assert "Paris" in clean
+
+
+# ---------------------------------------------------------------------------
+# Personal advice (FC-108 follow-up): a question about the user's own
+# life must be answered from the curated advice list, never researched.
+# ---------------------------------------------------------------------------
+
+from app import advice as advice_mod  # noqa: E402
+from app import intent as intent_mod  # noqa: E402
+
+_ADVICE_CASES = [
+    ("acha suno, mere dost ki shaadi agle mahine hai, us ke liye tohfa "
+     "kya loon?", "shaadi", "dost"),
+    ("mere bhai ki shaadi hai, us ke liye kya tohfa loon?",
+     "shaadi", "bhai"),
+    ("meri ami ki birthday hai, us ke liye kya gift loon?",
+     "birthday", "ami"),
+    ("mere dost ka interview hai, us ke liye dua karo",
+     "interview", "dost"),
+    ("mere chacha ke ghar ja raha hoon, us ke liye kya le jaoon?",
+     "visit", "chacha"),
+    ("meri behen ki shaadi hai, us ke liye lehenga kaisa loon?",
+     "shaadi", "behen"),
+    ("mere ustad ki retirement hai, us ke liye kya tohfa doon?",
+     "retirement", "ustad"),
+    ("mera dost kal aa raha hai, us ko kya khilaoon?", "food", "dost"),
+    ("meri ami thaki hui hain, us ke liye chai banao?", "tired", "ami"),
+    ("bhai mere bhatijay ke liye school bag lena hai, wo 8 saal ka hai, "
+     "konsa bag acha rahega?", "bag", "bhatijay"),
+]
+
+
+def test_advice_detects_all_variant_shapes():
+    for text, occasion, person in _ADVICE_CASES:
+        det = advice_mod.detect_personal_advice(text)
+        assert det is not None, text
+        assert det["occasion"] == occasion, (text, det)
+        assert det["person"] == person, (text, det)
+
+
+def test_advice_does_not_fire_on_fact_questions():
+    # No advice trigger: a fact question about the person falls
+    # through to the router as before.
+    assert advice_mod.detect_personal_advice(
+        "mere bhai ki umar kya hai?") is None
+    assert advice_mod.detect_personal_advice(
+        "mere dost ki shaadi kab hai?") is None
+    assert advice_mod.detect_personal_advice(
+        "mere dost ne kaha us ki price kya hai?") is None
+    assert advice_mod.detect_personal_advice(
+        "us ki price kya thi?") is None
+    # Artifact guard: a make-request about a diagram is a diagram
+    # request, never advice.
+    assert advice_mod.detect_personal_advice(
+        "mere bhai ke liye diagram banao") is None
+    assert advice_mod.detect_personal_advice(
+        "mere dost ke liye gaana banao") is None
+
+
+def test_advice_reply_names_person_and_occasion():
+    for text, occasion, person in _ADVICE_CASES:
+        reply = advice_mod.advice_text(occasion, person, "ur-Latn")
+        assert person in reply, (text, reply)
+        assert "Zariya" not in reply and "Serper" not in reply
+    dua = advice_mod.advice_text("interview", "dost", "ur-Latn")
+    assert "dua" in dua.lower() and "interview" in dua.lower()
+    assert "shaadi" in advice_mod.advice_text("shaadi", "bhai", "ur-Latn")
+    assert "birthday" in advice_mod.advice_text(
+        "birthday", "ami", "ur-Latn")
+    assert "tohfa" in advice_mod.advice_text(
+        "retirement", "ustad", "ur-Latn")
+    # English + Urdu-script versions carry the same content.
+    assert "wedding" in advice_mod.advice_text("shaadi", "bhai", "en")
+    assert "شادی" in advice_mod.advice_text("shaadi", "bhai", "ur")
+
+
+def test_advice_intent_and_end_to_end():
+    dec = intent_mod.detect_intent(
+        "mere bhai ki shaadi hai, us ke liye kya tohfa loon?",
+        "ur-Latn", [])
+    assert dec is not None and dec.intent == "PERSONAL_ADVICE", dec
+    assert dec.topic == "shaadi" and dec.artifact == "bhai"
+    assert dec.category == "CASUAL_CONVERSATION"
+    for text, occasion, person in _ADVICE_CASES:
+        out = _run(text)
+        assert out["category"] == "CASUAL_CONVERSATION", (text, out)
+        ans = out["answer"]
+        assert "Zariya" not in ans and "Serper" not in ans, (text, ans)
+        assert person in ans.lower(), (text, ans)
+
+
+# ---------------------------------------------------------------------------
+# Generic typed noun (Batch 2 follow-up): "us <noun>" is deterministic
+# when the noun is already in history — C2T3 "us bag ka rang..."
+# must resolve to the bag, never clarify "Dard ya Batao?".
+# ---------------------------------------------------------------------------
+
+def test_typed_noun_resolves_us_bag():
+    hist = _hist(
+        ["bhai mere bhatijay ke liye school bag lena hai, wo 8 saal ka "
+         "hai, konsa bag acha rahega?",
+         "budget 1500 se zyada nahi hai, aur bag halka bhi hona chahiye, "
+         "uski kamar mein dard rehta hai"],
+        ["Aap ke bhatijay ke liye school bag — halka bag lein.",
+         "Dard hai to aram karo, zyada zor mat lagao."])
+    out = _run("us bag ka rang neela ho to behtar hai, wo neela rang "
+               "bohat pasand karta hai, tum ne konsa wala bataya tha?",
+               hist)
+    assert "Kis ki baat" not in out["answer"], out["answer"]
+    assert "neela" in out["answer"].lower(), out["answer"]
+
+
+def test_typed_noun_generic_fallback():
+    # "us mobile" with a mobile in history resolves; "us ghar"
+    # with a house in history resolves.
+    hist = _hist(
+        ["mera mobile subah se band ho raha hai, battery bhi jaldi "
+         "khatam ho jati hai"],
+        ["Mobile ka masla samajh gaya."])
+    eff, _ = pipeline.stage_context(
+        "us mobile ki battery kitni der chalti hai?",
+        pipeline.stage_intent("us mobile ki battery kitni der chalti hai?",
+                              "ur-Latn", hist),
+        hist, lang="ur-Latn")
+    assert "Kis ki baat" not in eff
+    # Bare pronoun shapes are NOT typed nouns: "us mein", "us ke
+    # liye", "us ka naam" still clarify when genuinely dangling.
+    assert pipeline._resolve_ref_noun(
+        "us mein namak kitna dala tha?", []) is None
+    assert pipeline._resolve_ref_noun(
+        "mere dost ki shaadi hai, us ke liye tohfa kya loon?",
+        []) is None
+    # Typed noun with NO history mention: still unclear.
+    assert pipeline._resolve_ref_noun(
+        "us mobile ki battery kitni der chalti hai?", []) is None

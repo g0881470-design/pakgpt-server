@@ -39,6 +39,11 @@ _DENY_INTENTS = {
     # can do (the intent engine + step 0h answer it from the
     # curated list; this is the backstop if the intent is missed).
     "self_features",
+    # FC-108 follow-up (2026-12-15): a question about the USER's own
+    # life must never be researched either — the web does not know
+    # the user's brother, mother or friend, and a Serper dump about
+    # them is the exact LEARN, DON'T DUMP violation.
+    "personal_advice",
 }
 
 _EXPLICIT_MARKERS = (

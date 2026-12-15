@@ -462,9 +462,10 @@ def _resolve_ref_noun(message: str, history: list) -> str | None:
     Returns the substituted message, or None when no typed noun
     resolves."""
     _ref_m = re.search(
-        r"\b(?:us|is)\s+(?:(?:ko|ka|ki|ke|se|ne|mein|par|tak)\s+)?"
+        r"\b(us|is)\s+(?:(?:ko|ka|ki|ke|se|ne|mein|par|tak)\s+)?"
         r"([a-z]{3,})", message, re.IGNORECASE)
-    _ref_noun = _ref_m.group(1).lower() if _ref_m else ""
+    _ref_pronoun = _ref_m.group(1).lower() if _ref_m else ""
+    _ref_noun = _ref_m.group(2).lower() if _ref_m else ""
     if _ref_noun in ("final", "match"):
         for _turn in reversed(history or []):
             _t = _turn.get("text", "")
@@ -504,7 +505,48 @@ def _resolve_ref_noun(message: str, history: list) -> str | None:
             if _qm:
                 return _sub_pronoun(_PRONOUNS_RE, message,
                                     _qm.group(1))
+    # Generic typed noun (Batch 2 follow-up, 2026-12-15): "us <noun>"
+    # is deterministic whenever the noun names a thing already in
+    # history — "us bag ka rang" (C2T3) is the BAG, "us mobile" is
+    # the mobile, "us ghar" is the house. The noun itself says WHAT
+    # the pronoun refers to, so there is nothing to clarify: the
+    # message returns unchanged (resolved) and the ambiguity check
+    # never sees it. Without this, a typed noun fell through to the
+    # co-topic check, where two unrelated history candidates joined
+    # by "aur" in one user turn fabricated a false ambiguity
+    # ("Dard ya Batao?" for a question about the bag's colour — the
+    # "Budget" candidate came from an assistant reply's
+    # sentence-initial word, and "dard" from the user's own turn).
+    # Guards: the noun must be a content word (postpositions,
+    # question words and function words are excluded — "us mein",
+    # "us ke liye", "us ka naam" are NOT typed nouns) AND it must
+    # appear as a word in history (a typed reference to a thing
+    # never mentioned is genuinely unclear and still clarifies).
+    # "us"-only: the "is" copula ("is growing fast") must never
+    # fire this rule — "is" + a participle is a verb, not a typed
+    # noun (ECON: "its economy is growing fast" must still resolve
+    # "its" to Pakistan via the follow-up path, not return early).
+    if _ref_pronoun == "us" and _ref_noun and \
+            _ref_noun not in _TYPED_NOUN_EXCLUDE:
+        for _turn in history or []:
+            _words = re.findall(r"[a-z]+",
+                                _turn.get("text", "").lower())
+            if _ref_noun in _words:
+                return message
     return None
+
+
+_TYPED_NOUN_EXCLUDE = frozenset({
+    # Postpositions / function words after "us" / "is" — these are
+    # bare-pronoun shapes, never a typed noun.
+    "mein", "par", "tak", "liye", "saath", "baad", "pehle", "naam",
+    "bhi", "hi", "toh", "tha", "thi", "the", "hai", "hoga",
+    "hogi", "honge", "gaya", "gayi", "aaya", "aayi", "raha",
+    "rahi", "rahe", "kya", "kab", "kahan", "kaun", "kaisa",
+    "kaisi", "kaise", "kyun", "kyon", "kitna", "kitni", "kitne",
+    "kis", "kisko", "kisne", "yeh", "ye", "woh", "aur", "ya",
+    "phir", "jab", "tab",
+})
 
 
 def _resolve_named_pet(message: str, history: list) -> str | None:
@@ -1572,7 +1614,7 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # router scored falls through to the steps below as before.
     if intent in ("capability_question", "diagram_request",
                   "coding_request", "clarification_request",
-                  "self_features"):
+                  "self_features", "personal_advice"):
         _idec = getattr(decision, "intent_decision", None)
         _itopic = getattr(_idec, "topic", "") or decision.topic or ""
         _islot = getattr(_idec, "missing_slot", "") or ""

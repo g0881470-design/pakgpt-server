@@ -33,7 +33,8 @@ from dataclasses import dataclass
 INTENTS = ("GREETING", "CASUAL", "CAPABILITY_QUESTION", "DIRECT_QUESTION",
            "CREATIVE_REQUEST", "DIAGRAM_REQUEST", "IMAGE_REQUEST",
            "CODING_REQUEST", "RESEARCH_REQUEST", "EDUCATIONAL_REQUEST",
-           "FOLLOW_UP", "CLARIFICATION_REQUEST", "SELF_FEATURES")
+           "FOLLOW_UP", "CLARIFICATION_REQUEST", "SELF_FEATURES",
+           "PERSONAL_ADVICE")
 
 # Router category per intent (audit INTENT_ENGINE.md §4). The
 # /v1/answer contract (category field) is unchanged.
@@ -54,6 +55,11 @@ _CATEGORY = {
     # OWN features is conversational, never research — the web does
     # not know what PakGPT can do.
     "SELF_FEATURES": "CASUAL_CONVERSATION",
+    # PERSONAL_ADVICE (FC-108 follow-up, 2026-12-15): a question
+    # about the USER's own life ("mere bhai ki shaadi hai, us ke liye
+    # kya tohfa loon?") is conversational advice, never research —
+    # the web does not know the user's brother, mother or friend.
+    "PERSONAL_ADVICE": "CASUAL_CONVERSATION",
     # Genre follow-up resolves to the music flow, not a generic
     # follow-up (owner-reported 2026-12-15: "Lo-fi" after the genre
     # question must trigger music generation, never a dead-end).
@@ -211,6 +217,22 @@ def _genre_followup(message: str, history: list):
         return None
     return IntentDecision("music_request", 0.95, topic=genre,
                           rule="genre-followup")
+
+
+def _personal_advice(message: str):
+    """FC-108 follow-up (2026-12-15): a personal-advice question
+    about the user's own life ("mere bhai ki shaadi hai, us ke liye
+    kya tohfa loon?"). The detector + curated reply live in
+    app/advice.py; this is only the intent-engine wrapper. Runs
+    right after self-features so a personal question can never be
+    scored into GENERAL_KNOWLEDGE and researched."""
+    from . import advice as _advice
+    det = _advice.detect_personal_advice(message)
+    if det is None:
+        return None
+    return IntentDecision("PERSONAL_ADVICE", 0.95,
+                          topic=det["occasion"], artifact=det["person"],
+                          rule="adv-1")
 
 
 def _self_features(message: str):
@@ -421,6 +443,11 @@ def detect_intent(message: str, lang: str,
     d = _self_features(text)
     if d is not None:
         return d
+    # 2c. Personal advice (FC-108 follow-up): a question about the
+    # user's OWN life must never reach the KB or research either.
+    d = _personal_advice(text)
+    if d is not None:
+        return d
     # 3. Capability beats the artifact (T01): "Can you create a
     # diagram?" is a YES/NO question about ability, never a
     # diagram and never research.
@@ -502,6 +529,13 @@ def reply(intent: str, topic: str, missing_slot: str, lang: str,
           artifact: str = "") -> str | None:
     """Slot-aware reply for a step-0g intent, or None when the
     intent is not one this step answers."""
+    if intent == "personal_advice":
+        # FC-108 follow-up: the curated personal-advice reply, in the
+        # user's language, straight from the source of truth — never
+        # research, never a source line, never a dump.
+        from . import advice as _advice
+        return _advice.advice_text(topic or "generic",
+                                   artifact or "", lang)
     if intent == "self_features":
         # FC-106: the curated own-features list, in the user's
         # language, straight from the source of truth — never
