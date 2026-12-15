@@ -1417,6 +1417,14 @@ def _to_english_topic(text: str) -> str:
     # words plus the transliterated script words.
     if re.search(r"[\u0600-\u06ff]", text):
         text = text + " " + _transliterate_ur(text)
+    # FC-112 (2026-12-15): "دارالحکومت" (dar-ul-hakumat) is "capital"
+    # — without this the Urdu-script capital question transliterates
+    # to "dar-ul-hakumat" and no capital entry can match ("پاکستان
+    # کا دارالحکومت کیا ہے؟" dead-ended). Applied after the
+    # transliteration append so both script and Roman spellings
+    # ("dar-ul-hakumat", "darul hakumat") collapse to "capital".
+    text = re.sub(r"\bdar[\s-]*ul[\s-]*hakumat\b", "capital", text,
+                  flags=re.IGNORECASE)
     # Spelling tolerance (owner order 2026-12-13 ~20:58 PKT): a
     # misspelled word is canonicalized BEFORE translation, so
     # "Tumhra nam kya hai?" still reaches the "naam" KB entries.

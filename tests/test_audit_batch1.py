@@ -297,13 +297,24 @@ DENY_CASES = [
      "Main ye nahi seekhna chahta"),
     ("clarification_request", "AMBIGUOUS",
      "Can you explain this in Roman Urdu?"),
+    # FC-112 (2026-12-15, owner order ~13:03 PKT): a "capital of X"
+    # question must NEVER be researched — the KB holds the world
+    # capitals table, and research returned a CapitaLand earnings
+    # dump for "What is the capital of Malaysia". The KB answers
+    # capitals; a KB miss gets the honest limitation, never research.
+    ("question", "GENERAL_KNOWLEDGE",
+     "What is the capital of Australia?"),
 ]
 
 ALLOW_CASES = [
     ("question", "GENERAL_KNOWLEDGE", "What is quantum computing?"),
     ("question", "GENERAL_KNOWLEDGE", "Who wrote the novel War and Peace?"),
+    # FC-112 note (2026-12-15): "What is the capital of Australia?"
+    # was here until the owner order made capital questions
+    # KB-only — it moved to DENY_CASES. A non-capital factual
+    # question keeps the allow slot.
     ("question", "GENERAL_KNOWLEDGE",
-     "What is the capital of Australia?"),
+     "What is the largest desert in the world?"),
     ("question", "GENERAL_KNOWLEDGE",
      "When did the French Revolution begin?"),
     ("question", "EDUCATIONAL", "Explain photosynthesis in plants"),

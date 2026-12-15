@@ -9060,10 +9060,6 @@
   "answer_ur_latn": "Mount Kilimanjaro Africa ki sab se unchi choti hai — 5,895 meter uncha hai, Tanzania mein hai."
  },
  {
-  "trigger": "largest desert",
-  "answer_ur_latn": "Antarctica duniya ka sab se bara registan hai — ye aik barf wala registan hai, is ka raqba taqreeban 1 crore 42 lakh murabba kilometer hai."
- },
- {
   "trigger": "muhammad ali",
   "answer": "Muhammad Ali (1942-2016) was an American boxer, three-time heavyweight champion and Olympic gold medallist in 1960, famous for the 'Rumble in the Jungle' in 1974. His professional record was 56 wins and 5 losses, with 37 wins by knockout.",
   "answer_ur_latn": "Muhammad Ali (1942-2016) aik American boxer thay - 3 dafa heavyweight champion, 1960 mein Olympic gold jeeta, aur 1974 ki 'Rumble in the Jungle' se mashhoor hue. Un ka professional record 56 jeet aur 5 haar tha, jin mein 37 knockout shamil thay."
@@ -9135,10 +9131,6 @@
   "trigger": "everest climb first aurat summit",
   "answer": "Junko Tabei of Japan was the first woman to climb Mount Everest - she reached the summit in 1975.",
   "answer_ur_latn": "Junko Tabei (Japan) pehli aurat thin jinhon ne Mount Everest sar kiya - 1975 mein choti par pahunchin."
- },
- {
-  "trigger": "indus river how much lamba is and ye where nikal kar where girta is",
-  "answer_ur_latn": "Indus darya taqreeban 3,180 kilometer lamba hai aur Pakistan ka sab se bara darya hai. Ye Tibet ke qareeb Kailash pahar se nikalta hai, Gilgit-Baltistan aur Punjab se guzarta hua Karachi ke qareeb Arabian Sea mein girta hai."
  },
  {
   "trigger": "killer mountain",
@@ -9534,11 +9526,6 @@
   "answer_ur_latn": "Hunza jaane ka behtareen waqt April se May hai, jab cherry aur khubani ke phool khilte hain, aur September se October hai, jab khizan ke rang wadi ko sunehra aur surkh kar dete hain. Garmiyan (June se August) bhi achi hoti hain, sadkein khuli aur wadiyan hari hoti hain. Sardiyon mein bohat thand hoti hai aur kuch sadkein band ho jati hain."
  },
  {
-  "trigger": "best time to visit hunza",
-  "answer": "The best time to visit Hunza is April to May, when the cherry and apricot blossoms bloom, and September to October, when the autumn colours turn the valley gold and red. Summer (June to August) is also good, with clear roads and green valleys. Winter is very cold and some roads close.",
-  "answer_ur_latn": "Hunza jaane ka behtareen waqt April se May hai, jab cherry aur khubani ke phool khilte hain, aur September se October hai, jab khizan ke rang wadi ko sunehra aur surkh kar dete hain. Garmiyan (June se August) bhi achi hoti hain, sadkein khuli aur wadiyan hari hoti hain. Sardiyon mein bohat thand hoti hai aur kuch sadkein band ho jati hain."
- },
- {
   "trigger": "lahore ki sab se mashhoor jagah kaun si hai",
   "answer": "Lahore ki sab se mashhoor jagah Badshahi Masjid hai — Pakistan ki sab se bari aur khoobsurat masajid mein se aik, Lahore Fort ke saath. Lahore Fort (Shahi Qila) bhi Lahore ki pehchan hai.",
   "answer_ur_latn": "Lahore ki sab se mashhoor jagah Badshahi Masjid hai — Pakistan ki sab se bari aur khoobsurat masajid mein se aik, Lahore Fort ke saath. Lahore Fort (Shahi Qila) bhi Lahore ki pehchan hai."
@@ -9811,5 +9798,781 @@
   "trigger": "jinnah born",
   "answer": "Quaid-e-Azam Muhammad Ali Jinnah was born on 25 December 1876 in Karachi.",
   "answer_ur_latn": "Quaid-e-Azam Muhammad Ali Jinnah 25 December 1876 ko Karachi mein paida hue."
+ },
+ {
+  "trigger": "capital of afghanistan",
+  "answer": "Kabul is the capital of Afghanistan."
+ },
+ {
+  "trigger": "capital of albania",
+  "answer": "Tirana is the capital of Albania."
+ },
+ {
+  "trigger": "capital of algeria",
+  "answer": "Algiers is the capital of Algeria."
+ },
+ {
+  "trigger": "capital of andorra",
+  "answer": "Andorra la Vella is the capital of Andorra."
+ },
+ {
+  "trigger": "capital of angola",
+  "answer": "Luanda is the capital of Angola."
+ },
+ {
+  "trigger": "capital of antigua and barbuda",
+  "answer": "Saint John's is the capital of Antigua and Barbuda."
+ },
+ {
+  "trigger": "capital of argentina",
+  "answer": "Buenos Aires is the capital of Argentina."
+ },
+ {
+  "trigger": "capital of armenia",
+  "answer": "Yerevan is the capital of Armenia."
+ },
+ {
+  "trigger": "capital of austria",
+  "answer": "Vienna is the capital of Austria."
+ },
+ {
+  "trigger": "capital of azerbaijan",
+  "answer": "Baku is the capital of Azerbaijan."
+ },
+ {
+  "trigger": "capital of bahamas",
+  "answer": "Nassau is the capital of Bahamas."
+ },
+ {
+  "trigger": "capital of bahrain",
+  "answer": "Manama is the capital of Bahrain."
+ },
+ {
+  "trigger": "capital of bangladesh",
+  "answer": "Dhaka is the capital of Bangladesh."
+ },
+ {
+  "trigger": "capital of barbados",
+  "answer": "Bridgetown is the capital of Barbados."
+ },
+ {
+  "trigger": "capital of belarus",
+  "answer": "Minsk is the capital of Belarus."
+ },
+ {
+  "trigger": "capital of belgium",
+  "answer": "Brussels is the capital of Belgium."
+ },
+ {
+  "trigger": "capital of belize",
+  "answer": "Belmopan is the capital of Belize."
+ },
+ {
+  "trigger": "capital of benin",
+  "answer": "Porto-Novo is the capital of Benin."
+ },
+ {
+  "trigger": "capital of bhutan",
+  "answer": "Thimphu is the capital of Bhutan."
+ },
+ {
+  "trigger": "capital of bolivia",
+  "answer": "Sucre is the capital of Bolivia."
+ },
+ {
+  "trigger": "capital of bosnia and herzegovina",
+  "answer": "Sarajevo is the capital of Bosnia and Herzegovina."
+ },
+ {
+  "trigger": "capital of botswana",
+  "answer": "Gaborone is the capital of Botswana."
+ },
+ {
+  "trigger": "capital of brunei",
+  "answer": "Bandar Seri Begawan is the capital of Brunei."
+ },
+ {
+  "trigger": "capital of bulgaria",
+  "answer": "Sofia is the capital of Bulgaria."
+ },
+ {
+  "trigger": "capital of burkina faso",
+  "answer": "Ouagadougou is the capital of Burkina Faso."
+ },
+ {
+  "trigger": "capital of burundi",
+  "answer": "Gitega is the capital of Burundi."
+ },
+ {
+  "trigger": "capital of cabo verde",
+  "answer": "Praia is the capital of Cabo Verde."
+ },
+ {
+  "trigger": "capital of cambodia",
+  "answer": "Phnom Penh is the capital of Cambodia."
+ },
+ {
+  "trigger": "capital of cameroon",
+  "answer": "Yaounde is the capital of Cameroon."
+ },
+ {
+  "trigger": "capital of central african republic",
+  "answer": "Bangui is the capital of the Central African Republic."
+ },
+ {
+  "trigger": "capital of chad",
+  "answer": "N'Djamena is the capital of Chad."
+ },
+ {
+  "trigger": "capital of chile",
+  "answer": "Santiago is the capital of Chile."
+ },
+ {
+  "trigger": "capital of colombia",
+  "answer": "Bogota is the capital of Colombia."
+ },
+ {
+  "trigger": "capital of comoros",
+  "answer": "Moroni is the capital of Comoros."
+ },
+ {
+  "trigger": "capital of congo",
+  "answer": "Brazzaville is the capital of Congo."
+ },
+ {
+  "trigger": "capital of democratic republic of congo",
+  "answer": "Kinshasa is the capital of the Democratic Republic of Congo."
+ },
+ {
+  "trigger": "capital of republic of congo",
+  "answer": "Brazzaville is the capital of the Republic of Congo."
+ },
+ {
+  "trigger": "capital of costa rica",
+  "answer": "San Jose is the capital of Costa Rica."
+ },
+ {
+  "trigger": "capital of cote d'ivoire",
+  "answer": "Yamoussoukro is the capital of Cote d'Ivoire."
+ },
+ {
+  "trigger": "capital of croatia",
+  "answer": "Zagreb is the capital of Croatia."
+ },
+ {
+  "trigger": "capital of cuba",
+  "answer": "Havana is the capital of Cuba."
+ },
+ {
+  "trigger": "capital of cyprus",
+  "answer": "Nicosia is the capital of Cyprus."
+ },
+ {
+  "trigger": "capital of czechia",
+  "answer": "Prague is the capital of Czechia."
+ },
+ {
+  "trigger": "capital of denmark",
+  "answer": "Copenhagen is the capital of Denmark."
+ },
+ {
+  "trigger": "capital of djibouti",
+  "answer": "Djibouti is the capital of Djibouti."
+ },
+ {
+  "trigger": "capital of dominica",
+  "answer": "Roseau is the capital of Dominica."
+ },
+ {
+  "trigger": "capital of dominican republic",
+  "answer": "Santo Domingo is the capital of the Dominican Republic."
+ },
+ {
+  "trigger": "capital of ecuador",
+  "answer": "Quito is the capital of Ecuador."
+ },
+ {
+  "trigger": "capital of egypt",
+  "answer": "Cairo is the capital of Egypt."
+ },
+ {
+  "trigger": "capital of el salvador",
+  "answer": "San Salvador is the capital of El Salvador."
+ },
+ {
+  "trigger": "capital of equatorial guinea",
+  "answer": "Malabo is the capital of Equatorial Guinea."
+ },
+ {
+  "trigger": "capital of eritrea",
+  "answer": "Asmara is the capital of Eritrea."
+ },
+ {
+  "trigger": "capital of estonia",
+  "answer": "Tallinn is the capital of Estonia."
+ },
+ {
+  "trigger": "capital of eswatini",
+  "answer": "Mbabane is the capital of Eswatini."
+ },
+ {
+  "trigger": "capital of ethiopia",
+  "answer": "Addis Ababa is the capital of Ethiopia."
+ },
+ {
+  "trigger": "capital of fiji",
+  "answer": "Suva is the capital of Fiji."
+ },
+ {
+  "trigger": "capital of finland",
+  "answer": "Helsinki is the capital of Finland."
+ },
+ {
+  "trigger": "capital of gabon",
+  "answer": "Libreville is the capital of Gabon."
+ },
+ {
+  "trigger": "capital of gambia",
+  "answer": "Banjul is the capital of Gambia."
+ },
+ {
+  "trigger": "capital of georgia",
+  "answer": "Tbilisi is the capital of Georgia."
+ },
+ {
+  "trigger": "capital of ghana",
+  "answer": "Accra is the capital of Ghana."
+ },
+ {
+  "trigger": "capital of greece",
+  "answer": "Athens is the capital of Greece."
+ },
+ {
+  "trigger": "capital of grenada",
+  "answer": "Saint George's is the capital of Grenada."
+ },
+ {
+  "trigger": "capital of guatemala",
+  "answer": "Guatemala City is the capital of Guatemala."
+ },
+ {
+  "trigger": "capital of guinea",
+  "answer": "Conakry is the capital of Guinea."
+ },
+ {
+  "trigger": "capital of guinea-bissau",
+  "answer": "Bissau is the capital of Guinea-Bissau."
+ },
+ {
+  "trigger": "capital of guyana",
+  "answer": "Georgetown is the capital of Guyana."
+ },
+ {
+  "trigger": "capital of haiti",
+  "answer": "Port-au-Prince is the capital of Haiti."
+ },
+ {
+  "trigger": "capital of honduras",
+  "answer": "Tegucigalpa is the capital of Honduras."
+ },
+ {
+  "trigger": "capital of hungary",
+  "answer": "Budapest is the capital of Hungary."
+ },
+ {
+  "trigger": "capital of iceland",
+  "answer": "Reykjavik is the capital of Iceland."
+ },
+ {
+  "trigger": "capital of indonesia",
+  "answer": "Jakarta is the capital of Indonesia."
+ },
+ {
+  "trigger": "capital of iran",
+  "answer": "Tehran is the capital of Iran."
+ },
+ {
+  "trigger": "capital of iraq",
+  "answer": "Baghdad is the capital of Iraq."
+ },
+ {
+  "trigger": "capital of ireland",
+  "answer": "Dublin is the capital of Ireland."
+ },
+ {
+  "trigger": "capital of israel",
+  "answer": "Jerusalem is the capital of Israel."
+ },
+ {
+  "trigger": "capital of jamaica",
+  "answer": "Kingston is the capital of Jamaica."
+ },
+ {
+  "trigger": "capital of jordan",
+  "answer": "Amman is the capital of Jordan."
+ },
+ {
+  "trigger": "capital of kazakhstan",
+  "answer": "Astana is the capital of Kazakhstan."
+ },
+ {
+  "trigger": "capital of kenya",
+  "answer": "Nairobi is the capital of Kenya."
+ },
+ {
+  "trigger": "capital of kiribati",
+  "answer": "Tarawa is the capital of Kiribati."
+ },
+ {
+  "trigger": "capital of kuwait",
+  "answer": "Kuwait City is the capital of Kuwait."
+ },
+ {
+  "trigger": "capital of kyrgyzstan",
+  "answer": "Bishkek is the capital of Kyrgyzstan."
+ },
+ {
+  "trigger": "capital of laos",
+  "answer": "Vientiane is the capital of Laos."
+ },
+ {
+  "trigger": "capital of latvia",
+  "answer": "Riga is the capital of Latvia."
+ },
+ {
+  "trigger": "capital of lebanon",
+  "answer": "Beirut is the capital of Lebanon."
+ },
+ {
+  "trigger": "capital of lesotho",
+  "answer": "Maseru is the capital of Lesotho."
+ },
+ {
+  "trigger": "capital of liberia",
+  "answer": "Monrovia is the capital of Liberia."
+ },
+ {
+  "trigger": "capital of libya",
+  "answer": "Tripoli is the capital of Libya."
+ },
+ {
+  "trigger": "capital of liechtenstein",
+  "answer": "Vaduz is the capital of Liechtenstein."
+ },
+ {
+  "trigger": "capital of lithuania",
+  "answer": "Vilnius is the capital of Lithuania."
+ },
+ {
+  "trigger": "capital of luxembourg",
+  "answer": "Luxembourg City is the capital of Luxembourg."
+ },
+ {
+  "trigger": "capital of madagascar",
+  "answer": "Antananarivo is the capital of Madagascar."
+ },
+ {
+  "trigger": "capital of malawi",
+  "answer": "Lilongwe is the capital of Malawi."
+ },
+ {
+  "trigger": "capital of malaysia",
+  "answer": "Kuala Lumpur is the capital of Malaysia."
+ },
+ {
+  "trigger": "capital of maldives",
+  "answer": "Male is the capital of Maldives."
+ },
+ {
+  "trigger": "capital of mali",
+  "answer": "Bamako is the capital of Mali."
+ },
+ {
+  "trigger": "capital of malta",
+  "answer": "Valletta is the capital of Malta."
+ },
+ {
+  "trigger": "capital of marshall islands",
+  "answer": "Majuro is the capital of Marshall Islands."
+ },
+ {
+  "trigger": "capital of mauritania",
+  "answer": "Nouakchott is the capital of Mauritania."
+ },
+ {
+  "trigger": "capital of mauritius",
+  "answer": "Port Louis is the capital of Mauritius."
+ },
+ {
+  "trigger": "capital of mexico",
+  "answer": "Mexico City is the capital of Mexico."
+ },
+ {
+  "trigger": "capital of micronesia",
+  "answer": "Palikir is the capital of Micronesia."
+ },
+ {
+  "trigger": "capital of moldova",
+  "answer": "Chisinau is the capital of Moldova."
+ },
+ {
+  "trigger": "capital of monaco",
+  "answer": "Monaco is the capital of Monaco."
+ },
+ {
+  "trigger": "capital of mongolia",
+  "answer": "Ulaanbaatar is the capital of Mongolia."
+ },
+ {
+  "trigger": "capital of montenegro",
+  "answer": "Podgorica is the capital of Montenegro."
+ },
+ {
+  "trigger": "capital of morocco",
+  "answer": "Rabat is the capital of Morocco."
+ },
+ {
+  "trigger": "capital of mozambique",
+  "answer": "Maputo is the capital of Mozambique."
+ },
+ {
+  "trigger": "capital of myanmar",
+  "answer": "Naypyidaw is the capital of Myanmar."
+ },
+ {
+  "trigger": "capital of namibia",
+  "answer": "Windhoek is the capital of Namibia."
+ },
+ {
+  "trigger": "capital of nauru",
+  "answer": "Yaren is the capital of Nauru."
+ },
+ {
+  "trigger": "capital of nepal",
+  "answer": "Kathmandu is the capital of Nepal."
+ },
+ {
+  "trigger": "capital of netherlands",
+  "answer": "Amsterdam is the capital of Netherlands."
+ },
+ {
+  "trigger": "capital of new zealand",
+  "answer": "Wellington is the capital of New Zealand."
+ },
+ {
+  "trigger": "capital of nicaragua",
+  "answer": "Managua is the capital of Nicaragua."
+ },
+ {
+  "trigger": "capital of niger",
+  "answer": "Niamey is the capital of Niger."
+ },
+ {
+  "trigger": "capital of nigeria",
+  "answer": "Abuja is the capital of Nigeria."
+ },
+ {
+  "trigger": "capital of north korea",
+  "answer": "Pyongyang is the capital of North Korea."
+ },
+ {
+  "trigger": "capital of north macedonia",
+  "answer": "Skopje is the capital of North Macedonia."
+ },
+ {
+  "trigger": "capital of norway",
+  "answer": "Oslo is the capital of Norway."
+ },
+ {
+  "trigger": "capital of oman",
+  "answer": "Muscat is the capital of Oman."
+ },
+ {
+  "trigger": "capital of palau",
+  "answer": "Ngerulmud is the capital of Palau."
+ },
+ {
+  "trigger": "capital of palestine",
+  "answer": "Ramallah is the capital of Palestine."
+ },
+ {
+  "trigger": "capital of panama",
+  "answer": "Panama City is the capital of Panama."
+ },
+ {
+  "trigger": "capital of papua new guinea",
+  "answer": "Port Moresby is the capital of Papua New Guinea."
+ },
+ {
+  "trigger": "capital of paraguay",
+  "answer": "Asuncion is the capital of Paraguay."
+ },
+ {
+  "trigger": "capital of peru",
+  "answer": "Lima is the capital of Peru."
+ },
+ {
+  "trigger": "capital of philippines",
+  "answer": "Manila is the capital of Philippines."
+ },
+ {
+  "trigger": "capital of poland",
+  "answer": "Warsaw is the capital of Poland."
+ },
+ {
+  "trigger": "capital of portugal",
+  "answer": "Lisbon is the capital of Portugal."
+ },
+ {
+  "trigger": "capital of qatar",
+  "answer": "Doha is the capital of Qatar."
+ },
+ {
+  "trigger": "capital of romania",
+  "answer": "Bucharest is the capital of Romania."
+ },
+ {
+  "trigger": "capital of rwanda",
+  "answer": "Kigali is the capital of Rwanda."
+ },
+ {
+  "trigger": "capital of saint kitts and nevis",
+  "answer": "Basseterre is the capital of Saint Kitts and Nevis."
+ },
+ {
+  "trigger": "capital of saint lucia",
+  "answer": "Castries is the capital of Saint Lucia."
+ },
+ {
+  "trigger": "capital of saint vincent and the grenadines",
+  "answer": "Kingstown is the capital of Saint Vincent and The Grenadines."
+ },
+ {
+  "trigger": "capital of samoa",
+  "answer": "Apia is the capital of Samoa."
+ },
+ {
+  "trigger": "capital of san marino",
+  "answer": "San Marino is the capital of San Marino."
+ },
+ {
+  "trigger": "capital of sao tome and principe",
+  "answer": "Sao Tome is the capital of Sao Tome and Principe."
+ },
+ {
+  "trigger": "capital of senegal",
+  "answer": "Dakar is the capital of Senegal."
+ },
+ {
+  "trigger": "capital of serbia",
+  "answer": "Belgrade is the capital of Serbia."
+ },
+ {
+  "trigger": "capital of seychelles",
+  "answer": "Victoria is the capital of Seychelles."
+ },
+ {
+  "trigger": "capital of sierra leone",
+  "answer": "Freetown is the capital of Sierra Leone."
+ },
+ {
+  "trigger": "capital of singapore",
+  "answer": "Singapore is the capital of Singapore."
+ },
+ {
+  "trigger": "capital of slovakia",
+  "answer": "Bratislava is the capital of Slovakia."
+ },
+ {
+  "trigger": "capital of slovenia",
+  "answer": "Ljubljana is the capital of Slovenia."
+ },
+ {
+  "trigger": "capital of solomon islands",
+  "answer": "Honiara is the capital of Solomon Islands."
+ },
+ {
+  "trigger": "capital of somalia",
+  "answer": "Mogadishu is the capital of Somalia."
+ },
+ {
+  "trigger": "capital of south africa",
+  "answer": "Pretoria is the capital of South Africa."
+ },
+ {
+  "trigger": "capital of south korea",
+  "answer": "Seoul is the capital of South Korea."
+ },
+ {
+  "trigger": "capital of south sudan",
+  "answer": "Juba is the capital of South Sudan."
+ },
+ {
+  "trigger": "capital of sri lanka",
+  "answer": "Sri Jayawardenepura Kotte is the capital of Sri Lanka."
+ },
+ {
+  "trigger": "capital of sudan",
+  "answer": "Khartoum is the capital of Sudan."
+ },
+ {
+  "trigger": "capital of suriname",
+  "answer": "Paramaribo is the capital of Suriname."
+ },
+ {
+  "trigger": "capital of sweden",
+  "answer": "Stockholm is the capital of Sweden."
+ },
+ {
+  "trigger": "capital of switzerland",
+  "answer": "Bern is the capital of Switzerland."
+ },
+ {
+  "trigger": "capital of syria",
+  "answer": "Damascus is the capital of Syria."
+ },
+ {
+  "trigger": "capital of taiwan",
+  "answer": "Taipei is the capital of Taiwan."
+ },
+ {
+  "trigger": "capital of tajikistan",
+  "answer": "Dushanbe is the capital of Tajikistan."
+ },
+ {
+  "trigger": "capital of tanzania",
+  "answer": "Dodoma is the capital of Tanzania."
+ },
+ {
+  "trigger": "capital of thailand",
+  "answer": "Bangkok is the capital of Thailand."
+ },
+ {
+  "trigger": "capital of timor-leste",
+  "answer": "Dili is the capital of Timor-Leste."
+ },
+ {
+  "trigger": "capital of togo",
+  "answer": "Lome is the capital of Togo."
+ },
+ {
+  "trigger": "capital of tonga",
+  "answer": "Nuku'alofa is the capital of Tonga."
+ },
+ {
+  "trigger": "capital of trinidad and tobago",
+  "answer": "Port of Spain is the capital of Trinidad and Tobago."
+ },
+ {
+  "trigger": "capital of tunisia",
+  "answer": "Tunis is the capital of Tunisia."
+ },
+ {
+  "trigger": "capital of turkmenistan",
+  "answer": "Ashgabat is the capital of Turkmenistan."
+ },
+ {
+  "trigger": "capital of tuvalu",
+  "answer": "Funafuti is the capital of Tuvalu."
+ },
+ {
+  "trigger": "capital of uganda",
+  "answer": "Kampala is the capital of Uganda."
+ },
+ {
+  "trigger": "capital of ukraine",
+  "answer": "Kyiv is the capital of Ukraine."
+ },
+ {
+  "trigger": "capital of united arab emirates",
+  "answer": "Abu Dhabi is the capital of the United Arab Emirates."
+ },
+ {
+  "trigger": "capital of united states",
+  "answer": "Washington, D.C. is the capital of the United States."
+ },
+ {
+  "trigger": "capital of uruguay",
+  "answer": "Montevideo is the capital of Uruguay."
+ },
+ {
+  "trigger": "capital of uzbekistan",
+  "answer": "Tashkent is the capital of Uzbekistan."
+ },
+ {
+  "trigger": "capital of vanuatu",
+  "answer": "Port Vila is the capital of Vanuatu."
+ },
+ {
+  "trigger": "capital of vatican city",
+  "answer": "Vatican City is the capital of Vatican City."
+ },
+ {
+  "trigger": "capital of venezuela",
+  "answer": "Caracas is the capital of Venezuela."
+ },
+ {
+  "trigger": "capital of vietnam",
+  "answer": "Hanoi is the capital of Vietnam."
+ },
+ {
+  "trigger": "capital of yemen",
+  "answer": "Sanaa is the capital of Yemen."
+ },
+ {
+  "trigger": "capital of zambia",
+  "answer": "Lusaka is the capital of Zambia."
+ },
+ {
+  "trigger": "capital of zimbabwe",
+  "answer": "Harare is the capital of Zimbabwe."
+ },
+ {
+  "trigger": "capital of kosovo",
+  "answer": "Pristina is the capital of Kosovo."
+ },
+ {
+  "trigger": "capital of the united states",
+  "answer": "Washington, D.C. is the capital of the United States."
+ },
+ {
+  "trigger": "capital of uk",
+  "answer": "London is the capital of the United Kingdom."
+ },
+ {
+  "trigger": "capital of the uk",
+  "answer": "London is the capital of the United Kingdom."
+ },
+ {
+  "trigger": "capital of britain",
+  "answer": "London is the capital of the United Kingdom."
+ },
+ {
+  "trigger": "capital of great britain",
+  "answer": "London is the capital of the United Kingdom."
+ },
+ {
+  "trigger": "capital of turkiye",
+  "answer": "Ankara is the capital of Turkey."
+ },
+ {
+  "trigger": "capital of czech republic",
+  "answer": "Prague is the capital of Czechia."
+ },
+ {
+  "trigger": "capital of swaziland",
+  "answer": "Mbabane is the capital of Eswatini."
+ },
+ {
+  "trigger": "capital of ivory coast",
+  "answer": "Yamoussoukro is the capital of Cote d'Ivoire."
+ },
+ {
+  "trigger": "capital of the vatican",
+  "answer": "Vatican City is the capital of Vatican City."
+ },
+ {
+  "trigger": "capital of holland",
+  "answer": "Amsterdam is the capital of Netherlands."
  }
 ]

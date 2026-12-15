@@ -120,6 +120,30 @@ _ACK_ONLY_WORDS = frozenset({
 })
 
 
+# FC-112 (2026-12-15, owner reinforcement ~13:03 PKT): a "capital
+# of X" question must NEVER be researched. The KB holds the world
+# capitals table (kb_server_additions.json, "capital of <country>"
+# triggers); research is not the source for a simple fact the user
+# never asked to research — and a similarly-named company (the live
+# bug: "CapitaLand Malaysia Trust's net profit" for "What is the
+# capital of Malaysia") must never be presented as the answer.
+# A capital question the KB misses falls through to the honest
+# limitation (step 12), which also queues it for verified learning.
+# Shapes: English "capital (city) of X", Roman Urdu "X ka capital"
+# / "capital kya", Urdu script "دارالحکومت", Hindi/Roman "rajdhani".
+# "Capital punishment" / "capital letter" carry no "of"/"ka", so
+# they are not capital questions and still research normally.
+_CAPITAL_Q_RE = re.compile(
+    r"(capital\s+(city\s+)?of\b|\bka\s+capital\b|\bcapital\s+kya\b"
+    r"|دارالحکومت|dar[\s-]*ul[\s-]*h[au]kumat|rajdhani)",
+    re.IGNORECASE)
+
+
+def is_capital_question(text: str) -> bool:
+    """True when the message asks for the capital of a place."""
+    return bool(text) and bool(_CAPITAL_Q_RE.search(text or ""))
+
+
 def _is_acknowledgement_only(message: str) -> bool:
     """True when every word of the message is an acknowledgement /
     address / filler word — the message says nothing researchable."""
@@ -149,6 +173,13 @@ def decide_research(*, intent: str, category: str, message: str,
     # the primary fix; this is the second layer.
     if _is_acknowledgement_only(message):
         return ResearchDecision(False, "denied_acknowledgement_only",
+                                intent=intent)
+    # FC-112 backstop (2026-12-15): a capital question must never
+    # be researched — the KB is the only source (world capitals
+    # table). Checked on BOTH the original and the resolved message
+    # (a follow-up resolution can introduce the capital shape).
+    if is_capital_question(message) or is_capital_question(effective):
+        return ResearchDecision(False, "denied_capital_kb_only",
                                 intent=intent)
     # Check 1 — explicit request for research / current information.
     low = (message or "").lower()
