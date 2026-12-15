@@ -51,7 +51,7 @@ _WEATHER_EN_RE = re.compile(
 _WEATHER_UR_RE = re.compile(
     r"([a-z][a-z ]+?) (?:ka|ki|ke) (?:mausam|mosam)\b"
     r"|([a-z][a-z ]+?) (?:ka|ki|ke) weather\b"
-    r"|([a-z][a-z ]+?) (?:mein|main|me) (?:mausam|mosam)\b"
+    r"|([a-z][a-z ]+?) (?:mein|main|me) (?:aaj |kal |abhi )?(?:mausam|mosam)\b"
     # Trailing city (discipline CD-SHORT-20, 2026-12-15): "Aaj mosam
     # kaisa hai Lahore mein?" — the city comes AFTER the question.
     # This alternative MUST precede the group-less "mausam kaisa

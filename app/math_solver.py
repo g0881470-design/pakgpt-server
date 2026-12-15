@@ -68,8 +68,12 @@ def solve_structured(message: str):
         n = float(m.group(1))
         return ("arithmetic", {"expr": f"{_fmt(n)} / 2",
                                "result": _fmt(n / 2)})
-    # "250 ka 20 percent kitna hai?" -> 20% of 250 = 50
-    m = re.search(r"(\d+(?:\.\d+)?)\s*ka\s*(\d+(?:\.\d+)?)\s*(?:%|percent)\b",
+    # "250 ka 20 percent kitna hai?" -> 20% of 250 = 50. The \b sits
+    # on "percent" only: "%" is a non-word char, so a \b AFTER "%"
+    # never matches ("20% kitna" failed and routed to research,
+    # which answered with a Jon Kelly Kitna dump — A3 §4 FU-08,
+    # 2026-12-15).
+    m = re.search(r"(\d+(?:\.\d+)?)\s*ka\s*(\d+(?:\.\d+)?)\s*(?:%|percent\b)",
                   text)
     if m:
         base, pct = float(m.group(1)), float(m.group(2))

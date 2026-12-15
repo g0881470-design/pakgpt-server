@@ -383,11 +383,20 @@ def _norm_country(raw: str) -> str:
 _PRONOUNS_RE = re.compile(
     r"\b(its|his|her|their|him|them|uska|uski|iska|iski|us ka|us ke|"
     r"us ki|is ki|is ka|is ke|usko|isko|"
+    # A3 §4 (2026-12-15): the respectful plural possessive family
+    # "unka/unke/unki/unko/unse" — the pronoun every user uses for
+    # a respected person (Quaid-e-Azam, Iqbal). It was missing, so
+    # "Unki paidaish kab hui thi?" never resolved at all.
+    r"unka|unke|unki|unko|unse|"
     r"yeh|wo|woh|uss|iss|that|this|it|wahan|wahaan|"
     r"us(?= (?:ko|ka|ki|ke|se|ne|mein|par|tak|sheher|shehar|shahar|"
     r"aadmi|aurat|kitab|film|gaana|jagah|cheez|kaam|baat|banda|"
     r"larka|larki|dost|safar|final|train|waqt|din|saal|match|"
     r"school|ghar|mulk)))\b|"
+    # A3 §4: "is mein" (this, in it) — the bare-"is" lookahead
+    # mirrors the bare-"us" branch above. "is" + a Roman Urdu
+    # marker never occurs in English, so the lookahead is safe.
+    r"is(?= (?:mein|se|par|tak|ko|ne))\b|"
     r"\bpehle\s+wal[aei]\b",
     re.IGNORECASE)
 
@@ -541,6 +550,127 @@ def _carry_topic(message: str, history: list) -> str | None:
     return None
 
 
+def _resolve_slot_change(message: str, history: list) -> str | None:
+    """A3 §4 slot-change ellipsis (2026-12-15): a short "Aur X?"
+    fragment swaps ONE slot of the previous question and keeps its
+    frame — "Aur Karachi mein?" after "Lahore mein aaj mausam kaisa
+    hai?" -> "Karachi mein aaj mausam kaisa hai?"; "Aur 25 ka?"
+    after "15 ka 20% kitna hota hai?" -> "25 ka 20% kitna hota
+    hai?"; "Aur kal kya tha?" after "Aaj sone ka rate kya hai?" ->
+    "Kal sone ka rate kya hai?". Returns None when the message is
+    not an "aur"-led fragment (<= 6 words) or no slot can be
+    swapped — the fragment must NAME its slot (a city, a number,
+    a day word); a topic-less "aur ..." is _carry_topic's job.
+    """
+    if not history:
+        return None
+    if len(message.split()) > 6:
+        return None
+    m = re.match(r"^\s*(aur|or)\s+(.+?)\s*\??\s*$", message,
+                 re.IGNORECASE)
+    if not m:
+        return None
+    frag = m.group(2)
+    prev = None
+    for turn in reversed(history):
+        if turn.get("role") != "user":
+            continue
+        t = turn.get("text", "")
+        if t.strip().endswith(("?", "؟")) or re.search(
+                r"\b(kya|kia|kaun|kab|kahan|kaise|kitna|kitni|kitne|kis|"
+                r"what|who|when|where|how|why)\b", t, re.IGNORECASE):
+            prev = t
+            break
+    if not prev:
+        return None
+    # (a) Day slot: the fragment's day word replaces the previous
+    # question's day word ("kal" for "aaj").
+    _DAYS = ["aaj", "kal", "parson"]
+    frag_day = next((w for w in _DAYS
+                     if re.search(r"\b" + w + r"\b", frag, re.IGNORECASE)),
+                    None)
+    if frag_day:
+        for d in _DAYS:
+            if re.search(r"\b" + d + r"\b", prev, re.IGNORECASE):
+                return re.sub(r"\b" + d + r"\b", frag_day, prev, count=1,
+                              flags=re.IGNORECASE)
+        return None
+    # (b) Number slot: the fragment's number replaces the number
+    # followed by the SAME marker word in the previous question
+    # ("25 ka" replaces "15 ka"; a bare number replaces the first
+    # number in the previous question).
+    num = re.search(r"(\d+(?:\.\d+)?)\s+(\w+)", frag)
+    if num:
+        marker = num.group(2)
+        pm = re.search(r"(\d+(?:\.\d+)?)\s+" + re.escape(marker), prev)
+        if pm:
+            return prev[:pm.start(1)] + num.group(1) + prev[pm.end(1):]
+        if re.fullmatch(r"\d+(?:\.\d+)?", frag.strip()):
+            pm = re.search(r"\d+(?:\.\d+)?", prev)
+            if pm:
+                return prev[:pm.start()] + num.group(1) + prev[pm.end():]
+        return None
+    # (c) Place slot: the fragment's capitalised word replaces the
+    # capitalised word in the previous question ("Karachi" for
+    # "Lahore"). Only the FIRST capitalised word on each side —
+    # a fragment names one new slot, never two.
+    cap = re.search(r"\b([A-Z][a-z]{3,})\b", frag)
+    if cap:
+        pm = re.search(r"\b([A-Z][a-z]{3,})\b", prev)
+        if pm:
+            return prev[:pm.start()] + cap.group(1) + prev[pm.end():]
+        return None
+    return None
+
+
+def _resolve_story_continuation(message: str,
+                               history: list) -> str | None:
+    """A3 §4 story continuation (2026-12-15): "Uska end kya hua?"
+    after a story was told refers to the STORY, not a named entity.
+    The story subject is the noun before "ki kahani" / "ka qissa"
+    in history ("Aik kisan ki kahani sunata hoon" -> "kisan ki
+    kahani"). Returns None when the message is not a story-ending
+    question or no story subject is in history.
+    """
+    if not re.search(r"\b(end|aakhir|aakhar)\b", message, re.IGNORECASE):
+        return None
+    if not _PRONOUNS_RE.search(message):
+        return None
+    for turn in reversed(history):
+        t = turn.get("text", "")
+        m = re.search(r"([A-Za-z]+) ki (kahani|kahaani|qissa|dastan)\b",
+                      t, re.IGNORECASE)
+        if m:
+            subj = f"{m.group(1)} ki {m.group(2)}"
+            return _sub_pronoun(_PRONOUNS_RE, message, subj)
+    return None
+
+
+def _resolve_lesson_continuation(message: str,
+                                history: list) -> str | None:
+    """A3 §4 lesson continuation (2026-12-15): "Pehla lesson kya
+    hoga?" after the user said they want to learn something refers
+    to that subject's lesson plan ("Mujhe English seekhni hai" ->
+    "English seekhne ka pehla lesson kya hoga?"). Returns None
+    when the message has no lesson ordinal or history has no
+    learning subject.
+    """
+    m = re.search(r"\b(pehla|agla|dosra|teesra)\s+(lesson|sabak)\b",
+                  message, re.IGNORECASE)
+    if not m:
+        return None
+    for turn in reversed(history):
+        if turn.get("role") != "user":
+            continue
+        t = turn.get("text", "")
+        lm = re.search(r"([A-Za-z]+)\s+(seekhni|seekhna|seekhun|"
+                       r"seekhein|seekhen|learn)\b", t, re.IGNORECASE)
+        if lm:
+            return (f"{lm.group(1)} seekhne ka "
+                    f"{m.group(0).lower()} kya hoga?")
+    return None
+
+
 def _resolve_followup(message: str, history: list) -> str:
     """Resolve pronouns (its/his/uska/iska/wahan) from history.
 
@@ -554,6 +684,19 @@ def _resolve_followup(message: str, history: list) -> str:
     """
     if not history:
         return message
+    # A3 §4 pre-steps (2026-12-15): the slot-change ellipsis, the
+    # story continuation and the lesson continuation resolve the
+    # WHOLE message shape, not a pronoun — they run before the
+    # pronoun gate below (a slot-change fragment has no pronoun).
+    _slot = _resolve_slot_change(message, history)
+    if _slot is not None:
+        return _slot
+    _story = _resolve_story_continuation(message, history)
+    if _story is not None:
+        return _story
+    _lesson = _resolve_lesson_continuation(message, history)
+    if _lesson is not None:
+        return _lesson
     pronouns = _PRONOUNS_RE
     if not pronouns.search(message):
         return message
@@ -620,9 +763,16 @@ def _resolve_followup(message: str, history: list) -> str:
                 if len(w) >= 4)
     person_tokens -= thing_tokens
     matched = pronouns.search(message)
-    ref = matched.group(1).lower() if matched else ""
+    # group(1) is None for the group-less alternatives ("is mein",
+    # "pehle wala") — a None group is a NEUTRAL reference, never a
+    # crash (A3 §4: the new "is" lookahead branch tripped this).
+    ref = (matched.group(1).lower()
+           if matched and matched.group(1) else "")
     is_person = ref in ("his", "her", "him", "their", "them", "uska",
-                        "uski", "us ka", "us ke")
+                        "uski", "us ka", "us ke",
+                        # A3 §4: the respectful plural possessive
+                        # family — "unki" is a person pronoun.
+                        "unka", "unke", "unki", "unko", "unse")
     # "us ki" / "is ki" / "is ka" / "is ke" are NEUTRAL (its) — they
     # can refer to a place ("Us ki population kitni hai?" after Delhi)
     # or a person, so they are deliberately NOT in is_person: the
@@ -994,6 +1144,15 @@ def stage_context(message: str, decision, history: list,
             return last, last
         return message, None
     if decision.category == "FOLLOW_UP":
+        # A3 §4: a slot-change fragment ("Aur Karachi mein?") is
+        # DETERMINISTIC — it names its own slot — so it resolves
+        # BEFORE the ambiguity check, or the two cities (Lahore in
+        # history + Karachi in the fragment) read as ambiguity and
+        # the user gets asked "kis sheher ka mausam?" instead of
+        # the answer (FU-07, 2026-12-15).
+        slot = _resolve_slot_change(message, history or [])
+        if slot is not None:
+            return slot, None
         # (1) A typed noun ("us final", "us kitab") is
         # deterministic — it runs before the ambiguity check
         # (LH-05/LH-14, Batch 1c).
@@ -1051,6 +1210,11 @@ def stage_context(message: str, decision, history: list,
     # nothing resolves. Question-shaped messages only — a
     # statement ("This is good") keeps the old behaviour.
     if _QUESTION_SHAPE_RE.search(message):
+        # A3 §4: slot-change first here too (same FU-07 reason —
+        # the ambiguity check must not see a deterministic fragment).
+        slot = _resolve_slot_change(message, history or [])
+        if slot is not None:
+            return slot, None
         typed = _resolve_ref_noun(message, history or [])
         if typed is not None:
             return typed, None
@@ -1725,14 +1889,25 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                              conversational=True)
 
     # 6. Maths -> the verified solver (structured, for rendering).
-    if category == "MATHEMATICAL":
-        solved = math_solver.solve_structured(fuzzy_mod.canonicalize(message))
+    # The solver runs on the EFFECTIVE message (the resolved
+    # follow-up), not the original: "Aur 25 ka?" resolves to "25 ka
+    # 20% kitna hota hai?" and must solve (A3 §4 FU-08, 2026-12-15
+    # — the old code fed the solver the unresolved fragment, so it
+    # dead-ended). A FOLLOW_UP whose effective message is a maths
+    # question solves too — the category is about the thread, the
+    # content is maths. A FOLLOW_UP that does not solve falls
+    # through to step 7; a MATHEMATICAL that does not solve is an
+    # honest dont_know, as before.
+    if category in ("MATHEMATICAL", "FOLLOW_UP"):
+        solved = math_solver.solve_structured(eff)
         if solved:
             kind, data = solved
             return Retrieval(text="", confidence="verified", origin="math",
                              render="math", render_data={"kind": kind, **data})
-        return Retrieval(text=phrases.dont_know(lang), confidence="unverified",
-                         origin="honest", render="raw")
+        if category == "MATHEMATICAL":
+            return Retrieval(text=phrases.dont_know(lang),
+                             confidence="unverified", origin="honest",
+                             render="raw")
 
     # 7. Follow-up that could not be resolved: say so, don't guess.
     if category == "FOLLOW_UP" and effective == message \

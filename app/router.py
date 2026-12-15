@@ -490,6 +490,26 @@ _CODE = ["code", "python", "java", "javascript", "function", "program",
          "html", "css", "sql", "algorithm"]
 _TECH = ["api", "server", "how does", "kaise kaam karta", "internet",
          "computer", "mobile", "app", "website", "software"]
+# _TECH_HOWTO — A3 Tier A protected phrases (2026-12-15, router
+# correctness proposal §2.2): "how to" / "how to fix" phrases the
+# TECHNICAL classifier depends on. canonicalize() no longer destroys
+# them (the kaise -> kaisa rewrite is gone), but the router never
+# scored on them — "Online payment kaise karein?" fell to
+# GENERAL_KNOWLEDGE (no _TECH hit) and "Phone hang ho to kaise
+# theek karein?" was stolen by the 1e19 advice branch ("phone" is
+# a life word + the kaise...karein advice regex). "kaise seekhein"
+# and "kaise shuru karein" are deliberately NOT here — Tier A puts
+# them in GENERAL_KNOWLEDGE (learning-how / how-to-start), see the
+# GK signal near the question-shape scoring.
+_TECH_HOWTO = ["kaise kaam karti", "kaise kaam karte",
+               "kaise karein", "kaise karen", "kaise karun",
+               "kaise karoon",
+               "kaise theek karein", "kaise theek karen",
+               "kaise bhejein", "kaise bhejun",
+               "kaise kholein", "kaise kholun",
+               "kaise istemal karein", "kaise use karein",
+               "kaise banaya jata hai", "kaise banta hai",
+               "kaise banti hai"]
 _EDU = ["explain", "samjhao", "seekhna", "seekhni", "seekhni hai", "sekhna",
         "learn", "sikhao",
         "matlab", "meaning", "roadmap", "course",
@@ -1735,7 +1755,14 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         if _future and not text.strip().endswith("?") \
                 and not text.strip().endswith("؟"):
             _qshape = False
-        if _life and _advice_strong:
+        # A3 Tier A (2026-12-15): a TECHNICAL how-to phrase is a
+        # fix-it / how-to question, never personal advice — "Phone
+        # hang ho to kaise theek karein?" must reach TECHNICAL even
+        # though "phone" is a life word and the kaise...karein
+        # advice regex matches. "neend kaise behtar karein?" has no
+        # contiguous Tier A phrase, so it still reaches advice.
+        _tech_howto = _contains(norm, _TECH_HOWTO) > 0
+        if _life and _advice_strong and not _tech_howto:
             # Measurement guard (discipline CD-IRR-05, 2026-12-15):
             # "kitni/kitna/kitne" asks for an AMOUNT — a fact, not a
             # personal choice. "Chai mein cheeni kitni dalni chahiye?"
@@ -1943,6 +1970,17 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     scores["MATHEMATICAL"] += 3.0 * _math_hits(norm, lower)
     if re.search(r"\d\s*[\+\-\*/x%]\s*\d", lower) or re.search(r"\d+\s*(%|percent)\s*of", lower):
         scores["MATHEMATICAL"] += 4.0
+    # Roman Urdu percentage (A3 §4 FU-08, 2026-12-15): "25 ka 20%
+    # kitna hota hai?" has no "of" and no "percent" word, so it
+    # routed GENERAL_KNOWLEDGE and research answered with a Jon
+    # Kelly Kitna dump (the surname "Kitna" matched "kitna"). A
+    # "%" after a digit + a question word IS a percentage question.
+    # The question word is required so a casual "100% theek hai"
+    # never routes to maths.
+    if re.search(r"\d\s*%", lower) and _contains(
+            norm, ["kitna", "kitni", "kitne", "kya", "kia", "how",
+                   "what"]) > 0:
+        scores["MATHEMATICAL"] += 4.0
     # Word operator between digits (discipline CD2-LANG-07,
     # 2026-12-15): "what is 15 times 4?" scored MATHEMATICAL only
     # 3.0 (_math_hits) against GENERAL_KNOWLEDGE 3.5 ("what is"
@@ -1956,7 +1994,8 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     if re.search(r"\b\d+\s*x\s*[\+\-]\s*\d+\s*=\s*\d+", lower):
         scores["MATHEMATICAL"] += 4.0
     scores["CODING"] += 3.0 * _contains(norm, _CODE)
-    scores["TECHNICAL"] += 2.0 * _contains(norm, _TECH)
+    scores["TECHNICAL"] += 2.0 * (_contains(norm, _TECH)
+                                  + _contains(norm, _TECH_HOWTO))
     scores["EDUCATIONAL"] += 2.0 * _contains(norm, _EDU)
     # A learn-request ("seekhna hai") outranks a bare tech keyword:
     # "Python seekhna hai" is a request to LEARN Python, not a coding
@@ -2026,7 +2065,15 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     _REFERENCE_WORDS = ["its", "his", "her", "their", "him", "them",
                         "uska", "uski", "iska", "iski", "us ka", "us ke",
                         "us ki", "is ki", "is ka", "is ke", "yeh", "wo",
-                        "that", "this", "it", "wahan", "wahaan"]
+                        "that", "this", "it", "wahan", "wahaan",
+                        # A3 §4 (2026-12-15): the respectful plural
+                        # possessive family — "unki" is the pronoun a
+                        # user ALWAYS uses for a respected person
+                        # (Quaid-e-Azam, Iqbal); it was missing, so
+                        # "Unki paidaish kab hui thi?" never scored
+                        # FOLLOW_UP and the resolver never saw it.
+                        "unka", "unke", "unki", "unko", "unse",
+                        "is mein", "us mein"]
     if history and len(text.split()) <= 10 and (
             _contains(norm, _REFERENCE_WORDS) > 0
             or _REPEAT_TOPIC_RE.search(lower)):
@@ -2040,6 +2087,27 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         if re.match(r"^(wo|us|yeh|is|uska|uski|iska|iski)\b",
                     lower.strip()):
             scores["FOLLOW_UP"] += 1.0
+    # A3 §4 slot-change ellipsis (2026-12-15): a short "Aur X?"
+    # fragment is a follow-up that swaps ONE slot of the previous
+    # question — "Aur Karachi mein?" (city), "Aur 25 ka?" (number),
+    # "Aur kal kya tha?" (day). It carries no pronoun, so the rule
+    # above never fires, yet it makes no sense standalone. The
+    # fragment must carry a real slot (a capitalised word, a digit,
+    # or a day word) — bare "Aur sunao" / "Phir kya hua?" have none
+    # and stay casual (FL-03 Q10 guard, unchanged).
+    if history and len(text.split()) <= 6 and re.match(
+            r"^(aur|or)\b", lower.strip()) and (
+            re.search(r"\b[A-Z][a-z]{3,}\b", text)
+            or re.search(r"\d", text)
+            or re.search(r"\b(aaj|kal|parson|pehle|guzishta)\b",
+                         lower)):
+        scores["FOLLOW_UP"] += 4.0
+    # A3 §4 lesson continuation (2026-12-15): "Pehla lesson kya
+    # hoga?" after a learning turn is a follow-up about the plan
+    # the user just started — the lesson ordinal is the reference.
+    if history and re.search(
+            r"\b(pehla|agla|dosra|teesra)\s+(lesson|sabak)\b", lower):
+        scores["FOLLOW_UP"] += 4.0
 
     # 4. Mixed language: Urdu script + Latin, or Roman Urdu + English content words.
     if language == "ur" and re.search(r"[a-zA-Z]", text):
@@ -2059,6 +2127,16 @@ def route(message: str, language: str, history: list) -> RouteDecision:
                                                "kaun", "kab", "kahan", "kis")):
         scores["GENERAL_KNOWLEDGE"] += 1.5
         scores["EDUCATIONAL"] += 1.0
+    # A3 Tier A (2026-12-15): "kaise seekhein" (learn-how) and
+    # "kaise shuru karein" (how-to-start) are GENERAL_KNOWLEDGE
+    # by the Tier A table — they must arrive via the phrase match,
+    # not via the GK fall-through, so a later scoring change cannot
+    # silently re-route them. "kaise seekhein" is NOT in
+    # _TECH_HOWTO (it is learning, not a fix-it).
+    if _contains(norm, ["kaise seekhein", "kaise seekhen",
+                        "kaise seekhun", "kaise shuru karein",
+                        "kaise shuru karen"]) > 0:
+        scores["GENERAL_KNOWLEDGE"] += 2.0
     # "Benefit of X" is a factual question (discipline CD2-LANG-09,
     # 2026-12-15): "tell me one benefit of reading books" scored
     # CASUAL_CONVERSATION 3.0 ("tell me" small-talk) and got a chat
