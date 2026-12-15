@@ -80,3 +80,18 @@ def test_fc059_n05_bandy_dictionary():
     out = _run("bandy word ka matlab kya hai", [])
     assert "bandy" in out["answer"].lower(), out["answer"]
     assert "Samajh nahi aaya" not in out["answer"], out["answer"]
+
+
+def test_fc059_n01_n06_bandy_incorporated():
+    # FC-059 negatives: legitimate research about Bandy
+    # Incorporated (Garland, Texas — stainless steel furniture)
+    # must be answered, never dead-ended and never confused with
+    # the Roman Urdu "ess bandy" identity question. Facts verified
+    # via akta.pro + Thomasnet, 2026-12-15.
+    out = _run("Bandy Incorporated kya hai", [])
+    assert "Bandy Incorporated" in out["answer"], out["answer"]
+    assert "Garland" in out["answer"], out["answer"]
+    assert "Samajh nahi aaya" not in out["answer"], out["answer"]
+    out = _run("What is Bandy Incorporated?", [], lang="en")
+    assert "Bandy Incorporated" in out["answer"], out["answer"]
+    assert "Garland" in out["answer"], out["answer"]

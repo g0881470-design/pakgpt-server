@@ -9635,5 +9635,25 @@
     "trigger": "bandy",
     "answer": "tabadla karna",
     "override": true
+  },
+  {
+    "trigger": "bandy incorporated kya hai",
+    "answer": "Bandy Incorporated is a privately-held American company based in Garland, Texas. It designs and manufactures stainless steel furniture and equipment — storage cabinets, base cabinets, work surfaces, workstations, carts and racks — for cleanroom, semiconductor, pharmaceutical, medical and food-processing facilities.",
+    "answer_ur_latn": "Bandy Incorporated aik private American company hai jo Garland, Texas mein hai. Ye stainless steel ka furniture aur equipment banati hai — storage cabinets, base cabinets, work surfaces, workstations, carts aur racks — cleanroom, semiconductor, pharmaceutical, medical aur food-processing facilities ke liye."
+  },
+  {
+    "trigger": "what is bandy incorporated",
+    "answer": "Bandy Incorporated is a privately-held American company based in Garland, Texas. It designs and manufactures stainless steel furniture and equipment — storage cabinets, base cabinets, work surfaces, workstations, carts and racks — for cleanroom, semiconductor, pharmaceutical, medical and food-processing facilities.",
+    "answer_ur_latn": "Bandy Incorporated aik private American company hai jo Garland, Texas mein hai. Ye stainless steel ka furniture aur equipment banati hai — storage cabinets, base cabinets, work surfaces, workstations, carts aur racks — cleanroom, semiconductor, pharmaceutical, medical aur food-processing facilities ke liye."
+  },
+  {
+    "trigger": "bandy incorporated garland texas mein kya banata hai",
+    "answer": "Bandy Incorporated is a privately-held American company based in Garland, Texas. It designs and manufactures stainless steel furniture and equipment — storage cabinets, base cabinets, work surfaces, workstations, carts and racks — for cleanroom, semiconductor, pharmaceutical, medical and food-processing facilities.",
+    "answer_ur_latn": "Bandy Incorporated aik private American company hai jo Garland, Texas mein hai. Ye stainless steel ka furniture aur equipment banati hai — storage cabinets, base cabinets, work surfaces, workstations, carts aur racks — cleanroom, semiconductor, pharmaceutical, medical aur food-processing facilities ke liye."
+  },
+  {
+    "trigger": "bandy company ki history kya hai",
+    "answer": "Bandy Incorporated is a privately-held American company based in Garland, Texas. It designs and manufactures stainless steel furniture and equipment — storage cabinets, base cabinets, work surfaces, workstations, carts and racks — for cleanroom, semiconductor, pharmaceutical, medical and food-processing facilities.",
+    "answer_ur_latn": "Bandy Incorporated aik private American company hai jo Garland, Texas mein hai. Ye stainless steel ka furniture aur equipment banati hai — storage cabinets, base cabinets, work surfaces, workstations, carts aur racks — cleanroom, semiconductor, pharmaceutical, medical aur food-processing facilities ke liye."
   }
 ]
