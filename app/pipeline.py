@@ -667,7 +667,7 @@ def _resolve_slot_change(message: str, history: list) -> str | None:
         return None
     if len(message.split()) > 6:
         return None
-    m = re.match(r"^\s*(aur|or)\s+(.+?)\s*\??\s*$", message,
+    m = re.match(r"^\s*(aur|or|and)\s+(.+?)\s*\??\s*$", message,
                  re.IGNORECASE)
     if not m:
         return None
@@ -711,6 +711,25 @@ def _resolve_slot_change(message: str, history: list) -> str | None:
             if pm:
                 return prev[:pm.start()] + num.group(1) + prev[pm.end():]
         return None
+    # (c2) Commodity slot (Deploy C, FA-P2 follow-ups): the
+    # fragment names a price commodity ("Aur petrol ka?" after
+    # "Aaj diesel kitne ka hai?"; "And silver?" after "What is the
+    # gold price today per ounce?") — swap the previous question's
+    # commodity for the fragment's. The fragment must name exactly
+    # one commodity and the previous question exactly one other.
+    # Runs BEFORE the place slot: a capitalised "Petrol" would
+    # otherwise be taken as a place.
+    _frag_com = [k for k in prices_mod.COMMODITIES
+                 if re.search(r"\b" + re.escape(k) + r"\b", frag,
+                              re.IGNORECASE)]
+    if len(_frag_com) == 1:
+        _prev_com = [k for k in prices_mod.COMMODITIES
+                     if re.search(r"\b" + re.escape(k) + r"\b", prev,
+                                  re.IGNORECASE)]
+        if len(_prev_com) == 1 and _prev_com[0] != _frag_com[0]:
+            return re.sub(r"\b" + re.escape(_prev_com[0]) + r"\b",
+                          _frag_com[0], prev, count=1,
+                          flags=re.IGNORECASE)
     # (c) Place slot: the fragment's capitalised word replaces the
     # capitalised word in the previous question ("Karachi" for
     # "Lahore"). Only the FIRST capitalised word on each side —
@@ -2465,38 +2484,56 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # in-language limitation, never headlines, never a guess.
     price_qs = prices_mod.detect_price_questions(eff)
     if price_qs:
+        # Deploy C: table-first resolution (table / correction /
+        # yesterday / dated fallback) — one resolve per commodity.
+        _resolved = [prices_mod.resolve_price(c, s, eff, lang)
+                     for c, s in price_qs]
         # Multi-commodity ("petrol aur diesel dono ka rate"): one
         # lookup per commodity, one combined reply (Deploy C, F-A-11).
         # Not all found -> fall through to the single-commodity path
         # for the first commodity (unchanged behaviour).
-        if len(price_qs) > 1:
-            _found_list = [prices_mod.research_price(c, s)
-                           for c, s in price_qs]
-            if all(_found_list):
-                _sources = [src for f in _found_list
-                            for src in (f.get("sources") or [])]
-                _evidence = " ".join(f.get("evidence", "")
-                                     for f in _found_list)
-                return Retrieval(
-                    text=prices_mod.render_prices(_found_list, lang),
-                    confidence="partial", sources=_sources,
-                    origin="research_price", render="raw",
-                    claim=_found_list[0]["value"], evidence=_evidence)
-        _commodity, _subject = price_qs[0]
-        found = prices_mod.research_price(_commodity, _subject)
-        if found:
+        if len(_resolved) > 1 and all(r["found"] for r in _resolved):
+            _found_list = [r["found"] for r in _resolved]
+            _sources = [src for f in _found_list
+                        for src in (f.get("sources") or [])]
+            _evidence = " ".join(f.get("evidence", "")
+                                 for f in _found_list)
+            return Retrieval(
+                text=prices_mod.render_prices(_found_list, lang),
+                confidence="partial", sources=_sources,
+                origin="research_price", render="raw",
+                claim=_found_list[0]["value"], evidence=_evidence)
+        _res = _resolved[0]
+        _commodity = price_qs[0][0]
+        if _res["text"] is not None:
+            # Correction / yesterday / dated fallback: a complete
+            # answer in the user's language, origin honest (the
+            # quality gate treats it as a direct answer, not a
+            # research claim — no claim/evidence needed).
+            return Retrieval(text=_res["text"], confidence="partial",
+                             origin="honest", render="raw")
+        _found = _res["found"]
+        if _found:
             # claim + evidence are MANDATORY here: stage 4
             # (reasoning) downgrades any research_* Retrieval with
             # no claim to the dead-end, and the quality gate checks
             # the claim against the evidence. The claim is the
             # extracted value; the evidence is the snippet it came
-            # from (research_price returns both).
-            return Retrieval(text=prices_mod.render_price(found, lang),
+            # from (research_price returns both; table founds carry
+            # the table version + the number in their evidence).
+            _ret = Retrieval(text=prices_mod.render_price(_found, lang),
                              confidence="partial",
-                             sources=found.get("sources", []),
+                             sources=_found.get("sources", []),
                              origin="research_price", render="raw",
-                             claim=found["value"],
-                             evidence=found.get("evidence", ""))
+                             claim=_found["value"],
+                             evidence=_found.get("evidence", ""))
+            if _found.get("table_version"):
+                _ret.research_decision = {
+                    "table_version": _found.get("table_version"),
+                    "table_confirmed": _found.get("table_confirmed",
+                                                  False),
+                    "table_stale": _found.get("table_stale", False)}
+            return _ret
         return Retrieval(text=prices_mod.no_price_text(lang, _commodity),
                          confidence="unverified", origin="honest",
                          render="raw")

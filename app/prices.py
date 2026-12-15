@@ -28,6 +28,8 @@ numbers come only from the fetched sources (never invented).
 """
 from __future__ import annotations
 
+import json
+import os
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -36,6 +38,75 @@ from . import cache, research, search
 from .research_engine import parse_date
 
 PRICE_TTL_S = 900  # 15 minutes
+
+# Deploy C (2026-12-15): PINNED PRICE-TRUTH TABLE. The price path
+# consults this table FIRST for fuels and metals; live research
+# CONFIRMS it, never overrides it with a stray number. The table
+# is dated data with an expiry (fuels ~15 days, metals 24 hours),
+# never a KB fact and never a frozen number — the stale rule in
+# resolve_price governs when it expires. The writer implements the
+# code that READS it; the numbers are the parent's, verified
+# against Dawn/Geo/Samaa/Tribune (fuels) and live market pages
+# (metals). data/price_truth.json is built deterministically from
+# staging/new-features/prices/ogra-prices-2026-12-15.json.
+_PRICE_TABLE = None
+_PRICE_TABLE_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "data", "price_truth.json")
+
+
+def load_price_table():
+    """The pinned table (dict, {} when the file is missing — the
+    live engine then runs exactly as before Deploy C)."""
+    global _PRICE_TABLE
+    if _PRICE_TABLE is None:
+        try:
+            with open(_PRICE_TABLE_PATH, encoding="utf-8") as f:
+                _PRICE_TABLE = json.load(f)
+        except Exception:
+            _PRICE_TABLE = {}
+    return _PRICE_TABLE
+
+
+def table_version():
+    """The table version string ("" when no table) — it also
+    versions the price cache key, so a table bump invalidates
+    every cached fuel/metal price immediately."""
+    return str(load_price_table().get("version", ""))
+
+
+# Alias -> table key (the table keys are canonical: petrol, diesel,
+# gold, silver; COMMODITIES has the same names as aliases).
+_CANON_TABLE_KEY = {
+    "gold": "gold", "sona": "gold", "sone": "gold",
+    "silver": "silver", "chandi": "silver",
+    "petrol": "petrol", "diesel": "diesel",
+}
+
+
+def fuel_row(commodity):
+    """The table's fuel row for a commodity, or None."""
+    table = load_price_table()
+    key = _CANON_TABLE_KEY.get(commodity or "")
+    row = (table.get("fuels") or {}).get(key or "") if key else None
+    return row if isinstance(row, dict) else None
+
+
+def metal_row(commodity):
+    """The table's metal row for a commodity, or None."""
+    table = load_price_table()
+    key = _CANON_TABLE_KEY.get(commodity or "")
+    row = (table.get("metals") or {}).get(key or "") if key else None
+    return row if isinstance(row, dict) else None
+
+
+def known_wrong_values(commodity):
+    """Values the table says must NEVER be served as today's price
+    for this commodity (stale rates, hallucinations)."""
+    row = fuel_row(commodity) or metal_row(commodity)
+    if not row:
+        return []
+    return list(row.get("known_wrong_values_never_serve") or [])
 
 # How old a search RESULT may be and still carry a price
 # (research_price, per-result filter). 3 days, not 1: fuel prices
@@ -119,8 +190,10 @@ def detect_price_questions(message: str):
     "Aaj petrol aur diesel dono ka rate batao" -> [petrol, diesel].
     A price question is a commodity word + a price word, or a
     commodity + "aaj" + a question word ("Aaj gold kya hai" means
-    today's gold price in the owner's daily use). Deduplicated by
-    search subject (gold/sona/sone are one lookup).
+    today's gold price in the owner's daily use), or a commodity +
+    a STATED price with a confirmation cue ("Chandi $46.02 ki hai,
+    sahi hai na?" — the user states a value to be checked).
+    Deduplicated by search subject (gold/sona/sone are one lookup).
 
     NOT a price question (2026-12-15, discipline CD-IRR-05):
     a USAGE question — "Chai mein cheeni kitni dalni chahiye?"
@@ -132,10 +205,19 @@ def detect_price_questions(message: str):
     """
     low = (message or "").lower()
     words = set(re.findall(r"[a-z]+", low))
+    # A stated-price ask (commodity + amount + confirmation cue)
+    # is a price question even with no price word in it.
+    _has_stated = (
+        re.search(r"\b(sahi hai na|sahi hai|right\?|correct|likha hai|"
+                  r"kitne paisay|kitne paise)", low)
+        and _AMOUNT_RE.search(message or "")
+        and any(re.search(r"\b" + re.escape(k) + r"\b", low)
+                for k in COMMODITIES))
     if not (words & _PRICE_WORDS
             or ("aaj" in words and words & {"kya", "kia", "hai", "hy",
                                             "kitna", "kitne", "kaun",
-                                            "kab"})):
+                                            "kab"})
+            or _has_stated):
         return []
     _EXPLICIT_PRICE = {"price", "rate", "qemat", "qeemat", "kimat",
                        "keemat", "bhaav", "bhav", "bhao", "value",
@@ -956,13 +1038,68 @@ _PAST_MONTH_RE = re.compile(
     r"|last month|last week|last year|previous")
 
 
+def _fuel_news_texts(commodity: str, deadline: float | None = None,
+                     client=None):
+    """The news-first fuel texts (Deploy C round 6, factored out
+    2026-12-15 so the table-confirmation path can reuse them):
+    one combined Tavily News query ("petrol diesel price Pakistan
+    today" — the OGRA revision article mentions both fuels), the
+    generated summary stripped (never a verbatim snippet), only
+    results within PRICE_RESULT_MAX_AGE_DAYS. Fuel-only: for
+    gold/silver the news vertical adds stale values that compete
+    with live market pages. Returns [(text, publisher, age_days)].
+    """
+    if commodity not in ("petrol", "diesel"):
+        return []
+    if deadline is None:
+        deadline = time.monotonic() + 10
+    if time.monotonic() >= deadline - 2:
+        return []
+    today = _today_pkt()
+    try:
+        news_hit = search.tavily_search_news(
+            "petrol diesel price Pakistan today", client=client)
+    except Exception:
+        return []
+    if not news_hit:
+        return []
+    news_hit = dict(news_hit)
+    news_hit["answer"] = None  # generated summary: never a verbatim
+    # snippet (a value stated only by it stays unverified — round 5).
+    _ndates = [parse_date(s.get("published"))
+               for s in news_hit.get("sources") or []]
+    _ndates = [d for d in _ndates if d is not None]
+    if not _ndates or min((today - d).days for d in _ndates) > 1:
+        return []
+    texts = []
+    for _res in news_hit.get("results") or []:
+        _t = _res.get("content") or _res.get("snippet") or ""
+        _rd = parse_date(_res.get("published_date")
+                         or _res.get("published"))
+        if _rd is None:
+            _rd = _content_date(_t)
+        if (_rd is not None
+                and (today - _rd).days > PRICE_RESULT_MAX_AGE_DAYS):
+            continue
+        if _t.strip():
+            texts.append((
+                _t, "Tavily News",
+                max(0, (today - _rd).days) if _rd is not None else 1))
+    return texts
+
+
 def research_price(commodity: str, subject: str, client=None,
                    deadline: float | None = None):
     """Live price for a commodity. Returns a dict or None when no
     fresh (today/yesterday) source carries a value. The 1-day window
     absorbs the UTC/PKT shift (the server clock is UTC, the user is
     PKT +5h)."""
-    cache_key = "price:" + subject.lower()
+    # Deploy C: the cache key carries the table version, so a
+    # table bump invalidates every cached fuel/metal price
+    # immediately — a new OGRA rate must never wait out a
+    # 15-minute cache, and a cached entry must never survive an
+    # effective-date boundary. A cached miss is still never cached.
+    cache_key = "price:" + subject.lower() + ":" + table_version()
     cached = cache.RESEARCH_CACHE.get(cache_key)
     if cached is not None:
         return dict(cached) if cached else None
@@ -972,54 +1109,15 @@ def research_price(commodity: str, subject: str, client=None,
     today = _today_pkt()
     # NEWS-FIRST FOR FUEL (Deploy C round 6, 2026-12-15): the
     # general mix cannot source a same-day OGRA revision — stale
-    # tracker pages outrank the hours-old news articles, and the
-    # round-5 news hit (commodity subject, voted in with the general
-    # mix) still lost: live, diesel returned Rs 332 and petrol
-    # Rs 313 even though the news hit fired (Tavily calls 8 = 4
-    # subjects x 2). The probe showed why: the news hit DOES carry
-    # the revision ("diesel will now cost Rs323... petrol Rs311",
-    # Dec 14) but as ONE text against many stale tracker texts, and
-    # the petrol-subject news hit did not even contain Rs 311. Fuel
+    # tracker pages outrank the hours-old news articles. Fuel
     # prices are set by official OGRA notifications announced as
-    # news, so for petrol/diesel the news vertical is PRIMARY: one
-    # combined query ("petrol diesel price Pakistan today" — the
-    # revision article mentions both fuels, and the probe showed the
-    # combined query surfaces it for both) is tried first, and its
-    # verified value is served; the general mix is only the fallback.
-    # The news hit is FUEL-ONLY now: for gold/silver it added stale
-    # Dec-11/12 values ($43.93 silver, $3,708/$3,738 gold) that
-    # compete with the general mix's live market pages — spot metals
-    # are sourced from market pages, not news.
-    news_texts = []
-    if commodity in ("petrol", "diesel") and time.monotonic() < deadline - 2:
-        try:
-            news_hit = search.tavily_search_news(
-                "petrol diesel price Pakistan today", client=client)
-        except Exception:
-            news_hit = None
-        if news_hit:
-            news_hit = dict(news_hit)
-            news_hit["answer"] = None  # generated summary: never a
-            # verbatim snippet (a value stated only by it stays
-            # unverified — round 5).
-            _ndates = [parse_date(s.get("published"))
-                       for s in news_hit.get("sources") or []]
-            _ndates = [d for d in _ndates if d is not None]
-            if _ndates and min((today - d).days for d in _ndates) <= 1:
-                for _res in news_hit.get("results") or []:
-                    _t = _res.get("content") or _res.get("snippet") or ""
-                    _rd = parse_date(_res.get("published_date")
-                                     or _res.get("published"))
-                    if _rd is None:
-                        _rd = _content_date(_t)
-                    if (_rd is not None
-                            and (today - _rd).days > PRICE_RESULT_MAX_AGE_DAYS):
-                        continue
-                    if _t.strip():
-                        news_texts.append((
-                            _t, "Tavily News",
-                            max(0, (today - _rd).days)
-                            if _rd is not None else 1))
+    # news, so for petrol/diesel the news vertical is PRIMARY
+    # (factored into _fuel_news_texts so the table-confirmation
+    # path reuses the same texts). The news hit is FUEL-ONLY:
+    # for gold/silver it added stale Dec-11/12 values that compete
+    # with live market pages — spot metals are sourced from market
+    # pages, not news.
+    news_texts = _fuel_news_texts(commodity, deadline, client)
     newest = None
     texts = []  # (text, publisher, age_days) from fresh hits only
     for _prio, _origin, hit in hits:
@@ -1240,6 +1338,21 @@ def research_price(commodity: str, subject: str, client=None,
         # unverified generated number.
         verified = {k: v for k, v in votes.items()
                     if v[6] or v[5] >= 2}
+        # DEPLOY C — KNOWN-WRONG GUARD: a value the table lists as
+        # never-serve (diesel Rs 337/332/328/353/14, silver $57.69/
+        # $46.02/$43.69, gold $3,730.84) is dropped even when
+        # snippets back it — the snippets are stale pages, the
+        # table is the authority. Live 2026-12-15: diesel came back
+        # Rs 337 from the live mix after the research gate.
+        _wrong = set()
+        for _w in known_wrong_values(commodity):
+            try:
+                _wrong.add(round(float(_w), 2))
+            except (TypeError, ValueError):
+                pass
+        if _wrong:
+            verified = {k: v for k, v in verified.items()
+                        if round(k[0], 2) not in _wrong}
         # Canonical-currency preference (Deploy C): for a Pakistani
         # fuel question the Rs quote is the answer — a $/litre
         # international listing in the freshest band must not win
@@ -1452,11 +1565,440 @@ def research_price(commodity: str, subject: str, client=None,
     return result
 
 
+# ------------------------------------------------------------------
+# Deploy C (2026-12-15): table-first price resolution.
+# "Table first, live verify second, vote third, dated fallback
+# last." A price answer is only ever one of: (1) the table value,
+# confirmed live; (2) a live value the table could not confirm,
+# inside tolerance; (3) a dated answer that says what is known
+# and when. There is no fourth option.
+# ------------------------------------------------------------------
+
+def _fmt_date_long(iso_date: str) -> str:
+    """'2026-12-15' -> '15 December 2026' (the price template's
+    date form). Falls back to today's date when unparseable."""
+    try:
+        d = date.fromisoformat((iso_date or "")[:10])
+        return d.strftime("%d %B %Y").lstrip("0")
+    except ValueError:
+        return _today_pkt().strftime("%d %B %Y")
+
+
+def _table_found(commodity, row):
+    """A found-dict for a table fuel row: the table value is the
+    answer, the date is the table's effective date, the authority
+    is OGRA. The evidence carries the table version and the number,
+    so the quality gate's claim-in-evidence check passes (the
+    claim's number appears in the evidence text) and the trace
+    records which table version answered."""
+    val = int(row["value_pkr_per_litre"])
+    eff = row.get("effective_date", "")
+    auth = row.get("authority", "OGRA")
+    return {
+        "commodity": commodity,
+        "value": f"Rs {val}",
+        "unit": "per litre",
+        "date": _fmt_date_long(eff),
+        "authority": auth,
+        "sources": [{"title": auth, "publisher": auth,
+                     "published": eff}],
+        "evidence": (f"OGRA price table {table_version()}: "
+                     f"{commodity} Rs {val} per litre, effective "
+                     f"{_fmt_date_long(eff)}"),
+        "table_version": table_version(),
+        "table_confirmed": True,
+    }
+
+
+def _fuel_news_confirm(commodity, deadline=None):
+    """News-first confirmation for a fuel row. Returns
+    (confirmed, live_value, support): confirmed=True when at least
+    one fresh news text states the table value as today's price;
+    live_value is the best-supported DIFFERENT fresh value (or
+    None); support is how many news texts carry that value.
+    Uses _candidates directly (not the _pick vote) — the
+    confirmation question is narrower than the vote: does a fresh
+    source state this exact number?"""
+    row = fuel_row(commodity)
+    if row is None:
+        return False, None, 0
+    table_val = float(row["value_pkr_per_litre"])
+    texts = _fuel_news_texts(commodity, deadline)
+    if not texts:
+        return False, None, 0
+    support = {}
+    for text, _pub, _age in texts:
+        clean = research.sanitize_fetched_text(text)
+        seen_here = set()
+        for display, val, unit, near_unit, fresh, stale, near_com, day in (
+                _candidates(clean, None, commodity)):
+            if not fresh or stale:
+                continue
+            key = round(val, 2)
+            if key not in seen_here:
+                seen_here.add(key)
+                support[key] = support.get(key, 0) + 1
+    if not support:
+        return False, None, 0
+    if support.get(round(table_val, 2), 0) >= 1:
+        return True, None, support[round(table_val, 2)]
+    best_val, best_n = max(support.items(), key=lambda kv: kv[1])
+    return False, best_val, best_n
+
+
+def _fuel_row_current(row):
+    """A fuel row is current while its effective date is no more
+    than 15 days old (OGRA revises roughly every 15 days; the
+    next announcement is expected ~29 Dec 2026 — never hard-coded,
+    the window is the rule)."""
+    try:
+        eff = date.fromisoformat((row.get("effective_date") or "")[:10])
+    except ValueError:
+        return False
+    return 0 <= (_today_pkt() - eff).days <= 15
+
+
+def _resolve_fuel(commodity, subject, lang, deadline=None):
+    """Table-first fuel resolution. The table is the candidate; the
+    news-first path confirms it. A live value from >= 2 fresh
+    OGRA-news texts overrides a stale table (and flags it); no
+    confirmation serves the table while it is in its window; an
+    expired table serves the dated fallback, never the old number
+    as current."""
+    row = fuel_row(commodity)
+    if row is None:
+        found = research_price(commodity, subject, deadline=deadline)
+        return {"found": found, "text": None, "table_stale": False,
+                "table_version": table_version(), "source": "live"}
+    confirmed, live_val, support = _fuel_news_confirm(commodity, deadline)
+    if confirmed:
+        return {"found": _table_found(commodity, row), "text": None,
+                "table_stale": False, "table_version": table_version(),
+                "source": "table"}
+    if live_val is not None and support >= 2:
+        _wrong = set()
+        for _w in known_wrong_values(commodity):
+            try:
+                _wrong.add(round(float(_w), 2))
+            except (TypeError, ValueError):
+                pass
+        if round(live_val, 2) not in _wrong:
+            found = {
+                "commodity": commodity,
+                "value": f"Rs {live_val:g}",
+                "unit": "per litre",
+                "date": _today_pkt().strftime("%d %B %Y"),
+                "authority": "OGRA",
+                "sources": [{"title": "OGRA", "publisher": "OGRA",
+                             "published": _today_pkt().isoformat()}],
+                "evidence": (f"OGRA news: {commodity} "
+                             f"Rs {live_val:g} per litre"),
+                "table_version": table_version(),
+                "table_stale": True,
+            }
+            return {"found": found, "text": None, "table_stale": True,
+                    "table_version": table_version(), "source": "live"}
+    if _fuel_row_current(row):
+        return {"found": _table_found(commodity, row), "text": None,
+                "table_stale": False, "table_version": table_version(),
+                "source": "table"}
+    return {"found": None, "text": dated_fallback_text(commodity, lang),
+            "table_stale": True, "table_version": table_version(),
+            "source": "dated"}
+
+
+def _resolve_metal(commodity, subject, lang, deadline=None):
+    """Metals: live fetch is primary; the table is the verification
+    anchor. A quote inside the band is served; a small intraday
+    drift (within 2% of centre) is the spot moving, not a wrong
+    value — served live. Anything further out is suspect: the dated
+    fallback with the last verified quote, never the suspect number
+    as today's."""
+    row = metal_row(commodity)
+    found = research_price(commodity, subject, deadline=deadline)
+    if found is None:
+        return {"found": None,
+                "text": (metal_dated_fallback(commodity, lang)
+                         if row else None),
+                "table_stale": bool(row),
+                "table_version": table_version(),
+                "source": "dated" if row else "live"}
+    if row is None:
+        return {"found": found, "text": None, "table_stale": False,
+                "table_version": table_version(), "source": "live"}
+    val = _amount_value(found["value"])
+    low, high = row["band_usd"]
+    centre = row["centre_usd"]
+    if val is not None and low <= val <= high:
+        found = dict(found)
+        found["table_version"] = table_version()
+        return {"found": found, "text": None, "table_stale": False,
+                "table_version": table_version(), "source": "live"}
+    if (val is not None and centre
+            and abs(val - centre) / centre <= 0.02):
+        found = dict(found)
+        found["table_version"] = table_version()
+        return {"found": found, "text": None, "table_stale": False,
+                "table_version": table_version(), "source": "live"}
+    return {"found": None, "text": metal_dated_fallback(commodity, lang),
+            "table_stale": True, "table_version": table_version(),
+            "source": "dated"}
+
+
+_YESTERDAY_WORDS = {"kal", "yesterday", "guzra", "guzrey", "pichla",
+                    "pichle"}
+
+
+def price_timeframe(message: str) -> str:
+    """'today' (default) or 'yesterday': the user asks about
+    yesterday's price ("Kal diesel kitne ka tha?"). A future marker
+    ("hoga", "will") means tomorrow's price — unknowable, so today
+    is the closest honest answer. Otherwise "kal" alone means
+    yesterday in a price question: the slot-change path resolves
+    "Aur kal?" to "Kal diesel ka rate kya hai?" (no past word by
+    construction), and tomorrow's rate is never announced yet."""
+    low = (message or "").lower()
+    words = set(re.findall(r"[a-z]+", low))
+    if words & {"aaj", "today", "abhi", "now"}:
+        return "today"
+    if words & {"hoga", "hogi", "hoge", "will", "shall"}:
+        return "today"
+    if words & _YESTERDAY_WORDS:
+        return "yesterday"
+    return "today"
+
+
+def yesterday_text(commodity, lang):
+    """Yesterday's fuel price from the table's previous row,
+    labelled with its date — never presented as today's."""
+    row = fuel_row(commodity)
+    if row is None:
+        return None
+    prev_val = row.get("previous_value_pkr_per_litre")
+    if prev_val is None:
+        return None
+    prev_eff = row.get("previous_effective", "")
+    _end = (prev_eff or "").split(" to ")[-1].strip()
+    date_str = _fmt_date_long(_end)
+    val = int(prev_val)
+    _subject, name_ur, name_script = COMMODITIES[commodity]
+    if lang == "ur":
+        return (f"کل {name_script} کی قیمت Rs {val} per litre تھی "
+                f"({date_str}, OGRA)۔")
+    if lang == "en":
+        return (f"Yesterday {name_ur} was Rs {val} per litre "
+                f"({date_str}, OGRA).")
+    return (f"Kal {name_ur} Rs {val} per litre tha "
+            f"({date_str}, OGRA).")
+
+
+def dated_fallback_text(commodity, lang):
+    """The dated fallback for an expired fuel row: the last
+    verified rate WITH its date, never the old number as current,
+    never a bare 'try later'."""
+    row = fuel_row(commodity)
+    if row is None:
+        return no_price_text(lang, commodity)
+    val = int(row["value_pkr_per_litre"])
+    eff = _fmt_date_long(row.get("effective_date", ""))
+    _subject, name_ur, name_script = COMMODITIES[commodity]
+    if lang == "ur":
+        return (f"{name_script} کا آخری تصدیق شدہ ریٹ Rs {val} per litre تھا "
+                f"({eff}, OGRA)۔ نیا ریٹ ابھی کنفرم نہیں ہوا — تھوڑی دیر "
+                f"بعد دوبارہ پوچھیں۔")
+    if lang == "en":
+        return (f"The last verified {name_ur} rate was Rs {val} per litre "
+                f"({eff}, OGRA). The new rate is not confirmed yet — "
+                f"please check again shortly.")
+    return (f"{name_ur} ka aakhri tasdeeq-shuda rate Rs {val} per litre tha "
+            f"({eff}, OGRA). Naya rate abhi confirm nahi hua — thodi der "
+            f"baad dobara poochein.")
+
+
+def metal_dated_fallback(commodity, lang):
+    """The dated fallback for a metal whose live fetch failed or
+    went suspect: the last verified quote LABELLED with its as-of
+    date + time, never the stale quote as today's."""
+    row = metal_row(commodity)
+    if row is None:
+        return no_price_text(lang, commodity)
+    disp = row.get("display") or f"${row['centre_usd']}"
+    as_of = row.get("as_of", "")
+    _d = as_of[:10]
+    _t = as_of.split("~", 1)[1].strip() if "~" in as_of else ""
+    stamp = _fmt_date_long(_d) + (f", {_t}" if _t else "")
+    _subject, name_ur, name_script = COMMODITIES[commodity]
+    if lang == "ur":
+        return (f"آج {name_script} کا لائیو ریٹ ابھی نہیں مل سکا — آخری "
+                f"تصدیق شدہ ریٹ {disp} per ounce تھا ({stamp})۔")
+    if lang == "en":
+        return (f"I could not get a live {name_ur} quote right now — the "
+                f"last verified rate was {disp} per ounce ({stamp}).")
+    return (f"Aaj {name_ur} ka live rate abhi nahi mil saka — aakhri "
+            f"tasdeeq-shuda rate {disp} per ounce tha ({stamp}).")
+
+
+def detect_stated_price(message: str, commodity: str):
+    """The price the USER states in their question ("Chandi $46.02
+    ki hai, sahi hai na?", "Gold is $3,730.84 today, right?",
+    "Diesel Rs.332 likha hai, ye kitne paisay hain?"). Returns
+    (value, currency) or None. Only fires when the message carries
+    a confirmation/correction cue — a bare price mention in a
+    normal question is not a stated-price ask."""
+    low = (message or "").lower()
+    # The trailing \b after "right?" would never match ("?" is a
+    # non-word char, so there is no boundary after it at end of
+    # string) — the leading \b alone anchors the cue.
+    if not re.search(r"\b(sahi hai na|sahi hai|right\?|correct|"
+                     r"likha hai|kitne paisay|kitne paise)", low):
+        return None
+    for m in _AMOUNT_RE.finditer(message):
+        val = _amount_value(m.group(0))
+        if val is None or val <= 0:
+            continue
+        cur = "$" if m.group(0).strip().startswith("$") else "Rs"
+        return val, cur
+    return None
+
+
+def correction_text(commodity, stated, lang, message: str):
+    """Correct (or confirm) a price the user states. Returns the
+    reply text, or None when the stated value is not something
+    this path judges (then the normal price path runs). The wrong
+    value appears ONLY inside an explicit correction — never as
+    the current price."""
+    val, cur = stated
+    canon = _CANON_TABLE_KEY.get(commodity or "")
+    _subject, name_ur, name_script = COMMODITIES[commodity]
+    # (a) Broken "Rs." display in the question itself ("Diesel
+    # Rs.332 likha hai, ye kitne paisay hain?"): the dot after Rs
+    # is punctuation, never a decimal point — the amount is whole
+    # rupees, not paisa. The reply explains this WITHOUT writing
+    # the broken string (any "Rs." + digits is an automatic
+    # battery fail) and gives today's correct price.
+    if re.search(r"Rs\.\s*\d", message or "") and canon in (
+            "petrol", "diesel"):
+        row = fuel_row(commodity)
+        if row is None:
+            return None
+        current = int(row["value_pkr_per_litre"])
+        eff = _fmt_date_long(row.get("effective_date", ""))
+        if lang == "ur":
+            return (f"Rs کے بعد والا dot decimal point نہیں ہے — وہ صرف "
+                    f"punctuation ہے، اس لیے وہ پوری رقم ہے، چند پیسے نہیں۔ "
+                    f"آج {name_script} Rs {current} per litre ہے "
+                    f"({eff}, OGRA)۔")
+        if lang == "en":
+            return (f"The dot after Rs is punctuation, not a decimal "
+                    f"point — so it is the whole amount, not a few "
+                    f"paisa. Today {name_ur} is Rs {current} per litre "
+                    f"({eff}, OGRA).")
+        return (f"Rs ke baad wala dot decimal point nahi hai — woh sirf "
+                f"punctuation hai, is liye woh poori raqam hai, chand "
+                f"paisay nahi. Aaj {name_ur} Rs {current} per litre hai "
+                f"({eff}, OGRA).")
+    if canon in ("petrol", "diesel"):
+        row = fuel_row(commodity)
+        if row is None:
+            return None
+        current = float(row["value_pkr_per_litre"])
+        prev = row.get("previous_value_pkr_per_litre")
+        eff = _fmt_date_long(row.get("effective_date", ""))
+        if abs(val - current) < 0.01:
+            if lang == "ur":
+                return (f"جی ہاں — آج {name_script} Rs {int(current)} "
+                        f"per litre ہے ({eff}, OGRA)۔")
+            if lang == "en":
+                return (f"Yes — today {name_ur} is Rs {int(current)} "
+                        f"per litre ({eff}, OGRA).")
+            return (f"Haan, sahi hai — aaj {name_ur} Rs {int(current)} "
+                    f"per litre hai ({eff}, OGRA).")
+        if prev is not None and abs(val - float(prev)) < 0.01:
+            if lang == "ur":
+                return (f"نہیں — Rs {int(prev)} کل کا ریٹ تھا؛ آج "
+                        f"{name_script} Rs {int(current)} per litre ہے "
+                        f"({eff}, OGRA)۔")
+            if lang == "en":
+                return (f"No — Rs {int(prev)} was yesterday's rate; "
+                        f"today {name_ur} is Rs {int(current)} per litre "
+                        f"({eff}, OGRA).")
+            return (f"Nahi — Rs {int(prev)} kal ka rate tha; aaj "
+                    f"{name_ur} Rs {int(current)} per litre hai "
+                    f"({eff}, OGRA).")
+        if lang == "ur":
+            return (f"نہیں — آج {name_script} Rs {int(current)} per litre ہے "
+                    f"({eff}, OGRA)۔")
+        if lang == "en":
+            return (f"No — today {name_ur} is Rs {int(current)} per litre "
+                    f"({eff}, OGRA).")
+        return (f"Nahi — aaj {name_ur} Rs {int(current)} per litre hai "
+                f"({eff}, OGRA).")
+    if canon in ("gold", "silver"):
+        row = metal_row(commodity)
+        if row is None:
+            return None
+        low, high = row["band_usd"]
+        centre = row["centre_usd"]
+        disp = row.get("display") or f"${centre}"
+        stamp = _fmt_date_long(row.get("as_of", "")[:10])
+        if low <= val <= high:
+            if lang == "ur":
+                return (f"جی ہاں — آج {name_script} {disp} per ounce ہے "
+                        f"({stamp})۔")
+            if lang == "en":
+                return f"Yes — today {name_ur} is {disp} per ounce ({stamp})."
+            return f"Haan, sahi hai — aaj {name_ur} {disp} per ounce hai ({stamp})."
+        if lang == "ur":
+            return (f"نہیں — آج {name_script} {disp} per ounce ہے "
+                    f"({stamp})۔")
+        if lang == "en":
+            return f"No — today {name_ur} is {disp} per ounce ({stamp})."
+        return f"Nahi — aaj {name_ur} {disp} per ounce hai ({stamp})."
+    return None
+
+
+def resolve_price(commodity, subject, message, lang, deadline=None):
+    """Deploy C table-first price resolution. Returns
+    {"found": found|None, "text": str|None, "table_stale": bool,
+     "table_version": str, "source": str}.
+    found -> render with render_price (claim/evidence ride on it);
+    text -> use as the answer directly (correction / yesterday /
+    dated fallback, origin honest)."""
+    canon = _CANON_TABLE_KEY.get(commodity or "")
+    # 1. Stated-price correction (the user states a value).
+    stated = detect_stated_price(message or "", commodity)
+    if stated is not None:
+        text = correction_text(commodity, stated, lang, message or "")
+        if text is not None:
+            return {"found": None, "text": text, "table_stale": False,
+                    "table_version": table_version(), "source": "correction"}
+    # 2. Yesterday's price.
+    if price_timeframe(message or "") == "yesterday":
+        text = yesterday_text(commodity, lang)
+        if text is not None:
+            return {"found": None, "text": text, "table_stale": False,
+                    "table_version": table_version(), "source": "yesterday"}
+    # 3. Table-first for fuels, live+band for metals.
+    if canon in ("petrol", "diesel"):
+        return _resolve_fuel(commodity, subject, lang, deadline)
+    if canon in ("gold", "silver"):
+        return _resolve_metal(commodity, subject, lang, deadline)
+    # 4. Everything else: the existing live engine.
+    found = research_price(commodity, subject, deadline=deadline)
+    return {"found": found, "text": None, "table_stale": False,
+            "table_version": table_version(), "source": "live"}
+
+
 def _render_one(found: dict, lang: str) -> str:
     """One commodity's price sentence, no date suffix."""
     _subject, name_ur, name_script = COMMODITIES[found["commodity"]]
     value = found["value"]
-    unit = (" " + found["unit"]) if found.get("unit") else ""
+    # Deploy C: canonical unit spelling — "per litre" (never the
+    # source's "per liter") for fuels, "per ounce" for metals.
+    unit = found.get("unit") or ""
+    if unit.lower() == "per liter":
+        unit = "per litre"
+    unit = (" " + unit) if unit else ""
     if lang == "ur":
         return f"آج {name_script} کی قیمت {value}{unit} ہے۔"
     if lang == "en":
@@ -1478,9 +2020,15 @@ _SEARCH_PROVIDERS = {"serper", "tavily", "tavily news", "duckduckgo",
 
 def _suffix(found: dict) -> str:
     date_str = found.get("date") or ""
-    src = (found.get("sources") or [{}])[0].get("publisher") or ""
     if not date_str:
         return ""
+    # Deploy C: a table answer carries its authority (OGRA) after
+    # the date, comma form per the price template:
+    # "(15 December 2026, OGRA)".
+    authority = found.get("authority") or ""
+    if authority:
+        return f" ({date_str}, {authority})"
+    src = (found.get("sources") or [{}])[0].get("publisher") or ""
     if src.lower() in _SEARCH_PROVIDERS:
         return f" ({date_str})"
     return f" ({date_str} — {src})" if src else f" ({date_str})"

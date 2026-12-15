@@ -1,0 +1,173 @@
+{
+  "as_of_pkt": "2026-12-15 ~10:30 PKT",
+  "fuels": {
+    "diesel": {
+      "announced": "2026-12-14 evening",
+      "authority": "OGRA",
+      "change_vs_previous": -5,
+      "commodity": "diesel",
+      "display": "Rs 323",
+      "effective_date": "2026-12-15",
+      "known_wrong_values_never_serve": [
+        353,
+        332,
+        328,
+        14,
+        337
+      ],
+      "known_wrong_values_note": "353 = first wrong live value; 332 = Dec 10 rate served stale on Dec 15; 328 = Dec 12-14 rate, correct only until 14 Dec; 14 = Round 10 regression value; 337 = wrong live value served 15 Dec after the research gate (parent-verified ~13:54 PKT)",
+      "name_roman_urdu": "high-speed diesel",
+      "previous_effective": "2026-12-12 to 2026-12-14",
+      "previous_value_pkr_per_litre": 328,
+      "sources": [
+        "Dawn",
+        "Geo News",
+        "Samaa",
+        "Express Tribune"
+      ],
+      "unit": "per litre",
+      "value_pkr_per_litre": 323,
+      "verified_by": "parent-verified via Dawn/Geo/Samaa/Tribune (2026-12-15 ~00:05 PKT)"
+    },
+    "petrol": {
+      "announced": "2026-12-14 evening",
+      "authority": "OGRA",
+      "change_vs_previous": -2,
+      "commodity": "petrol",
+      "display": "Rs 311",
+      "effective_date": "2026-12-15",
+      "name_roman_urdu": "petrol",
+      "previous_effective": "2026-12-12 to 2026-12-14",
+      "previous_value_pkr_per_litre": 313,
+      "sources": [
+        "Dawn",
+        "Geo News",
+        "Samaa",
+        "Express Tribune"
+      ],
+      "unit": "per litre",
+      "value_pkr_per_litre": 311,
+      "verified_by": "parent-verified via Dawn/Geo/Samaa/Tribune (2026-12-15 ~00:05 PKT)"
+    }
+  },
+  "metals": {
+    "gold": {
+      "as_of": "2026-12-15 ~10:30 PKT",
+      "as_of_sources": [
+        {
+          "source": "Kitco",
+          "stamp": "2026-12-15 12:13 AM ET",
+          "value": 3704.6
+        },
+        {
+          "source": "exchange-rates.org",
+          "stamp": "2026-12-15 05:00 UTC",
+          "value": 3702.22
+        },
+        {
+          "source": "HamariDunya",
+          "stamp": "2026-12-15 08:35 PKT",
+          "value": 3694.43
+        },
+        {
+          "source": "goldprice.com",
+          "stamp": "2026-12-14 9:34 PM ET",
+          "value": 3690.4
+        },
+        {
+          "source": "goldrateshub",
+          "stamp": "2026-12-15 02:29 UTC",
+          "value": 3673.12
+        }
+      ],
+      "band_usd": [
+        3666,
+        3722
+      ],
+      "centre_usd": 3694,
+      "commodity": "gold",
+      "display": "$3,694",
+      "known_wrong_values_never_serve": [
+        3730.84,
+        3730.94
+      ],
+      "known_wrong_values_note": "3730.84 = stale Dec 14 price served as current on Dec 15; 3730.94 = adjacent stale variant",
+      "name_roman_urdu": "sona",
+      "note": "Spot moves intraday. The centre is a snapshot at the as-of time, NOT a fixed price: the engine must verify against live market pages at answer time and accept any quote inside the band. The band is valid ONLY on 2026-12-15; on a later day it must be re-centred from fresh sources.",
+      "tolerance_pct": 0.75,
+      "unit": "per troy ounce",
+      "value_usd_per_troy_ounce": 3694
+    },
+    "silver": {
+      "as_of": "2026-12-15 ~14:55 PKT",
+      "as_of_sources": [
+        {
+          "source": "Kitco",
+          "stamp": "2026-12-15 12:12 AM ET",
+          "value": 42.5
+        },
+        {
+          "source": "BullionVault",
+          "stamp": "2026-12-14 19:24 PT",
+          "value": 42.55
+        },
+        {
+          "source": "StandardBullion",
+          "stamp": "2026-12-15 03:00 UTC",
+          "value": 42.33
+        },
+        {
+          "source": "GoldPrice",
+          "stamp": "2026-12-14 9:31 PM ET",
+          "value": 42.29
+        },
+        {
+          "source": "goldrateshub",
+          "stamp": "2026-12-15 02:28 UTC",
+          "value": 42.25
+        },
+        {
+          "source": "Christchurch Gold (USD leg)",
+          "stamp": "2026-12-15 16:10 NZT",
+          "value": 42.42
+        }
+      ],
+      "band_usd": [
+        42.33,
+        43.19
+      ],
+      "centre_usd": 42.76,
+      "commodity": "silver",
+      "display": "$42.76",
+      "known_wrong_values_never_serve": [
+        57.69,
+        46.02,
+        43.69
+      ],
+      "known_wrong_values_note": "57.69 = old wrong value; 46.02 = wrong live value shown Dec 15; 43.69 = parent-verified Dec 14 truth, now STALE — must never be served as today's price",
+      "name_roman_urdu": "chandi",
+      "note": "Spot moves intraday. The centre is a snapshot at the as-of time, NOT a fixed price: the engine must verify against live market pages at answer time and accept any quote inside the band. The band is valid ONLY on 2026-12-15; on a later day it must be re-centred from fresh sources.",
+      "tolerance_pct": 1.0,
+      "unit": "per troy ounce",
+      "value_usd_per_troy_ounce": 42.4,
+      "notes": "Centre $42.76 (re-centred 15 Dec ~14:55 PKT from 15 fresh live quotes, median: Kitco $42.61, GoldPrice.com $42.96, BullionVault $42.83, StandardBullion $42.81, PeerMetals $42.62, GoldTrack $42.74, GoldRatesHub $42.53, Vylos $42.86, Coinbell $42.98, GoldPrice.dev $42.64, GoldPrice.com $42.76/$42.89; band +-1% = $42.33-$43.19). Known wrong: $57.69, $46.02, $43.69. The old 10:30 PKT centre $42.40 no longer contains the live spot — several quotes now sit above its $42.82 high."
+    }
+  },
+  "prepared_by": "Team C — Deploy C staging lead (prices, 15-16 Dec 2026)",
+  "stale_rule": {
+    "fuels": "OGRA revises fuel prices every ~15 days (announced the evening before the effective date; the next announcement is expected ~29 Dec 2026, effective ~30 Dec — the engine must NOT hard-code that date, it is a planning hint only). A fuel row is STALE the moment a newer OGRA notification is announced. When the table is stale, the engine must NEVER serve the old number as current. Fallback order: (1) fetch the new OGRA notification via the news-first path and serve it with its new effective date; (2) if the fetch fails, give a DATED answer — 'last verified rate: Rs X per litre (effective <date>), new rates not confirmed yet — please check again' — in the user's language; (3) never a bare 'try later', never a guessed number, never yesterday's price as today's.",
+    "general": "A price without an as-of date is a bug, not an answer. Every price reply carries its date (and time for metals). Any value older than its validity window, presented as current, FAILS the battery even if the number was once right.",
+    "metals": "Gold/silver spot moves every minute. A metal row is STALE 24 hours after its as-of time. When stale, the engine must re-verify from live market pages (Kitco / GoldPrice / BullionVault / exchange-rates.org) at answer time; if the live fetch fails, give the last verified quote LABELLED with its as-of time ('last verified $X per ounce, <date + time>') and say a live quote is not available right now — never serve the stale quote as today's."
+  },
+  "status": "STAGING ONLY — ready-to-merge data package for the merge writer (agent 4062fc26). This table is the PINNED source of truth the price path must consult FIRST. It is NOT a KB entry and must NOT be frozen into the KB as a fact — it is a dated, expiring table with an explicit stale rule (see 'stale_rule').",
+  "table": "PakGPT curated price truth table — Deploy C",
+  "update_ownership": {
+    "cadence": "Fuels: on announcement only (no daily churn). Metals: daily re-centre. Table version bumps on every change; the old version is kept for audit, never overwritten in place.",
+    "fuel_update": "On every OGRA announcement (evening before the effective date, roughly every 15 days): the parent verifies the new rates against at least TWO of Dawn / Geo / Samaa / Tribune, then issues a new table version (new file version + effective date) and tells the merge writer to deploy it. Until the new version lands, the stale rule above governs — the engine falls back to the dated answer, it does not keep serving the old rate.",
+    "metal_update": "Gold/silver centres are re-verified by the parent (or a delegated staging agent) each morning from at least THREE live market sources; the band is re-centred and the as-of time updated. The engine's live fetch at answer time is the primary source — the table's metal rows are the verification anchor for batteries, not the answer source.",
+    "never": "The owner (Muzamil) is NEVER asked to update prices himself, and no price is ever pasted into the KB as a frozen fact. If no parent/merge-writer update happens, the stale rule — not a stale number — is what the user sees.",
+    "owner": "The parent agent (orchestrator) owns this table. The merge writer implements the code that READS it; the writer does NOT decide the numbers."
+  },
+  "version": "2026-12-15-v1",
+  "as_of": "2026-12-15 ~14:55 PKT"
+}
