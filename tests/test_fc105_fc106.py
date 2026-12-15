@@ -219,3 +219,22 @@ def test_fc106_api_roman_urdu_features():
     assert "Gaana banana" in reply
     assert "Source:" not in reply
     assert "Serper" not in reply
+
+
+# ---------------------------------------------------------------------------
+# Deploy E-9 — live-battery criteria (2026-12-15)
+# ---------------------------------------------------------------------------
+
+def test_e9_features_text_names_pakgpt():
+    # FC-106 live battery: "PakGPT ki khaas baatein kya hain?" must
+    # be answered with the name in it, in every language.
+    for lang in ("en", "ur-Latn", "ur"):
+        assert "PakGPT" in features_mod.features_text(lang), lang
+
+
+def test_e9_ack_brother_answers_theek():
+    # FC-105 live battery: "OK, no problem brother" must get a warm
+    # Roman Urdu acknowledgement containing "theek".
+    data = _ask("OK, no problem brother")
+    assert data["category"] == "CASUAL_CONVERSATION"
+    assert "theek" in data["answer"].lower(), data["answer"]

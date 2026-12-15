@@ -2557,7 +2557,18 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             # "acha" / "ok" / "theek hai" — a one-word acknowledgement
             # is conversation, never a dead end. (Owner's order
             # 2026-12-13 ~19:51 PKT: EVERY input gets a reply.)
-            text = _pool_text("acknowledge", lang, history) or phrases.dont_know(lang)
+            # Deploy E-9 (FC-105 live battery): an acknowledgement
+            # carrying the Roman-Urdu address tail ("brother" / "bhai"
+            # / "bro" — the same tail router rule 1d strips) is the
+            # owner's register, so it answers from the ur-Latn pool
+            # ("Theek hai Bhai Jan, koi baat nahi") instead of the
+            # generic English pool. A plain English "OK" keeps the
+            # English pool.
+            _ack_lang = lang
+            if lang == "en" and re.search(
+                    r"\b(brother|bhai|bro)\b", (message or "").lower()):
+                _ack_lang = "ur-Latn"
+            text = _pool_text("acknowledge", _ack_lang, history) or phrases.dont_know(lang)
         elif intent == "nothing":
             # "Kuch bhi nahi" — a conversational close, never the
             # dead-end. (Phone failure 2026-12-14 ~06:05 PKT.)

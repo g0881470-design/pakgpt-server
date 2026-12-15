@@ -142,7 +142,7 @@ def detect_self_features(message: str) -> bool:
 
 _FEATURES = {
     "en": (
-        "Here is what I can do:\n"
+        "Here is what PakGPT can do:\n"
         "• Chat with you in Roman Urdu, English, Urdu, Punjabi, Sindhi, "
         "Pashto, Balochi, Saraiki and more — in your own language.\n"
         "• Voice chat — talk to me and hear my reply.\n"
@@ -160,7 +160,7 @@ _FEATURES = {
         "And it is all free — there is no paid version."
     ),
     "ur-Latn": (
-        "Main ye sab kar sakta hoon:\n"
+        "PakGPT ye sab kar sakta hai:\n"
         "• Roman Urdu, English, Urdu, Punjabi, Sindhi, Pashto, Balochi, "
         "Saraiki aur mazeed zabanon mein baat — aap ki apni zaban mein.\n"
         "• Voice chat — bol kar poochein, jawab sunain.\n"
@@ -178,7 +178,7 @@ _FEATURES = {
         "Aur ye sab free hai — koi paid version nahi."
     ),
     "ur": (
-        "میں یہ سب کر سکتا ہوں:\n"
+        "PakGPT یہ سب کر سکتا ہے:\n"
         "• رومن اردو، انگلش، اردو، پنجابی، سندھی، پشتو، بلوچی، سرائیکی اور مزید زبانوں میں بات — آپ کی اپنی زبان میں۔\n"
         "• وائس چیٹ — بول کر پوچھیں، جواب سنیں۔\n"
         "• گانا بنانا — 5 طرز (غزل، پاپ، فوک، لو فائی، سینیمیٹک)، 30 سیکنڈ کے انسٹرومینٹل ٹریک۔\n"
