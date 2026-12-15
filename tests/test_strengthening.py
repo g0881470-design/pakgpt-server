@@ -181,7 +181,11 @@ def test_genuine_compliment_still_acknowledged():
 GREETING_BY_LANG = {
     "en": "Hello",
     "ur-Latn": "Bhai Jan",
-    "ur": "السلام علیکم",
+    # FC-119 (2026-12-15): the test sends "Hello" — a casual
+    # greeting — so the Urdu-script reply must be the casual
+    # "ہیلو! ...", never the salaam "السلام علیکم" the old marker
+    # expected. The marker proves the reply is in Urdu script.
+    "ur": "ہیلو",
     "pa-Latn": "Sat Sri Akal",
     "sd-Latn": "Assalam-o-Alaikum",
     "ps-Latn": "Assalam-o-Alaikum",

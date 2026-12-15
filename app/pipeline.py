@@ -1586,21 +1586,24 @@ def _news_list_retrieval(items: list, lang: str, effective: str):
         # question back is appended for every news reply (a
         # conversation must not stall).
         ask_back = "Batao, kis khabar ke baare mein aur jaanna hai?"
-        greet = "Walaikum Assalam Bhai Jan! "
     elif lang == "ur":
         lines = [f"تازہ خبریں ({items[0]['published']}):"]
         lines += [f"- {it['title']} ({_src(it['source'])}, {it['published']})"
                   for it in items[:3]]
         lines.append("یہ سرخیوں سے ہے — پوری تصدیق کے لیے ذرائع دیکھیں۔")
         ask_back = "بتاؤ، کس خبر کے بارے میں اور جاننا ہے؟"
-        greet = "وعلیکم السلام بھائی جان! "
     else:
         lines = [f"Latest headlines ({items[0]['published']}):"]
         lines += [f"- {it['title']} ({it['source']}, {it['published']})"
                   for it in items[:3]]
         lines.append("This is from the headlines — check the sources for full confirmation.")
         ask_back = "Tell me, which story would you like to know more about?"
-        greet = "Hello! "
+    # FC-119 (2026-12-15): the greeting prefix MIRRORS the greeting
+    # the user used — "hi bhai, aaj kya naya hai?" gets "Hi Bhai
+    # Jan! ", never "Walaikum Assalam". "Assalam-o-Alaikum Bhai
+    # Jan, aaj kya naya hai?" (Round 4 G-13) still gets
+    # "Walaikum Assalam Bhai Jan! " correctly.
+    greet = phrases.greeting_prefix(phrases.greeting_kind(effective), lang)
     lines.append(ask_back)
     if era:
         lines.insert(0, era)
@@ -1951,7 +1954,15 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                              conversational=True)
         # phrases.greet() matches the input script for Punjabi
         # (Shahmukhi input -> Shahmukhi reply, never Gurmukhi).
+        # FC-119 (2026-12-15): GREETING MIRRORING — the reply
+        # must use the SAME kind of greeting the user used. The
+        # mirrored pool ("greeting_" + greeting_kind) is tried
+        # first, so "hi bhai kaise ho" gets a casual "Hi Bhai
+        # Jan! ..." and NEVER "Assalamualaikum", while
+        # "Assalamualaikum" still gets "Walaikum Assalam ...".
         text = phrases.greet(lang, message) \
+            or _pool_text("greeting_" + phrases.greeting_kind(message),
+                          lang, history) \
             or _pool_text("greeting", lang, history) \
             or phrases.dont_know(lang)
         return Retrieval(text=text, confidence="verified",

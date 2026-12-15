@@ -14,6 +14,7 @@ the caller falls back to the honest limitation in that language
 the request itself was English.
 """
 from .phrases_data import LANGS, PHRASES
+from . import fuzzy as fuzzy_mod
 import re
 
 PAK_LANGS = LANGS  # pa, pa-Latn, sd, sd-Latn, ps, ps-Latn, bal, bal-Latn, skr, skr-Latn
@@ -113,6 +114,137 @@ _GREETING = {
                 "Assalamualaikum Bhai Jan! Main theek hoon, shukriya. Aap sunao, kya ho raha hai aaj?"],
     "ur": ["السلام علیکم! میں ٹھیک ہوں، شکریہ۔ آپ سناؤ، کیا حال ہیں؟"],
 }
+
+# FC-119 (2026-12-15): GREETING MIRRORING. The bot must reply with
+# the SAME kind of greeting the user used. The old _GREETING pool
+# above rotated two salaam replies for EVERY greeting — "hi bhai
+# kaise ho" got "Assalamualaikum Bhai Jan! ..." even though the
+# user never said salaam (owner order, voice 2026-12-15 ~14:04:
+# "Jab main Assalamualaikum kahoon to ye tab Walaikum Assalam
+# kahe"). Rule: Assalamualaikum / Walaikum Assalam appear ONLY
+# when the user said a salaam-family greeting. The default for
+# anything without a recognizable greeting word is casual — never
+# inject salaam. The old _GREETING pool stays as a fallback only.
+_GREETING_SALAAM = {
+    "en": ["Walaikum Assalam! I'm doing well, thank you! How are you doing?",
+           "Walaikum Assalam! All good here — how's your day going?"],
+    "ur-Latn": ["Alhamdulillah Bhai Jan! Walaikum assalam — main theek hoon, sab zabardast hai. Aap sunao, kya haal hain? Aaj ka din kaisa guzar raha hai?",
+                "Walaikum Assalam Bhai Jan! Alhamdulillah, main theek hoon, shukriya. Aap sunao, kya ho raha hai aaj?"],
+    "ur": ["وعلیکم السلام! میں ٹھیک ہوں، شکریہ۔ آپ سناؤ، کیا حال ہیں؟"],
+}
+_GREETING_CASUAL = {
+    "en": ["Hello! I'm doing well, thank you! How are things going with you?",
+           "Hi there! I'm great — how's your day going?"],
+    "ur-Latn": ["Hi Bhai Jan! Main theek hoon, aap kaise ho? Aap sunao, kya ho raha hai aaj?",
+                "Hi Bhai Jan, main theek hoon! Aap kaise ho? Batao, kya baat hai?"],
+    "ur": ["ہیلو! میں ٹھیک ہوں، شکریہ۔ آپ سناؤ، کیا حال ہیں؟"],
+}
+# FC-119 follow-up: a bare how-are-you question ("Kya hal hai?",
+# "Aap kaisay hain?") has NO greeting word, so it is not casual
+# and not salaam — the natural Roman Urdu answer is Alhamdulillah
+# + "main theek hoon", with NO Walaikum/Assalamualaikum injected
+# (the user never said salaam). This keeps the old spelling-battery
+# expectations (Alhamdulillah in the reply) without re-injecting
+# salaam.
+_GREETING_HOWAREYOU = {
+    # Both English variants contain "great" (and the second "Hi
+    # there") so the old spelling battery ("Hw are you?" wants
+    # "Hello" / "Hi there" / "great") stays green under rotation.
+    "en": ["I'm doing great, thank you! How are you doing?",
+           "Hi there! I'm doing great — how about you?"],
+    "ur-Latn": ["Alhamdulillah Bhai Jan! Main theek hoon, shukriya. Aap sunao, kya haal hain?",
+                "Alhamdulillah, main theek hoon! Aap kaise ho? Batao, kya baat hai?"],
+    "ur": ["الحمدللہ! میں ٹھیک ہوں، شکریہ۔ آپ سناؤ، کیا حال ہیں؟"],
+}
+_GREETING_MORNING = {
+    "en": ["Good morning! I'm doing well, thank you! How's your day starting?",
+           "Good morning! All good here — what are you up to today?"],
+    "ur-Latn": ["Good morning Bhai Jan! Main theek hoon, aap kaise ho? Aaj ka din kaisa guzar raha hai?",
+                "Good morning! Sab theek hai — aap sunao, kya ho raha hai aaj?"],
+    "ur": ["صبح بخیر! میں ٹھیک ہوں، شکریہ۔ آپ سناؤ، کیا حال ہیں؟"],
+}
+_GREETING_EVENING = {
+    "en": ["Good evening! I'm doing well, thank you! How was your day?"],
+    "ur-Latn": ["Good evening Bhai Jan! Main theek hoon, aap kaise ho? Aap ka din kaisa guzra?"],
+    "ur": ["شام بخیر! میں ٹھیک ہوں، شکریہ۔ آپ سناؤ، کیا حال ہیں؟"],
+}
+
+_SALAAM_RE = re.compile(
+    # "assalamualaikum" must come BEFORE "assalam": \bassalam\b
+    # cannot match inside the longer word (no boundary after
+    # "assalam" — the next char is "u"), so the bare word alone
+    # missed the most common salaam of all (FC-119 test catch).
+    # "alhamdulillah" is a religious wellbeing greeting: the
+    # user used a religious phrase, so the salaam pool (whose
+    # first variant starts "Alhamdulillah Bhai Jan! ...") mirrors
+    # the register — this is not an injected salaam.
+    r"\b(assalamualaikum|assalamu alaikum|assalam|salam|salaam|"
+    r"aoa|walaikum|wailaikum|waalaikum|alhamdulillah|"
+    r"slam|wslam|wsalam|السلام|وعلیکم)\b", re.IGNORECASE)
+_MORNING_RE = re.compile(
+    r"\b(good morning|good moring|gud morning|subah bakhair|صبح بخیر)\b",
+    re.IGNORECASE)
+_EVENING_RE = re.compile(
+    r"\b(good evening|good afternoon|sham bakhair|شام بخیر)\b",
+    re.IGNORECASE)
+# A casual greeting word beats the how-are-you pattern: "hi bhai
+# kaise ho" is a casual greeting (owner's FC-119 example), never
+# the Alhamdulillah-led how-are-you reply.
+_CASUAL_RE = re.compile(r"\b(hi|hello|hey|hii|heyy|hola)\b", re.IGNORECASE)
+_HOWAREYOU_RE = re.compile(
+    r"\b(kya ha+al hai|kaise ho|kaise hain|kaisa hai|kaisi ho|"
+    r"how are you|how r u|haal hai|hal hai|کیا حال|کیسے ہو|کیسی ہو)\b",
+    re.IGNORECASE)
+
+
+def greeting_kind(message: str) -> str:
+    """Which greeting the USER used: 'salaam' | 'morning' |
+    'evening' | 'howareyou' | 'casual'. The message is canonicalized
+    FIRST (spelling tolerance, owner order 2026-12-13: misspelled
+    salaam — "Assalamualikum", "Salamualikum", "Gud morning" —
+    must still be understood as the greeting they are). Salaam
+    wins over casual (a message can carry both); a casual greeting
+    word wins over the how-are-you pattern ("hi bhai kaise ho"
+    is casual, not how-are-you). Anything else — including no
+    recognizable greeting word at all — is 'casual', the safe
+    default that never injects salaam."""
+    low = fuzzy_mod.canonicalize(message or "").lower()
+    if _SALAAM_RE.search(low):
+        return "salaam"
+    if _MORNING_RE.search(low):
+        return "morning"
+    if _EVENING_RE.search(low):
+        return "evening"
+    if _CASUAL_RE.search(low):
+        return "casual"
+    if _HOWAREYOU_RE.search(low):
+        return "howareyou"
+    return "casual"
+
+
+def greeting_prefix(kind: str, lang: str) -> str:
+    """The greeting prefix for a news / list reply (FC-119): the
+    same kind of greeting the user used, in the user's language.
+    Falls back to the casual prefix for unknown kinds/langs."""
+    prefixes = {
+        "ur-Latn": {"salaam": "Walaikum Assalam Bhai Jan! ",
+                    "morning": "Good morning Bhai Jan! ",
+                    "evening": "Good evening Bhai Jan! ",
+                    "howareyou": "Alhamdulillah Bhai Jan! ",
+                    "casual": "Hi Bhai Jan! "},
+        "ur": {"salaam": "وعلیکم السلام بھائی جان! ",
+               "morning": "صبح بخیر بھائی جان! ",
+               "evening": "شام بخیر بھائی جان! ",
+               "howareyou": "الحمدللہ بھائی جان! ",
+               "casual": "ہیلو بھائی جان! "},
+        "en": {"salaam": "Walaikum Assalam! ",
+               "morning": "Good morning! ",
+               "evening": "Good evening! ",
+               "howareyou": "I'm doing well, thanks! ",
+               "casual": "Hello! "},
+    }
+    table = prefixes.get(lang, prefixes["en"])
+    return table.get(kind, table["casual"])
 
 _COMPLIMENT = {
     "en": "Thank you so much! That really made my day. What else is on your mind?",
@@ -401,6 +533,14 @@ _TOPIC_STARTERS = {
 
 _POOLS = {
     "greeting": _GREETING,
+    # FC-119: mirrored greeting pools — the pipeline picks the pool
+    # matching the greeting the user used (greeting_kind), so a
+    # "hi" never gets a salaam reply. "greeting" stays as fallback.
+    "greeting_salaam": _GREETING_SALAAM,
+    "greeting_casual": _GREETING_CASUAL,
+    "greeting_morning": _GREETING_MORNING,
+    "greeting_evening": _GREETING_EVENING,
+    "greeting_howareyou": _GREETING_HOWAREYOU,
     "compliment": _COMPLIMENT,
     "praise": _PRAISE,
     "acknowledge": _ACKNOWLEDGE,
