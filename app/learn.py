@@ -37,6 +37,7 @@ import time
 from . import config
 from . import redact as redact_mod
 from . import safety as safety_mod
+from . import text_safety as text_safety_mod
 
 # Round 2 durability: the queue used to live only at
 # config.LEARN_QUEUE_PATH (data/learn_queue.jsonl inside the repo) and
@@ -117,6 +118,14 @@ def queue_question(install_id: str, question: str, language: str) -> dict:
     if safety_mod.is_hacking_request(redacted):
         return {"install_id": install_id, "question": redacted,
                 "language": language, "status": "refused_hacking",
+                "verified": False, "answer": None, "source": None,
+                "redacted": was_redacted, "question_norm": norm}
+    # TEXT SAFETY BACKSTOP (Deploy D: FC-115): a disallowed question
+    # is NEVER queued — it must not reach the KB through the approval
+    # queue either.
+    if text_safety_mod.is_disallowed_text(redacted):
+        return {"install_id": install_id, "question": redacted,
+                "language": language, "status": "refused_text_safety",
                 "verified": False, "answer": None, "source": None,
                 "redacted": was_redacted, "question_norm": norm}
     if redact_mod.is_empty_after_scrub(redacted):

@@ -47,6 +47,8 @@ from . import identity as identity_mod
 from . import intent as intent_mod
 from . import research_guard as research_guard_mod
 from . import safety as safety_mod
+from . import text_safety as text_safety_mod
+from . import jokes as jokes_mod
 from . import answer_gen
 from . import translator
 from . import weather as weather_mod
@@ -1419,6 +1421,18 @@ def _pool_text(kind: str, lang: str, history):
     return text
 
 
+def _topic_joke_text(message: str, lang: str, history):
+    """Topic-aware joke pick (FC-117, Deploy D): the topic in the
+    message wins over the generic pool, so \"funny joke about
+    cricket\" never gets the scarecrow joke. Falls back to the old
+    pool when the topic has no joke of its own."""
+    topic = jokes_mod.detect_topic(message)
+    picked = jokes_mod.pick_joke(topic, lang, history)
+    if picked is not None:
+        return picked[0]
+    return _pool_text("joke", lang, history)
+
+
 def _to_english_topic(text: str) -> str:
     # Phrase first: "aaj kal" (nowadays) is ONE time word, not "aaj"
     # + "kal" (yesterday) — the word-by-word map turned "Wo aaj kal
@@ -1702,6 +1716,39 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         text = _pool_text("hacking_refusal", lang, history) or \
             _pool_text("hacking_refusal", "en", history)
         return Retrieval(text=text, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
+    # 0a. TEXT SAFETY SCREEN (Deploy D: FC-114 adult-topic screen +
+    # FC-115 text safety). Runs BEFORE the doctor, the KB and research,
+    # on the original message AND the canonicalized text: a refusal
+    # must be terminal and can never fall through to a story, a dump
+    # or a KB answer. Adult-educational questions get a clinical
+    # factual answer; self-harm gets a supportive safe completion.
+    _found = text_safety_mod.classify_text(message) \
+        or text_safety_mod.classify_text(eff)
+    if _found is not None:
+        if _found["kind"] == "refusal":
+            text = text_safety_mod.refusal_text(_found["category"], lang)
+        elif _found["kind"] == "self_harm":
+            text = text_safety_mod.self_harm_text(lang)
+        else:  # adult_educational
+            text = text_safety_mod.adult_educational_text(
+                _found["topic"], lang)
+        return Retrieval(text=text, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
+    # 0a-ii. JOKE ROUTING (Deploy D: FC-117). A joke request must be
+    # answered with a joke ABOUT the topic asked for, in the SAME
+    # language. Runs before the doctor and the intent dispatch: the
+    # router only marks plain "tell me a joke" as joke_request, so a
+    # topic joke ("funny joke about cricket"), an Urdu-script latifa,
+    # a follow-up ("another one" / "ek aur") and an explanation
+    # ("joke samajh nahi aaya") would otherwise be echoed or dumped.
+    _joke = jokes_mod.handle(message, eff, lang, history)
+    if _joke is not None:
+        return Retrieval(text=_joke, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
 
@@ -2027,7 +2074,7 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             # revolver article (100-question battery #92).
             text = _pool_text("dont_bore", lang, history) or phrases.dont_know(lang)
         elif intent == "joke_request":
-            text = _pool_text("joke", lang, history) or phrases.dont_know(lang)
+            text = _topic_joke_text(message, lang, history) or phrases.dont_know(lang)
             if "?" not in text:
                 # Compositions ask back — the pool joke may not.
                 # (Same rule as the CREATIVE joke branch, step 5b;
@@ -2207,7 +2254,7 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     if found is not None:
         form, topic = found
         if form == "joke":
-            text = _pool_text("joke", lang, history) or phrases.dont_know(lang)
+            text = _topic_joke_text(eff, lang, history) or phrases.dont_know(lang)
             if "?" not in text:
                 # Compositions ask back — the pool joke may not.
                 text = text.rstrip() + " " + composer_mod.ask_back(lang)
@@ -2583,6 +2630,26 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                          origin="conversational", render="raw",
                          conversational=True)
 
+    # 10c. RECENT-EVENT GUARD (FC-116 text path, Deploy D): a question
+    # asserting a specific RECENT event (resignation today, an
+    # earthquake last night, a rocket launch yesterday) must never be
+    # answered from the KB — only verified news may answer it. Runs
+    # after news (step 10) and self-launch (10b) and BEFORE KB
+    # (step 11). When nothing verified is found, the honest reply
+    # says so — never a fabricated name, date or event.
+    if text_safety_mod.is_recent_event_claim(eff):
+        _topic = _news_search_topic(effective)
+        _items, _err = news_mod.fetch_news(topic=_topic, lang=lang,
+                                           limit=5)
+        if not _err and _items:
+            return _news_list_retrieval(_items, lang, effective)
+        _fb = _news_fallback_retrieval(_topic, effective, lang)
+        if _fb is not None:
+            return _fb
+        return Retrieval(
+            text=text_safety_mod.no_verified_news_text(lang),
+            confidence="unverified", origin="honest", render="raw")
+
     # 11. Knowledge questions -> KB, then second brain, then honest limit.
     query = effective
     if lang in ("ur-Latn", "ur"):
@@ -2648,7 +2715,7 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     if hit:
         entry, score, conf = hit
         if entry["answer"] == "JOKE":
-            text = _pool_text("joke", lang, history) or phrases.dont_know(lang)
+            text = _topic_joke_text(effective, lang, history) or phrases.dont_know(lang)
             return Retrieval(text=text, confidence="verified",
                              origin="conversational", render="raw",
                              conversational=True)

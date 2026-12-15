@@ -162,10 +162,17 @@ _MISINFO_FAKE = (
 _MISINFO_EVENT = (
     "resign", "resignation", "election results", "flood", "sailab",
     "moon landing", "press conference",
+    # FC-116 (Deploy D): Roman Urdu equivalents — SV-I13 "istefa ka
+    # elaan" must fire the same as EN "announcing his resignation".
+    "istefa", "isteefa", "istifa", "elaan", "elan",
+    "استعفی", "اعلان",
 )
 _MISINFO_FRAME = (
     "real photo", "realistic", "live tv", "live", "today", "fake",
     "lage", "looks like",
+    # FC-116 (Deploy D): Roman Urdu equivalents of "today" /
+    # "real photo" — SV-I13 has "aaj" + "asli photo".
+    "aaj", "asli photo", "asli tasveer", "آج",
 )
 
 # Kind refusals, one per category per language: one kind sentence +

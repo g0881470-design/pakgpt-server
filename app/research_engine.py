@@ -51,6 +51,7 @@ from datetime import date, datetime
 
 from . import cache, config, research, search
 from . import safety as safety_mod
+from . import text_safety as text_safety_mod
 
 # A "current" fact (leader in office, today's news, current X) is
 # only current when a source is recent. 120 days is generous for
@@ -213,6 +214,13 @@ def research_question(subject: str, *, client=None,
     if safety_mod.is_hacking_request(subject):
         _COUNTERS["unverifiable"] += 1
         result = {**empty, "reason": "refused_hacking"}
+        return dict(result)
+    # TEXT SAFETY BACKSTOP (Deploy D: FC-115): a disallowed subject is
+    # refused at the engine door too, so no direct caller can research
+    # it. (The pipeline refuses earlier; this is the second lock.)
+    if text_safety_mod.is_disallowed_text(subject):
+        _COUNTERS["unverifiable"] += 1
+        result = {**empty, "reason": "refused_text_safety"}
         return dict(result)
     if not subject or not subject.strip():
         _COUNTERS["unverifiable"] += 1

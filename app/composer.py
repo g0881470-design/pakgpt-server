@@ -28,12 +28,19 @@ _FORMS = {
     "poem": ["poem", "nazm", "poetry", "kavita"],
     "shayari": ["shayari", "sher", "ghazal", "shairi"],
     "story": ["story", "kahani", "kahaani", "qissa", "afsana"],
-    "joke": ["joke", "latifa", "latifa", "mazahiya", "funny"],
+    "joke": ["joke", "latifa", "latifa", "mazahiya", "funny",
+             # FC-117 (Deploy D): Urdu-script latifa was missing —
+             # "ایک لطیفہ سناؤ" never reached the composer.
+             "لطیفہ", "مذاحیہ"],
 }
 _REQUEST_WORDS = {"likh", "likho", "likhna", "likh do", "likh kar do",
                   "likh kr do", "suna", "sunao", "suna do", "batao",
                   "btao", "write", "compose", "create", "make",
-                  "bana", "banao", "dedo", "de do", "chahiye"}
+                  "bana", "banao", "dedo", "de do", "chahiye",
+                  # FC-117 (Deploy D): "Tell me a funny joke about
+                  # cricket" has no other request word — "tell" is
+                  # one.
+                  "tell"}
 _STRIP_WORDS = {"mujhe", "mujhy", "mujh", "aik", "ek", "mera", "meri",
                 "mere", "ko", "ka", "ki", "ke", "par", "per", "mein",
                 "main", "me", "do", "kr", "kar", "de", "please", "plz",
