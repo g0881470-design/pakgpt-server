@@ -158,6 +158,20 @@ TRANSLATE = {
     "baani": "founder", "baany": "founder",
     "qaumi": "national", "qomi": "national", "qoumi": "national",
     "zaban": "language", "zuban": "language", "zubaan": "language",
+    # FC-111 guards (2026-12-15, live battery): "kahan boli jati
+    # hai" (where is it spoken) questions missed the KB because
+    # "boli"/"jati" never translated — and the mangled generated
+    # triggers containing literal "boli jati is" ("arabic language
+    # where where boli jati is") then stole them: a Sindhi question
+    # answered about Arabic, a most-spoken question about New
+    # Guinea. "boli" -> "spoken" kills those junk matches by
+    # design (the junk triggers no longer share a token) and lets
+    # the clean "where is X spoken" entries win. "jati"/"jata" are
+    # auxiliaries ("is spoken" / "goes") with no lookup value.
+    # "zyada" -> "most": "sab se zyada" is the superlative, and
+    # the canonical "pakistan most spoken language" entry needs it.
+    "boli": "spoken", "bolte": "speak", "jati": "", "jata": "",
+    "zyada": "most",
     "wajood": "founded",
     # GANA-19/20 (2026-12-14): "gaana kaise banta hai" must reach
     # the "how is a song made" KB entry, and "song kya hota hai"

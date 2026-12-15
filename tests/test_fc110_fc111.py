@@ -84,6 +84,25 @@ def test_fc110_111_spelling_variants_translate(text):
     assert "baani" not in topic and "qaumi" not in topic, topic
 
 
+def test_fc111_boli_jati_translate_to_spoken():
+    topic = pipeline_mod._to_english_topic("Sindhi kahan boli jati hai?")
+    assert "spoken" in topic, topic
+    assert "boli" not in topic and "jati" not in topic, topic
+
+
+@pytest.mark.parametrize("text, needle", [
+    ("Punjabi kis mulk mein boli jati hai?", "Punjabi"),
+    ("Pakistan mein sab se zyada kaun si zaban boli jati hai?", "Punjabi"),
+    ("Sindhi kahan boli jati hai?", "Sindhi"),
+    ("Pakistan ki qaumi zaban Urdu hai ya Punjabi?", "Urdu"),
+])
+def test_fc111_language_guards(text, needle):
+    d = _ask(text)
+    assert needle in d["answer"], (text, d["answer"])
+    if needle == "Urdu":
+        assert "14 crore" not in d["answer"], d["answer"]
+
+
 # ---------------------------------------------------------------------------
 # Exact owner wordings, end to end.
 # ---------------------------------------------------------------------------

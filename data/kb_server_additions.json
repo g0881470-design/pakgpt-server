@@ -3969,11 +3969,11 @@
   "answer": "Urdu duniya ki 10 sab se zyada boli jane wali zubanon mein se aik hai — is ke kul taqreeban 23 crore (230 million) bolne wale hain, jin mein taqreeban 7 crore native speakers hain. Urdu Pakistan ki qaumi zuban hai."
  },
  {
-  "trigger": "world in kul kitni zubanein boli jati hain",
+  "trigger": "how many languages are spoken in the world",
   "answer": "Duniya mein taqreeban 7,000 zinda zubanein boli jati hain (Ethnologue ke mutabiq). In mein se aadhi se zyada zubanein sirf chand hazaar log bolte hain aur kai zubanein khatam hone ke khatre mein hain."
  },
  {
-  "trigger": "duniya mein kul kitni zubanein boli jati hain",
+  "trigger": "duniya mein kitni zubanein boli jati hain",
   "answer": "Duniya mein taqreeban 7,000 zinda zubanein boli jati hain (Ethnologue ke mutabiq). In mein se aadhi se zyada zubanein sirf chand hazaar log bolte hain aur kai zubanein khatam hone ke khatre mein hain."
  },
  {
@@ -3985,7 +3985,7 @@
   "answer": "Hindi taqreeban 61 crore log bolte hain, jin mein taqreeban 34.5 crore native speakers hain. Ye Bharat ki sab se zyada boli jane wali zuban hai."
  },
  {
-  "trigger": "arabic language where where boli jati is",
+  "trigger": "where is arabic spoken",
   "answer": "Arabic ko taqreeban 30 crore se zyada log bolte hain aur ye 26 mulkon ki sarkari zuban hai. Quran ki zuban hone ki wajah se ye duniya bhar ke Musalmanon ke liye khaas ahmiyat rakhti hai."
  },
  {
@@ -3993,7 +3993,7 @@
   "answer": "Arabic ko taqreeban 30 crore se zyada log bolte hain aur ye 26 mulkon ki sarkari zuban hai. Quran ki zuban hone ki wajah se ye duniya bhar ke Musalmanon ke liye khaas ahmiyat rakhti hai."
  },
  {
-  "trigger": "french language kin mulkon in boli jati is",
+  "trigger": "where is french spoken",
   "answer": "French taqreeban 30 crore log bolte hain aur ye 29 mulkon ki sarkari zuban hai — France, Canada, Belgium aur Africa ke kai mulkon mein boli jati hai."
  },
  {
@@ -6589,7 +6589,7 @@
   "answer": "New Guinea duniya ka dosra sab se bara jazeera hai — taqreeban 7,85,753 murabba kilometer. Is ka mashriqi hissa Papua New Guinea mulk hai aur maghribi hissa Indonesia ka hai. Yahan duniya ki sab se zyada zabanein boli jati hain."
  },
  {
-  "trigger": "new guinea mein duniya ki sab se zyada zabanein kyun boli jati hain",
+  "trigger": "why are so many languages spoken in new guinea",
   "answer": "New Guinea duniya ka dosra sab se bara jazeera hai — taqreeban 7,85,753 murabba kilometer. Is ka mashriqi hissa Papua New Guinea mulk hai aur maghribi hissa Indonesia ka hai. Yahan duniya ki sab se zyada zabanein boli jati hain."
  },
  {
@@ -7097,7 +7097,7 @@
   "answer": "German duniya mein taqreeban 13 crore 30 lakh log bolte hain. Ye Germany, Austria aur Switzerland ki qomi zuban hai. Ye Latin haroof mein likhi jati hai aur Europe ki sab se zyada boli jaane wali maadri zuban hai."
  },
  {
-  "trigger": "javanese language how many log bolte hain and ye where boli jati is",
+  "trigger": "where is javanese spoken",
   "answer": "Javanese Indonesia mein taqreeban 7 crore log bolte hain. Ye Indonesia ki sab se zyada boli jaane wali maqami zuban hai aur Java jazeere par boli jati hai. Indonesia ki qomi zuban Bahasa Indonesia is se alag hai."
  },
  {
@@ -9756,6 +9756,26 @@
  },
  {
   "trigger": "national language of pakistan",
+  "answer_ur_latn": "Pakistan ki qaumi zaban Urdu hai. English Pakistan ki official zaban hai."
+ },
+ {
+  "trigger": "pakistan most spoken language",
+  "answer": "Punjabi is the most spoken language in Pakistan, mainly in Punjab province. It is also spoken in Indian Punjab.",
+  "answer_ur_latn": "Pakistan mein sab se zyada boli jane wali zaban Punjabi hai, khaas taur par Punjab province mein. Ye Indian Punjab mein bhi boli jati hai."
+ },
+ {
+  "trigger": "where is punjabi spoken",
+  "answer": "Punjabi is spoken in Punjab province in Pakistan and in Indian Punjab.",
+  "answer_ur_latn": "Punjabi Pakistan ke Punjab province aur India ke Punjab mein boli jati hai."
+ },
+ {
+  "trigger": "where is sindhi spoken",
+  "answer": "Sindhi is spoken in Sindh province in Pakistan, and also in parts of India.",
+  "answer_ur_latn": "Sindhi Pakistan ke Sindh province mein boli jati hai, aur India ke kuch hisson mein bhi."
+ },
+ {
+  "trigger": "pakistan ki qaumi zaban urdu hai",
+  "answer": "Urdu is the national language of Pakistan. English is the official language of Pakistan.",
   "answer_ur_latn": "Pakistan ki qaumi zaban Urdu hai. English Pakistan ki official zaban hai."
  }
 ]
