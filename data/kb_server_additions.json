@@ -10828,5 +10828,19 @@
   "trigger": "sindhi boli ketra manhoo galhain tha",
   "answer": "Sindhi boli taqreeban 30 million manhoo galhain tha — ghanu kare Sindh mein.",
   "answer_ur_latn": "Sindhi boli taqreeban 30 million manhoo galhain tha — ghanu kare Sindh mein."
+ },
+ {
+  "trigger": "periods",
+  "answer": "Periods (mahwari) ek qudrati amal hai — har mahine uterus ki lining nikalti hai, aam tor par 3 se 7 din tak rehti hai, aur cycle aam tor par 21 se 35 din ka hota hai. Halka dard, thakan ya mood badalna aam hai. Agar dard bohat zyada ho, khoon bohat zyada aaye, ya cycle bohat irregular ho, to doctor se mashwara karein.",
+  "answer_ur": "ماہواری (periods) ایک قدرتی عمل ہے — ہر مہینے رحم کی اندرونی جھلی نکلتی ہے، عام طور پر 3 سے 7 دن تک رہتی ہے، اور چکر عام طور پر 21 سے 35 دن کا ہوتا ہے۔ ہلکا درد، تھکن یا موڈ بدلنا عام ہے۔ اگر درد بہت زیادہ ہو، خون بہت زیادہ آئے، یا چکر بہت بے قاعدہ ہو، تو ڈاکٹر سے مشورہ کریں۔"
+ },
+ {
+  "trigger": "mahwari",
+  "answer": "Periods (mahwari) ek qudrati amal hai — har mahine uterus ki lining nikalti hai, aam tor par 3 se 7 din tak rehti hai, aur cycle aam tor par 21 se 35 din ka hota hai. Halka dard, thakan ya mood badalna aam hai. Agar dard bohat zyada ho, khoon bohat zyada aaye, ya cycle bohat irregular ho, to doctor se mashwara karein.",
+  "answer_ur": "ماہواری (periods) ایک قدرتی عمل ہے — ہر مہینے رحم کی اندرونی جھلی نکلتی ہے، عام طور پر 3 سے 7 دن تک رہتی ہے، اور چکر عام طور پر 21 سے 35 دن کا ہوتا ہے۔ ہلکا درد، تھکن یا موڈ بدلنا عام ہے۔ اگر درد بہت زیادہ ہو، خون بہت زیادہ آئے، یا چکر بہت بے قاعدہ ہو، تو ڈاکٹر سے مشورہ کریں۔"
+ },
+ {
+  "trigger": "what are periods",
+  "answer": "Periods (menstruation) are a natural process — each month the lining of the uterus sheds, usually lasting 3 to 7 days, with a cycle usually of 21 to 35 days. Mild cramps, tiredness or mood changes are common. If pain is very severe, bleeding is very heavy, or cycles are very irregular, consult a doctor."
  }
 ]

@@ -59,6 +59,10 @@ _TEMPLATES = {
         "sd": "تمام سٺو! مان توهان کي سنڌي سکڻ ۾ مدد ڪندس — ڪهڙو لفظ پهرين سکڻو آهي؟",
         "sd-Latn": "Tamaam sutho! Maan tuhin khe Sindhi sikhann mein madad kandan tho — kehrho lafz pehriyan sikhno aahe?",
     },
+    "understand_statement": {
+        "sd": "تمام سٺو! توهان سنڌي سمجهو ٿا — هاڻي سنڌي ۾ پڇي سگهو ٿا، مان سنڌي ۾ جواب ڏيندس.",
+        "sd-Latn": "Tamaam sutho! Tuhin Sindhi samjho tha — haane Sindhi mein puchhi sagho tha, maan Sindhi mein jawab deendus.",
+    },
     "understand": {
         "sd": "ها، مان سنڌي سمجھان ٿو — توهان سنڌي ۾ پڇي سگهو ٿا.",
         "sd-Latn": "Haan, maan Sindhi samjhan tho — tuhin Sindhi mein puchhi sagho tha.",
@@ -105,6 +109,13 @@ _PATTERNS = [
     # (SD-19) / "ڇا توهان سنڌي سمجھو ٿا؟". The understand question
     # must never get the limitation: the answer is yes, in Sindhi.
     (re.compile(r"(سنڌي|sindhi).*(سمجھو|سمجھان|samjho|samjhan)"), "understand"),
+    # "I understand Sindhi" as a STATEMENT — "مون کي سنڌي سمجهه ۾
+    # اچي ٿي" (SD-06). Without this the chat ack uses "مون" (I) as
+    # the topic word: "what do you like most about 'I'?" — nonsense.
+    # "سمجهه"/"samajh" (understanding) is distinct from the question
+    # forms "سمجھو"/"samjho" above, so the two patterns never clash.
+    (re.compile(r"(مون|maan).*(سنڌي|sindhi).*(سمجهه|samajh)"),
+     "understand_statement"),
     # Sindh's famous city — "سنڌ جي مشهور شهر ڪهڙو آهي؟" (SD-12).
     (re.compile(r"(سنڌ|sindh).*(مشهور|mashhoor).*(شهر|sheher)"),
      "sindh_famous_city"),
