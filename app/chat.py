@@ -974,6 +974,30 @@ _MUSIC = {
     ],
 }
 
+# Genre-confirmed music reply (Critical Intelligence Repair Batch 1,
+# 2026-12-15; owner report 2026-12-15 ~06:49 PKT). The user answered
+# the genre question with a bare genre word ("Lo-fi"). The server
+# cannot return audio through /v1/answer, so the reply confirms the
+# genre AND gives the exact trigger to send ("gaana banao lofi") —
+# the app intercepts that trigger and submits the job. {Genre} is
+# the display name ("Lo-fi"), {genre} the id ("lofi"), {trigger}
+# the full trigger phrase. Never a dead-end, never a claim the song
+# is already being made server-side.
+_MUSIC_GENRE = {
+    "ur-Latn": [
+        "{Genre} — zabardast choice! Gaana banane ke liye '{trigger}' likh kar bhej dein, aap ka {genre} gaana tayyar ho jayega.",
+        "{Genre} gaana — theek hai! '{trigger}' likh kar bhej dein, gaana tayyar ho jayega.",
+    ],
+    "ur": [
+        "{Genre} — زبردست چوائس! گانا بنانے کے لیے '{trigger}' لکھ کر بھیج دیں، آپ کا {genre} گانا تیار ہو جائے گا۔",
+        "{Genre} گانا — ٹھیک ہے! '{trigger}' لکھ کر بھیج دیں، گانا تیار ہو جائے گا۔",
+    ],
+    "en": [
+        "{Genre} — great choice! To make it, send '{trigger}' and your {genre} song will be ready.",
+        "{Genre} song — got it! Send '{trigger}' and your song will be ready.",
+    ],
+}
+
 # Playback note (GANA-15, 2026-12-14): "gaana chalao" — play an
 # EXISTING song. The server cannot play audio through /v1/answer,
 # so the reply says so in the user's language and offers a new
@@ -1219,11 +1243,12 @@ _ECHO_SALIENT = {
 
 
 def compose_chat(message: str, lang: str, history: list | None = None,
-                 kind: str = "chat") -> str:
+                 kind: str = "chat", genre: str = "") -> str:
     """Compose a conversational reply. `kind` selects the special
     intent (dua / link / payment / time / internet_off / source /
     complaint / opinion); otherwise it is a plain chat turn, composed
-    from the turn's topic + keywords + history."""
+    from the turn's topic + keywords + history. `genre` is the live
+    genre id for kind="music_genre" (bare-genre follow-up)."""
     # Deterministic variant seed: the message PLUS the conversation
     # length. A repeated identical message in one session rotates
     # (test_no_canned_loop_repeats: "Just chat" twice must not
@@ -1315,6 +1340,27 @@ def compose_chat(message: str, lang: str, history: list | None = None,
         return _with_echo(dua)
     if kind == "music":
         return _with_echo(_pick(_lang_table(_MUSIC, lang), seed, offset))
+    if kind == "music_genre":
+        # Bare-genre follow-up (Batch 1, 2026-12-15): confirm the
+        # genre and give the exact trigger to send. The display name
+        # is title-cased with the hyphen ("Lo-fi"); the trigger uses
+        # the genre id ("gaana banao lofi"), which the app
+        # intercepts and submits.
+        _disp = {"lofi": "Lo-fi", "ghazal": "Ghazal", "pop": "Pop",
+                 "folk": "Folk", "cinematic": "Cinematic"}.get(
+                     genre or "", (genre or "").title())
+        if lang == "en":
+            _trig = {"lofi": "play a lo-fi song",
+                     "ghazal": "play a ghazal",
+                     "pop": "play a pop song",
+                     "folk": "play a folk song",
+                     "cinematic": "play a cinematic song"}.get(
+                         genre or "", "make a song")
+        else:
+            _trig = "gaana banao " + (genre or "")
+        _tpl = _pick(_lang_table(_MUSIC_GENRE, lang), seed, offset)
+        return _with_echo(_tpl.format(Genre=_disp, genre=genre or "",
+                                      trigger=_trig))
     if kind == "playback":
         return _with_echo(_pick(_lang_table(_PLAYBACK, lang), seed, offset))
     if kind == "video":

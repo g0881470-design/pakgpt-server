@@ -44,6 +44,8 @@ from . import en2ur as en2ur_mod
 from . import prices as prices_mod
 from . import fuzzy as fuzzy_mod
 from . import identity as identity_mod
+from . import intent as intent_mod
+from . import research_guard as research_guard_mod
 from . import safety as safety_mod
 from . import translator
 from . import weather as weather_mod
@@ -307,6 +309,11 @@ class Retrieval:
     # "clear_all" | "confirm_all_pending" | "cancel_all" | None.
     # The server holds no session state; the action is a signal.
     memory_action: str | None = None
+    # Critical Intelligence Repair Batch 1 (2026-12-15): the
+    # ResearchDecision for this request (dict form), when research
+    # was considered — set at step 11b and in _research_first.
+    # The trace (run()) logs it; it is never sent to the client.
+    research_decision: dict | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -1380,22 +1387,35 @@ def _research_first(effective: str, lang: str):
         role, country = leader
         found = research.research_leader(role, country)
         if found:
-            return Retrieval(
+            # R2/R3 decision record (Critical Intelligence Repair
+            # Batch 1): the leader question IS an explicit
+            # current-info ask; the trace shows why research ran.
+            _r = Retrieval(
                 text="", confidence="partial", sources=found["sources"],
                 origin="research_leader", evidence=found["evidence"],
                 claim=found["name"], render="leader",
                 render_data={"name": found["name"], "role": found["role"],
                              "country": found["country"],
                              "since": found["since"]})
+            _r.research_decision = {
+                "allowed": True, "reason": "allowed_explicit_detector",
+                "query": effective, "intent": "direct_question",
+                "subject_source": "current_message"}
+            return _r
     if pop is not None:
         found = research.research_population(pop)
         if found:
-            return Retrieval(
+            _r = Retrieval(
                 text="", confidence="partial", sources=found["sources"],
                 origin="research_population", evidence=found["evidence"],
                 claim=found["amount"], render="population",
                 render_data={"place": found["place"],
                              "amount": found["amount"]})
+            _r.research_decision = {
+                "allowed": True, "reason": "allowed_explicit_detector",
+                "query": effective, "intent": "direct_question",
+                "subject_source": "current_message"}
+            return _r
     return None
 
 
@@ -1513,6 +1533,27 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         return Retrieval(text=recalled, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
+
+    # 0h. INTENT DISPATCH (Critical Intelligence Repair Batch 1,
+    # 2026-12-15). Capability / diagram / coding / clarification
+    # intents are answered here and NEVER reach the KB or research
+    # (RC-1/RC-2: "Can you create a diagram?" used to become a
+    # Tavily dump about Canva). The research engine is not callable
+    # from this step by construction. Only fires when the Intent
+    # Engine decided one of these intents (rule 0i); anything the
+    # router scored falls through to the steps below as before.
+    if intent in ("capability_question", "diagram_request",
+                  "coding_request", "clarification_request"):
+        _idec = getattr(decision, "intent_decision", None)
+        _itopic = getattr(_idec, "topic", "") or decision.topic or ""
+        _islot = getattr(_idec, "missing_slot", "") or ""
+        _iart = getattr(_idec, "artifact", "") or ""
+        _itext = intent_mod.reply(intent, _itopic, _islot, lang,
+                                  artifact=_iart)
+        if _itext is not None:
+            return Retrieval(text=_itext, confidence="verified",
+                             origin="conversational", render="raw",
+                             conversational=True)
 
     # 1. Ambiguous / gibberish -> one short clarification, never a fact.
     # M-16: when stage_context computed a SPECIFIC clarification
@@ -1753,8 +1794,30 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             if msg_lang not in ("ur-Latn", "ur", "en", "pa", "pa-Latn",
                                 "sd", "ps", "bal", "skr", "bn", "hi"):
                 msg_lang = lang
-            text = chat_mod.compose_chat(eff, msg_lang, history,
-                                         kind="music")
+            if decision.topic in ("ghazal", "pop", "folk", "lofi",
+                                  "cinematic"):
+                # Bare-genre follow-up (Critical Intelligence Repair
+                # Batch 1, 2026-12-15; owner report ~06:49 PKT):
+                # "Lo-fi" answering the genre question confirms the
+                # genre and gives the exact trigger to send — never
+                # a dead-end. The genre word itself carries no
+                # language, so answer in the language the genre
+                # question was asked in (history), else the hint.
+                for _turn in reversed(history or []):
+                    if _turn.get("role") == "assistant":
+                        _hl = language.detect_language(
+                            _turn.get("text", ""))
+                        if _hl in ("ur-Latn", "ur", "en", "pa",
+                                   "pa-Latn", "sd", "ps", "bal", "skr",
+                                   "bn", "hi"):
+                            msg_lang = _hl
+                        break
+                text = chat_mod.compose_chat(
+                    eff, msg_lang, history, kind="music_genre",
+                    genre=decision.topic)
+            else:
+                text = chat_mod.compose_chat(eff, msg_lang, history,
+                                             kind="music")
         elif intent == "playback":
             # "gaana chalao" (GANA-15): play an EXISTING song — a
             # playback note, never a music-generation job.
@@ -2368,16 +2431,35 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # never a guess, never one side of a disagreement. The free
     # search chain runs the owner's order: Tavily -> Serper ->
     # DuckDuckGo -> Wikipedia -> direct page fetch.
+    # RESEARCH GATE (Critical Intelligence Repair Batch 1,
+    # 2026-12-15): no research without a valid ResearchDecision.
+    # Capability / creative / casual intents are denied here by
+    # construction — they never reach this branch, and the gate is
+    # the second lock. A denied request falls through to the honest
+    # limitation below; it never reaches the cache.
+    _rdec_record = None
     if category in ("GENERAL_KNOWLEDGE", "EDUCATIONAL", "TECHNICAL",
                     "HISTORICAL", "CURRENT_AFFAIRS", "ANALYTICAL") \
             or intent == "question":
-        subject = research.extract_subject(effective)
-        if subject:
+        _rdec = research_guard_mod.decide_research(
+            intent=intent, category=category, message=message,
+            effective=effective, kb_missed=True,
+            history_resolved=(repeat_topic is not None
+                              or decision.category == "FOLLOW_UP"))
+        _rdec_record = {"allowed": _rdec.allowed,
+                        "reason": _rdec.reason,
+                        "query": _rdec.query, "intent": _rdec.intent,
+                        "subject_source": _rdec.subject_source}
+        if _rdec.allowed:
             result = research_engine.research_question(
-                subject, current=(category == "CURRENT_AFFAIRS"))
+                _rdec.query, current=(category == "CURRENT_AFFAIRS"))
             if result["status"] == "ok" and result["hit"]:
-                return _research_retrieval(result["hit"], subject,
+                _ret = _research_retrieval(result["hit"], _rdec.query,
                                            effective)
+                _ret.research_decision = _rdec_record
+                return _ret
+        # Denied, or allowed but the engine found nothing: fall
+        # through to the honest limitation below (step 12).
 
     # 12. Honest limitation — and the question is QUEUED for learning
     # (the "research" the old template promised, made real: the
@@ -2390,8 +2472,11 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             learn.queue_question(install_id or "server", effective, lang)
         except Exception:
             pass
-    return Retrieval(text=phrases.dont_know(lang), confidence="unverified",
-                     origin="honest", render="raw")
+    _lim = Retrieval(text=phrases.dont_know(lang),
+                     confidence="unverified", origin="honest",
+                     render="raw")
+    _lim.research_decision = _rdec_record
+    return _lim
 
 
 _MEDICINE_WORDS = ("tablet", "capsule", "syrup", "dawai", "dawaai", "dawa",
@@ -2738,6 +2823,20 @@ def run(message: str, lang: str, history: list, category_hint=None,
                 break
     # Stage 6 — Response Generator (provisional; stage 7 may replace it).
     out = stage_response(text, retrieval, decision, "passed", gap)
+    # Trace (Critical Intelligence Repair Batch 1, 2026-12-15):
+    # intent + research decision, metadata only (no message text,
+    # no secrets). main.py logs it via meta_log. The "_trace" key
+    # is NOT part of the client contract — main.py builds the HTTP
+    # response from explicit keys only.
+    _idec = getattr(decision, "intent_decision", None)
+    _trace = {
+        "intent": decision.intent,
+        "intent_rule": getattr(_idec, "rule", "") or "",
+        "intent_confidence": getattr(_idec, "confidence", None),
+        "intent_topic": decision.topic or "",
+        "research": getattr(retrieval, "research_decision", None),
+    }
+    out["_trace"] = _trace
     # Stage 7 — Quality Check (the gate).
     passed, failed, gate_gap = quality.check(
         text, question=message, language=lang, category=decision.category,
@@ -2760,5 +2859,6 @@ def run(message: str, lang: str, history: list, category_hint=None,
             "fallback": False,
             "quality_check": "failed:" + failed,
             "language_gap": False,
+            "_trace": _trace,
         }
     return out

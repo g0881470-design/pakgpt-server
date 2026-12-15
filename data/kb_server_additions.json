@@ -9723,5 +9723,15 @@
   "trigger": "everest ki choti par sab se pehle kaun pahuncha tha",
   "answer": "Edmund Hillary and Tenzing Norgay were the first to reach the summit of Mount Everest, on 29 May 1953.",
   "answer_ur_latn": "Mount Everest pehli baar 29 May 1953 ko sar hua tha — Edmund Hillary aur Tenzing Norgay choti par pahunche thay."
+ },
+ {
+  "trigger": "what is an ai model",
+  "answer": "An AI model is a mathematical function trained on data that learns to map inputs to outputs, functioning as a sophisticated pattern-recognition engine. It adjusts internal parameters to make predictions, generate content, or make decisions based on learned patterns from data.",
+  "answer_ur_latn": "AI model aik mathematical function hai jo data par train hota hai aur inputs ko outputs mein badalna seekhta hai. Ye patterns pehchan kar predictions karta hai, content banata hai ya faisle karta hai, data se seekhe hue patterns ki bunyaad par."
+ },
+ {
+  "trigger": "explain what an ai model is",
+  "answer": "An AI model is a mathematical function trained on data that learns to map inputs to outputs, functioning as a sophisticated pattern-recognition engine. It adjusts internal parameters to make predictions, generate content, or make decisions based on learned patterns from data.",
+  "answer_ur_latn": "AI model aik mathematical function hai jo data par train hota hai aur inputs ko outputs mein badalna seekhta hai. Ye patterns pehchan kar predictions karta hai, content banata hai ya faisle karta hai, data se seekhe hue patterns ki bunyaad par."
  }
 ]

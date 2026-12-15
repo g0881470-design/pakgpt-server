@@ -860,6 +860,10 @@ class RouteDecision:
     # stage_retrieval step 1 returns this instead of the generic
     # clarify template.
     clarify_text: str | None = None
+    # Critical Intelligence Repair Batch 1 (2026-12-15): the Intent
+    # Engine's decision when rule 0i decided one (else None). The
+    # pipeline reads it for the step-0g dispatch and the trace.
+    intent_decision: object = None
 
 
 def _norm(text: str) -> str:
@@ -1213,6 +1217,23 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     if not text or _is_gibberish(text):
         return RouteDecision("AMBIGUOUS", "gibberish", 0.9,
                              needs_clarification=True, language=language)
+
+    # 0i. INTENT ENGINE (Critical Intelligence Repair Batch 1,
+    # 2026-12-15). A decided intent overrides scoring: a capability
+    # question must never be scored into GENERAL_KNOWLEDGE (T01
+    # live failure, 2026-12-14). The engine only decides at
+    # confidence >= 0.9 on explicit patterns; anything else returns
+    # None and scoring proceeds as today. The intent is lowercased
+    # into the router's convention ("capability_question", not
+    # "CAPABILITY_QUESTION") so the pipeline's step-0h dispatch
+    # and the research gate's deny list match it.
+    from . import intent as _intent
+    _decided = _intent.detect_intent(text, language, history or [])
+    if _decided is not None:
+        return RouteDecision(_decided.category, _decided.intent.lower(),
+                             _decided.confidence, topic=_decided.topic,
+                             language=language,
+                             intent_decision=_decided)
 
     # 1. NEGATION FIRST (R4). A negated learn-request is a casual
     # acknowledgement, never a roadmap, never a topic.
@@ -1684,9 +1705,16 @@ def route(message: str, language: str, history: list) -> RouteDecision:
 
     # 1e18d. Image request — "image banao" (GANA-18): the image flow
     # (/v1/image) via a Roman Urdu guide (chat kind "image"), never
-    # a dead-end and never the music job flow.
+    # a dead-end and never the music job flow. Widened (Critical
+    # Intelligence Repair Batch 1, 2026-12-15): an English
+    # "Can you create an image?" has no Roman Urdu make-word and
+    # used to fall to GENERAL_KNOWLEDGE -> research (RC-9). The
+    # Intent Engine owns image requests first (rule 0i); this is
+    # defence in depth.
     if _contains(norm, ["image", "tasveer", "photo", "picture"]) > 0 \
-            and _contains(norm, _MUSIC_REQUEST) > 0:
+            and (_contains(norm, _MUSIC_REQUEST) > 0
+                 or _contains(norm, ["create", "make",
+                                     "generate"]) > 0):
         return RouteDecision("CASUAL_CONVERSATION", "image_request", 0.9,
                              language=language)
 

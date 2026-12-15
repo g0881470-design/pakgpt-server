@@ -612,6 +612,13 @@ _DROP_WORDS = {
     "یہ", "وہ", "بھائی", "جان", "بتاؤ", "بتائیں", "سمجھاؤ",
     "دوائی", "ٹیبلٹ", "گروپ", "میں", "سے", "کو", "اور", "بھی",
     "نہیں", "اچھا", "مجھے", "میرا", "میری",
+    # Capability verbs + pronouns can never be a research subject
+    # (Critical Intelligence Repair Batch 1, 2026-12-15 — T01:
+    # "Can you create a diagram?" searched as "you create
+    # diagram"). "can/could/will/would/should/please" were already
+    # in the list above.
+    "you", "your", "create", "creates", "created", "make", "makes",
+    "build", "generate", "draw", "design", "kindly",
 }
 
 _MEDICINE_CLASSES = [

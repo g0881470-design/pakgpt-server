@@ -270,10 +270,18 @@ def answer(req: AnswerRequest, request: Request,
         raise HTTPException(status_code=500, detail="answer_failed")
     latency_ms = int((time.time() - started) * 1000)
     _record_latency(latency_ms)
+    # Trace (Critical Intelligence Repair Batch 1, 2026-12-15):
+    # intent + research decision, metadata only.
+    _tr = out.get("_trace") or {}
+    _rd = _tr.get("research") or {}
     meta_log("answer", f"category={out['category']}",
              f"confidence={out['confidence']}",
              f"quality={out.get('quality_check', '?')}",
              f"language_gap={out.get('language_gap', False)}",
+             f"intent={_tr.get('intent', '?')}",
+             f"intent_rule={_tr.get('intent_rule', '')}",
+             f"research={_rd.get('reason', 'n/a')}",
+             f"research_query={_rd.get('query', '')}",
              f"latency_ms={latency_ms}")
     return {
         "answer": out["answer"],

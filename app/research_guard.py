@@ -1,0 +1,135 @@
+"""Research Decision Gate (Critical Intelligence Repair, Batch 1,
+2026-12-15; owner-approved 2026-12-15 ~06:28 PKT).
+
+Research is a DECISION now, not a silent default. decide_research()
+runs the 5 pre-execution checks (audit RESEARCH_GUARDRAILS.md §3)
+and is called from exactly one place: pipeline step 11b. No other
+code path may call research_engine.research_question for a user
+question. Never raises; a denial is a normal outcome, not an error.
+
+The 5 checks:
+  1. Explicit request? (RESEARCH_REQUEST intent, an explicit marker,
+     or a CURRENT_AFFAIRS/BREAKING_NEWS category.) A bare factual
+     question is only researchable after a KB miss (check 3) — it
+     is *allowed*, not *explicit*; the trace records which.
+  2. Intent allows research at all (hard-deny list).
+  3. The KB must have missed (research is the fallback).
+  4. The question must be factual and researchable (a distinctive
+     subject exists).
+  5. The query is validated against the intent: every content token
+     comes from the current message (or the recorded follow-up
+     resolution), and it shares a content token with the message.
+"""
+import re
+from dataclasses import dataclass
+
+from . import research as _research
+
+# Intents that may NEVER reach research (hard deny — audit §3).
+_DENY_INTENTS = {
+    "capability_question", "diagram_request", "image_request",
+    "coding_request", "creative_request", "greeting", "acknowledge",
+    "interjection", "praise", "compliment", "feelings", "farewell",
+    "doing", "whats_up", "joke_request", "dua_request", "music_request",
+    "video_request", "playback", "link_request", "payment_request",
+    "opinion", "complaint", "source_question", "repeat_request",
+    "negated_learn_request", "clarification_request",
+}
+
+_EXPLICIT_MARKERS = (
+    "search", "latest", "current", "today", "aaj", "taaza", "taza",
+    "news", "khabar", "khabrein", "google", "internet par", "dhoondo",
+)
+
+# A subject that is only a capability verb + a generic noun ("create
+# diagram" with no topic) is not researchable — it is a request for
+# an artifact, not a fact.
+_CAPABILITY_VERBS = {"create", "creates", "created", "make", "makes",
+                     "build", "generate", "draw", "design"}
+_GENERIC_NOUNS = {"diagram", "image", "picture", "photo", "code",
+                  "song", "video", "poem", "story", "chart",
+                  "flowchart", "app", "website"}
+
+
+@dataclass
+class ResearchDecision:
+    allowed: bool
+    reason: str            # e.g. "explicit_news", "kb_miss_factual"
+    query: str = ""        # the exact query to execute ("" if denied)
+    intent: str = ""       # the intent the query was validated against
+    subject_source: str = ""  # "current_message" | "follow_up"
+
+
+def extract_subject_checked(message: str) -> str | None:
+    """research.extract_subject plus the capability-verb + generic-
+    noun rejection. extract_subject already drops the capability
+    verbs, so a creation question leaves only the generic noun
+    ("Can you create a diagram?" -> "diagram"); that is rejected
+    when the ORIGINAL message carries a capability verb. A plain
+    definition ("What is a diagram?") has no capability verb, so
+    its subject survives. Returns None when nothing researchable
+    is left."""
+    subject = _research.extract_subject(message)
+    if not subject:
+        return None
+    tokens = subject.split()
+    msg_tokens = set(re.findall(r"[a-z0-9]+", (message or "").lower()))
+    if (tokens and all(t in _CAPABILITY_VERBS or t in _GENERIC_NOUNS
+                       for t in tokens)
+            and (msg_tokens & _CAPABILITY_VERBS
+                 or any(t in _CAPABILITY_VERBS for t in tokens))):
+        return None
+    return subject
+
+
+def _content_tokens(text: str) -> set:
+    return {w for w in re.findall(r"[a-z0-9]+", (text or "").lower())
+            if len(w) > 1}
+
+
+def decide_research(*, intent: str, category: str, message: str,
+                    effective: str, kb_missed: bool,
+                    history_resolved: bool = False) -> ResearchDecision:
+    """The 5 pre-execution checks. Returns allowed=False unless ALL
+    pass."""
+    intent = intent or ""
+    # Check 2 — intent allows research at all. (Checked before the
+    # explicit-request flag: a denied intent is denied even when the
+    # message carries a news word.)
+    if intent in _DENY_INTENTS:
+        return ResearchDecision(False, "denied_intent:" + intent,
+                                intent=intent)
+    # Check 1 — explicit request for research / current information.
+    low = (message or "").lower()
+    explicit = (intent == "research_request"
+                or any(m in low for m in _EXPLICIT_MARKERS)
+                or category in ("CURRENT_AFFAIRS", "BREAKING_NEWS"))
+    # Check 3 — the KB must have missed.
+    if not kb_missed:
+        return ResearchDecision(False, "denied_kb_hit", intent=intent)
+    # Check 4 — a distinctive, researchable subject. The subject
+    # comes from the CURRENT message (S1); for a recorded follow-up
+    # resolution it comes from the resolved (effective) message, and
+    # the trace records that source.
+    source_text = effective if history_resolved else message
+    subject = extract_subject_checked(source_text)
+    if not subject:
+        return ResearchDecision(False, "denied_no_subject",
+                                intent=intent)
+    # Check 5 — the query is validated against the intent: every
+    # content token comes from the current (or resolved) message,
+    # and it shares at least one content token with that message.
+    q_tokens = _content_tokens(subject)
+    m_tokens = _content_tokens(source_text)
+    if not q_tokens or not (q_tokens & m_tokens):
+        return ResearchDecision(False, "denied_intent_mismatch",
+                                intent=intent)
+    if not q_tokens <= (m_tokens | _content_tokens(message)):
+        return ResearchDecision(False, "denied_intent_mismatch",
+                                intent=intent)
+    return ResearchDecision(
+        True,
+        "allowed_explicit" if explicit else "allowed_kb_miss_factual",
+        query=subject, intent=intent,
+        subject_source=("follow_up" if history_resolved
+                        else "current_message"))
