@@ -123,11 +123,13 @@
  },
  {
   "answer": "Mount Everest is the tallest mountain in the world — 8,849 metres above sea level, on the Nepal–China border.",
-  "trigger": "duniya ka sab se uncha pahar"
+  "trigger": "duniya ka sab se uncha pahar",
+  "answer_ur_latn": "Mount Everest duniya ka sab se uncha pahar hai, jo 8,849 meter uncha hai aur Nepal aur China ki sarhad par Himalaya mein hai."
  },
  {
   "answer": "Mount Everest is the tallest mountain in the world — 8,849 metres above sea level, on the Nepal–China border.",
-  "trigger": "sab se uncha pahar"
+  "trigger": "sab se uncha pahar",
+  "answer_ur_latn": "Mount Everest duniya ka sab se uncha pahar hai, jo 8,849 meter uncha hai aur Nepal aur China ki sarhad par Himalaya mein hai."
  },
  {
   "answer": "Pakistan's Independence Day is 14 August 1947.",
@@ -9671,5 +9673,55 @@
   "trigger": "pakistan kitne log shehron mein rehte hain",
   "answer": "According to the 2023 Census (Pakistan Bureau of Statistics), 38.82% of Pakistan's population — about 93.88 million people out of 241.49 million — lives in cities. That is up from 36.44% in the 2017 census.",
   "answer_ur_latn": "2023 ki mardum shumari (Pakistan Bureau of Statistics) ke mutabiq Pakistan ki abadi ka 38.82% — 241.49 million mein se takreeban 93.88 million log — shehron mein rehta hai. Ye 2017 ki mardum shumari ke 36.44% se zyada hai."
+ },
+ {
+  "trigger": "pakistan ka sab se uncha pahar",
+  "answer": "K2 (8,611 m) is the highest mountain in Pakistan, in the Karakoram range in Gilgit-Baltistan.",
+  "answer_ur_latn": "K2 Pakistan ka sab se uncha pahar hai, jo 8,611 meter uncha hai aur Gilgit-Baltistan mein Karakoram paharon mein hai."
+ },
+ {
+  "trigger": "duniya ka doosra sab se uncha pahar",
+  "answer": "K2 (8,611 m) is the second-highest mountain in the world, in the Karakoram range in Gilgit-Baltistan, Pakistan.",
+  "answer_ur_latn": "K2 duniya ka doosra sab se uncha pahar hai, jo 8,611 meter uncha hai aur Gilgit-Baltistan mein Karakoram paharon mein hai."
+ },
+ {
+  "trigger": "duniya ka nawan sab se uncha pahar",
+  "answer": "Nanga Parbat (8,126 m) is the ninth-highest mountain in the world, in Gilgit-Baltistan, Pakistan.",
+  "answer_ur_latn": "Nanga Parbat duniya ka nawan sab se uncha pahar hai, jo 8,126 meter uncha hai aur Gilgit-Baltistan mein hai."
+ },
+ {
+  "trigger": "samundar ki teh se duniya ka sab se uncha pahar",
+  "answer": "Mauna Kea is 10,210 metres high measured from its base on the ocean floor — 4,207 metres above sea level.",
+  "answer_ur_latn": "Samundar ki teh se naapa jaye to Mauna Kea duniya ka sab se uncha pahar hai, jo samundar ki teh se 10,210 meter uncha hai — samundar ki satah se 4,207 meter."
+ },
+ {
+  "trigger": "mars par sab se uncha pahar",
+  "answer": "Olympus Mons is a huge shield volcano on Mars — about 22 kilometres high, the tallest volcano in the solar system.",
+  "answer_ur_latn": "Olympus Mons Mars par sab se uncha pahar hai, jo taqreeban 22 kilometer uncha hai — Mars ka sab se bara volcano."
+ },
+ {
+  "trigger": "duniya ka sab se lamba darya",
+  "answer": "The Nile River is about 6,650 kilometres long, making it the longest river in the world, flowing through Africa to the Mediterranean Sea.",
+  "answer_ur_latn": "Nile duniya ka sab se lamba darya hai, jo taqreeban 6,650 kilometer lamba hai aur Africa se behta hua Mediterranean Sea mein girta hai."
+ },
+ {
+  "trigger": "duniya ka sab se bara registan",
+  "answer": "Antarctica is the largest desert in the world, covering about 14.2 million square kilometres — a cold desert covered in ice and snow.",
+  "answer_ur_latn": "Antarctica duniya ka sab se bara registan hai, jo taqreeban 142 lakh marabba kilometer par phaila hua hai. Ye barf se dhaka hua thanda registan hai."
+ },
+ {
+  "trigger": "duniya ka sab se bara garam registan",
+  "answer": "The Sahara is the largest hot desert in the world, covering about 9.2 million square kilometres across North Africa.",
+  "answer_ur_latn": "Sahara duniya ka sab se bara garam registan hai, jo Shamali Africa mein taqreeban 92 lakh marabba kilometer par phaila hua hai."
+ },
+ {
+  "trigger": "mount everest pehli baar kab sar hua tha",
+  "answer": "Mount Everest was first climbed on 29 May 1953 by Edmund Hillary and Tenzing Norgay.",
+  "answer_ur_latn": "Mount Everest pehli baar 29 May 1953 ko sar hua tha — Edmund Hillary aur Tenzing Norgay choti par pahunche thay."
+ },
+ {
+  "trigger": "everest ki choti par sab se pehle kaun pahuncha tha",
+  "answer": "Edmund Hillary and Tenzing Norgay were the first to reach the summit of Mount Everest, on 29 May 1953.",
+  "answer_ur_latn": "Mount Everest pehli baar 29 May 1953 ko sar hua tha — Edmund Hillary aur Tenzing Norgay choti par pahunche thay."
  }
 ]
