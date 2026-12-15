@@ -39,6 +39,31 @@ from . import kb
 _TOKEN_CACHE: dict = {}
 
 
+_TRIGGER_PHRASES = None
+
+
+def _trigger_phrases() -> set:
+    """2-3 word phrases that occur as a unit in a KB trigger or
+    answer ("new delhi", "sri lanka", "babar azam"). A capitalised
+    2-word match whose phrase is NOT in this set is two entities
+    fused by adjacency ("Hunza Gilgit"), not one name. Cached per
+    process (same list object as kb.load_kb)."""
+    global _TRIGGER_PHRASES
+    if _TRIGGER_PHRASES is not None:
+        return _TRIGGER_PHRASES
+    from . import kb as _kb
+    phrases: set = set()
+    for entry in _kb.load_kb():
+        for text in (entry.get("trigger", ""),
+                     entry.get("answer", "")):
+            words = re.findall(r"[a-z]+", text.lower())
+            for n in (2, 3):
+                for i in range(len(words) - n + 1):
+                    phrases.add(" ".join(words[i:i + n]))
+    _TRIGGER_PHRASES = phrases
+    return phrases
+
+
 def _entity_token_sets():
     """(kb_tokens, person_tokens, place_tokens, city_tokens).
 
@@ -103,10 +128,24 @@ def _entity_token_sets():
 
 _REFERENCE_RE = re.compile(
     r"\b(its|his|her|their|him|them|uska|uski|iska|iski|us ka|us ke|"
-    r"us ki|is ki|is ka|is ke|"
-    r"yeh|wo|that|this|it|wahan|wahaan|"
-    r"us(?= (?:sheher|shehar|shahar|aadmi|aurat|kitab|film|"
-    r"gaana|jagah|cheez|kaam|baat|banda|larka|larki|dost)))\b",
+    r"us ki|is ki|is ka|is ke|usko|isko|"
+    # "woh" (he/that) — the plain "wo" alternative never matched
+    # it, so "woh kab bana tha?" never resolved (TSB-04, live
+    # 2026-12-15). "uss"/"iss" are the emphatic forms.
+    r"yeh|wo|woh|uss|iss|that|this|it|wahan|wahaan|"
+    # Bare "us" before a postposition or a noun ("us safar",
+    # "us final", "us train", "us ne", "us mein") — the old
+    # lookahead only covered a short noun list, so "us mein kaun
+    # si machhliyan" (FU-15), "us ne woh century" (LH-02),
+    # "us safar mein" (LH-04), "us final mein" (LH-05) and
+    # "us ko" (LH-07) never matched the pronoun at all. The
+    # lookahead keeps it from matching English "tell us" — "us"
+    # followed by a Roman Urdu postposition/noun never occurs in
+    # English.
+    r"us(?= (?:ko|ka|ki|ke|se|ne|mein|par|tak|sheher|shehar|shahar|"
+    r"aadmi|aurat|kitab|film|gaana|jagah|cheez|kaam|baat|banda|"
+    r"larka|larki|dost|safar|final|train|waqt|din|saal|match|"
+    r"school|ghar|mulk)))\b",
     re.IGNORECASE)
 
 _QUESTION_WORDS = re.compile(
@@ -208,7 +247,31 @@ _NOT_ENTITIES = {"tell", "what", "when", "where", "which", "how", "why",
                  "this", "that", "there", "here", "give", "show", "about",
                  "with", "because", "hello", "hi", "hey", "salam",
                  "assalam", "walaikum", "good", "morning", "evening",
-                 "afternoon"}
+                 "afternoon",
+                 # Possessives / generic nouns (Batch 1b): a pronoun
+                 # resolves to a NAMED entity, never to the user's
+                 # possessive ("Mera") or a generic noun ("Duniya").
+                 "mera", "meri", "mere", "tera", "teri", "tere",
+                 "hamara", "hamari", "tumhara", "tumhari",
+                 "beta", "beti", "bhai", "behen", "ami", "abu",
+                 "dost", "banda", "larka", "larki", "aadmi",
+                 "aurat", "bacha", "bache",
+                 "duniya", "world", "samandar", "ocean", "jahan",
+                 "mulk", "zameen", "cheez", "baat", "kaam",
+                 "jagah", "log", "waqt", "din", "saal",
+                 "kal", "aaj", "ab", "phir", "pehle", "baad",
+                 # Question words + adjectives (Batch 1b): a
+                 # lowercase scan over a user turn returned "Kitna"
+                 # for "us" (FU-15) and "School" for "us" (LH-07).
+                 # A question word or an adjective is never a
+                 # referent.
+                 "kitna", "kitni", "kitne", "kaun", "kya", "kia",
+                 "kab", "kahan", "kaisa", "kaisi", "kaise",
+                 "kyun", "kyon", "kis", "kisko", "kisne",
+                 "bara", "bari", "bade", "chhota", "chhoti",
+                 "chhote", "acha", "achi", "ache", "bura", "buri",
+                 "zyada", "kam", "naya", "nayi", "purana",
+                 "purani", "jaane", "jaana", "aana", "jana"}
 
 _MULTI_RE = re.compile(
     r"\b([A-Z][a-z]+-e-[A-Z][a-z]+)\b"
@@ -239,6 +302,9 @@ def _history_candidates(message: str, history: list) -> list:
     for turn in ordered:
         text = turn.get("text", "")
         _is_user_turn = turn.get("role") == "user"
+        # Words consumed by a split phrase in THIS turn ("Gilgit"
+        # in "Hunza Gilgit") are not separate candidates here.
+        _consumed: set = set()
 
         def _fits_user(words: list) -> bool:
             # The USER defines the topic: a candidate in the user's
@@ -286,6 +352,31 @@ def _history_candidates(message: str, history: list) -> list:
                         found.append(" ".join(
                             w.capitalize() for w in words[:2]))
                     continue
+            # A 2-word match that is really TWO entities ("Hunza
+            # Gilgit" in "Hunza Gilgit-Baltistan mein hai") is not
+            # one name: both words are known entities on their own
+            # and the phrase never occurs as a unit in the KB
+            # (LH-06, live 2026-12-15 — "Hunza Gilgit" matched no
+            # entry and the follow-up dead-ended). A true 2-word
+            # name ("New Delhi", "Sri Lanka", "Babar Azam") DOES
+            # occur as a unit in a KB trigger or answer, so it
+            # stays whole. Only the FIRST word is the referent
+            # ("Hunza" is the place, "Gilgit-Baltistan" the
+            # region) — the second word is consumed for this turn,
+            # so the single-word scans do not count it as a second
+            # candidate ("Hunza ya Gilgit?" would be a false
+            # ambiguity).
+            if len(words) == 2 and low not in _trigger_phrases():
+                _both_known = all(
+                    w in person_tokens or w in place_tokens
+                    or w in city_tokens or w in kb_tokens
+                    for w in words)
+                if _both_known and _fits(words[:1]):
+                    if words[0] not in seen:
+                        seen.add(words[0])
+                        found.append(words[0].capitalize())
+                    _consumed.update(words)
+                    continue
             if not _fits(words):
                 continue
             if low not in seen:
@@ -293,7 +384,8 @@ def _history_candidates(message: str, history: list) -> list:
                 found.append(cand)
         for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
             low = word.lower()
-            if low in _NOT_ENTITIES or low in seen:
+            if low in _NOT_ENTITIES or low in seen \
+                    or low in _consumed:
                 continue
             # A bare first word of an already-found multi-word
             # name ("Babar" inside "Babar Azam") is not a second
@@ -310,7 +402,8 @@ def _history_candidates(message: str, history: list) -> list:
             # ENTITY type (person/place/city) — a generic KB word
             # ("sports", "saman") is not a referent and would
             # inflate the candidate count into false clarifications.
-            if word in _NOT_ENTITIES or word in seen:
+            if word in _NOT_ENTITIES or word in seen \
+                    or word in _consumed:
                 continue
             # A bare word inside an already-found multi-word name
             # ("babar" inside "Babar Azam") is not a second
@@ -442,6 +535,115 @@ def _entity_stack(history: list) -> list:
     return stack
 
 
+def _sub_switch_pronoun(tail: str, entity: str) -> str:
+    """Replace the FIRST pronoun in a switch-back tail with the
+    restored entity, keeping the postposition: "us ko ..." ->
+    "Sheru ko ...", "woh kab ..." -> "Minar-e-Pakistan kab ...".
+    _REFERENCE_RE cannot do this: it never matched "us ko" or
+    "woh" at all (TSB-02/TSB-04, live 2026-12-15), so the tail
+    came back with the bare pronoun and the KB answered about
+    the wrong thing."""
+    def _repl(m):
+        parts = m.group(0).split()
+        return entity + (" " + parts[1] if len(parts) > 1 else "")
+    return _SWITCH_PRONOUN_RE.sub(_repl, tail, count=1)
+
+
+_SWITCH_PRONOUN_RE = re.compile(
+    r"\b(us ko|us ka|us ki|us ke|us se|us ne|us mein|us par|"
+    r"is ko|is ka|is ki|is ke|is se|is ne|is mein|is par|"
+    r"uska|uski|iska|iski|usko|isko|wahan|wahaan|woh|yeh|"
+    r"uss|iss|us|is)\b",
+    re.IGNORECASE)
+
+
+def resolve_same_message_topic(message: str) -> str | None:
+    """The topic named IN the message itself wins over history:
+    "ab Islamabad ke baare mein batao — wahan ka mausam kaisa
+    hai?" -> "Islamabad ka mausam kaisa hai?" (TS-05: the old
+    code resolved "wahan" to Karachi from history — the middle
+    topic — because the same-message entity was never read).
+    Returns the tail with the pronoun replaced, or None when the
+    message carries no same-message topic + pronoun pair."""
+    m = _SAME_MSG_TOPIC_RE.search(message)
+    if not m:
+        return None
+    entity = " ".join(m.group(1).split()).strip(" ,—-")
+    # The lazy match takes everything before the marker, so a
+    # leading particle rides along ("ab Islamabad", "mujhe
+    # Lahore") — drop leading particles, keep the name (which
+    # may be 2-3 words: "United Arab Emirates" stays whole).
+    _lead = {"ab", "mujhe", "to", "phir", "chalo", "aap", "please",
+             "aur", "abhi", "theek"}
+    _parts = entity.split()
+    while len(_parts) > 1 and _parts[0].lower() in _lead:
+        _parts = _parts[1:]
+    entity = " ".join(_parts)
+    if not entity or entity.lower() in (
+            "us", "is", "iss", "yeh", "wo", "woh", "wahan", "wahaan"):
+        return None
+    tail = message[m.end():]
+    tail = _SWITCHBACK_TAIL_SEP.sub(" ", tail, count=1).strip()
+    tail = re.sub(r"^(karte hain|karo|karein|kare|batao|batayen|"
+                  r"bataein)\b[\s,—-]*",
+                  "", tail, flags=re.IGNORECASE).strip()
+    if not tail.strip(" .!?,—-"):
+        return None
+    if not _SWITCH_PRONOUN_RE.search(tail):
+        return None
+    return _sub_switch_pronoun(tail, entity)
+
+
+_SAME_MSG_TOPIC_RE = re.compile(
+    r"\b([A-Za-z][\w\- ]{1,40}?)\s+"
+    r"(ke baare mein|ke bare mein|ki baat)\b",
+    re.IGNORECASE)
+
+
+def recall_taught_word(message: str, history: list,
+                       lang: str = "ur-Latn") -> str | None:
+    """"kal wala lafz kya tha?" — the word taught earlier in this
+    conversation (TSB-05). The history IS the previous day's
+    lesson in the battery's terms: the last assistant turn that
+    taught a word ("Aaj ka lafz hai 'honest', is ka matlab hai
+    'imaandar'."). Returns the recall reply, or None when the
+    message is not a taught-word question or no word was taught.
+    The server holds no timestamps, so "kal" here means "the
+    word from the earlier turns", not a calendar day."""
+    if not re.search(r"\b(kal\s+wala|kal\s+ka|aaj\s+ka|kal\s+wali)\s+"
+                     r"(lafz|word)\b", message, re.IGNORECASE):
+        return None
+    for turn in reversed(history or []):
+        if turn.get("role") != "assistant":
+            continue
+        text = turn.get("text", "")
+        m = re.search(
+            r"lafz hai '([^']+)'|word is '([^']+)'|"
+            r"lafz '([^']+)'|word '([^']+)'",
+            text, re.IGNORECASE)
+        if not m:
+            continue
+        word = next((g for g in m.groups() if g), None)
+        if not word:
+            continue
+        mm = re.search(r"matlab hai '([^']+)'|means '([^']+)'|"
+                       r"matlab '([^']+)'", text, re.IGNORECASE)
+        meaning = next((g for g in mm.groups() if g), None) \
+            if mm else None
+        if lang == "ur":
+            base = f"کل والا لفظ '{word}' تھا"
+            return base + (f" — اس کا مطلب ہے '{meaning}'۔"
+                           if meaning else "۔")
+        if lang == "en":
+            base = f"Yesterday's word was '{word}'"
+            return base + (f" — it means '{meaning}'."
+                           if meaning else ".")
+        base = f"Kal wala lafz '{word}' tha"
+        return base + (f" — is ka matlab hai '{meaning}'."
+                       if meaning else ".")
+    return None
+
+
 def detect_switchback(message: str, history: list) -> str | None:
     """M-18: rewrite a switch-back turn into a question about the
     restored topic, or None when this is not a switch-back.
@@ -470,7 +672,7 @@ def detect_switchback(message: str, history: list) -> str | None:
                           "", tail, flags=re.IGNORECASE).strip()
             if tail.strip(" .!?,—-"):
                 # Replace the pronoun in the tail with the entity.
-                tail = _REFERENCE_RE.sub(entity, tail, count=1)
+                tail = _sub_switch_pronoun(tail, entity)
                 return tail
             return f"{entity} ke baare mein batao"
     if _SWITCHBACK_PRONOUN.search(message):
@@ -482,7 +684,7 @@ def detect_switchback(message: str, history: list) -> str | None:
             tail = re.sub(r"^(karte hain|karo|karein|kare)\b[\s,—-]*",
                           "", tail, flags=re.IGNORECASE).strip()
             if tail.strip(" .!?,—-"):
-                tail = _REFERENCE_RE.sub(prev, tail, count=1)
+                tail = _sub_switch_pronoun(tail, prev)
                 return tail
             return f"{prev} ke baare mein batao"
     return None

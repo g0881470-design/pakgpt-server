@@ -390,14 +390,20 @@ def _resolve_followup(message: str, history: list) -> str:
         return message
     pronouns = re.compile(
         r"\b(its|his|her|their|him|them|uska|uski|iska|iski|us ka|us ke|"
-        r"us ki|is ki|is ka|is ke|"
-        r"yeh|wo|that|this|it|wahan|wahaan|"
-        # Bare "us" before a noun ("us sheher ki abadi") — the
-        # pronoun is "us" and the noun is part of the reference
-        # (FL-03 Q48-V2, 2026-12-14). The lookahead keeps it from
+        r"us ki|is ki|is ka|is ke|usko|isko|"
+        r"yeh|wo|woh|uss|iss|that|this|it|wahan|wahaan|"
+        # Bare "us" before a postposition or a noun ("us safar",
+        # "us final", "us ne", "us mein", "us ko") — the old
+        # lookahead only covered a short noun list, so FU-15
+        # ("us mein kaun si machhliyan"), LH-02 ("us ne woh
+        # century"), LH-04 ("us safar mein"), LH-05 ("us final
+        # mein") and LH-07 ("us ko") never matched the pronoun at
+        # all (live 2026-12-15). The lookahead keeps it from
         # matching English "tell us".
-        r"us(?= (?:sheher|shehar|shahar|aadmi|aurat|kitab|film|"
-        r"gaana|jagah|cheez|kaam|baat|banda|larka|larki|dost)))\b",
+        r"us(?= (?:ko|ka|ki|ke|se|ne|mein|par|tak|sheher|shehar|shahar|"
+        r"aadmi|aurat|kitab|film|gaana|jagah|cheez|kaam|baat|banda|"
+        r"larka|larki|dost|safar|final|train|waqt|din|saal|match|"
+        r"school|ghar|mulk)))\b",
         re.IGNORECASE)
     if not pronouns.search(message):
         return message
@@ -406,6 +412,10 @@ def _resolve_followup(message: str, history: list) -> str:
     person_tokens = set()
     place_tokens = set()
     city_tokens = set()
+    # Words from "where is/are X" triggers — place names that are
+    # not capitals (Murree, Hunza): the "wahan" (b) rule needs them
+    # to recognise the user's own place (Batch 1b, 2026-12-15).
+    _where_tokens = set()
     for entry in entries:
         trig = entry["trigger"].lower()
         toks = {w for w in re.findall(r"[a-z]+", trig) if len(w) >= 4}
@@ -414,6 +424,8 @@ def _resolve_followup(message: str, history: list) -> str:
         kb_tokens.update(
             w for w in re.findall(r"[a-z]+", entry["answer"].lower())
             if len(w) >= 4)
+        if trig.startswith(("where is", "where are")):
+            _where_tokens.update(toks)
         if trig.startswith(("who is", "who was")):
             person_tokens.update(toks)
         # Places: capital cities + countries. Kept SEPARATE: "wahan"
@@ -478,7 +490,37 @@ def _resolve_followup(message: str, history: list) -> str:
                      "this", "that", "there", "here", "give", "show", "about",
                      "with", "because", "hello", "hi", "hey", "salam",
                      "assalam", "walaikum", "good", "morning", "evening",
-                     "afternoon"}
+                     "afternoon",
+                     # Possessives / generic nouns (Batch 1b): a
+                     # pronoun must resolve to a NAMED entity, never
+                     # to the user's own possessive ("Mera" in "Mera
+                     # beta Bilal hai" stole "us" from Bilal, LH-07)
+                     # or a generic noun ("Duniya"/"samandar" stole
+                     # "us" from Pacific Ocean, FU-15; "mulk"/"waqt"
+                     # are not referents either).
+                     "mera", "meri", "mere", "tera", "teri", "tere",
+                     "hamara", "hamari", "tumhara", "tumhari",
+                     "uska", "uski", "iska", "iski",
+                     "beta", "beti", "bhai", "behen", "ami", "abu",
+                     "dost", "banda", "larka", "larki", "aadmi",
+                     "aurat", "bacha", "bache",
+                     "duniya", "world", "samandar", "ocean", "jahan",
+                     "mulk", "zameen", "cheez", "baat", "kaam",
+                     "jagah", "log", "waqt", "din", "saal",
+                     "kal", "aaj", "ab", "phir", "pehle", "baad",
+                     # Question words + adjectives (Batch 1b): a
+                     # lowercase scan over a user turn returned
+                     # "Kitna" for "us" (FU-15 — "kitna" is a KB
+                     # word) and "School" for "us" (LH-07). A
+                     # question word or an adjective is never a
+                     # referent.
+                     "kitna", "kitni", "kitne", "kaun", "kya", "kia",
+                     "kab", "kahan", "kaisa", "kaisi", "kaise",
+                     "kyun", "kyon", "kis", "kisko", "kisne",
+                     "bara", "bari", "bade", "chhota", "chhoti",
+                     "chhote", "acha", "achi", "ache", "bura", "buri",
+                     "zyada", "kam", "naya", "nayi", "purana",
+                     "purani", "jaane", "jaana", "aana", "jana"}
     ordered = [t for t in history if t.get("role") == "user"] + \
               [t for t in history if t.get("role") == "assistant"]
     # "wahan" (there) points at the place JUST named — scan most recent
@@ -515,6 +557,19 @@ def _resolve_followup(message: str, history: list) -> str:
         w = word.lower()
         return w not in _NOT_ENTITIES and w in city_tokens
 
+    def _ok_lower(word: str) -> bool:
+        """A LOWERCASE word counts only as a NAMED entity (person/
+        place/city/where-word). The old rule (any KB word) let a
+        generic lowercase word steal the pronoun — "school" for
+        "us" (LH-07), "kitna" for "us" (FU-15). Names are
+        capitalised in Roman Urdu, so a lowercase word that is
+        not a named entity is a common noun, never a referent."""
+        w = word.lower()
+        if not _ok(w):
+            return False
+        return (w in person_tokens or w in place_tokens
+                or w in city_tokens or w in _where_tokens)
+
     # A population question ("us ki population kitni hai?",
     # "wahan kitne log rehte hain?") wants the PLACE just named —
     # and when that place is a capital named in the assistant's
@@ -544,6 +599,52 @@ def _resolve_followup(message: str, history: list) -> str:
                 if _ok_city(word):
                     return _sub_pronoun(pronouns, message, word)
 
+    # "us <noun>" typing (Batch 1b, 2026-12-15): the noun after
+    # "us"/"is" says WHAT the pronoun refers to. "us final" is the
+    # EVENT (the World Cup), not the captain named beside it
+    # (LH-05: "us final" resolved to Imran Khan); "us safar" is
+    # the JOURNEY (LH-04). Runs before the generic entity scan,
+    # which has no notion of the noun.
+    _ref_m = re.search(
+        r"\b(?:us|is)\s+(?:(?:ko|ka|ki|ke|se|ne|mein|par|tak)\s+)?"
+        r"([a-z]{3,})", message, re.IGNORECASE)
+    _ref_noun = _ref_m.group(1).lower() if _ref_m else ""
+    if _ref_noun in ("final", "match"):
+        for _turn in reversed(history):
+            _t = _turn.get("text", "")
+            # The year and "World Cup" need not be adjacent
+            # ("1992 mein World Cup jeeta tha" — the old regex
+            # wanted "1992 World Cup" and fell through to the bare
+            # "World Cup", which matched the 1950 football final,
+            # LH-05).
+            _ym = re.search(r"\b((?:19|20)\d{2})\b", _t)
+            if _ym and re.search(r"\bworld cup\b", _t, re.IGNORECASE):
+                return _sub_pronoun(
+                    pronouns, message,
+                    f"{_ym.group(1)} World Cup")
+            if re.search(r"\bcricket\s+world cup\b", _t, re.IGNORECASE):
+                return _sub_pronoun(pronouns, message,
+                                    "Cricket World Cup")
+            if re.search(r"\bworld cup\b", _t, re.IGNORECASE):
+                return _sub_pronoun(pronouns, message, "World Cup")
+    if _ref_noun == "safar":
+        for _turn in reversed(history):
+            _t = _turn.get("text", "")
+            _jm = re.search(
+                r"\b([A-Z][a-z]{3,})\s+se\s+([A-Z][a-z]{3,})\s+"
+                r"(train|bus|car|jahaz|plane|flight)\b", _t)
+            if _jm:
+                return _sub_pronoun(
+                    pronouns, message,
+                    f"{_jm.group(1)} se {_jm.group(2)} "
+                    f"{_jm.group(3)}")
+            _jm = re.search(
+                r"\b([A-Z][a-z]{3,})\s+se\s+([A-Z][a-z]{3,})\b", _t)
+            if _jm:
+                return _sub_pronoun(
+                    pronouns, message,
+                    f"{_jm.group(1)} se {_jm.group(2)}")
+
     # Multi-word entities (FC-046, 2026-12-14): a pronoun must resolve
     # to the FULL name — "Wo" after "Imran Khan kaun hai?" is "Imran
     # Khan", never the bare first word "Imran" (which matches no KB
@@ -565,6 +666,7 @@ def _resolve_followup(message: str, history: list) -> str:
     _multi_re = re.compile(
         r"\b([A-Z][a-z]+-e-[A-Z][a-z]+)\b"
         r"|\b([A-Z][a-z]{2,}(?: [A-Z][a-z]{2,}){1,2})\b")
+    _phrases = memory_mod._trigger_phrases()
     for turn in ordered:
         text = turn.get("text", "")
         _is_user_turn = turn.get("role") == "user"
@@ -583,6 +685,23 @@ def _resolve_followup(message: str, history: list) -> str:
                 w in kb_tokens for w in words)
             if not (_named or _user_topic):
                 continue
+            # A 2-word match that is really TWO entities ("Hunza
+            # Gilgit" in "Hunza Gilgit-Baltistan mein hai") is not
+            # one name: the phrase never occurs as a unit in the
+            # KB (LH-06, live 2026-12-15). The first word is the
+            # subject — resolve to it, not the fused pair.
+            if len(words) == 2 and low not in _phrases:
+                _both = all(w in person_tokens or w in place_tokens
+                            or w in city_tokens or w in kb_tokens
+                            for w in words)
+                if _both:
+                    _first = words[0].capitalize()
+                    if not _is_user_turn:
+                        if is_person and words[0] not in person_tokens:
+                            continue
+                        if is_place and words[0] not in place_tokens:
+                            continue
+                    return _sub_pronoun(pronouns, message, _first)
             # The person/place guards apply to ASSISTANT-turn
             # candidates only: a user-turn candidate is the topic the
             # user named, so it is trusted as-is.
@@ -595,7 +714,103 @@ def _resolve_followup(message: str, history: list) -> str:
                     continue
             return _sub_pronoun(pronouns, message, cand)
 
+    # "wahan" (a): a capital just ESTABLISHED by the assistant is
+    # the topic — the phone-proven case ("Pakistan ka capital kya
+    # hai?" -> "wahan..."). Runs before the user-turn scan, so the
+    # country in the user's question never wins over the city the
+    # assistant just named.
+    if is_place and not leader_q:
+        for turn in reversed(history):
+            if turn.get("role") != "assistant":
+                continue
+            t = turn.get("text", "")
+            cm = re.search(r"\b([A-Z][a-z]{3,}) is the capital of\b", t)
+            if cm and _ok_city(cm.group(1)):
+                return _sub_pronoun(pronouns, message, cm.group(1))
+            cm = re.search(r"\bcapital\s+([A-Z][a-z]{3,})\s+hai\b", t)
+            if cm and _ok_city(cm.group(1)):
+                return _sub_pronoun(pronouns, message, cm.group(1))
+
+    # "wahan" (b): otherwise the USER's own place wins over an
+    # incidental city in the assistant's reply — "Islamabad se
+    # Murree tak..." names Islamabad only as the road's start;
+    # the topic is Murree (LH-01/LH-06, live 2026-12-15). A place
+    # is recognised two ways: a capital/country token, or the
+    # subject of the user's own where-question ("Murree kahan
+    # hai?" — the X in a where-question IS a place by
+    # construction; Murree/Hunza/Quetta have no "where is"
+    # trigger and are not capitals, so the token sets alone
+    # cannot see them).
+    if is_place and not leader_q:
+        for turn in reversed(history):
+            if turn.get("role") != "user":
+                continue
+            t = turn.get("text", "")
+            _where_q = bool(re.search(
+                r"\b(kahan|kidhar|where)\b", t, re.IGNORECASE))
+            for word in re.findall(r"\b([A-Z][a-z]{3,})\b", t):
+                wl = word.lower()
+                if wl in _NOT_ENTITIES:
+                    continue
+                if wl in place_tokens or wl in city_tokens:
+                    return _sub_pronoun(pronouns, message, word)
+                if _where_q and wl in kb_tokens:
+                    return _sub_pronoun(pronouns, message, word)
+
+    def _cap_ok(word: str, mid: bool) -> bool:
+        """A capitalised word is a referent when the KB knows it
+        (_ok) or when it is a mid-sentence name the user/assistant
+        introduced ("Sheru", "Bilal") — a name is a referent even
+        when the KB never heard of it. Sentence-initial capitals
+        are usually just capitalisation ("Mera", "Kal") and need
+        a KB word to count."""
+        if word.lower() in _NOT_ENTITIES:
+            return False
+        if _ok(word):
+            return True
+        return bool(mid)
+
+    # C1: the USER's own turns, most recent first — the user
+    # defines the topic.
+    for turn in reversed(history):
+        if turn.get("role") != "user":
+            continue
+        text = turn.get("text", "")
+        for m in re.finditer(r"\b([A-Z][a-z]{3,})\b", text):
+            word = m.group(1)
+            _mid = m.start() > 0 and text[m.start() - 1] not in ".!?\n"
+            if _cap_ok(word, _mid):
+                return _sub_pronoun(pronouns, message, word)
+        for word in re.findall(r"\b([a-z]{4,})\b", text.lower()):
+            if _ok_lower(word):
+                return _sub_pronoun(pronouns, message, word.capitalize())
+
+    # Pass B: a KNOWN PHRASE ("Pacific Ocean") in an assistant turn
+    # counts for a neutral/place pronoun even though no single word
+    # of it is a person/place token (FU-15). Runs AFTER the
+    # user-turn scan — the user named "Pakistan" beats the
+    # assistant's incidental "South Asia" (test_followup_resolves_
+    # pakistan_economy). Person pronouns skip it (a person phrase
+    # is a person token already).
+    if not is_person:
+        for turn in ordered:
+            text = turn.get("text", "")
+            for m in _multi_re.finditer(text):
+                cand = m.group(1) or m.group(2)
+                low = cand.lower()
+                if low in _MULTI_SKIP or low not in _phrases:
+                    continue
+                words = [w for w in re.findall(r"[a-z]+", low)
+                         if len(w) >= 4]
+                if not words or words[0] in _NOT_ENTITIES:
+                    continue
+                return _sub_pronoun(pronouns, message, cand)
+
+    # C2: assistant turns (single words) + "wahan" phase 1 (the
+    # capital city just named, when neither (a) nor (b) fired).
     for turn in ordered:
+        if turn.get("role") != "assistant":
+            continue
         text = turn.get("text", "")
         # Phase 1 for "wahan": prefer the capital city just named.
         if is_place:
@@ -605,11 +820,13 @@ def _resolve_followup(message: str, history: list) -> str:
             for word in re.findall(r"\b([a-z]{4,})\b", text.lower()):
                 if _ok_city(word):
                     return _sub_pronoun(pronouns, message, word.capitalize())
-        for word in re.findall(r"\b([A-Z][a-z]{3,})\b", text):
-            if _ok(word):
+        for m in re.finditer(r"\b([A-Z][a-z]{3,})\b", text):
+            word = m.group(1)
+            _mid = m.start() > 0 and text[m.start() - 1] not in ".!?\n"
+            if _cap_ok(word, _mid):
                 return _sub_pronoun(pronouns, message, word)
         for word in re.findall(r"\b([a-z]{4,})\b", text.lower()):
-            if _ok(word):
+            if _ok_lower(word):
                 return _sub_pronoun(pronouns, message, word.capitalize())
     # "wahan" with no place found: fall back to any entity (a city is
     # usually the topic even when the KB has no capital entry for it).
@@ -648,6 +865,15 @@ def stage_context(message: str, decision, history: list,
         decision.confidence = _new.confidence
         decision.entities = _new.entities
         return switched, None
+    # M-14 same-message topic (MEM-FIX Batch 1b, 2026-12-15):
+    # the topic named IN this message wins over history — "ab
+    # Islamabad ke baare mein batao — wahan ka mausam kaisa hai?"
+    # must resolve "wahan" to Islamabad, not to Karachi from
+    # history (TS-05, live 2026-12-15). Runs after the switch-back
+    # (a "wapas X ki baat" turn is handled there).
+    same = memory_mod.resolve_same_message_topic(message)
+    if same is not None:
+        return same, None
     if decision.intent == "repeat_topic":
         last = _last_user_topic(history)
         if last:
@@ -681,17 +907,32 @@ def stage_context(message: str, decision, history: list,
             if q is not None:
                 decision.clarify_text = q
         return resolved, None
-    # M-16 catch-all: a pronoun question that reached NEITHER the
-    # FOLLOW_UP branch NOR the population branch (a casual-routed
-    # "wahan ka khana kaisa milta hai?", or any dangling pronoun
-    # with NO history at all) still clarifies instead of guessing
-    # or dumping research about the pronoun itself ("us ki abadi
-    # kitni hai?" used to return the Abadi Group company).
-    q = memory_mod.dangling_pronoun_question(
-        message, lang or decision.language, history or [])
-    if q is not None:
-        decision.clarify_text = q
+    # M-14 catch-all (MEM-FIX Batch 1b, 2026-12-15): a pronoun
+    # question the router scored GENERAL_KNOWLEDGE / CASUAL
+    # ("aur wahan sardiyon mein kya hota hai?", "us mein kaun si
+    # machhliyan hoti hain?") must resolve from history EXACTLY
+    # like a FOLLOW_UP — the old code left the bare pronoun in
+    # the effective message, so the KB matched on generic words
+    # ("kya hota hai" -> the stalemate entry, FU-15/LH-01 live)
+    # or the question dead-ended (LH-06) or research dumped
+    # (LH-02/LH-05 live). Resolve first; clarify only when
+    # nothing resolves. Question-shaped messages only — a
+    # statement ("This is good") keeps the old behaviour.
+    if _QUESTION_SHAPE_RE.search(message):
+        resolved = _resolve_followup(message, history or [])
+        if resolved != message:
+            return resolved, None
+        q = memory_mod.dangling_pronoun_question(
+            message, lang or decision.language, history or [])
+        if q is not None:
+            decision.clarify_text = q
     return message, None
+
+
+_QUESTION_SHAPE_RE = re.compile(
+    r"\?|\b(kya|kia|kaun|kab|kahan|kahan|kitna|kitni|kitne|kaisa|"
+    r"kaisi|kaise|kyun|why|what|when|where|who|which|how)\b",
+    re.IGNORECASE)
 
 
 # ---------------------------------------------------------------------------
@@ -917,6 +1158,18 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                          origin="conversational", render="raw",
                          conversational=True,
                          memory_action=deletion["action"])
+
+    # 0d. TAUGHT-WORD RECALL (MEM-FIX Batch 1b, 2026-12-15):
+    # "kal wala lafz kya tha?" asks for the word taught earlier
+    # in THIS conversation (TSB-05) — the answer lives in the
+    # history, not the KB ("Aaj ka lafz hai 'honest'..."), so it
+    # is answered from history before the KB/research can dump
+    # a song article about the phrase.
+    recalled = memory_mod.recall_taught_word(message, history, lang)
+    if recalled is not None:
+        return Retrieval(text=recalled, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
 
     # 1. Ambiguous / gibberish -> one short clarification, never a fact.
     # M-16: when stage_context computed a SPECIFIC clarification
@@ -1236,7 +1489,8 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                 hist_kws = [k for k in
                             chat_mod.extract_keywords(eff, history)
                             if k not in chat_mod.extract_keywords(eff, [])]
-                text = chat_mod._echo_keywords(text, lang, hist_kws)
+                text = chat_mod._echo_keywords(text, lang, hist_kws,
+                                               max_n=1)
         else:
             # Small talk / "just chat" / every real conversation
             # (Round 4 real-conv C1–C20): COMPOSED, not canned.
@@ -1675,6 +1929,27 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         query = _to_english_topic(effective)
     if category == "MULTILINGUAL":
         d = kb.load_dict()
+        # A QUOTED word is the word to translate ("aur 'school'
+        # ko Urdu mein kya kehte hain?" — the old code scanned
+        # words in order, so "aur" (translated to "and", which IS
+        # in the dict) won over 'school' and the reply translated
+        # "and" (LH-09, live 2026-12-15). Quoted words win in
+        # both directions before the word-order scan.
+        _quoted = re.findall(r"'([^']+)'", effective)
+        _quoted += re.findall(r"'([^']+)'", query)
+        for word in _quoted:
+            _w = word.lower().strip()
+            if _w in d:
+                return Retrieval(text="", confidence="verified",
+                                 origin="dictionary", render="dict",
+                                 render_data={"word": _w,
+                                              "meaning": d[_w]})
+            for key, val in d.items():
+                if val.lower() == _w:
+                    return Retrieval(text="", confidence="verified",
+                                     origin="dictionary", render="dict",
+                                     render_data={"word": key,
+                                                  "meaning": _w})
         for word in re.findall(r"[a-z]+", query.lower()):
             if word in d:
                 return Retrieval(text="", confidence="verified",

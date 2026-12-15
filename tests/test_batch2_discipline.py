@@ -205,10 +205,15 @@ def test_echo_filler_words_never_echo():
 
 
 def test_echo_salient_topic_echoes():
+    # Batch 1b (2026-12-15): the echo template changed from the
+    # stapled fragment "... ki baat yaad rahegi." to one natural
+    # sentence "Aur haan, {kw} wali baat bhi yaad hai." — the
+    # behaviour (salient topic echoed) is unchanged; only the
+    # wording moved.
     reply = chat_mod._echo_keywords("Batao, aur kya baat hai?",
                                     "ur-Latn", ["gym"],
                                     salient_only=True)
-    assert "gym" in reply and "yaad rahegi" in reply
+    assert "gym" in reply and "yaad hai" in reply
 
 
 def test_dua_names_purpose_without_echo():

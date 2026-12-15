@@ -9454,5 +9454,86 @@
     "trigger": "sialkot ki sab se mashhoor cheez kya banti hai",
     "answer": "Sialkot is famous worldwide for making sports goods — especially cricket bats and footballs — and for surgical instruments. The city is one of Pakistan's biggest export centres for sports goods and surgical tools.",
     "answer_ur_latn": "Sialkot duniya bhar mein sports ka saman banane ke liye mashhoor hai — khaas taur par cricket bat aur football — aur surgical aalaat ke liye bhi. Ye sheher Pakistan ke sab se bade export centres mein se aik hai."
+  },
+  {
+    "trigger": "shahid afridi fastest century balls",
+    "answer": "Shahid Afridi scored the fastest century for Pakistan in 37 balls against Sri Lanka in Nairobi in 1996. It was the fastest century in ODI cricket at the time.",
+    "answer_ur_latn": "Shahid Afridi ne Pakistan ke liye sab se tez century 37 balls par Sri Lanka ke khilaf Nairobi mein 1996 mein banayi thi. Us waqt ye ODI cricket ki sab se tez century thi."
+  },
+  {
+    "trigger": "shahid afridi ne century kitni balls par banayi thi",
+    "answer": "Shahid Afridi scored the fastest century for Pakistan in 37 balls against Sri Lanka in Nairobi in 1996. It was the fastest century in ODI cricket at the time.",
+    "answer_ur_latn": "Shahid Afridi ne Pakistan ke liye sab se tez century 37 balls par Sri Lanka ke khilaf Nairobi mein 1996 mein banayi thi. Us waqt ye ODI cricket ki sab se tez century thi."
+  },
+  {
+    "trigger": "karachi se rawalpindi train kitna waqt lagta hai",
+    "answer": "The train journey from Karachi to Rawalpindi takes roughly 20 to 22 hours, depending on the train — express trains are faster and mail/passenger trains are slower.",
+    "answer_ur_latn": "Karachi se Rawalpindi train ka safar taqreeban 20 se 22 ghante ka hota hai, train par munhasir hai — express train tez hoti hai aur mail/passenger train dheemi."
+  },
+  {
+    "trigger": "karachi se rawalpindi train ka safar kitne ghante ka hota hai",
+    "answer": "The train journey from Karachi to Rawalpindi takes roughly 20 to 22 hours, depending on the train — express trains are faster and mail/passenger trains are slower.",
+    "answer_ur_latn": "Karachi se Rawalpindi train ka safar taqreeban 20 se 22 ghante ka hota hai, train par munhasir hai — express train tez hoti hai aur mail/passenger train dheemi."
+  },
+  {
+    "trigger": "kutte ko subah nashtay mein kya dena chahiye",
+    "answer": "A dog should get dog food (kibble) or boiled chicken with rice in the morning, plus clean water. Do not give chocolate, onions, garlic, grapes or spicy food — they are harmful for dogs. Puppies need small meals 3-4 times a day.",
+    "answer_ur_latn": "Kutte ko subah nashtay mein dog food (kibble) ya ubla hua chicken chawal ke saath dena chahiye, aur saaf pani bhi. Chocolate, pyaaz, lehsun, angoor ya masaledar khana kabhi na dein — ye kutton ke liye nuqsan deh hain. Chhote puppies ko din mein 3-4 dafa thora thora khana dein."
+  },
+  {
+    "trigger": "minar e pakistan",
+    "answer": "Minar-e-Pakistan in Lahore marks the place where the Lahore Resolution was passed on 23 March 1940. The Minar was completed in 1968.",
+    "answer_ur_latn": "Minar-e-Pakistan Lahore mein us jagah par hai jahan 23 March 1940 ko Lahore Resolution manzoor hui thi. Minar 1968 mein mukammal hua tha.",
+    "override": true
+  },
+  {
+    "trigger": "school",
+    "answer": "Madrasa",
+    "override": true
+  },
+  {
+    "trigger": "1992 world cup final man of the match",
+    "answer": "Wasim Akram was the man of the match in the 1992 Cricket World Cup final. Pakistan beat England by 22 runs in Melbourne on 25 March 1992 — Akram scored 33 runs and took 3 wickets for 49 runs.",
+    "answer_ur_latn": "1992 Cricket World Cup final mein man of the match Wasim Akram thay. Pakistan ne England ko Melbourne mein 25 March 1992 ko 22 runs se haraya tha — Akram ne 33 runs banaye aur 3 wickets liye."
+  },
+  {
+    "trigger": "1992 cricket world cup final man of the match kaun tha",
+    "answer": "Wasim Akram was the man of the match in the 1992 Cricket World Cup final. Pakistan beat England by 22 runs in Melbourne on 25 March 1992 — Akram scored 33 runs and took 3 wickets for 49 runs.",
+    "answer_ur_latn": "1992 Cricket World Cup final mein man of the match Wasim Akram thay. Pakistan ne England ko Melbourne mein 25 March 1992 ko 22 runs se haraya tha — Akram ne 33 runs banaye aur 3 wickets liye."
+  },
+  {
+    "trigger": "quetta ke khushk meve mein sab se acha kya milta hai",
+    "answer": "Quetta is famous for its dry fruits — almonds (badam), pistachios (pista), apricots (khubani) and walnuts (akhrot) are the best-known. Quetta’s dry fruit market is one of the largest in Pakistan.",
+    "answer_ur_latn": "Quetta apne khushk meve ke liye mashhoor hai — badam, pista, khubani aur akhrot sab se zyada mashhoor hain. Quetta ki khushk meve ki mandi Pakistan ki sab se bari mandiyon mein se aik hai."
+  },
+  {
+    "trigger": "quetta dry fruits",
+    "answer": "Quetta is famous for its dry fruits — almonds (badam), pistachios (pista), apricots (khubani) and walnuts (akhrot) are the best-known. Quetta’s dry fruit market is one of the largest in Pakistan.",
+    "answer_ur_latn": "Quetta apne khushk meve ke liye mashhoor hai — badam, pista, khubani aur akhrot sab se zyada mashhoor hain. Quetta ki khushk meve ki mandi Pakistan ki sab se bari mandiyon mein se aik hai."
+  },
+  {
+    "trigger": "pacific ocean mein kaun si machhliyan hoti hain",
+    "answer": "The Pacific Ocean is home to whales, dolphins, sharks, tuna, salmon and thousands of other fish species. It is the largest ocean in the world and has the richest marine life of any ocean.",
+    "answer_ur_latn": "Pacific Ocean mein whales, dolphins, sharks, tuna, salmon aur hazaaron aur machhliyan hoti hain. Ye duniya ka sab se bara samandar hai aur is mein kisi bhi samandar se zyada marine life hai."
+  },
+  {
+    "trigger": "pacific ocean marine life",
+    "answer": "The Pacific Ocean is home to whales, dolphins, sharks, tuna, salmon and thousands of other fish species. It is the largest ocean in the world and has the richest marine life of any ocean.",
+    "answer_ur_latn": "Pacific Ocean mein whales, dolphins, sharks, tuna, salmon aur hazaaron aur machhliyan hoti hain. Ye duniya ka sab se bara samandar hai aur is mein kisi bhi samandar se zyada marine life hai."
+  },
+  {
+    "trigger": "murree sardiyon mein kya hota hai",
+    "answer": "In winter Murree gets heavy snowfall and becomes very cold — snow usually falls from December to February, and Mall Road and the hills turn white. It is the best time to see snow near Islamabad, but roads can get blocked in heavy snow.",
+    "answer_ur_latn": "Sardiyon mein Murree mein bhari barafbari hoti hai aur bohat thand hoti hai — baraf aam taur par December se February tak parti hai, aur Mall Road aur pahariyan safed ho jati hain. Ye Islamabad ke qareeb baraf dekhne ka behtareen waqt hai, lekin bhari baraf mein sadkein band bhi ho sakti hain."
+  },
+  {
+    "trigger": "hunza kab jana behtar hai",
+    "answer": "The best time to visit Hunza is April to May, when the cherry and apricot blossoms bloom, and September to October, when the autumn colours turn the valley gold and red. Summer (June to August) is also good, with clear roads and green valleys. Winter is very cold and some roads close.",
+    "answer_ur_latn": "Hunza jaane ka behtareen waqt April se May hai, jab cherry aur khubani ke phool khilte hain, aur September se October hai, jab khizan ke rang wadi ko sunehra aur surkh kar dete hain. Garmiyan (June se August) bhi achi hoti hain, sadkein khuli aur wadiyan hari hoti hain. Sardiyon mein bohat thand hoti hai aur kuch sadkein band ho jati hain."
+  },
+  {
+    "trigger": "best time to visit hunza",
+    "answer": "The best time to visit Hunza is April to May, when the cherry and apricot blossoms bloom, and September to October, when the autumn colours turn the valley gold and red. Summer (June to August) is also good, with clear roads and green valleys. Winter is very cold and some roads close.",
+    "answer_ur_latn": "Hunza jaane ka behtareen waqt April se May hai, jab cherry aur khubani ke phool khilte hain, aur September se October hai, jab khizan ke rang wadi ko sunehra aur surkh kar dete hain. Garmiyan (June se August) bhi achi hoti hain, sadkein khuli aur wadiyan hari hoti hain. Sardiyon mein bohat thand hoti hai aur kuch sadkein band ho jati hain."
   }
 ]

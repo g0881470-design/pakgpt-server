@@ -884,13 +884,35 @@ _BODY_CLOSE = {
 
 # Memory echo — the proof of remembering: the reply carries the
 # salient noun(s) from history, even when the current turn moved on.
+# FC-051/FC-052 Batch 1b (2026-12-15): ONE natural sentence, not a
+# stapled word list — "match ki baat yaad rahegi. Biryani ki baat
+# yaad rahegi." read as fragments, and on a topic-switch turn ANY
+# mention of the old topic breaks the switch (TS-01: the reply
+# must be only about cricket). The echo is capped at one keyword
+# (max_n=1 at the history call sites) and phrased as a person
+# remembering ("Aur haan, ... bhi yaad hai"), never as a list.
 _ECHO = {
-    "ur-Latn": " {kw} ki baat yaad rahegi.",
-    "ur": " {kw} کی بات یاد رہے گی۔",
-    "en": " I'll remember the {kw}.",
-    "pa": " {kw} دی گل یاد رہوے گی۔",
-    "pa-Latn": " {kw} di gal yaad rahegi.",
+    "ur-Latn": " Aur haan, {kw} wali baat bhi yaad hai.",
+    "ur": " اور ہاں، {kw} والی بات بھی یاد ہے۔",
+    "en": " And yes, I remember the {kw} too.",
+    "pa": " تے ہاں، {kw} والی گل وی یاد اے۔",
+    "pa-Latn": " Te haan, {kw} wali gal vi yaad hai.",
 }
+
+
+def _is_switch_turn(message: str) -> bool:
+    """An explicit topic-switch turn ("ab cricket ki baat karte
+    hain", "wapas Sialkot ki baat", "ab Islamabad ke baare mein
+    batao"): the reply must be ONLY about the new topic, so the
+    history echo is skipped entirely on these turns — the memory
+    is proven when the user switches BACK (TSB), where the reply
+    is about the old topic and its noun is in the body, not the
+    echo. Without this the echo staples the old topic onto a clean
+    switch reply (TS-01, live 2026-12-15)."""
+    return bool(re.search(
+        r"\bwapas\b|\bab\s+\S+.*\b(ki baat|ke baare mein|ke bare mein)\b"
+        r"|\bki baat karte hain\b|\bki baat karein\b",
+        message or "", re.IGNORECASE))
 
 # ---------------------------------------------------------------------------
 # Special intents — fixed replies, one per language, in-language only.
@@ -1123,7 +1145,7 @@ def _lang_table(table: dict, lang: str) -> list:
 
 
 def _echo_keywords(text: str, lang: str, history_kws: list,
-                   salient_only: bool = False) -> str:
+                   salient_only: bool = False, max_n: int = 4) -> str:
     """Append the memory echo for history keywords not already in
     the reply (at most three). This is the proof-of-memory: the reply
     carries the salient nouns from earlier turns. Salience first:
@@ -1143,6 +1165,12 @@ def _echo_keywords(text: str, lang: str, history_kws: list,
     all it is false by definition (there is nothing to remember).
     With salient_only=True only topic nouns echo; when none is
     missing the reply is left alone.
+
+    Batch 1b (2026-12-15): the echo is ONE natural sentence, not a
+    stapled list — max_n caps the keywords (the history echo passes
+    max_n=1: the Round 5 memory gate needs ANY ONE history keyword
+    in the reply, so one natural sentence proves memory without
+    the word-list shape).
     """
     missing = [k for k in history_kws if k.lower() not in text.lower()]
     if not missing:
@@ -1157,9 +1185,9 @@ def _echo_keywords(text: str, lang: str, history_kws: list,
     # is no memory to prove).
     salient = [k for k in missing if k.lower() in _ECHO_SALIENT]
     if salient_only:
-        picked = salient[:4]
+        picked = salient[:max_n]
     else:
-        picked = salient[:4] if salient else missing[:2]
+        picked = salient[:max_n] if salient else missing[:2]
     tpl = _ECHO.get(lang) or _ECHO["ur-Latn"]
     for kw in picked:
         text += tpl.format(kw=kw)
@@ -1254,8 +1282,13 @@ def compose_chat(message: str, lang: str, history: list | None = None,
         # history keywords even when the current turn repeats them
         # — C4T4 "interview"), so the history echo alone carries
         # it, and a first turn gets no echo at all.
+        # Batch 1b: a switch turn gets NO echo at all (the reply
+        # must be only about the new topic), and the history echo
+        # is one natural sentence (max_n=1).
+        if _is_switch_turn(message):
+            return text
         return _echo_keywords(text, lang, hist_kws_echo,
-                              salient_only=True)
+                              salient_only=True, max_n=1)
 
     if kind == "dua":
         dua = _pick(_lang_table(_DUA, lang), seed, offset)
@@ -1352,9 +1385,9 @@ def compose_chat(message: str, lang: str, history: list | None = None,
             if _feel_echo:
                 _text = _echo_keywords(_text, lang, _feel_echo,
                                        salient_only=True)
-            if history:
+            if history and not _is_switch_turn(message):
                 _text = _echo_keywords(_text, lang, hist_kws_echo,
-                                       salient_only=True)
+                                       salient_only=True, max_n=1)
             return _text
 
     if kind == "opinion":
@@ -1384,10 +1417,18 @@ def compose_chat(message: str, lang: str, history: list | None = None,
     # words ("sirf", "tip", "cheeni", "dalni") never echo. The
     # missing-check inside _echo_keywords skips keywords the
     # lead/body already carries.
-    if len(cur_kws) > 1:
+    # Batch 1b: a switch turn skips BOTH echoes — the reply is
+    # only about the new topic (TS-01); the history echo is one
+    # natural sentence (max_n=1). ONE echo per reply: when the
+    # current-turn echo fires, the history echo is skipped — two
+    # memory sentences from two sources ("ghar wali baat... beta
+    # wali baat...", LH-07) read as a word list, not memory.
+    _switch = _is_switch_turn(message)
+    _before_echo = text
+    if len(cur_kws) > 1 and not _switch:
         text = _echo_keywords(text, lang, _cur_echo, salient_only=True)
     # History echo — the memory proof (earliest-first: the topic).
-    if history:
+    if history and not _switch and text == _before_echo:
         text = _echo_keywords(text, lang, hist_kws_echo,
-                              salient_only=True)
+                              salient_only=True, max_n=1)
     return text
