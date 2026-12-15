@@ -347,6 +347,11 @@ def test_advice_reply_names_person_and_occasion():
         assert "Zariya" not in reply and "Serper" not in reply
     dua = advice_mod.advice_text("interview", "dost", "ur-Latn")
     assert "dua" in dua.lower() and "interview" in dua.lower()
+    # Lowercase "dua" must appear literally (not only sentence-initial
+    # "Dua"): the live FC-108 battery's must_contain is
+    # case-sensitive, and a reply that only says "Dua hai ke..."
+    # failed P04 live on 2026-12-15.
+    assert "dua" in dua, dua
     assert "shaadi" in advice_mod.advice_text("shaadi", "bhai", "ur-Latn")
     assert "birthday" in advice_mod.advice_text(
         "birthday", "ami", "ur-Latn")

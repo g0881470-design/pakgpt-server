@@ -220,7 +220,7 @@ def _advice_ur_latn(occasion: str, person: str, who: str) -> str:
     if occasion == "interview":
         return (f"Allah {who} ko interview mein kamyab kare — Ameen! Dua "
                 "hai ke interview acha ho — "
-                f"{person} ko kehna ke araam se jaye, "
+                f"{person} ke liye dua karo, araam se jaye, "
                 "confidence rakhe, aur apni tayyari par bharosa kare.")
     if occasion == "exam":
         return (f"Allah {who} ko exam mein kamyab kare — Ameen! Dua hai ke "
