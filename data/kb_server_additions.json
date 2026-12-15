@@ -9600,5 +9600,20 @@
     "trigger": "rich dad poor dad main lesson",
     "answer": "The main lesson of Rich Dad Poor Dad by Robert Kiyosaki is: buy assets, avoid liabilities — make money work for you. Rich people buy assets (things that put money in your pocket, like property or a business); poor and middle-class people buy liabilities (things that take money out of your pocket) thinking they are assets.",
     "answer_ur_latn": "Rich Dad Poor Dad ka sab se bara sabak hai: assets khareedo, liabilities se bacho — paisa aapke liye kaam kare. Ameer log assets khareedte hain (wo cheezein jo jeb mein paisa dalti hain, jaise property ya business); ghareeb aur middle-class log liabilities khareedte hain (wo cheezein jo jeb se paisa nikalti hain) aur samajhte hain ke ye assets hain."
+  },
+  {
+    "trigger": "billi ko kya khilana chahiye",
+    "answer": "Billi ko cat food (kibble ya wet food) dena behtareen hai, aur hamesha saaf pani rakhein. Billi ko chocolate, pyaaz, lehsun, angoor ya doodh na dein — ye billiyon ke liye nuqsan deh hain. Chhote billi ke bache ko din mein 3-4 dafa thora thora khana dein.",
+    "answer_ur_latn": "Billi ko cat food (kibble ya wet food) dena behtareen hai, aur hamesha saaf pani rakhein. Billi ko chocolate, pyaaz, lehsun, angoor ya doodh na dein — ye billiyon ke liye nuqsan deh hain. Chhote billi ke bache ko din mein 3-4 dafa thora thora khana dein."
+  },
+  {
+    "trigger": "chicken karahi mein dahi kab dalna hai",
+    "answer": "Chicken karahi mein dahi tamatar ke baad dalen — jab tamatar achi tarah bhun jayein aur tel nikal aaye, tab dahi daal kar achi tarah bhoonen, taake dahi phatay nahi aur karahi ka masala achi tarah tayyar ho.",
+    "answer_ur_latn": "Chicken karahi mein dahi tamatar ke baad dalen — jab tamatar achi tarah bhun jayein aur tel nikal aaye, tab dahi daal kar achi tarah bhoonen, taake dahi phatay nahi aur karahi ka masala achi tarah tayyar ho."
+  },
+  {
+    "trigger": "dahi karahi mein kab dalen",
+    "answer": "Chicken karahi mein dahi tamatar ke baad dalen — jab tamatar achi tarah bhun jayein aur tel nikal aaye, tab dahi daal kar achi tarah bhoonen, taake dahi phatay nahi aur karahi ka masala achi tarah tayyar ho.",
+    "answer_ur_latn": "Chicken karahi mein dahi tamatar ke baad dalen — jab tamatar achi tarah bhun jayein aur tel nikal aaye, tab dahi daal kar achi tarah bhoonen, taake dahi phatay nahi aur karahi ka masala achi tarah tayyar ho."
   }
 ]

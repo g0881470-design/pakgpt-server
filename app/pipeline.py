@@ -467,6 +467,28 @@ def _resolve_ref_noun(message: str, history: list) -> str | None:
     return None
 
 
+def _resolve_named_pet(message: str, history: list) -> str | None:
+    """\"usko kya khilana chahiye?\" after "Mere paas aik billi
+    hai, uska naam Mano hai." (FU-14) — the pet's name was
+    DECLARED in history ("uska naam X hai"), and the question is
+    about feeding/caring for it. The generic candidate scan never
+    sees "Mano" (a pet name, not a KB word), so the zero-candidate
+    clarification fired instead. Deterministic: only when the
+    message is a feeding/care question and a name declaration
+    exists in history. Returns the substituted message, or None."""
+    if not re.search(r"\b(khilana|khilao|khilayen|dena|pilana|"
+                     r"pila)\b", message, re.IGNORECASE):
+        return None
+    for turn in reversed(history or []):
+        m = re.search(
+            r"\b(?:uska|iska|us\s+ka|is\s+ka)\s+naam\s+"
+            r"([A-Z][a-z]{2,})\s+hai\b",
+            turn.get("text", ""))
+        if m:
+            return _sub_pronoun(_PRONOUNS_RE, message, m.group(1))
+    return None
+
+
 def _clarify_if_ambiguous(message: str, history: list,
                           lang: str) -> str | None:
     """M-16 (MEM-FIX Batch 1c): when the pronoun is genuinely
@@ -978,6 +1000,11 @@ def stage_context(message: str, decision, history: list,
         typed = _resolve_ref_noun(message, history or [])
         if typed is not None:
             return typed, None
+        # (1b) A pet named in history ("uska naam Mano hai") is
+        # likewise deterministic (FU-14, Batch 1d).
+        typed = _resolve_named_pet(message, history or [])
+        if typed is not None:
+            return typed, None
         # (2) Genuine ambiguity clarifies, never guesses
         # (CL-08: Murree ya Hunza).
         q = _clarify_if_ambiguous(message, history or [],
@@ -1025,6 +1052,9 @@ def stage_context(message: str, decision, history: list,
     # statement ("This is good") keeps the old behaviour.
     if _QUESTION_SHAPE_RE.search(message):
         typed = _resolve_ref_noun(message, history or [])
+        if typed is not None:
+            return typed, None
+        typed = _resolve_named_pet(message, history or [])
         if typed is not None:
             return typed, None
         q = _clarify_if_ambiguous(message, history or [],

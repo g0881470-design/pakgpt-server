@@ -752,6 +752,15 @@ def recall_name(message: str, history: list,
         if lang == "en":
             return f"Your name is {name}."
         return f"Aap ka naam {name} hai."
+    # The question matches but NO name was stated in this session
+    # (fresh session, or the name was deleted — DEL follow-up
+    # probes): answer honestly instead of letting the KB dump an
+    # etymology of the word "naam" (live, 2026-12-15).
+    if lang == "ur":
+        return "آپ نے اپنا نام ابھی بتایا نہیں ہے۔"
+    if lang == "en":
+        return "You haven't told me your name yet."
+    return "Aap ne apna naam abhi bataya nahi hai."
 
 
 _WEEKDAYS_EN = ["monday", "tuesday", "wednesday", "thursday",
