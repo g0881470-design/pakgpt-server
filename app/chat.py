@@ -1045,21 +1045,23 @@ _VIDEO = {
 # Image guide (GANA-18, 2026-12-14): "image banao" — the image
 # flow (/v1/image) via a Roman Urdu guide, never a dead-end.
 _IMAGE = {
+    # Image generation PAUSED (owner order 2026-12-15): our own engine
+    # is being built — never promise a picture until it is live.
     "ur-Latn": [
-        "Zaroor! Tasveer bana sakta hoon — batao, kis cheez ki tasveer chahiye? App mein 'image banao' likh kar batayein, tasveer tayyar ho jayegi.",
-        "Bilkul! Tasveer ban jayegi — pehle batao, kya dekhna hai? App mein 'image banao' likhein aur batayein, kis cheez ki tasveer chahiye.",
+        "Abhi nahi Bhai Jan — main apna image engine bana raha hoon, is liye tasveer abhi nahi bana sakta. Jaise hi tayyar hoga, tasveer bana sakoon ga. Filhal main tasveer lafzon mein bata sakta hoon — batao, kya dekhna hai?",
+        "Tasveer abhi nahi ban sakti — apna image engine ban raha hai. Main lafzon mein bata sakta hoon ke tasveer kaisi hogi. Batao, kis cheez ki tasveer chahiye thi?",
     ],
     "ur": [
-        "ضرور! تصویر بنا سکتا ہوں — بتاؤ، کس چیز کی تصویر چاہیے؟ ایپ میں 'تصویر بناؤ' لکھ کر بتائیں، تصویر تیار ہو جائے گی۔",
+        "ابھی نہیں — میں اپنا امیج انجن بنا رہا ہوں، اس لیے تصویر ابھی نہیں بنا سکتا۔ جیسے ہی تیار ہوگا، تصویر بنا سکوں گا۔ فی الحال تصویر لفظوں میں بتا دوں؟",
     ],
     "en": [
-        "Of course! I can make an image — tell me, what should the image show? In the app, write 'make an image' and tell me, and your image will be ready.",
+        "Not yet — I'm building my own image engine, so I can't make a picture right now. As soon as it's ready, I'll be able to. Shall I describe the picture in words for now?",
     ],
     "pa": [
-        "ضرور! تصویر بنا سکدا واں — دسو، کیہدی تصویر چاہیدی اے؟ ایپ وچ 'تصویر بناؤ' لکھ کے دسو، تصویر تیار ہو جائے گی۔",
+        "ہلے نہیں — میں اپنا امیج انجن بنا رہیا واں، ایس لئی تصویر ہلے نہیں بنا سکدا۔ جیویں ہی تیار ہووے گا، تصویر بنا سکاں گا۔ فی الحال میں تصویر لفظاں وچ دس سکدا واں — دسو، کیہدی تصویر چاہیدی اے؟",
     ],
     "pa-Latn": [
-        "Zaroor! Tasveer bana sakda waan — dasso, kihdi tasveer chahidi hai? App vich 'image banao' likh ke dasso, tasveer tayyar ho jayegi.",
+        "Hale nahi — main apna image engine bana reha waan, is layi tasveer hale nahi bana sakda. Jivein hi tayyar hovega, tasveer bana sakaan ga. Filhal main tasveer lafzan vich dass sakda waan — dasso, kihdi tasveer chahidi hai?",
     ],
 }
 

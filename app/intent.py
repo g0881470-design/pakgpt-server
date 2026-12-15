@@ -482,10 +482,26 @@ def reply(intent: str, topic: str, missing_slot: str, lang: str,
     intent is not one this step answers."""
     if intent == "capability_question":
         art = artifact or "general"
+        # Image is PAUSED (owner order 2026-12-15): our own engine is
+        # being built, no third-party image model — never claim the
+        # capability until it is live. Same honest line in all three
+        # languages; no follow-up that promises a picture.
+        if art == "image":
+            if lang == "ur":
+                return ("ابھی نہیں — میں اپنا امیج انجن بنا رہا ہوں، اس لیے تصویر ابھی نہیں بنا سکتا۔ "
+                        "جیسے ہی تیار ہوگا، تصویر بنا سکوں گا۔ فی الحال تصویر لفظوں میں بتا دوں؟")
+            if lang == "ur-Latn":
+                return ("Abhi nahi — main apna image engine bana raha hoon, "
+                        "is liye tasveer abhi nahi bana sakta. Jaise hi "
+                        "tayyar hoga, tasveer bana sakoon ga. Filhal "
+                        "tasveer lafzon mein bata doon?")
+            return ("Not yet — I'm building my own image engine, so I "
+                    "can't make a picture right now. As soon as it's "
+                    "ready, I'll be able to make images. Shall I "
+                    "describe the picture in words for now?")
         if lang == "ur":
             base = {
                 "diagram": "جی ہاں — میں ڈایاگرام بنا سکتا ہوں۔",
-                "image": "جی ہاں — میں تصویر بنا سکتا ہوں۔",
                 "code": "جی ہاں — میں کوڈ میں مدد کر سکتا ہوں۔",
                 "song": "جی ہاں — میں گانا بنا سکتا ہوں۔",
                 "video": "جی ہاں — میں ویڈیو بنا سکتا ہوں۔",
@@ -503,7 +519,6 @@ def reply(intent: str, topic: str, missing_slot: str, lang: str,
         if lang == "ur-Latn":
             base = {
                 "diagram": "Ji haan — main diagram bana sakta hoon.",
-                "image": "Ji haan — main tasveer bana sakta hoon.",
                 "code": "Ji haan — main code mein madad kar sakta hoon.",
                 "song": "Ji haan — main gaana bana sakta hoon.",
                 "video": "Ji haan — main video bana sakta hoon.",
@@ -520,7 +535,6 @@ def reply(intent: str, topic: str, missing_slot: str, lang: str,
             return base + " Thoda aur batayein ke kya chahiye?"
         base = {
             "diagram": "Yes — I can make diagrams.",
-            "image": "Yes — I can make images.",
             "code": "Yes — I can help with code.",
             "song": "Yes — I can make songs.",
             "video": "Yes — I can make videos.",

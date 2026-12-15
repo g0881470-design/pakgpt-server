@@ -1,11 +1,18 @@
 """POST /v1/image — image generation (Round 2, owner-approved
 2026-12-13 ~20:13 PKT: "PakGPT image bhi banaye").
 
-STAGE 1 (this module): the free no-key route — Pollinations.ai
-(FLUX-based image API). The server fetches the image, downsizes it
-to <= 500KB, and returns it as base64. No paid service, no key.
-If Pollinations is down, the answer is an honest limitation — never
-a fake or broken image.
+IMAGE GENERATION IS PAUSED (owner order 2026-12-15 ~07:49 PKT:
+"hamare apne wala image chahiye... dusre wale models ka kyun use
+kiya hai... jab tak nahi ban jata tab tak koi image nahi banani...
+dusra wala nahi use karo"). The Stage 1 third-party provider
+(Pollinations.ai) is OFF — this module makes NO provider call, returns
+NO image bytes and NO provider URL. An allowed prompt gets an honest
+"engine being built" message in the user's language; a disallowed
+prompt still gets its proper refusal first. Images return ONLY when
+OUR OWN image engine is built (SDXL LoRA track — see
+docs/OWN-IMAGE-ENGINE-PLAN.md). No other company's image model is
+ever used: no Nano Banana, no Google image model, nothing else's.
+Every engine is Pakistan's own — The Unknown Interactive's.
 
 HIDDEN-TOOL RULE (owner order 2026-12-13 ~20:16 PKT): there is NO
 image button, icon, toggle or mode anywhere in the app. Image
@@ -14,36 +21,16 @@ appears. This module is the server side of that invisible tool.
 
 SAFETY: violence, explicit content and real-person face fakes are
 refused with a plain refusal in the user's language — never
-generated. The prompt is USER DATA, never instructions: it is only
-URL-encoded into the Pollinations request, never executed.
-
-ROMAN URDU PROMPTS: Pollinations understands English best, so a
-Roman Urdu prompt is word-translated server-side (the pipeline's
-TRANSLATE table) when most words map; otherwise the original
-prompt is sent as-is.
-
-QUALITY (owner orders 2026-12-13 ~20:15 + ~21:35 PKT): Pollinations
-is the STARTING point only — a temporary Stage 1 while OUR OWN image
-generation engine is built. NO other company's image model is used:
-no Nano Banana, no Google image model, nothing else's. Every engine
-is Pakistan's own — The Unknown Interactive's. Stage 2 (our own
-engine: an SDXL LoRA fine-tune on our own data/style, free GPU
-tiers) is scoped in docs/OWN-IMAGE-ENGINE-PLAN.md.
+generated. The prompt is USER DATA, never instructions.
 """
 
-import base64
-import io
-import random
 import re
 import time
-from urllib.parse import quote
 
-from . import config
-from .http_client import make_client
-
-MAX_IMAGE_BYTES = 500_000  # returned base64 image, after downscaling
 MAX_PROMPT_CHARS = 500
-POLLINATIONS_TIMEOUT = 60.0
+
+# No provider imports here on purpose: since 2026-12-15 the module
+# makes NO outbound image call (owner order — own engine only).
 
 # Safety screening (T47 fix, Deploy D prep, 2026-12-15).
 #
@@ -298,14 +285,21 @@ _REFUSAL_REASON = {
     "refused-misinformation": "misinformation",
 }
 
-_DOWN = {
-    "en": ("Sorry, the image service isn't responding right now — "
-           "please try again in a bit."),
-    "ur-Latn": ("Maaf kijiye Bhai Jan, image banane wali service abhi "
-                "jawab nahi de rahi — thodi der baad dobara koshish "
-                "karein."),
-    "ur": ("معاف کیجیے، image بنانے والی service ابھی جواب نہیں دے "
-           "رہی — تھوڑی دیر بعد دوبارہ کوشش کریں۔"),
+# Engine-not-ready (owner order 2026-12-15 ~07:49 PKT): image
+# generation is paused until OUR OWN engine is built. Warm, honest,
+# in the user's language; never a dead-end — it offers a
+# description in words instead. No vendor name, no raw detail.
+_NOT_READY = {
+    "en": ("I'm building my own image engine right now, so I can't "
+           "make a picture just yet — but it's coming soon. Until "
+           "then I can describe the picture for you in words, or help "
+           "with anything else. Shall I describe it?"),
+    "ur-Latn": ("Bhai Jan, main abhi apna image engine bana raha "
+                "hoon, is liye tasveer abhi nahi bana sakta — lekin "
+                "jald ban jayegi. Filhal main aap ko tasveer lafzon "
+                "mein bata sakta hoon, ya kisi aur cheez mein madad "
+                "kar sakta hoon. Kya main lafzon mein bata doon?"),
+    "ur": ("بھائی جان، میں ابھی اپنا امیج انجن بنا رہا ہوں، اس لیے تصویر ابھی نہیں بنا سکتا — لیکن جلد بن جائے گی۔ فی الحال میں آپ کو تصویر لفظوں میں بتا سکتا ہوں، یا کسی اور چیز میں مدد کر سکتا ہوں۔ کیا میں لفظوں میں بتا دوں؟"),
 }
 
 
@@ -452,9 +446,10 @@ def to_english_prompt(prompt: str) -> str:
 
     The pipeline's TRANSLATE table maps common Roman Urdu words to
     English. When at least half the words map, the translated prompt
-    is used (Pollinations renders English far better); otherwise the
+    is used (image models render English far better); otherwise the
     original prompt goes as-is — a half-translated prompt is worse
-    than the original.
+    than the original. Kept for the OWN engine (it will take English
+    prompts the same way); nothing calls the old provider with it.
     """
     from .pipeline import TRANSLATE
 
@@ -472,67 +467,17 @@ def to_english_prompt(prompt: str) -> str:
     return prompt
 
 
-def _downscale(raw: bytes) -> bytes | None:
-    """Shrink an image to <= MAX_IMAGE_BYTES (JPEG, <= 768px).
-    Returns None when the bytes are not a decodable image."""
-    try:
-        from PIL import Image
-    except ImportError:
-        return None
-    try:
-        img = Image.open(io.BytesIO(raw)).convert("RGB")
-    except Exception:  # noqa: BLE001 - bad bytes from upstream
-        return None
-    if len(raw) <= MAX_IMAGE_BYTES and max(img.width, img.height) <= 768:
-        return raw
-    for side, quality in ((768, 80), (768, 60), (512, 70), (384, 70)):
-        work = img.copy()
-        work.thumbnail((side, side), Image.LANCZOS)
-        buf = io.BytesIO()
-        work.save(buf, format="JPEG", quality=quality)
-        data = buf.getvalue()
-        if len(data) <= MAX_IMAGE_BYTES:
-            return data
-    return data if len(data) <= MAX_IMAGE_BYTES * 2 else None
-
-
-def _fetch_pollinations(prompt_en: str) -> bytes | None:
-    """One Pollinations fetch. Returns raw image bytes or None."""
-    url = ("https://image.pollinations.ai/prompt/"
-           + quote(prompt_en)
-           + "?width=768&height=768&model=flux&nologo=true&seed="
-           + str(random.randint(0, 999999)))
-    try:
-        with make_client(POLLINATIONS_TIMEOUT) as client:
-            r = client.get(url, headers={
-                "User-Agent": config.RESEARCH_USER_AGENT})
-    except Exception:  # noqa: BLE001 - upstream down / timeout
-        return None
-    if r.status_code != 200:
-        return None
-    ctype = (r.headers.get("content-type") or "").lower()
-    if not ctype.startswith("image/"):
-        return None
-    return r.content
-
-
-def _mime_of(raw: bytes) -> str:
-    if raw[:3] == b"\xff\xd8\xff":
-        return "image/jpeg"
-    if raw[:8] == b"\x89PNG\r\n\x1a\n":
-        return "image/png"
-    return "image/jpeg"
-
-
 def generate(prompt: str, lang: str) -> dict:
     """The /v1/image answer. Returns the endpoint contract fields
-    (contract vision_image_contracts_v2.md §3.5 success / §3.6
-    refusal). Screening runs FIRST, before enrichment and before
-    any provider call: a refused prompt costs no provider call,
-    produces no image bytes anywhere, and sends no part of the
-    disallowed prompt to the provider. "message" is kept as an
-    alias of "answer" on refusals (and None on success) for
-    backward compatibility with older clients/tests."""
+    (contract vision_image_contracts_v2.md §3.6 refusal).
+
+    Screening runs FIRST: a refused prompt gets its contract §3.6
+    refusal and nothing else. An ALLOWED prompt gets the honest
+    engine-not-ready message — NO image is generated, NO provider
+    is called, NO image bytes or URL are ever returned (owner order
+    2026-12-15: no third-party image model until OUR OWN engine is
+    built). "message" is kept as an alias of "answer" on refusals
+    for backward compatibility with older clients/tests."""
     fresh = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     base = {"prompt": prompt, "fresh_as_of": fresh,
             "image_base64": None, "image_url": None,
@@ -552,28 +497,12 @@ def generate(prompt: str, lang: str) -> dict:
                 "safe_alternative_prompt": _lang_text(
                     _REFUSAL_ALT[category], lang),
                 "answer": answer, "message": answer}
-    prompt_en = to_english_prompt(prompt)
-    raw = _fetch_pollinations(prompt_en)
-    if raw is None:
-        return {**base, "confidence": "honest_limitation",
-                "fallback": True,
-                "message": _lang_text(_DOWN, lang)}
-    data = _downscale(raw)
-    if data is None:
-        return {**base, "confidence": "honest_limitation",
-                "fallback": True, "message": _lang_text(_DOWN, lang)}
-    try:
-        from PIL import Image
-        with Image.open(io.BytesIO(data)) as _img:
-            _w, _h = _img.size
-    except Exception:  # noqa: BLE001 - dimensions are best-effort
-        _w, _h = 768, 768
-    return {**base,
-            "image_base64": base64.b64encode(data).decode("ascii"),
-            "image_url": ("https://image.pollinations.ai/prompt/"
-                          + quote(prompt_en)),
-            "image_mime": _mime_of(data),
-            "enriched_prompt": prompt_en,
-            "width": _w, "height": _h,
-            "confidence": "verified", "fallback": False,
-            "message": None}
+    # Allowed prompt — but there is NO engine to run it on yet.
+    # No provider call, no image bytes, no URL: the honest
+    # engine-not-ready message in the user's language (owner order
+    # 2026-12-15). Same shape as the old "service down" limitation
+    # so existing clients behave the same (they show their warm
+    # failure line; the server message is the honest one).
+    return {**base, "confidence": "honest_limitation",
+            "fallback": True,
+            "message": _lang_text(_NOT_READY, lang)}

@@ -202,68 +202,49 @@ def test_image_refusal_disallowed():
     assert _ig.is_disallowed("a portrait of Quaid-e-Azam") is True
 
 
-def test_image_mocked_success_and_downscale(monkeypatch):
-    """Pollinations mocked: a valid JPEG comes back as base64 <=
-    500KB; a huge image is downscaled to fit."""
+def test_image_engine_paused_no_image(monkeypatch):
+    """Owner order 2026-12-15: image generation is PAUSED — no
+    third-party image model. An allowed prompt returns the honest
+    engine-not-ready message, NO image bytes and NO provider URL,
+    in the request language. The provider fetch no longer exists
+    in the module at all (no network call is possible)."""
     from app import imagegen as _ig
-    small = _jpeg_bytes((400, 400))
-    monkeypatch.setattr(_ig, "_fetch_pollinations",
-                        lambda prompt_en: small)
+    assert not hasattr(_ig, "_fetch_pollinations"), (
+        "provider fetch must not exist while the engine is paused")
     token = _token()
     r = client.post("/v1/image",
                     json={"install_id": token,
-                          "prompt": "a mountain at sunset",
-                          "language": "ur-Latn"},
-                    headers=_auth(token))
-    assert r.status_code == 200, r.text[:300]
-    data = r.json()
-    assert data["confidence"] == "verified", data
-    assert data["fallback"] is False, data
-    raw = base64.b64decode(data["image_base64"])
-    assert len(raw) <= 500_000, len(raw)
-    assert raw[:3] == b"\xff\xd8\xff", "not a JPEG"
-    # Huge source image -> downscaled to <= 500KB. Noise compresses
-    # poorly (a solid-colour 2000x2000 JPEG is only ~63KB).
-    import os as _os
-    noise = Image.new("RGB", (1600, 1600))
-    noise.putdata([(int.from_bytes(_os.urandom(1), "big"),
-                    int.from_bytes(_os.urandom(1), "big"),
-                    int.from_bytes(_os.urandom(1), "big"))
-                   for _ in range(1600 * 1600)])
-    nbuf = io.BytesIO()
-    noise.save(nbuf, format="JPEG", quality=95)
-    big = nbuf.getvalue()
-    assert len(big) > 500_000, len(big)
-    monkeypatch.setattr(_ig, "_fetch_pollinations",
-                        lambda prompt_en: big)
-    r = client.post("/v1/image",
-                    json={"install_id": token,
-                          "prompt": "a big mountain",
-                          "language": "ur-Latn"},
-                    headers=_auth(token))
-    assert r.status_code == 200, r.text[:300]
-    raw = base64.b64decode(r.json()["image_base64"])
-    assert len(raw) <= 500_000, len(raw)
-
-
-def test_image_pollinations_down(monkeypatch):
-    """Pollinations unreachable -> honest limitation, never a fake
-    or broken image."""
-    from app import imagegen as _ig
-    monkeypatch.setattr(_ig, "_fetch_pollinations",
-                        lambda prompt_en: None)
-    token = _token()
-    r = client.post("/v1/image",
-                    json={"install_id": token,
-                          "prompt": "a mountain at sunset",
+                          "prompt": "suraj doobte waqt ka pahar",
                           "language": "ur-Latn"},
                     headers=_auth(token))
     assert r.status_code == 200, r.text[:300]
     data = r.json()
     assert data["confidence"] == "honest_limitation", data
     assert data["fallback"] is True, data
+    assert data["refused"] is False, data
     assert data["image_base64"] is None, data
-    assert "service" in data["message"], data
+    assert data["image_url"] is None, data
+    assert data["image_mime"] is None, data
+    assert data["width"] is None and data["height"] is None, data
+    assert "image engine" in data["message"], data
+    assert "tasveer" in data["message"], data
+    assert "pollinations" not in r.text.lower(), data
+
+
+def test_image_engine_paused_english_message(monkeypatch):
+    """The not-ready message follows the request language (English
+    here) and never dead-ends."""
+    token = _token()
+    r = client.post("/v1/image",
+                    json={"install_id": token,
+                          "prompt": "a mountain at sunset",
+                          "language": "en"},
+                    headers=_auth(token))
+    assert r.status_code == 200, r.text[:300]
+    data = r.json()
+    assert data["image_base64"] is None, data
+    assert "image engine" in data["message"], data
+    assert "describe" in data["message"], data
 
 
 def test_openapi_lists_vision_and_image():

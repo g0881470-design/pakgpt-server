@@ -353,8 +353,9 @@ def vision_endpoint(req: VisionRequest, request: Request,
 
 
 @app.post("/v1/image", summary="Generate an image",
-            description="Free no-key image generation via "
-            "Pollinations.ai (server-side fetch, base64 <= 500KB). "
+            description="Image generation is paused while our own "
+            "image engine is being built — this endpoint currently "
+            "returns an honest not-ready message and no image. "
             "Violence, explicit content and real-person face fakes "
             "are refused in the user's language. No image button "
             "exists in the app — intent is detected from plain chat "
