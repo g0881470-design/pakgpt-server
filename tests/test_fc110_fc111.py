@@ -205,3 +205,28 @@ def test_hw07_badshahi_masjid_roman_urdu():
     d = _ask("Badshahi Masjid kahan hai?")
     assert "Lahore" in d["answer"], d["answer"]
     assert "The Badshahi Mosque" not in d["answer"], d["answer"]
+
+
+# ---------------------------------------------------------------------------
+# Regression-gate follow-ups (2026-12-15, live gate after hotfix):
+# E3 FC-084-P02 "Duniya ka sab se zyada pani wala darya kaun sa
+# hai?" answered about Portuguese — the raw path let the generated
+# trigger "duniya mein portuguese bolne wale sab se zyada kahan
+# hain brazil" (topic overlap 4) beat every river entry. Fix by
+# design: a canonical most-water-river entry (Roman + English
+# triggers). And CD2-FU-07 ("Aur English ka kya status hai?")
+# wants ONE sentence — the qaumi-zaban answer_ur_latn is now a
+# single sentence carrying both facts.
+# ---------------------------------------------------------------------------
+
+def test_e3_amazon_most_water_river():
+    d = _ask("Duniya ka sab se zyada pani wala darya kaun sa hai?")
+    assert "Amazon" in d["answer"], d["answer"]
+    assert "Portuguese" not in d["answer"], d["answer"]
+    assert "2,09,000" in d["answer"], d["answer"]
+
+
+def test_fc111_qaumi_answer_is_one_sentence():
+    d = _ask("Pakistan ki qaumi zaban kaun si hai?")
+    assert "Urdu" in d["answer"] and "English" in d["answer"], d["answer"]
+    assert d["answer"].count(".") <= 1, d["answer"]

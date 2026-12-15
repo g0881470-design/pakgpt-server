@@ -9752,11 +9752,11 @@
  {
   "trigger": "pakistan ki qaumi zaban kaun si hai",
   "answer": "Urdu is the national language of Pakistan. English is the official language of Pakistan.",
-  "answer_ur_latn": "Pakistan ki qaumi zaban Urdu hai. English Pakistan ki official zaban hai."
+  "answer_ur_latn": "Pakistan ki qaumi zaban Urdu hai aur English official zaban hai."
  },
  {
   "trigger": "national language of pakistan",
-  "answer_ur_latn": "Pakistan ki qaumi zaban Urdu hai. English Pakistan ki official zaban hai."
+  "answer_ur_latn": "Pakistan ki qaumi zaban Urdu hai aur English official zaban hai."
  },
  {
   "trigger": "pakistan most spoken language",
@@ -9776,10 +9776,20 @@
  {
   "trigger": "pakistan ki qaumi zaban urdu hai",
   "answer": "Urdu is the national language of Pakistan. English is the official language of Pakistan.",
-  "answer_ur_latn": "Pakistan ki qaumi zaban Urdu hai. English Pakistan ki official zaban hai."
+  "answer_ur_latn": "Pakistan ki qaumi zaban Urdu hai aur English official zaban hai."
  },
  {
   "trigger": "badshahi mosque",
   "answer_ur_latn": "Badshahi Masjid Lahore mein hai — ye duniya ki sab se bari masjidon mein se aik hai. Ise Mughal badshah Aurangzeb ne 1673 mein banwaya tha."
+ },
+ {
+  "trigger": "duniya ka sab se zyada pani wala darya",
+  "answer": "The Amazon is the river that carries the most water in the world — about 209,000 cubic metres per second. It flows through South America and empties into the Atlantic Ocean.",
+  "answer_ur_latn": "Duniya ka sab se zyada pani wala darya Amazon hai — is mein har second taqreeban 2,09,000 cubic meter pani behta hai. Ye South America mein behta hai aur Atlantic Ocean mein girta hai."
+ },
+ {
+  "trigger": "which river carries the most water in the world",
+  "answer": "The Amazon is the river that carries the most water in the world — about 209,000 cubic metres per second. It flows through South America and empties into the Atlantic Ocean.",
+  "answer_ur_latn": "Duniya ka sab se zyada pani wala darya Amazon hai — is mein har second taqreeban 2,09,000 cubic meter pani behta hai. Ye South America mein behta hai aur Atlantic Ocean mein girta hai."
  }
 ]
