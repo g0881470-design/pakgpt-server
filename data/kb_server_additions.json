@@ -9777,5 +9777,9 @@
   "trigger": "pakistan ki qaumi zaban urdu hai",
   "answer": "Urdu is the national language of Pakistan. English is the official language of Pakistan.",
   "answer_ur_latn": "Pakistan ki qaumi zaban Urdu hai. English Pakistan ki official zaban hai."
+ },
+ {
+  "trigger": "badshahi mosque",
+  "answer_ur_latn": "Badshahi Masjid Lahore mein hai — ye duniya ki sab se bari masjidon mein se aik hai. Ise Mughal badshah Aurangzeb ne 1673 mein banwaya tha."
  }
 ]

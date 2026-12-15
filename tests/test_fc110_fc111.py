@@ -193,3 +193,15 @@ def test_fc110_111_no_regression_everest_and_greeting():
     assert "8,849" in d["answer"], d["answer"]
     d = _ask("Assalamualaikum")
     assert d["answer"], d["answer"]
+
+
+# ---------------------------------------------------------------------------
+# Hand-written slice follow-up (2026-12-15): HW-07 "Badshahi Masjid
+# kahan hai?" answered in English live — the "badshahi mosque"
+# entry had no answer_ur_latn (the FL-01 pattern). Variant fill.
+# ---------------------------------------------------------------------------
+
+def test_hw07_badshahi_masjid_roman_urdu():
+    d = _ask("Badshahi Masjid kahan hai?")
+    assert "Lahore" in d["answer"], d["answer"]
+    assert "The Badshahi Mosque" not in d["answer"], d["answer"]
