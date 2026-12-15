@@ -127,9 +127,19 @@ def check_no_invention(confidence: str, sources: list, origin: str) -> bool:
     return True
 
 
-def check_no_echo(answer: str, question: str) -> bool:
+def check_no_echo(answer: str, question: str,
+                  conversational: bool = False) -> bool:
     """The answer must not echo the user's whole question as a
-    heading (the composer echo-hijack bug)."""
+    heading (the composer echo-hijack bug). Conversational pool
+    replies are EXEMPT (FC-119, 2026-12-15): a greeting reply
+    that mirrors the user's greeting — "Walaikum assalam bhai"
+    answered with "Walaikum Assalam Bhai Jan! ..." — IS the
+    correct behaviour, not an echo-hijack, and the startswith
+    rule below killed it (verification failed:no_echo, live
+    FC-070 P03 dead-ended). The hijack was a composer/research
+    bug; pool replies never go through the composer."""
+    if conversational:
+        return True
     q = _norm(question)
     a = _norm(answer)
     if not q or not a:
@@ -270,7 +280,8 @@ def check(answer: str, *, question: str, language: str, category: str,
     ok, gap = check_language_purity(answer, language, conversational)
     if not ok:
         return False, "language_purity", None
-    if not check_no_echo(answer, question):
+    if not check_no_echo(answer, question,
+                         conversational or origin == "conversational"):
         return False, "no_echo", None
     if not check_relevance(answer, question, score, evidence, origin):
         return False, "relevance", None

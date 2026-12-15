@@ -38,13 +38,14 @@ TOKEN = "3a8c8f7d-6b5a-4f2e-9d1c-8e7b6a5d4f3c"
 HEADERS = {"Authorization": f"Bearer {TOKEN}"}
 
 
-def _ask(text, history=None):
+def _ask(text, history=None, language=None):
+    body = {"install_id": TOKEN, "message": text,
+            "history": history or []}
+    if language is not None:
+        body["language"] = language
     with TestClient(app) as client:
         resp = client.post(
-            "/v1/answer",
-            json={"install_id": TOKEN, "message": text,
-                  "history": history or []},
-            headers=HEADERS)
+            "/v1/answer", json=body, headers=HEADERS)
     assert resp.status_code == 200, resp.text
     return resp.json()
 
@@ -243,3 +244,46 @@ def test_fc119_good_morning_mirrors():
     d = _ask("good morning")
     ans = d["answer"]
     assert ans.lower().startswith("good morning"), ans
+
+
+# ---------------------------------------------------------------------------
+# Layer 4 — the no_echo gate must not kill mirrored greetings.
+# Live FC-070 P03 ("Walaikum assalam bhai") dead-ended: the salaam
+# variant "Walaikum Assalam Bhai Jan! ..." starts with the user's
+# exact greeting words, and quality.check_no_echo (the composer
+# echo-hijack guard) rejected it — verification failed:no_echo.
+# A conversational pool reply that mirrors the greeting is correct
+# behaviour, not an echo-hijack, so the gate exempts conversational
+# replies; the gate itself must still block KB/composer echoes.
+# ---------------------------------------------------------------------------
+
+def test_fc119_walaikum_assalam_bhai_with_language_hint():
+    # The exact failing request shape (live battery runner sends
+    # "language": "ur-Latn"). Rotation picks either salaam
+    # variant; both must survive the quality gate.
+    for _ in range(4):
+        d = _ask("Walaikum assalam bhai", language="ur-Latn")
+        ans = d["answer"]
+        assert d.get("quality_check") == "passed", d
+        assert "assalam" in ans.lower(), ans
+
+
+def test_fc119_no_echo_exempts_conversational():
+    from app import quality
+    passed, failed, _ = quality.check(
+        "Walaikum Assalam Bhai Jan! Alhamdulillah, main theek hoon.",
+        question="Walaikum assalam bhai",
+        language="ur-Latn", category="GREETING", confidence="verified",
+        sources=[], origin="conversational", conversational=True)
+    assert passed is True, failed
+
+
+def test_fc119_no_echo_still_blocks_kb_echo():
+    from app import quality
+    passed, failed, _ = quality.check(
+        "What is the speed of light? The speed of light is fast.",
+        question="What is the speed of light?",
+        language="en", category="GENERAL_KNOWLEDGE", confidence="verified",
+        sources=[], origin="kb", score=1.0)
+    assert passed is False
+    assert failed == "no_echo"
