@@ -382,7 +382,13 @@ _POP_RE = re.compile(
     re.IGNORECASE)
 
 _POP_Q_EN_RE = re.compile(
-    r"population of ([a-z][a-z ]+?)[?.,!]*$")
+    r"population of ([a-z][a-z ]+?)[?.,!]*$"
+    # Deploy E (PREF-05): "What is Islamabad population?" — the
+    # place comes BEFORE "population". Without this the population
+    # step never fires and the KB's generic "islamabad" sibling
+    # list (or research about Pakistan) answers instead.
+    r"|(?:what is|what's|whats) (?!the\b)([a-z][a-z ]+?) population\b"
+    r"|^([a-z][a-z ]+?) population[?.,!]*$")
 _POP_Q_UR_RE = re.compile(
     r"([a-z][a-z ]+?) (?:ki|ka) (?:population|abadi)\b")
 # "New Delhi kitne log rehte hain?" / "Delhi mein kitne log
@@ -399,7 +405,12 @@ def detect_population_question(message: str):
     norm = message.strip().lower()
     m = _POP_Q_EN_RE.search(norm)
     if m:
-        return m.group(1).strip()
+        # The English pattern has three alternatives (population of
+        # X / what is X population / X population) — the place is
+        # whichever group matched.
+        g = next((x for x in m.groups() if x), None)
+        if g:
+            return g.strip()
     m = _POP_Q_UR_RE.search(norm)
     if m:
         return m.group(1).strip()

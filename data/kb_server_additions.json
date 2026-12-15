@@ -10693,5 +10693,25 @@
   "trigger": "kaghan raat guzarne ke liye sab se achi jagah kaun si hai",
   "answer": "The best place to stay overnight in the Kaghan valley is Naran — it has the most hotels and guest houses, in the middle of the valley.",
   "answer_ur_latn": "Kaghan wadi mein raat guzarne ke liye Naran sab se achi jagah hai — wahan hotels aur guest houses sab se zyada hain."
+ },
+ {
+  "trigger": "islamabad ki mashhoor jagah kaun si hai",
+  "answer": "Islamabad's most famous place is the Faisal Mosque (Shah Faisal Masjid) — Pakistan's largest mosque, at the foot of the Margalla Hills. Daman-e-Koh and the Pakistan Monument are also famous.",
+  "answer_ur_latn": "Islamabad ki sab se mashhoor jagah Faisal Mosque (Shah Faisal Masjid) hai — Pakistan ki sab se bari masjid, Margalla pahariyon ke daman mein. Daman-e-Koh aur Pakistan Monument bhi mashhoor hain."
+ },
+ {
+  "trigger": "islamabad ki sab se mashhoor jagah",
+  "answer": "Islamabad's most famous place is the Faisal Mosque (Shah Faisal Masjid) — Pakistan's largest mosque, at the foot of the Margalla Hills.",
+  "answer_ur_latn": "Islamabad ki sab se mashhoor jagah Faisal Mosque (Shah Faisal Masjid) hai — Pakistan ki sab se bari masjid, Margalla pahariyon ke daman mein."
+ },
+ {
+  "trigger": "hyderabad kya dekhne ke qabil hai",
+  "answer": "In Hyderabad the places worth seeing are Rani Bagh, the Pakka Qila (Shahi Qila) and the Shahi Bazaar.",
+  "answer_ur_latn": "Hyderabad mein dekhne ke qabil jagahen hain: Rani Bagh, Pakka Qila (Shahi Qila) aur Shahi Bazaar."
+ },
+ {
+  "trigger": "hyderabad mein dekhne ke qabil jagah",
+  "answer": "In Hyderabad the places worth seeing are Rani Bagh, the Pakka Qila (Shahi Qila) and the Shahi Bazaar.",
+  "answer_ur_latn": "Hyderabad mein dekhne ke qabil jagahen hain: Rani Bagh, Pakka Qila (Shahi Qila) aur Shahi Bazaar."
  }
 ]

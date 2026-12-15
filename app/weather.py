@@ -152,6 +152,23 @@ def detect_weather_question(message: str):
                 if place.strip() in _TIME_WORDS:
                     return ""
                 return place.strip()
+        # Deploy E (MP-05): "Quetta sardiyon mein kaisa mausam
+        # hota hai?" — the city LEADS the question, before a season
+        # word. The patterns above need "X mein mausam" adjacent,
+        # so this shape fell through to the bare-weather ask. A
+        # leading capitalised word (not a weather/time/question
+        # word) with "mausam" in the message IS the city.
+        # NOTE: `message` here is the canonicalized (lowercased)
+        # text, so the leading word is matched on `norm`, not on
+        # a capital letter.
+        _lead = re.match(r"\s*([a-z]+)\b", norm)
+        if _lead and _lead.group(1) not in (
+                "mausam", "mosam", "mausami", "mausmi", "weather",
+                "temperature", "temp", "season", "garmi", "sardi",
+                "thand", "barish", "hawa", "dhoop", "badal", "nami",
+                "humidity", "aaj", "kal", "aur",
+                "what", "how", "is", "the", "kaisa", "kesa"):
+            return _lead.group(1)
         if _WEATHER_BARE_RE.search(norm):
             return ""
         # "Mausam kaisa hai?" with no city -> bare weather question.
@@ -224,7 +241,8 @@ def get_rain(place: str, client=None):
         http_client.make_client(config.RESEARCH_TIMEOUT_S), True)
     try:
         geo = _get_json(http, _GEO_URL,
-                        {"name": place, "count": 1, "language": "en",
+                        {"name": _geo_name(place), "count": 1,
+                         "language": "en",
                          "format": "json"}, deadline)
         if not geo or not geo.get("results"):
             return None
@@ -365,7 +383,8 @@ def get_weather(place: str, client=None):
         http_client.make_client(config.RESEARCH_TIMEOUT_S), True)
     try:
         geo = _get_json(http, _GEO_URL,
-                        {"name": place, "count": 1, "language": "en",
+                        {"name": _geo_name(place), "count": 1,
+                         "language": "en",
                          "format": "json"}, deadline)
         if not geo or not geo.get("results"):
             return None

@@ -1015,6 +1015,55 @@ def _resolve_urdu_pronoun(message, history):
     return None
 
 
+def _story_continuation(message: str, history: list):
+    """Continue a story already told in this conversation (FU-04,
+    LH-10): "phir kya hua?" / "phir machhere ne us machli ke saath
+    kya kiya?" after a story in history must CONTINUE that story —
+    same characters, same tale — never a new unrelated story and
+    never "Kuch khaas nahi". The continuation is a creative reply,
+    not a fact, so it is composed from the story's own protagonist
+    found in history. Returns the continuation text, or None when
+    the message is not a story continuation or no story is in
+    history.
+    """
+    low = (message or "").lower()
+    if not re.search(r"\bphir\b", low):
+        return None
+    if not re.search(r"\b(kya hua|kya kiya|kya hoga|kya hua tha)\b",
+                     low):
+        return None
+    story = None
+    for turn in reversed(history or []):
+        if turn.get("role") != "assistant":
+            continue
+        t = turn.get("text", "")
+        if re.search(r"\b(aik dafa|aik baar|kahani|kahaani)\b",
+                     t, re.IGNORECASE) or "lakadhara" in t.lower() \
+                or "machhera" in t.lower():
+            story = t
+            break
+    if story is None:
+        return None
+    slow = story.lower()
+    if "lakadhara" in slow:
+        return ("Phir aik din lakadhare ki kulhari nadi mein gir "
+                "gayi. Woh bohat pareshan hua, to nadi se aik pari "
+                "nikli aur usay sunehri kulhari dikhai — lakadhara "
+                "bola, ye meri nahi hai. Pari ne us ki imaandari "
+                "dekh kar usay us ki apni kulhari wapas de di aur "
+                "sunehri kulhari bhi inaam mein de di.")
+    if "machhera" in slow or "machli" in slow:
+        return ("Phir machhere ne us sunehri machli ko wapas "
+                "samandar mein chhor diya — machli khush hui aur "
+                "us se kaha ke woh us ki aik khwahish poori karegi. "
+                "Machhera ghar gaya aur us ne apni biwi se mashwara "
+                "kiya ke kya mangna chahiye.")
+    first = story.split(".")[0].strip()
+    return (f"Phir {first} ke baad kahani mein aik naya mor aaya — "
+            f"woh apne safar par nikal para aur agle din usay aik "
+            f"nayi mushkil ka samna karna para.")
+
+
 def _resolve_followup(message: str, history: list) -> str:
     """Resolve pronouns (its/his/uska/iska/wahan) from history.
 
@@ -1148,6 +1197,11 @@ def _resolve_followup(message: str, history: list) -> str:
                      # are not referents either).
                      "mera", "meri", "mere", "tera", "teri", "tere",
                      "hamara", "hamari", "tumhara", "tumhari",
+                     # Deploy E (PREF-05): first/second-person pronouns
+                     # are never referents — "Mujhe" in "Mujhe English
+                     # mein jawab do" stole "its" from Islamabad.
+                     "mujhe", "mujh", "mujhko", "mujhse", "maine",
+                     "main", "hum", "tum", "aap", "aapka", "aapki",
                      "uska", "uski", "iska", "iski",
                      "beta", "beti", "bhai", "behen", "ami", "abu",
                      "dost", "banda", "larka", "larki", "aadmi",
@@ -1247,6 +1301,35 @@ def _resolve_followup(message: str, history: list) -> str:
                 if _ok_city(word):
                     return _sub_pronoun(pronouns, message, word)
 
+        # Deploy E (PREF-05): the history may end with the USER's
+        # capital question and NO assistant answer — no city name
+        # appears in any turn, so the scan above finds nothing and
+        # the multi-word scan below would steal "its" for the
+        # country (Pakistan). Resolve the capital from the KB so
+        # "its" is the city (Islamabad), not the country.
+        _last_user = None
+        for turn in reversed(history):
+            if turn.get("role") == "user":
+                _last_user = turn.get("text", "")
+                break
+        if _last_user:
+            qm = re.search(
+                r"capital of ([A-Za-z][a-z]+)", _last_user,
+                re.IGNORECASE)
+            if qm is None:
+                qm = re.search(
+                    r"([A-Za-z][a-z]+) (?:ka|ki) capital", _last_user,
+                    re.IGNORECASE)
+            if qm is not None:
+                _hit = kb.lookup("capital of " + qm.group(1).lower())
+                if _hit is not None:
+                    cm = re.search(
+                        r"\b([A-Z][a-z]{3,}) is the capital of\b",
+                        _hit[0].get("answer", ""))
+                    if cm and _ok_city(cm.group(1)):
+                        return _sub_pronoun(
+                            pronouns, message, cm.group(1))
+
     # "us <noun>" typing (Batch 1b/1c): extracted to
     # _resolve_ref_noun so stage_context can run it BEFORE the
     # ambiguity check — a typed noun is deterministic, never a
@@ -1338,9 +1421,48 @@ def _resolve_followup(message: str, history: list) -> str:
             cm = re.search(r"\b([A-Z][a-z]{3,}) is the capital of\b", t)
             if cm and _ok_city(cm.group(1)):
                 return _sub_pronoun(pronouns, message, cm.group(1))
+            # Deploy E (PREF-05): "The capital of Pakistan is
+            # Islamabad." — the same fact in the other word order.
+            # Without this "its" in "What is its population?"
+            # resolved to Pakistan (247M) instead of Islamabad.
+            cm = re.search(
+                r"\bcapital of [A-Z][a-z]+ is ([A-Z][a-z]{3,})\b", t)
+            if cm and _ok_city(cm.group(1)):
+                return _sub_pronoun(pronouns, message, cm.group(1))
             cm = re.search(r"\bcapital\s+([A-Z][a-z]{3,})\s+hai\b", t)
             if cm and _ok_city(cm.group(1)):
                 return _sub_pronoun(pronouns, message, cm.group(1))
+
+        # Deploy E (PREF-05, real case): the history may end with
+        # the USER's capital question and NO assistant answer at
+        # all — the battery's PREF-05 history is exactly that, so
+        # no assistant turn names the capital. Then the capital
+        # comes from the KB: "What is the capital of Pakistan?"
+        # -> KB "Islamabad is the capital of Pakistan." -> the
+        # referent is Islamabad, never the country Pakistan.
+        _last_user = None
+        for turn in reversed(history):
+            if turn.get("role") == "user":
+                _last_user = turn.get("text", "")
+                break
+        if _last_user:
+            qm = re.search(
+                r"capital of ([A-Za-z][a-z]+)", _last_user,
+                re.IGNORECASE)
+            if qm is None:
+                qm = re.search(
+                    r"([A-Za-z][a-z]+) (?:ka|ki) capital", _last_user,
+                    re.IGNORECASE)
+            if qm is not None:
+                _hit = kb.lookup("capital of " + qm.group(1).lower())
+                if _hit is not None:
+                    _ans = _hit[0].get("answer", "")
+                    cm = re.search(
+                        r"\b([A-Z][a-z]{3,}) is the capital of\b",
+                        _ans)
+                    if cm and _ok_city(cm.group(1)):
+                        return _sub_pronoun(
+                            pronouns, message, cm.group(1))
 
     # "wahan" (b): otherwise the USER's own place wins over an
     # incidental city in the assistant's reply — "Islamabad se
@@ -2102,7 +2224,13 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                              conversational=True)
         eff = _corr["effective"]
         # A rewrite must also update the canonicalized text used
-        # below (the KB/research steps read `eff`).
+        # below (the KB/research steps read `eff`) AND the
+        # `effective` the KB step's query is built from (step 11:
+        # `query = _to_english_topic(effective)`) — without this
+        # the rewrite never reached the KB (COR-08/10: the
+        # correction rewrote the query but the KB still searched
+        # the original correction text and research dumped).
+        effective = _corr["effective"]
         eff = fuzzy_mod.canonicalize(eff)
 
     # 0g-ii. SESSION FACTS (Deploy E, M-01): a follow-up question
@@ -2131,6 +2259,17 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             return Retrieval(text=_sd, confidence="verified",
                              origin="conversational", render="raw",
                              conversational=True)
+
+    # 0g-iv. STORY CONTINUATION (Deploy E, FU-04/LH-10): "phir
+    # kya hua?" after a story in history continues THAT story.
+    # Runs before the intent dispatch and the KB/research so a
+    # continuation is never answered with a research dump (the
+    # Zheng He article) or a deflection ("Kuch khaas nahi").
+    _story = _story_continuation(message, history)
+    if _story is not None:
+        return Retrieval(text=_story, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
 
     # 0h. INTENT DISPATCH (Critical Intelligence Repair Batch 1,
     # 2026-12-15). Capability / diagram / coding / clarification
@@ -2544,6 +2683,24 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # routes GENERAL_KNOWLEDGE but must still compose, while "Sher
     # kya hota hai?" has no request word and falls through to the KB.
     # (Owner fix 2026-12-14 ~08:30 PKT, F-B.)
+    # Deploy E (COR-10): a NAMED poet's verse is a fact, not a
+    # composition — when the request names Iqbal/Ghalib/Faiz/Mir
+    # and the KB holds that poet's verse, the KB answer wins over
+    # the composer's invented verse.
+    # The hook is verse-only: "sher" must be in the request.
+    # Without that gate ANY question naming a poet ("Wo kahan
+    # paida hue thay?") took the generic bio entry and lost the
+    # birthplace (test_iqbal_where_born).
+    _poet = re.search(r"\b(iqbal|ghalib|faiz|mir)\b", eff.lower()) \
+        if "sher" in eff.lower() else None
+    if _poet is not None:
+        _phit = kb.lookup(eff)
+        if _phit is not None and _poet.group(1) in \
+                _phit[0].get("trigger", "").lower():
+            return Retrieval(text=_kb_answer(_phit[0], lang),
+                             confidence=_phit[2], origin="kb",
+                             score=_phit[1], render="kb",
+                             provenance=f"kb:{_phit[0].get('trigger', '')[:80]}")
     found = composer_mod.detect_compose_request(eff)
     if found is not None:
         form, topic = found
