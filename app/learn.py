@@ -189,3 +189,95 @@ def verify_and_promote(record: dict, verified_answer: str,
 
 def queue_count() -> int:
     return len(read_queue())
+
+
+def approved_count() -> int:
+    """Records already verified by the auto-learner (approved, with
+    an answer) — waiting on the admin's KB promotion."""
+    return sum(1 for r in read_queue() if r.get("status") == "approved")
+
+
+def write_queue(records: list[dict]) -> None:
+    """Rewrite the queue file with the given records (one JSON object
+    per line). Used by the auto-learner to persist approvals. The
+    write goes through a temp file + rename so a crash mid-write
+    never corrupts the queue."""
+    path = queue_path()
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        for rec in records:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    os.replace(tmp, path)
+
+
+def process_pending(limit: int = 3) -> dict:
+    """Background AUTO-LEARNER (owner order 2026-12-15 ~22:14 PKT):
+    verify pending learn-queue records OUTSIDE the answer path.
+
+    For each pending record (oldest first, at most `limit`): research
+    the question with the dormant research engine, require status
+    "ok" AND multi-source agreement (>= 2 independent origins
+    carrying the claim) AND >= 2 distinct sources, then mark the
+    record approved via verify_and_promote() and persist it. The KB
+    write itself stays the ADMIN's action (Admin Panel) — this module
+    never writes kb.json, and no user statement reaches the KB
+    unverified (the standing VERIFIED-LEARNING-ONLY rule).
+
+    The research engine is used here, in the worker, never in the
+    answer path — the owner's research-off order covers answering,
+    not learning. Never raises; returns
+    {"processed": n, "approved": n, "failed": n}."""
+    try:
+        from . import research_engine as _engine
+    except Exception:
+        return {"processed": 0, "approved": 0, "failed": 0}
+    records = read_queue()
+    pending = [r for r in records
+               if r.get("status") == "pending_review"]
+    if not pending:
+        return {"processed": 0, "approved": 0, "failed": 0}
+    processed = approved = failed = 0
+    changed = False
+    for rec in pending[:max(1, limit)]:
+        processed += 1
+        question = (rec.get("question") or "").strip()
+        if not question:
+            failed += 1
+            continue
+        try:
+            result = _engine.research_question(question)
+        except Exception:
+            failed += 1
+            continue
+        try:
+            if result.get("status") != "ok":
+                failed += 1
+                continue
+            if result.get("agreement") != "multi":
+                failed += 1
+                continue
+            sources = result.get("sources") or []
+            distinct = {s.get("url") or s.get("title")
+                        for s in sources if s.get("url")
+                        or s.get("title")}
+            if len(distinct) < 2:
+                failed += 1
+                continue
+            claim = result.get("claim") or ""
+            if not claim:
+                failed += 1
+                continue
+            promoted = verify_and_promote(rec, claim, sources)
+            rec.update(promoted)
+            approved += 1
+            changed = True
+        except Exception:
+            failed += 1
+            continue
+    if changed:
+        try:
+            write_queue(records)
+        except Exception:
+            pass
+    return {"processed": processed, "approved": approved,
+            "failed": failed}

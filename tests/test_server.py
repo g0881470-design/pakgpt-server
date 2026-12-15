@@ -102,39 +102,30 @@ def test_02_something_interesting():
     assert len(ans) > 40
 
 
-def test_03_vietnam_pm_researched(monkeypatch):
-    # S2: the research pipeline answers a current-leader question with a
-    # NAMED holder + dated sources, confidence "partial" (never
-    # "verified" from research alone). The name is NOT hardcoded here:
-    # officeholders change, and the test must not go stale with them.
-    # The live Wikipedia path is verified against Railway (see the
-    # strengthening report); here the research call is mocked so the
-    # test does not depend on the network.
+def test_03_vietnam_pm_kb_research_off(monkeypatch):
+    # Owner order 2026-12-15 ~22:14 PKT: research is OFF in the answer
+    # path. A current-leader question is answered from the KB (the
+    # pinned Vietnam PM entry), and the research function must NOT be
+    # called at all — the mock below would fail the test if it were.
+    # The name IS pinned in the KB here (unlike the old research test):
+    # a KB fact is a curated fact, and the country-mismatch guard
+    # keeps a wrong-country entry from answering instead.
     import app.pipeline as pipeline_mod
 
+    called = []
     def fake_leader(role, country, client=None):
-        return {
-            "name": "Test Holder", "role": "Prime Minister",
-            "country": "vietnam", "since": "5 April 2021",
-            "sources": [
-                {"title": "Prime Minister of Vietnam",
-                 "url": "https://en.wikipedia.org/wiki/Prime_Minister_of_Vietnam",
-                 "published": "10 Dec 2026", "publisher": "Wikipedia"},
-                {"title": "Test Holder",
-                 "url": "https://en.wikipedia.org/wiki/Test_Holder",
-                 "published": "10 Dec 2026", "publisher": "Wikipedia"},
-            ],
-            "evidence": "Test Holder is serving as the Prime Minister of Vietnam.",
-        }
-
-    monkeypatch.setattr(pipeline_mod.research, "research_leader", fake_leader)
+        called.append((role, country))
+        return {"name": "Test Holder", "role": "Prime Minister",
+                "country": "vietnam", "since": "5 April 2021",
+                "sources": [], "evidence": "Test Holder is serving."}
+    monkeypatch.setattr(pipeline_mod.research, "research_leader",
+                        fake_leader)
     r = ask("Who is the current Prime Minister of Vietnam?")
     assert r.status_code == 200
     data = r.json()
-    assert "Test Holder" in data["answer"]
-    assert data["confidence"] == "partial"
-    assert len(data["sources"]) == 2
-    assert all(s.get("published") for s in data["sources"])
+    assert called == [], "research_leader must not run in the answer path"
+    assert "Pham Minh Chinh" in data["answer"]
+    assert "Test Holder" not in data["answer"]
     assert data["quality_check"] == "passed"
 
 
@@ -148,13 +139,16 @@ def test_03_vietnam_pm_honest_when_research_fails(monkeypatch):
     monkeypatch.setattr(pipeline_mod.research, "research_population",
                         lambda place, client=None: None)
     # News RSS also unavailable in this scenario: no name may appear.
+    # (Vietnam now has a KB entry, so the honest-limitation case uses a
+    # country with NO KB entry — Testlandia — instead.)
     monkeypatch.setattr(pipeline_mod.news_mod, "fetch_news",
                         lambda topic="", lang="en", limit=5: ([], "down"))
-    r = ask("Who is the current Prime Minister of Vietnam?")
+    r = ask("Who is the current Prime Minister of Testlandia?")
     assert r.status_code == 200
     data = r.json()
+    assert "Test Holder" not in data["answer"]
     assert "Pham Minh Chinh" not in data["answer"]
-    assert "Lê Minh" not in data["answer"]
+    assert "Shehbaz Sharif" not in data["answer"]
     assert data["confidence"] in ("partial", "unverified")
 
 

@@ -134,13 +134,16 @@ def test_islamabad_followup_population(monkeypatch):
     history = [{"role": "user", "text": "Pakistan ka capital kya hai?"},
                {"role": "assistant",
                 "text": "Islamabad is the capital of Pakistan."}]
+    # Owner order 2026-12-15 ~22:14 PKT (research OFF): the mocked
+    # research_population no longer runs — the KB answers Islamabad's
+    # population (verified KB fact, no dated sources to assert).
     r = ask("Wahan ki population kitni hai?", history=history)
     assert r.status_code == 200
     data = r.json()
     assert "1.1 million" in data["answer"]
     assert "over" not in data["answer"]  # no English qualifier leak
-    assert data["confidence"] == "partial"
-    assert data["sources"] and data["sources"][0]["published"]
+    assert "241" not in data["answer"]
+    assert data["confidence"] == "verified"
     assert data["quality_check"] == "passed"
 
 

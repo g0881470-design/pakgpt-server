@@ -5,9 +5,15 @@ their generic by any free public source (verified 2026-12-13: Wikipedia,
 Wikidata, RxNorm, OpenFDA, epharmacyy, medinzo, oladoc, drugs.com and
 DuckDuckGo HTML search all have no Azomox entry). This curated pack is
 therefore the ONLY reliable source for brand-name questions — it is a
-cache, not a shortcut. Generic-name questions (amoxicillin, ibuprofen,
-metformin, ...) are answered by the live research engine instead, so the
-engine stays proven independently of this cache.
+cache, not a shortcut.
+
+Owner order 2026-12-15 ~22:14 PKT (research OFF in the answer path):
+generic-name questions (omeprazole, metformin, losartan, ondansetron,
+ibuprofen, amoxicillin, ...) are now answered from this pack too —
+detect_medicine() falls back to the entry's `generic` field when no
+brand/alias matches. The pack is curated knowledge; a generic that has
+NO pack entry still gets the honest limitation (and the learn queue),
+never an invented group.
 
 GENERAL INFORMATION ONLY. No dosage instructions anywhere in this module
 or in the pack. Every rendered answer carries the doctor/pharmacist
@@ -60,8 +66,12 @@ def detect_medicine(message: str) -> dict | None:
     key/aliases, an Urdu-script question matches the entry's `script`
     name (e.g. 'ایزوموکس').
 
-    Generic names are deliberately NOT keys: a generic-name question is
-    the research engine's job, not the cache's.
+    Generic names are NOT keys, but they DO resolve: when no brand/alias
+    matches, the entry's `generic` field is matched instead (owner order
+    2026-12-15 ~22:14 PKT, research off — the pack is the curated source
+    for generics now). First generic match in pack order wins (so
+    "omeprazole" answers from Risek, the first omeprazole entry).
+    A generic with no pack entry returns None — honest limitation.
     """
     norm = " " + _norm(message) + " "
     best: dict | None = None
@@ -75,6 +85,12 @@ def detect_medicine(message: str) -> dict | None:
                 best_len = len(needle)
     if best is not None:
         return best
+    # Generic fallback (research-off design): "omeprazole kis group ki
+    # hai?" -> the entry whose generic IS omeprazole (Risek).
+    for entry in entries():
+        generic = (entry.get("generic") or "").strip().lower()
+        if generic and (" " + generic + " ") in norm:
+            return entry
     # Spelling tolerance (owner order 2026-12-13 ~20:58 PKT): a typo'd
     # brand name ("Augmentn", "Brufan") still matches its pack entry.
     # Runs ONLY when no exact name matched, so exact behaviour never

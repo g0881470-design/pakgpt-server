@@ -1888,22 +1888,88 @@ def _era_note(effective: str, lang: str):
             "different time.")
 
 
+_COUNTRY_WORDS_CACHE = None
+
+
+def _country_words():
+    """Country names the KB knows (from 'capital of X' / 'prime
+    minister of X' triggers) plus a small static set. Cached."""
+    global _COUNTRY_WORDS_CACHE
+    if _COUNTRY_WORDS_CACHE is not None:
+        return _COUNTRY_WORDS_CACHE
+    words = {
+        "pakistan", "india", "bangladesh", "nepal", "bhutan",
+        "sri lanka", "maldives", "afghanistan", "iran", "iraq",
+        "turkey", "turkiye", "china", "japan", "korea", "thailand",
+        "vietnam", "indonesia", "malaysia", "singapore", "myanmar",
+        "philippines", "australia", "new zealand", "canada", "mexico",
+        "brazil", "argentina", "chile", "peru", "colombia", "egypt",
+        "nigeria", "kenya", "ethiopia", "morocco", "algeria", "libya",
+        "sudan", "somalia", "germany", "france", "italy", "spain",
+        "portugal", "britain", "england", "scotland", "ireland",
+        "netherlands", "belgium", "switzerland", "austria", "greece",
+        "poland", "ukraine", "russia", "saudi arabia", "yemen", "oman",
+        "qatar", "kuwait", "bahrain", "jordan", "lebanon", "syria",
+        "palestine", "israel", "america", "usa",
+        "united states", "united kingdom",
+    }
+    try:
+        for _e in kb.load_kb():
+            _t = (_e.get("trigger") or "").lower()
+            for _m in re.finditer(
+                    r"(?:capital|prime minister|president) of "
+                    r"(?:the )?([a-z][a-z ]+?)(?:\s|$)", _t):
+                _c = _m.group(1).strip()
+                if _c and _c != "the":
+                    words.add(_c)
+    except Exception:
+        pass
+    _COUNTRY_WORDS_CACHE = words
+    return words
+
+
+def _countries_in(text: str) -> set:
+    """Country names (single- or two-word) present in the text.
+    Punctuation is stripped first, so "Vietnam?" still matches
+    "vietnam" (the first version missed every country followed by
+    a question mark)."""
+    low = re.sub(r"[^a-z ]", " ", (text or "").lower())
+    low = " " + re.sub(r"\s+", " ", low).strip() + " "
+    found = set()
+    for w in _country_words():
+        if f" {w} " in low:
+            found.add(w)
+    return found
+
+
 def _research_first(effective: str, lang: str):
     """S2 research for leader / population questions, any category.
 
     Returns a Retrieval or None. An era conflict (past year + current)
-    returns an honest limitation, never a researched guess."""
+    returns an honest limitation, never a researched guess.
+
+    Owner order 2026-12-15 ~22:14 PKT: research is OFF in the answer
+    path — this step returns None, so leader / population questions
+    fall through to the KB (which carries the pinned facts) or the
+    honest limitation. The research functions stay callable for the
+    background auto-learner (app/learn.py) and the tests."""
+    # The era check runs BEFORE the research flag: it is a LOCAL
+    # computation (a past year + "current" is a contradiction), not a
+    # research call — "Who was the current PM of France in 1850?" must
+    # still get the honest era note with research off.
     era = _era_note(effective, lang)
+    if era is not None:
+        return Retrieval(
+            text=era + "\n" + phrases.dont_know(lang),
+            confidence="unverified", origin="honest", render="raw")
+    if not config.RESEARCH_ENABLED:
+        return None
     # Spelling tolerance: the detectors are exact-regex.
     eff = fuzzy_mod.canonicalize(effective)
     leader = research.detect_leader_question(eff)
     pop = research.detect_population_question(eff)
     if leader is None and pop is None:
         return None
-    if era is not None:
-        return Retrieval(
-            text=era + "\n" + phrases.dont_know(lang),
-            confidence="unverified", origin="honest", render="raw")
     if leader is not None:
         role, country = leader
         found = research.research_leader(role, country)
@@ -2031,6 +2097,12 @@ def _news_fallback_retrieval(topic: str, effective: str, lang: str):
     for a casual/capability intent — the branch condition IS the
     gate, same as the RSS fetch it replaces. 1 Tavily credit (or 1
     Serper query) per fallback, only while RSS is down."""
+    # Owner order 2026-12-15 ~22:14 PKT: research OFF in the answer
+    # path — no Tavily / Serper fallback while answering. News serves
+    # from Google News RSS only (step 10); when RSS is down the caller
+    # dead-ends honestly instead of searching.
+    if not config.RESEARCH_ENABLED:
+        return None
     query = topic or "Pakistan news"
     items = []
     hit = search.tavily_search_news(query)
@@ -3042,7 +3114,9 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     if (category in ("CURRENT_AFFAIRS", "BREAKING_NEWS")
             or (category == "FOLLOW_UP"
                 and _NEXT_MATCH_RE.search(effective))) \
-            and not _HOWTO_RE.search(effective.lower()):
+            and not _HOWTO_RE.search(effective.lower()) \
+            and research.detect_leader_question(eff) is None \
+            and research.detect_population_question(eff) is None:
         topic = _news_search_topic(effective)
         items, err = news_mod.fetch_news(topic=topic, lang=lang, limit=5)
         if (err or not items) and topic:
@@ -3206,6 +3280,32 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                 and not (len(_subject) == 1
                          and _subject[0] in _generic_kind)):
             hit = None
+    # Deploy E-5 (research-off guard): with no live research to
+    # correct it, a KB hit about a DIFFERENT country is a wrong answer
+    # stated as fact — "Who is the prime minister of Vietnam?" matched
+    # the Pakistan PM entry (the KB lookup is fuzzy). When the question
+    # names a country and the hit's trigger names a different one, the
+    # hit is rejected and the flow falls through to the honest
+    # limitation (and the learn queue), never a wrong-country fact.
+    if hit:
+        _q_countries = _countries_in(effective) | _countries_in(query)
+        _t_countries = _countries_in(hit[0].get("trigger", ""))
+        if _q_countries and _t_countries and not (
+                _q_countries & _t_countries):
+            hit = None
+        # Structural check for countries the set does not know
+        # ("Testlandia"): the word after "of" in "prime minister /
+        # president / capital of X" must match the same word in the
+        # hit's trigger, or the hit is a wrong-country fact.
+        if hit:
+            _qm = re.search(
+                r"(?:prime minister|president|capital) of (?:the )?([a-z]+)",
+                (effective + " " + query).lower())
+            _tm = re.search(
+                r"(?:prime minister|president|capital) of (?:the )?([a-z]+)",
+                hit[0].get("trigger", "").lower())
+            if _qm and _tm and _qm.group(1) != _tm.group(1):
+                hit = None
     if hit:
         entry, score, conf = hit
         if entry["answer"] == "JOKE":
@@ -3243,9 +3343,15 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     # the second lock. A denied request falls through to the honest
     # limitation below; it never reaches the cache.
     _rdec_record = None
-    if category in ("GENERAL_KNOWLEDGE", "EDUCATIONAL", "TECHNICAL",
-                    "HISTORICAL", "CURRENT_AFFAIRS", "ANALYTICAL") \
-            or intent == "question":
+    # Owner order 2026-12-15 ~22:14 PKT: research OFF in the answer
+    # path — this block is skipped whole, so the flow falls through
+    # to step 12 (honest limitation + learn-queue intake). The guard
+    # and the engine stay dormant and re-enableable via
+    # RESEARCH_ENABLED=1; the research_decision trace records the
+    # skip so a reader can see research never ran.
+    if (category in ("GENERAL_KNOWLEDGE", "EDUCATIONAL", "TECHNICAL",
+                    "HISTORICAL", "CURRENT_AFFAIRS", "ANALYTICAL")
+            or intent == "question") and config.RESEARCH_ENABLED:
         _rdec = research_guard_mod.decide_research(
             intent=intent, category=category, message=message,
             effective=effective, kb_missed=True,

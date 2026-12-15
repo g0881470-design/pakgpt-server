@@ -16,6 +16,7 @@ Public API (owner order 2026-12-14 ~08:32 PKT): the same endpoints
 under /api/v1/* with per-developer API keys — see app/public_api.py.
 No signup yet (owner decision D5); keys are issued by the owner.
 """
+import threading
 import time
 import uuid
 
@@ -80,6 +81,56 @@ def _latency_stats() -> dict:
     }
 
 
+# Auto-learner worker (owner order 2026-12-15 ~22:14 PKT): a daemon
+# thread that verifies pending learn-queue records in the background
+# (learn.process_pending) — research OUTSIDE the answer path. Stats
+# are module-level so /v1/health can report them. The thread never
+# blocks startup and never raises out of the loop.
+_LEARN_STATS = {"enabled": False, "last_run": None, "processed": 0,
+                "approved": 0, "failed": 0}
+_LEARN_STOP = threading.Event()
+_LEARN_THREAD = None
+
+
+def _auto_learn_loop() -> None:
+    while not _LEARN_STOP.is_set():
+        try:
+            stats = learn.process_pending(config.AUTO_LEARN_BATCH)
+            _LEARN_STATS["processed"] += stats.get("processed", 0)
+            _LEARN_STATS["approved"] += stats.get("approved", 0)
+            _LEARN_STATS["failed"] += stats.get("failed", 0)
+            if stats.get("processed"):
+                from datetime import datetime, timezone as _tz
+                _LEARN_STATS["last_run"] = datetime.now(
+                    _tz.utc).isoformat()
+                meta_log("auto_learn",
+                         "processed=" + str(stats["processed"]),
+                         "approved=" + str(stats["approved"]),
+                         "failed=" + str(stats["failed"]))
+        except Exception:
+            pass
+        _LEARN_STOP.wait(config.AUTO_LEARN_INTERVAL_S)
+
+
+def _start_auto_learn() -> bool:
+    global _LEARN_THREAD
+    if not config.AUTO_LEARN_ENABLED:
+        return False
+    if _LEARN_THREAD is not None and _LEARN_THREAD.is_alive():
+        return False
+    _LEARN_STOP.clear()
+    _LEARN_STATS["enabled"] = True
+    _LEARN_THREAD = threading.Thread(target=_auto_learn_loop,
+                                    daemon=True, name="auto-learn")
+    _LEARN_THREAD.start()
+    return True
+
+
+def _stop_auto_learn() -> None:
+    _LEARN_STOP.set()
+    _LEARN_STATS["enabled"] = False
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     fs = firestore_client.init()
@@ -104,9 +155,17 @@ async def lifespan(_app: FastAPI):
              "worker=" + ("started" if mstarted else "off"),
              "genres_live=" + str(len(music_genres_mod.live_genre_ids())),
              "voices_live=" + str(len(music_genres_mod.live_voice_ids())))
+    # Auto-learner (owner order 2026-12-15 ~22:14 PKT): verify the
+    # pending learn queue in the background, every AUTO_LEARN_INTERVAL_S.
+    lstarted = _start_auto_learn()
+    meta_log("auto_learn_startup",
+             "worker=" + ("started" if lstarted else "off"),
+             "research_enabled=" + str(config.RESEARCH_ENABLED),
+             "learn_queued=" + str(learn.queue_count()))
     yield
     video_jobs_mod.stop_worker()
     music_jobs_mod.stop_worker()
+    _stop_auto_learn()
 
 
 app.router.lifespan_context = lifespan
@@ -214,6 +273,12 @@ def health():
         "firestore": "connected" if firestore_client.available() else "disabled",
         "second_brain": second_brain.available(),
         "learn_queued": learn.queue_count(),
+        "learn_approved": learn.approved_count(),
+        # Owner order 2026-12-15 ~22:14 PKT: research OFF in the answer
+        # path (RESEARCH_ENABLED=1 re-enables it); the auto-learner
+        # verifies the pending queue in the background instead.
+        "research_enabled": config.RESEARCH_ENABLED,
+        "auto_learn": dict(_LEARN_STATS),
         # Round 2: the learn queue is durable on disk (LEARN_QUEUE_DIR
         # env var -> persistent volume; default repo data/ dir). It
         # becomes "firestore" once S3 lands (owner's Railway step).

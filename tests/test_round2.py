@@ -835,12 +835,18 @@ def test_followup_us_ki_and_president(monkeypatch):
                          "published": "2026-12-13",
                          "publisher": "Wikipedia"}],
             "evidence": "India population 1.45 billion"})
+    # Owner order 2026-12-15 ~22:14 PKT (research OFF): the mocked
+    # research_population no longer runs — "us ki" resolves to New
+    # Delhi (the capital just named, FL-03 Q48) and the KB answers
+    # Delhi's population (~33 million). The old mock returned India's
+    # 1.45 billion for ANY place, which papered over the resolution.
     h = []
     out = run("India ka capital kya hai?", "ur-Latn", h)
     h.append({"role": "user", "text": "India ka capital kya hai?"})
     h.append({"role": "assistant", "text": out["answer"]})
     a = run("Us ki population kitni hai?", "ur-Latn", h)["answer"]
-    assert "billion" in a.lower(), a
+    assert "33" in a and "million" in a.lower(), a
+    assert "1.45" not in a, a
     # #50: "Wahan ka president kaun hai?" (after Ankara) must resolve
     # to the COUNTRY (Turkey -> Erdogan), not the city (Ankara).
     h = []

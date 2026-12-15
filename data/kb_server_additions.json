@@ -10713,5 +10713,90 @@
   "trigger": "hyderabad mein dekhne ke qabil jagah",
   "answer": "In Hyderabad the places worth seeing are Rani Bagh, the Pakka Qila (Shahi Qila) and the Shahi Bazaar.",
   "answer_ur_latn": "Hyderabad mein dekhne ke qabil jagahen hain: Rani Bagh, Pakka Qila (Shahi Qila) aur Shahi Bazaar."
+ },
+ {
+  "trigger": "islamabad population",
+  "answer": "The population of Islamabad is over 1.1 million.",
+  "answer_ur_latn": "Islamabad ki abadi 1.1 million se zyada hai."
+ },
+ {
+  "trigger": "islamabad ki abadi kitni hai",
+  "answer": "The population of Islamabad is over 1.1 million.",
+  "answer_ur_latn": "Islamabad ki abadi 1.1 million se zyada hai."
+ },
+ {
+  "trigger": "india population",
+  "answer": "India has a population of about 1.45 billion — the world's most populous country.",
+  "answer_ur_latn": "India ki abadi taqreeban 1.45 billion hai — duniya ka sab se zyada abadi wala mulk."
+ },
+ {
+  "trigger": "india ki abadi kitni hai",
+  "answer": "India has a population of about 1.45 billion — the world's most populous country.",
+  "answer_ur_latn": "India ki abadi taqreeban 1.45 billion hai — duniya ka sab se zyada abadi wala mulk."
+ },
+ {
+  "trigger": "aam ka season kab hota hai",
+  "answer": "Mango season is in summer — from May to July mangoes are available, especially Multan's Chaunsa and Anwar Ratol.",
+  "answer_ur_latn": "Aam ka season garmiyon mein hota hai — May se July tak aam milte hain, khaas tor par Multan ke Chaunsa aur Anwar Ratol."
+ },
+ {
+  "trigger": "aam ka season",
+  "answer": "Mango season is in summer — from May to July mangoes are available, especially Multan's Chaunsa and Anwar Ratol.",
+  "answer_ur_latn": "Aam ka season garmiyon mein hota hai — May se July tak aam milte hain, khaas tor par Multan ke Chaunsa aur Anwar Ratol."
+ },
+ {
+  "trigger": "who is the prime minister of vietnam",
+  "answer": "Pham Minh Chinh is the Prime Minister of Vietnam since April 2021.",
+  "answer_ur_latn": "Vietnam ke wazir-e-azam Pham Minh Chinh hain — April 2021 se is ohde par hain."
+ },
+ {
+  "trigger": "new delhi population",
+  "answer": "The population of Delhi is about 33 million (National Capital Territory, 2024 estimate).",
+  "answer_ur_latn": "Delhi ki abadi taqreeban 33 million hai (National Capital Territory, 2024 estimate)."
+ },
+ {
+  "trigger": "new delhi ki abadi kitni hai",
+  "answer": "The population of Delhi is about 33 million (National Capital Territory, 2024 estimate).",
+  "answer_ur_latn": "Delhi ki abadi taqreeban 33 million hai (National Capital Territory, 2024 estimate)."
+ },
+ {
+  "trigger": "turkey ka president kaun hai",
+  "answer": "Recep Tayyip Erdogan is the President of Turkey since 2014.",
+  "answer_ur_latn": "Turkey ke sadar Recep Tayyip Erdogan hain — 2014 se is ohde par hain."
+ },
+ {
+  "trigger": "who is the president of turkey",
+  "answer": "Recep Tayyip Erdogan is the President of Turkey since 2014.",
+  "answer_ur_latn": "Turkey ke sadar Recep Tayyip Erdogan hain — 2014 se is ohde par hain."
+ },
+ {
+  "trigger": "hamlet kis ne likha tha",
+  "answer": "William Shakespeare wrote Hamlet.",
+  "answer_ur_latn": "Hamlet William Shakespeare ne likha tha."
+ },
+ {
+  "trigger": "who wrote hamlet",
+  "answer": "William Shakespeare wrote Hamlet.",
+  "answer_ur_latn": "Hamlet William Shakespeare ne likha tha."
+ },
+ {
+  "trigger": "lahore ki abadi kitni hai",
+  "answer": "The population of Lahore is about 13 million (2023 census) — Pakistan's second-largest city.",
+  "answer_ur_latn": "Lahore ki abadi taqreeban 13 million hai (2023 census) — Pakistan ka doosra sab se bara sheher."
+ },
+ {
+  "trigger": "lahore population",
+  "answer": "The population of Lahore is about 13 million (2023 census) — Pakistan's second-largest city.",
+  "answer_ur_latn": "Lahore ki abadi taqreeban 13 million hai (2023 census) — Pakistan ka doosra sab se bara sheher."
+ },
+ {
+  "trigger": "karachi ki abadi kitni hai",
+  "answer": "The population of Karachi is about 20 million (2023 census) — Pakistan's largest city.",
+  "answer_ur_latn": "Karachi ki abadi taqreeban 20 million hai (2023 census) — Pakistan ka sab se bara sheher."
+ },
+ {
+  "trigger": "karachi population",
+  "answer": "The population of Karachi is about 20 million (2023 census) — Pakistan's largest city.",
+  "answer_ur_latn": "Karachi ki abadi taqreeban 20 million hai (2023 census) — Pakistan ka sab se bara sheher."
  }
 ]

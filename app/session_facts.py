@@ -645,6 +645,16 @@ def apply_preferences(text, facts, lang="ur-Latn"):
     out = text
     if prefs.get("no_links"):
         out = _LINK_RE.sub("", out).strip()
+    if prefs.get("one_line") or prefs.get("short"):
+        # Deploy E-5 (PREF-02/MP-01): a "More about X:" sibling list
+        # is never short — its two bullets read as a long list even
+        # though they are "two sentences". Collapse it to the first
+        # bullet (one sentence, no header) before the sentence limit.
+        if "\u2022" in out:
+            _bullets = [b.strip() for b in out.split("\u2022")[1:]
+                        if b.strip()]
+            if _bullets:
+                out = _bullets[0]
     if prefs.get("one_line"):
         out = _first_sentences(out, 1)
     elif prefs.get("short"):

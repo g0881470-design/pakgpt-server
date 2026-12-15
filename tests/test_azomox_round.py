@@ -113,12 +113,22 @@ def test_azomox_english_and_urdu_script():
 
 
 def test_generic_names_are_not_in_pack():
-    """Generic names stay OUT of the pack on purpose: they are the
-    research engine's job, so the engine stays proven on its own."""
-    for generic in ("amoxicillin", "ibuprofen", "metformin",
-                    "omeprazole", "paracetamol"):
-        assert medicines.detect_medicine(
-            f"{generic} kis group ki hai") is None
+    """Owner order 2026-12-15 ~22:14 PKT (research OFF in the answer
+    path): generic names now resolve through the pack's `generic`
+    field — the pack is the curated source for them. A generic with
+    NO pack entry still returns None (honest limitation)."""
+    assert medicines.detect_medicine(
+        "metformin kis group ki hai")["name"] == "Glucophage"
+    assert medicines.detect_medicine(
+        "omeprazole kis group ki hai")["name"] == "Risek"
+    assert medicines.detect_medicine(
+        "amoxicillin kis group ki hai")["name"] == "Azomox"
+    assert medicines.detect_medicine(
+        "ibuprofen kis group ki hai")["name"] == "Brufen"
+    assert medicines.detect_medicine(
+        "paracetamol kis group ki hai")["name"] == "Panadol"
+    assert medicines.detect_medicine(
+        "dextromethorphan kis group ki hai") is None
 
 
 # ---------------------------------------------------------------------------
@@ -490,37 +500,20 @@ def test_direct_page_fetch_mocked():
 # ---------------------------------------------------------------------------
 
 def test_pipeline_research_generic_drug_mocked(monkeypatch):
-    """A generic NOT in the pack is answered by the research engine,
-    in Roman Urdu, with source + date."""
-    def fake_search(subject, client=None, deadline=None, parallel=None):
-        assert subject == "ibuprofen"
-        return {
-            "origin": "wikipedia",
-            "answer": "Ibuprofen is a nonsteroidal anti-inflammatory drug.",
-            "results": [],
-            "sources": [{"title": "Ibuprofen",
-                         "url": "https://en.wikipedia.org/wiki/Ibuprofen",
-                         "published": "2026-12-10",
-                         "publisher": "Wikipedia"}],
-            "evidence": "Ibuprofen is a nonsteroidal anti-inflammatory drug.",
-            "title": "Ibuprofen",
-            "medicine_class": ["NSAID"],
-        }
+    """Owner order 2026-12-15 ~22:14 PKT: research is OFF in the answer
+    path. A generic is answered from the curated medicines pack now
+    (Brufen's generic IS ibuprofen) — the four-part answer, no
+    provider named, and the mocked research engine must not be
+    called at all."""
+    called = []
     monkeypatch.setattr(
         research_engine, "research_question",
-        lambda subject, **k: _engine_ok(fake_search(subject)))
+        lambda subject, **k: called.append(subject) or _engine_unverifiable())
     out = run("ibuprofen tablet kis group ki hai?", "ur-Latn", [])
+    assert called == [], "research must not run in the answer path"
     assert "NSAID" in out["answer"]
-    # Research gate (FC-118, 2026-12-15, Rule 4): a researched answer
-    # carries NO source line and names NO provider — the old assertion
-    # ("Zariya" + "Wikipedia" in the answer) encoded the dump format
-    # the owner reported. The four-part medicine standard (group +
-    # use + who + doctor warning) is unchanged.
-    assert "Zariya" not in out["answer"], out["answer"]
-    assert "Wikipedia" not in out["answer"], out["answer"]
-    assert "Serper" not in out["answer"], out["answer"]
-    assert "(Source:" not in out["answer"], out["answer"]
-    assert out["confidence"] == "partial"
+    assert "SIRF doctor" in out["answer"]
+    assert "Wikipedia" not in out["answer"]
     assert out["quality_check"] == "passed"
 
 
@@ -608,30 +601,20 @@ def test_research_general_class_from_summary(monkeypatch):
 
 
 def test_metformin_pipeline_live_path(monkeypatch):
-    """End to end: the mocked Wikipedia chain must answer 'metformin
-    kis group ki hai?' as a sugar (diabetes) medicine in Roman Urdu,
-    never as a psychiatric drug."""
-    def fake_web_search(subject, client=None, parallel=True):
-        return {"origin": "wikipedia",
-                "answer": ("Metformin, sold under the brand name "
-                           "Glucophage, among others, is the main "
-                           "first-line medication for the treatment of "
-                           "type 2 diabetes."),
-                "results": [],
-                "sources": [{"title": "Metformin",
-                             "url": "https://en.wikipedia.org/wiki/Metformin",
-                             "published": "27 Nov 2026",
-                             "publisher": "Wikipedia"}],
-                "evidence": "Metformin is the main first-line "
-                            "medication for the treatment of type 2 "
-                            "diabetes. It is sometimes used in people "
-                            "who take antipsychotic medication.",
-                "title": "Metformin",
-                "medicine_class": ["antidiabetic"]}
+    """Owner order 2026-12-15 ~22:14 PKT: research is OFF in the answer
+    path. The mocked Wikipedia chain must NOT answer 'metformin kis
+    group ki hai?' any more — the curated pack answers it (Glucophage,
+    sugar/diabetes medicine, never a psychiatric drug). The lead-only
+    class extraction itself is still covered by
+    test_medicine_class_from_lead_not_full_extract and
+    test_research_general_class_from_summary (direct function tests,
+    unaffected by the answer-path flag)."""
+    called = []
     monkeypatch.setattr(
         research_engine, "research_question",
-        lambda subject, **k: _engine_ok(fake_web_search(subject)))
+        lambda subject, **k: called.append(subject) or _engine_unverifiable())
     out = run("metformin kis group ki hai?", "ur-Latn", [])
+    assert called == [], "research must not run in the answer path"
     assert "sugar" in out["answer"], out["answer"]
     assert "dimaghi" not in out["answer"]
     assert out["quality_check"] == "passed"

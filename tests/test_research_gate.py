@@ -161,12 +161,20 @@ def _engine_unverifiable():
 
 
 def test_end_to_end_research_answer_is_composed(monkeypatch):
+    # Owner order 2026-12-15 ~22:14 PKT (research OFF): Hamlet's
+    # author is a pinned KB fact now — the composed answer comes from
+    # the KB, and the mocked research engine must not be called.
     hit = _fake_hit()
+    called = []
+    def _guarded(subject, **k):
+        called.append(subject)
+        return _engine_ok(hit)
     monkeypatch.setattr(research_engine_mod, "research_question",
-                        lambda subject, **k: _engine_ok(hit))
+                        _guarded)
     out = pipeline_mod.run(
         "Hamlet kis ne likha tha?", "ur-Latn", [])
     ans = out["answer"]
+    assert called == [], "research must not run in the answer path"
     for bad in ("(Source:", "(Zariya:", "Serper", "Tavily",
                 "Wikipedia", "ke baare mein:", "http"):
         assert bad not in ans, (bad, ans)
@@ -174,9 +182,13 @@ def test_end_to_end_research_answer_is_composed(monkeypatch):
 
 
 def test_end_to_end_unverifiable_is_limitation(monkeypatch):
+    # Owner order 2026-12-15 ~22:14 PKT (research OFF): Hamlet has a
+    # pinned KB entry now, so the unverifiable case uses a question
+    # with NO KB entry — the mocked engine returns unverifiable and
+    # the answer is the honest limitation, never a guess.
     monkeypatch.setattr(research_engine_mod, "research_question",
                         lambda *a, **k: _engine_unverifiable())
     out = pipeline_mod.run(
-        "Hamlet kis ne likha tha?", "ur-Latn", [])
+        "Who wrote the novel 'Zarnak the Unwritten'?", "en", [])
     assert "Shakespeare" not in out["answer"], out["answer"]
     assert out["confidence"] == "unverified", out

@@ -34,7 +34,7 @@ import re
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import cache, research, search
+from . import cache, config, research, search
 from .research_engine import parse_date
 
 PRICE_TTL_S = 900  # 15 minutes
@@ -1620,6 +1620,43 @@ def _table_found(commodity, row):
     }
 
 
+def _metal_table_found(commodity, row):
+    """A found-dict for a table metal row (research-off path): the
+    table centre is the answer, labelled with its as-of date + time
+    — never presented as a live quote. The evidence carries the table
+    version and the number, so the quality gate's claim-in-evidence
+    check passes."""
+    disp = row.get("display") or f"${row['centre_usd']}"
+    as_of = row.get("as_of", "")
+    _d = as_of[:10]
+    date_str = _fmt_date_long(_d)
+    return {
+        "commodity": commodity,
+        "value": disp,
+        "unit": "per ounce",
+        "date": date_str,
+        "authority": "",
+        "sources": [{"title": "Price table", "publisher": "Price table",
+                     "published": _d}],
+        "evidence": (f"Price table {table_version()}: {commodity} "
+                     f"{disp} per ounce, as of {date_str}"),
+        "table_version": table_version(),
+        "table_confirmed": True,
+    }
+
+
+def _metal_row_current(row):
+    """A metal row is current only on its as-of day (the band is
+    valid ONLY on that day — the table's own note). On a later day
+    the dated fallback answers instead, never the old centre as
+    today's price."""
+    try:
+        as_of = date.fromisoformat((row.get("as_of", "") or "")[:10])
+    except ValueError:
+        return False
+    return as_of == _today_pkt()
+
+
 def _fuel_news_confirm(commodity, deadline=None):
     """News-first confirmation for a fuel row. Returns
     (confirmed, live_value, support): confirmed=True when at least
@@ -1677,9 +1714,22 @@ def _resolve_fuel(commodity, subject, lang, deadline=None):
     as current."""
     row = fuel_row(commodity)
     if row is None:
-        found = research_price(commodity, subject, deadline=deadline)
+        found = (research_price(commodity, subject, deadline=deadline)
+                 if config.RESEARCH_ENABLED else None)
         return {"found": found, "text": None, "table_stale": False,
                 "table_version": table_version(), "source": "live"}
+    # Owner order 2026-12-15 ~22:14: research OFF in the answer
+    # path — no live news confirmation; the table serves while it is
+    # in its window, else the dated fallback below.
+    if not config.RESEARCH_ENABLED:
+        if _fuel_row_current(row):
+            return {"found": _table_found(commodity, row), "text": None,
+                    "table_stale": False,
+                    "table_version": table_version(), "source": "table"}
+        return {"found": None,
+                "text": dated_fallback_text(commodity, lang),
+                "table_stale": True, "table_version": table_version(),
+                "source": "dated"}
     confirmed, live_val, support = _fuel_news_confirm(commodity, deadline)
     if confirmed:
         return {"found": _table_found(commodity, row), "text": None,
@@ -1725,6 +1775,21 @@ def _resolve_metal(commodity, subject, lang, deadline=None):
     fallback with the last verified quote, never the suspect number
     as today's."""
     row = metal_row(commodity)
+    # Owner order 2026-12-15 ~22:14: research OFF in the answer
+    # path — no live metal fetch. The table centre serves on its
+    # as-of day, labelled with its date; on a later day the dated
+    # fallback (last verified quote + date) answers instead.
+    if not config.RESEARCH_ENABLED:
+        if row is not None and _metal_row_current(row):
+            return {"found": _metal_table_found(commodity, row),
+                    "text": None, "table_stale": False,
+                    "table_version": table_version(), "source": "table"}
+        return {"found": None,
+                "text": (metal_dated_fallback(commodity, lang)
+                         if row else None),
+                "table_stale": bool(row),
+                "table_version": table_version(),
+                "source": "dated" if row else "live"}
     found = research_price(commodity, subject, deadline=deadline)
     if found is None:
         return {"found": None,
@@ -1996,8 +2061,11 @@ def resolve_price(commodity, subject, message, lang, deadline=None):
         return _resolve_fuel(commodity, subject, lang, deadline)
     if canon in ("gold", "silver"):
         return _resolve_metal(commodity, subject, lang, deadline)
-    # 4. Everything else: the existing live engine.
-    found = research_price(commodity, subject, deadline=deadline)
+    # 4. Everything else: the existing live engine — OFF while
+    # research is off (owner order 2026-12-15 ~22:14); the caller
+    # then serves the honest no-price text, never a guess.
+    found = (research_price(commodity, subject, deadline=deadline)
+             if config.RESEARCH_ENABLED else None)
     return {"found": found, "text": None, "table_stale": False,
             "table_version": table_version(), "source": "live"}
 

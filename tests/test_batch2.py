@@ -483,27 +483,33 @@ def _stub_serper(query, client=None):
 
 
 def test_news_fallback_tavily_when_rss_down(monkeypatch):
+    # Owner order 2026-12-15 ~22:14 PKT: research is OFF in the answer
+    # path — the Tavily news fallback must NOT run when RSS is down.
+    # The answer is the honest limitation, and the mocked Tavily
+    # search is never called.
+    called = []
     monkeypatch.setattr(pipeline.news_mod, "fetch_news",
                         lambda topic="", lang="en", limit=5: ([], "news_http_429"))
     monkeypatch.setattr(pipeline.search, "tavily_search_news",
-                        _stub_tavily_news)
+                        lambda *a, **k: called.append("tavily") or _stub_tavily_news(*a, **k))
     out = _run("Aaj kya naya hai?")
-    assert "Taazi khabrein" in out["answer"], out["answer"]
-    assert "nahi hai" not in out["answer"], out["answer"]
-    assert out["answer"].count("- ") >= 2, out["answer"]
-    assert "Batao, kis khabar" in out["answer"], out["answer"]
+    assert called == [], "Tavily must not run in the answer path"
+    assert out["confidence"] == "unverified"
     assert out["category"] == "CURRENT_AFFAIRS"
 
 
 def test_news_fallback_serper_when_tavily_down(monkeypatch):
+    # Owner order 2026-12-15 ~22:14 PKT: same for the Serper fallback.
+    called = []
     monkeypatch.setattr(pipeline.news_mod, "fetch_news",
                         lambda topic="", lang="en", limit=5: ([], "news_http_503"))
     monkeypatch.setattr(pipeline.search, "tavily_search_news",
-                        lambda q, client=None: None)
-    monkeypatch.setattr(pipeline.search, "serper_search", _stub_serper)
+                        lambda q, client=None: called.append("tavily") or None)
+    monkeypatch.setattr(pipeline.search, "serper_search",
+                        lambda *a, **k: called.append("serper") or _stub_serper(*a, **k))
     out = _run("Aaj kya naya hai?")
-    assert "Taazi khabrein" in out["answer"], out["answer"]
-    assert "nahi hai" not in out["answer"], out["answer"]
+    assert called == [], "Serper must not run in the answer path"
+    assert out["confidence"] == "unverified"
 
 
 def test_news_dead_end_only_when_all_sources_down(monkeypatch):

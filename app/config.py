@@ -40,6 +40,29 @@ GROQ_MODEL_FALLBACK = os.environ.get("GROQ_MODEL_FALLBACK", "openai/gpt-oss-20b"
 GROQ_VISION_MODEL = os.environ.get(
     "GROQ_VISION_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
 
+# Owner order 2026-12-15 ~22:14 PKT: the RESEARCH SYSTEM is OFF in
+# the answer path — FOR NOW. Answers generate from the KB only, like
+# ChatGPT/Muse replies: NO live research calls while answering (no
+# Tavily / DuckDuckGo / Wikipedia / Serper in the answer path). The
+# research code stays DORMANT and re-enableable — set
+# RESEARCH_ENABLED=1 in the host env (Railway Variables) to bring it
+# back; no code change, no redeploy of a new build needed beyond the
+# env var. Prices come from the pinned KB table while it is off
+# (app/prices.py), never invented. The background auto-learner
+# (app/learn.py) still uses the research module OUTSIDE the answer
+# path to verify queued questions — that is learning, not answering.
+RESEARCH_ENABLED = os.environ.get("RESEARCH_ENABLED", "0") == "1"
+
+# Auto-learning (owner order 2026-12-15 ~22:14 PKT, same voice note):
+# the background worker in main.py verifies pending learn-queue
+# records (research + >= 2 sources, admin still promotes to the KB).
+# AUTO_LEARN_ENABLED=0 disables it; interval/batch bound its pace so
+# it never burns the free search quotas in a burst.
+AUTO_LEARN_ENABLED = os.environ.get("AUTO_LEARN_ENABLED", "1") == "1"
+AUTO_LEARN_INTERVAL_S = float(os.environ.get("AUTO_LEARN_INTERVAL_S",
+                                            "1800"))
+AUTO_LEARN_BATCH = int(os.environ.get("AUTO_LEARN_BATCH", "3"))
+
 # Timeouts (seconds) — contract: server answers <10s p95 cached.
 SECOND_BRAIN_TIMEOUT = float(os.environ.get("SECOND_BRAIN_TIMEOUT", "10"))
 NEWS_TIMEOUT = float(os.environ.get("NEWS_TIMEOUT", "8"))

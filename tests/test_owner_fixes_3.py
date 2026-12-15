@@ -387,17 +387,16 @@ def test_fa_no_price_reply_is_roman_urdu_not_headlines(monkeypatch):
 
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
-    # Local env has no Tavily key: the price path must answer
-    # honestly in Roman Urdu — never headlines, never a guess.
+    # Owner order 2026-12-15 ~22:14 PKT (research OFF): with no live
+    # data the engine serves the PINNED TABLE price in Roman Urdu —
+    # never headlines, never a guess.
     body = _ask("Aaj gold ka price kia hy")
-    assert "nahi mil saka" in body["answer"]
-    assert "headline" not in body["answer"].lower()
-    # Deploy C (2026-12-15): with no live data the engine serves the
-    # dated fallback — the last verified quote WITH its as-of time —
-    # never a bare "try later" and never a guess.
-    assert "aakhri tasdeeq-shuda rate" in body["answer"]
     assert "$3,694" in body["answer"]
     assert "15 December 2026" in body["answer"]
+    assert "headline" not in body["answer"].lower()
+    # Owner order 2026-12-15 ~22:14 PKT (research OFF): with no live
+    # data the engine serves the PINNED TABLE price directly (not the
+    # dated fallback — the table row is current today), with its date.
     assert body["confidence"] == "partial"
 
 
@@ -433,10 +432,18 @@ def test_fa_price_success_survives_reasoning_stage(monkeypatch):
                              "published": "2026-12-14"}],
                 "evidence": "Gold is trading at $3,753.80 per ounce."}
 
-    monkeypatch.setattr(prices_mod, "research_price", fake_price)
+    # Owner order 2026-12-15 ~22:14 PKT (research OFF): the mocked
+    # research_price must NOT be called — the PINNED TABLE price
+    # survives to the answer instead.
+    called = []
+    def _guarded_price(*a, **k):
+        called.append(a)
+        return fake_price(*a, **k)
+    monkeypatch.setattr(prices_mod, "research_price", _guarded_price)
     out = pipeline_mod.run("Aaj gold ka price kia hy", "ur-Latn", [],
                            install_id="test")
-    assert "$3,753.80" in out["answer"], out
+    assert called == [], "research_price must not run in the answer path"
+    assert "$3,694" in out["answer"], out
     assert "per ounce" in out["answer"], out
     assert "Is ka jawab mere paas abhi nahi hai" not in out["answer"]
     assert out["confidence"] == "partial", out
@@ -841,12 +848,17 @@ def test_r4_dollar_full_pipeline_survives_gate(monkeypatch):
               "title": "USD/PKR", "url": "https://x",
               "published_date": today}], today)
 
+    # Owner order 2026-12-15 ~22:14 PKT (research OFF): the dollar
+    # has NO row in the pinned price table, so the mocked live rate
+    # must NOT be served — the honest limitation answers instead,
+    # never a guessed rate. (The table gains a dollar row only when
+    # the parent adds a verified rate.)
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     out = pipeline_mod.run("Aaj dollar ka rate kya hai?", "ur-Latn", [],
                            install_id="test")
-    assert "276.50" in out["answer"], out
+    assert "276.50" not in out["answer"], out
     assert "Samajh nahi aaya" not in out["answer"], out
-    assert out["confidence"] == "partial", out
+    assert out["confidence"] == "unverified", out
 
 
 def test_r4_euro_full_pipeline_survives_gate(monkeypatch):
@@ -864,10 +876,12 @@ def test_r4_euro_full_pipeline_survives_gate(monkeypatch):
               "title": "EUR/PKR", "url": "https://x",
               "published_date": today}], today)
 
+    # Owner order 2026-12-15 ~22:14 PKT (research OFF): same as the
+    # dollar — the euro has no table row, so no live rate is served.
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     out = pipeline_mod.run("Euro ka rate kia hy?", "ur-Latn", [],
                            install_id="test")
-    assert "302.10" in out["answer"], out
+    assert "302.10" not in out["answer"], out
     assert "Samajh nahi aaya" not in out["answer"], out
 
 
