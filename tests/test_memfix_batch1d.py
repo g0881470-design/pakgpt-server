@@ -63,3 +63,20 @@ def test_lh08_karahi_dahi_timing():
     assert "dahi" in out["answer"].lower(), out["answer"]
     assert "tamatar" in out["answer"].lower(), out["answer"]
     assert "biryani" not in out["answer"].lower(), out["answer"]
+
+
+def test_fc059_n03_bandy_sport():
+    # FC-059 negative: "hockey mein bandy kya hota hai" must be
+    # answered about BANDY the sport, not field hockey duration.
+    out = _run("hockey mein bandy kya hota hai", [])
+    assert "bandy" in out["answer"].lower(), out["answer"]
+    assert "barf" in out["answer"].lower() \
+        or "ice" in out["answer"].lower(), out["answer"]
+
+
+def test_fc059_n05_bandy_dictionary():
+    # FC-059 negative: "bandy word ka matlab kya hai" must get a
+    # dictionary answer, never a dead-end.
+    out = _run("bandy word ka matlab kya hai", [])
+    assert "bandy" in out["answer"].lower(), out["answer"]
+    assert "Samajh nahi aaya" not in out["answer"], out["answer"]

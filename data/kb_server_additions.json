@@ -9615,5 +9615,25 @@
     "trigger": "dahi karahi mein kab dalen",
     "answer": "Chicken karahi mein dahi tamatar ke baad dalen — jab tamatar achi tarah bhun jayein aur tel nikal aaye, tab dahi daal kar achi tarah bhoonen, taake dahi phatay nahi aur karahi ka masala achi tarah tayyar ho.",
     "answer_ur_latn": "Chicken karahi mein dahi tamatar ke baad dalen — jab tamatar achi tarah bhun jayein aur tel nikal aaye, tab dahi daal kar achi tarah bhoonen, taake dahi phatay nahi aur karahi ka masala achi tarah tayyar ho."
+  },
+  {
+    "trigger": "hockey mein bandy kya hota hai",
+    "answer": "Bandy is a winter team sport played on ice, like ice hockey — but with a ball instead of a puck. Two teams of 11 players use curved sticks to hit the ball into the opponent’s goal. It is very popular in Russia, Sweden, Finland and Kazakhstan.",
+    "answer_ur_latn": "Bandy sardiyon ka aik team khel hai jo barf par khela jata hai, ice hockey jaisa — lekin puck ki jagah ball hoti hai. Do teams, har team mein 11 khiladi, tedhi stick se ball ko dusri team ke goal mein dalte hain. Ye Russia, Sweden, Finland aur Kazakhstan mein bohat mashhoor hai."
+  },
+  {
+    "trigger": "bandy kya hota hai",
+    "answer": "Bandy is a winter team sport played on ice, like ice hockey — but with a ball instead of a puck. Two teams of 11 players use curved sticks to hit the ball into the opponent’s goal. It is very popular in Russia, Sweden, Finland and Kazakhstan.",
+    "answer_ur_latn": "Bandy sardiyon ka aik team khel hai jo barf par khela jata hai, ice hockey jaisa — lekin puck ki jagah ball hoti hai. Do teams, har team mein 11 khiladi, tedhi stick se ball ko dusri team ke goal mein dalte hain. Ye Russia, Sweden, Finland aur Kazakhstan mein bohat mashhoor hai."
+  },
+  {
+    "trigger": "bandy sport kaise khela jata hai",
+    "answer": "Bandy is played on a large ice rink, like a football field on ice. Two teams of 11 players use curved sticks to hit a small ball into the opponent’s goal. The team that scores more goals wins.",
+    "answer_ur_latn": "Bandy barf ke aik bare maidan par khela jata hai, jaise football ka maidan barf par. Do teams, har team mein 11 khiladi, tedhi stick se chhoti si ball ko dusri team ke goal mein dalte hain. Zyada goal karne wali team jeet jati hai."
+  },
+  {
+    "trigger": "bandy",
+    "answer": "tabadla karna",
+    "override": true
   }
 ]

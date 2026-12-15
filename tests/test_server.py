@@ -43,7 +43,7 @@ def test_health():
     assert data["status"] == "ok"
     assert data["version"].startswith("1.0.0")
     assert data["kb_docs"] >= 2500  # 2,596 extracted + additions - 39 dict pairs
-    assert data["dict_pairs"] == 39  # word-translation pairs, QA-excluded
+    assert data["dict_pairs"] == 40  # word-translation pairs, QA-excluded (39 + "bandy", Batch 1e)
     # (38 + "acha" -> "theek", Batch 2 discipline CD-ECHO-05, 2026-12-15)
     assert data["firestore"] == "disabled"  # S1 local: no credentials
     assert data["second_brain"] is False  # no key in test env
