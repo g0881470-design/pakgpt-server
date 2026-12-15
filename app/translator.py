@@ -900,7 +900,10 @@ def render_research_medicine(title: str, classes: list, lang: str,
                     f"It is for {detail['for']}. {warning}")
         body = f"{head} "
         if summary:
-            body += f"According to Wikipedia: {summary} "
+            # Research gate (FC-118, 2026-12-15, Rule 4): the summary
+            # is quoted as evidence WITHOUT naming its provider —
+            # no "According to Wikipedia" in chat.
+            body += f"{summary} "
         body += ("It is for people whose doctor has prescribed it "
                  "for their condition — the doctor decides who "
                  f"should use it and why. {warning}")
@@ -918,7 +921,10 @@ def render_research_medicine(title: str, classes: list, lang: str,
                     f"{warning}")
         body = f"{head} "
         if summary:
-            body += f"ویکیپیڈیا کے مطابق: {summary} "
+            # Research gate (FC-118, 2026-12-15, Rule 4): no provider
+            # named in chat — the summary is quoted without
+            # "ویکیپیڈیا کے مطابق".
+            body += f"{summary} "
         body += ("یہ ان لوگوں کے لیے ہوتی ہے جن کے لیے ڈاکٹر نے یہ "
                  f"تجویز کی ہو — ڈاکٹر ہی طے کرے گا۔ {warning}")
         return body
@@ -940,7 +946,10 @@ def render_research_medicine(title: str, classes: list, lang: str,
                 f"{warning}")
     body = f"{head} "
     if summary:
-        body += f"Wikipedia ke mutabiq: {summary} "
+        # Research gate (FC-118, 2026-12-15, Rule 4): no provider
+        # named in chat — the summary is quoted without
+        # "Wikipedia ke mutabiq".
+        body += f"{summary} "
     body += ("Ye un logon ke liye hoti hai jin ke liye doctor ne ye "
              f"tajweez ki ho — doctor hi tay karega. {warning}")
     return body
@@ -949,22 +958,15 @@ def render_research_medicine(title: str, classes: list, lang: str,
 def render_research_summary(subject: str, summary: str, lang: str):
     """A researched general-fact answer in the reply language.
 
+    Research gate (FC-118, 2026-12-15, Rules 3-5): the summary is
+    stated directly as the answer — never framed as a dump ("X ke
+    baare mein: <web text>") and never with a source line. The old
+    lead-in was the dump marker the owner reported (FC-112/FC-118).
     The summary itself is quoted English from Wikipedia (the source
     text is not translated — the server has no translation engine for
-    arbitrary prose, and inventing one would be a lie). What IS in
-    the user's language is the lead-in, so a Roman Urdu question
-    never gets a bare English dump. Native-script Pak codes return
-    None (honest limitation instead of an English answer)."""
+    arbitrary prose, and inventing one would be a lie). Native-script
+    Pak codes return None (honest limitation instead of an English
+    answer)."""
     if lang not in RENDER_LANGS:
         return None
-    if lang == "en":
-        return summary
-    subject_disp = " ".join(w.capitalize() for w in subject.split())
-    # Lead-in (Round 5): "ke bare mein ye maloomat mili" IS the
-    # research-dump marker the batteries flag (GSD D-07, real-conv,
-    # test_round2 "maloomat mili not in a"). A researched answer
-    # must not announce itself as a dump — the plain "ke baare
-    # mein:" lead-in states the topic without it.
-    if lang == "ur":
-        return f"{subject_disp} کے بارے میں: {summary}"
-    return f"{subject_disp} ke baare mein: {summary}"
+    return summary

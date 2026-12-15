@@ -1468,10 +1468,22 @@ def _render_one(found: dict, lang: str) -> str:
     return f"Aaj {name_ur} ka price {value}{unit} hai."
 
 
+# Search providers are never named in chat (research gate, FC-118,
+# 2026-12-15, Rule 4): their name is stripped from the price suffix
+# — the date alone rides the reply. A real authority (OGRA) or a
+# real publisher keeps its name.
+_SEARCH_PROVIDERS = {"serper", "tavily", "tavily news", "duckduckgo",
+                     "wikipedia"}
+
+
 def _suffix(found: dict) -> str:
     date_str = found.get("date") or ""
     src = (found.get("sources") or [{}])[0].get("publisher") or ""
-    return f" ({date_str} — {src})" if date_str else ""
+    if not date_str:
+        return ""
+    if src.lower() in _SEARCH_PROVIDERS:
+        return f" ({date_str})"
+    return f" ({date_str} — {src})" if src else f" ({date_str})"
 
 
 def render_price(found: dict, lang: str) -> str:

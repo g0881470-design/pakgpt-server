@@ -511,7 +511,15 @@ def test_pipeline_research_generic_drug_mocked(monkeypatch):
         lambda subject, **k: _engine_ok(fake_search(subject)))
     out = run("ibuprofen tablet kis group ki hai?", "ur-Latn", [])
     assert "NSAID" in out["answer"]
-    assert "Zariya" in out["answer"] and "Wikipedia" in out["answer"]
+    # Research gate (FC-118, 2026-12-15, Rule 4): a researched answer
+    # carries NO source line and names NO provider — the old assertion
+    # ("Zariya" + "Wikipedia" in the answer) encoded the dump format
+    # the owner reported. The four-part medicine standard (group +
+    # use + who + doctor warning) is unchanged.
+    assert "Zariya" not in out["answer"], out["answer"]
+    assert "Wikipedia" not in out["answer"], out["answer"]
+    assert "Serper" not in out["answer"], out["answer"]
+    assert "(Source:" not in out["answer"], out["answer"]
     assert out["confidence"] == "partial"
     assert out["quality_check"] == "passed"
 

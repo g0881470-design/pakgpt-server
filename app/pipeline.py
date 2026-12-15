@@ -2813,6 +2813,13 @@ def run(message: str, lang: str, history: list, category_hint=None,
         retrieval.sources)
     # Stage 5 — Language (unified composer, answer_gen step 1).
     text, retrieval, gap = stage_language(retrieval, lang)
+    # Research gate, final scrub (FC-118, 2026-12-15, Rule 4): no
+    # reply leaves the server carrying a source line or a
+    # search-provider name, whatever path produced it. Applied here
+    # (after stage 5, before the quality gate) so the gate, the
+    # trace and the returned answer all see the scrubbed text.
+    # Covers /v1/answer and the public API — both run through run().
+    text = answer_gen.strip_source_lines(text)
     _material = answer_gen.to_material(retrieval)
     _trace_obj.set_material(effective, _material.kind,
                             _material.provenance)

@@ -401,8 +401,10 @@ def test_fa_price_render_roman_urdu():
              "unit": "per ounce", "date": "14 Dec 2026",
              "sources": [{"publisher": "Tavily"}]}
     text = prices_mod.render_price(found, "ur-Latn")
+    # Research gate (FC-118, 2026-12-15, Rule 4): the suffix carries
+    # the DATE only — a search provider's name never appears in chat.
     assert text == ("Aaj sona ka price $3,753.80 per ounce hai. "
-                    "(14 Dec 2026 — Tavily)")
+                    "(14 Dec 2026)")
 
 
 def test_fa_price_success_survives_reasoning_stage(monkeypatch):
@@ -720,7 +722,13 @@ def test_fc_research_summary_translated_not_english_dump():
     text, _ret, gap = stage_language(ret, "ur-Latn")
     assert "Sona ki qeemat $3,753.80 fi ounce hai" in text, text
     assert "The price of gold" not in text, text
-    assert "(Zariya: Tavily" in text, text
+    # Research gate (FC-118, 2026-12-15, Rule 4): a researched answer
+    # carries NO source line and names NO provider — the old
+    # "(Zariya: Tavily" assertion encoded the dump format the owner
+    # reported. The translated answer itself is unchanged.
+    assert "(Zariya:" not in text, text
+    assert "Tavily" not in text, text
+    assert "(Source:" not in text, text
     assert gap is False, gap
 
 
@@ -1590,9 +1598,11 @@ def test_deploy_c_multi_commodity_detect_and_render():
          {"commodity": "diesel", "value": "Rs 328", "unit": "per litre",
           "date": "14 Dec 2026", "sources": [{"publisher": "Tavily"}]}],
         "ur-Latn")
+    # Research gate (FC-118, 2026-12-15, Rule 4): the suffix carries
+    # the DATE only — a search provider's name never appears in chat.
     assert text == ("Aaj petrol ka price Rs 313 per litre hai aur "
                     "Aaj diesel ka price Rs 328 per litre hai. "
-                    "(14 Dec 2026 — Tavily)"), text
+                    "(14 Dec 2026)"), text
 
 
 def test_deploy_c_guard_ignores_unmarked_history_value(monkeypatch):

@@ -284,6 +284,80 @@ def _has_word(text: str, words) -> bool:
     return any((" " + w + " ") in padded for w in words)
 
 
+# FC-118 (2026-12-15, owner phone test ~13:28 PKT): "who are you".
+# "Kon ho aap" / "Tum kaun ho" / "Who are you" / "Aap kaun hain"
+# never reached identity (no rule matched), so "Kon ho aap" fell
+# to research — a SoundCloud artist named "Kon Ho" was dumped with
+# a source line — and "Tum kaun ho" fell to a random topic change
+# (cricket / science). The IDENTITY table already holds the "self"
+# answers in 14 languages; detect() just never returned "self".
+# Shapes (normalised string, spaces collapsed):
+# - English: "who are you" / "who r u" / "who are u"; bare "what
+#   are you" ONLY as the whole message ("What are you doing?" is
+#   chat, never identity).
+# - Roman Urdu: "(kon|kaun) (ho|hain|hai)" with a second-person
+#   word (tum/aap/tu/you...), or as the whole message ("Kon ho?",
+#   "Kaun ho bhai?"); "(tum|aap|tu) (kya|kia) (ho|hain|hai)".
+# - Urdu script: "(آپ|تم|تو) کون (ہو|ہیں|ہے)" or bare "کون ہو/ہیں".
+# - About yourself: "apne/tumhare/aapke baare (mein|me)" (mirrors
+#   the router's 1e8 rule so the identity branch works even when
+#   that rule is bypassed), "tell me about yourself", "introduce
+#   yourself", "apna introduction/taaruf".
+# Guards: "kaun se" (which city — "Tum kaun se sheher se ho?")
+# never matches: the regex needs "kaun" directly before ho/hain/
+# hai. "Pakistan ke baani kaun hain?" has no second-person word
+# and is not the bare shape, so it never reaches identity (the KB
+# founder entries answer it). "Woh kaun hain?" (who is HE?) has no
+# second-person word either. "Mere baare mein" (about ME, the
+# user) is not "apne baare mein".
+_SELF_EN_RE = re.compile(
+    r"\bwho\s+are\s+(you|u)\b|\bwho\s+r\s+u\b")
+_SELF_UR_RE = re.compile(r"\b(kon|kaun)\s+(ho|hain|hai)\b")
+_SELF_UR_BARE_RE = re.compile(
+    r"^(kon|kaun)\s+(ho|hain|hai)(\s+(bhai|brother|jan|dost))?$")
+_SELF_WHAT_RE = re.compile(
+    r"\b(tum|aap|tu|you)\s+(kya|kia)\s+(ho|hain|hai)\b")
+_SELF_SCRIPT_RE = re.compile(r"(آپ|تم|تو)\s+کون\s+(ہو|ہیں|ہے)")
+_SELF_SCRIPT_BARE_RE = re.compile(r"^کون\s+(ہو|ہیں)$")
+_SELF_ABOUT_RE = re.compile(
+    r"(\b(apne|tumhare|aapke)\s+baare\s+(mein|main|me)\b"
+    r"|\btell me about yourself\b|\bintroduce yourself\b"
+    r"|\bapna\s+(introduction|taaruf)\b|اپنے\s+بارے\s+میں)")
+
+
+def is_self_question(message: str) -> bool:
+    """True when the message asks PakGPT who it is (FC-118).
+
+    Canonical check shared by detect() and the research guard
+    (research_guard.is_identity_question) so the two layers can
+    never drift apart. Works on raw or canonicalised text.
+    """
+    if not message:
+        return False
+    norm = " ".join(re.sub(
+        r"[^a-z0-9\u0600-\u06ff\u0900-\u097f\u0a00-\u0a7f\u0980-\u09ff ]",
+        " ", (message or "").lower()).split())
+    if _SELF_EN_RE.search(norm):
+        return True
+    if _SELF_WHAT_RE.search(norm):
+        return True
+    if _SELF_ABOUT_RE.search(norm):
+        return True
+    if _SELF_SCRIPT_RE.search(norm) or _SELF_SCRIPT_BARE_RE.match(norm):
+        return True
+    if _SELF_UR_RE.search(norm):
+        # Second person present ("Kon ho aap", "Tum kaun ho"), or
+        # the bare shape ("Kon ho?", "Kaun ho bhai?").
+        if _has_word(norm, _YOU_WORDS):
+            return True
+        if _SELF_UR_BARE_RE.match(norm):
+            return True
+    # Bare English "what are you" — whole message only.
+    if norm == "what are you":
+        return True
+    return False
+
+
 def detect(message: str) -> str | None:
     """Identity topic for the message, or None.
 
@@ -382,6 +456,17 @@ def detect(message: str) -> str | None:
         if message.strip().endswith(("?", "؟")) \
                 or _NAME_ASK_RE.search(norm):
             return "name"
+    # FC-118 (2026-12-15): "who are you" — "Kon ho aap", "Tum kaun
+    # ho", "Who are you", "Aap kaun hain", "Tum kya ho", "Apne baare
+    # mein batao", "Tell me about yourself". The "self" answers
+    # already exist in the IDENTITY table (14 languages); detect()
+    # never returned "self", so these fell to research (a SoundCloud
+    # artist "Kon Ho") or to a random topic change. Placed after
+    # maker/mission/name so a compound ("Tum kaun ho, kis ne
+    # banaya?") still goes to mission; before "from" ("Tum kahan
+    # se ho?" has no "kaun", so it cannot collide).
+    if is_self_question(message):
+        return "self"
     if _has_word(norm, _YOU_WORDS) and any(p in norm for p in _FROM_WORDS):
         return "from"
     return None

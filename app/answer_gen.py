@@ -135,20 +135,28 @@ def _research_answer_text(hit: dict) -> str:
     return ""
 
 
-def _source_line(hit: dict, lang: str) -> str:
-    """' (Source: Wikipedia — 10 Dec 2026)' in the reply language."""
-    sources = hit.get("sources") or []
-    if not sources:
-        return ""
-    src = sources[0]
-    publisher = src.get("publisher") or src.get("title") or "Wikipedia"
-    date = src.get("published") or ""
-    suffix = f" — {date}" if date else ""
-    if lang == "ur":
-        return f" (ذریعہ: {publisher}{suffix})"
-    if lang == "en":
-        return f" (Source: {publisher}{suffix})"
-    return f" (Zariya: {publisher}{suffix})"
+# Research-gate scrub patterns (FC-118, 2026-12-15, Rule 4).
+_SOURCE_LINE_RE = re.compile(r"\s*\((Source|Zariya|ذریعہ):[^)]*\)")
+_PROVIDER_FRAG_RE = re.compile(
+    r"\s+—\s*(Serper|Tavily|DuckDuckGo|Wikipedia)\b")
+
+
+def strip_source_lines(text: str) -> str:
+    """Remove every source line / search-provider name from a reply.
+
+    Strips "(Source: ...)" / "(Zariya: ...)" / "(ذریعہ: ...)"
+    parentheticals and " — Serper / Tavily / DuckDuckGo / Wikipedia"
+    fragments (the price-suffix shape "(15 Dec 2026 — Serper)"
+    keeps its date, loses the provider). Safe on ordinary prose:
+    the patterns only match the attribution formats the renderers
+    used to emit. The pipeline applies this to every reply (run(),
+    after stage 5) so no path can leak a source line; repair()
+    reuses it."""
+    if not text:
+        return text
+    out = _SOURCE_LINE_RE.sub("", text)
+    out = _PROVIDER_FRAG_RE.sub("", out)
+    return out.strip()
 
 
 def repair(text: str, material: Material, failed_check: str) -> str | None:
@@ -165,10 +173,7 @@ def repair(text: str, material: Material, failed_check: str) -> str | None:
         — surface the claim as the lead, so the answer states the
         fact it asserts."""
     if failed_check == "intent_match":
-        cleaned = re.sub(r"\s*\((Source|Zariya|ذریعہ):[^)]*\)\s*$",
-                         "", text).strip()
-        cleaned = re.sub(r"\s*\((Source|Zariya|ذریعہ):[^)]*\)",
-                         "", cleaned).strip()
+        cleaned = strip_source_lines(text)
         if cleaned and cleaned != text:
             return cleaned
         return None
@@ -340,13 +345,16 @@ def compose(material: Material, lang: str):
                     # caught at render time, before it reaches the
                     # user (fetched text is untrusted, S5).
                     translated = research.sanitize_fetched_text(translated)
-                    subj_t, _scov = en2ur_mod.translate(subject, _tlang)
-                    if _tlang == "ur":
-                        rendered = (f"{subj_t} کے بارے میں: "
-                                    f"{translated}")
-                    else:
-                        rendered = (f"{subj_t} ke baare mein: "
-                                    f"{translated}")
+                    # Research gate (FC-118, 2026-12-15, Rules 3-5):
+                    # a researched answer is the verified fact stated
+                    # directly in the model's own voice — never
+                    # framed as a dump ("X ke baare mein: <web
+                    # text>") and never with a source line. The
+                    # subject lead-in was the dump marker the owner
+                    # reported (FC-112: "Kon ho ke baare mein:
+                    # Khelna Con Ho SoundCloud par..."). The
+                    # translated summary IS the answer.
+                    rendered = translated
                     if coverage < 0.8:
                         gap = True
                 else:
@@ -359,9 +367,11 @@ def compose(material: Material, lang: str):
                 if is_medicine and rendered:
                     rendered += " " + translator.medicine_warning(lang)
         if rendered is not None:
-            # Researched answers carry their source + date IN the
-            # reply (the owner asked for answers WITH source + date).
-            text = rendered + _source_line(hit, lang)
+            # Research gate (FC-118, Rule 4): NO source line, ever.
+            # The old code appended _source_line(hit, lang) here
+            # (" (Zariya: Serper — 15 Dec 2026)"); the owner
+            # reported that line itself as the dump. Deleted.
+            text = rendered
         elif phrases.is_pak_language(lang):
             return (phrases.dont_know(lang), True, _honest_material())
         else:

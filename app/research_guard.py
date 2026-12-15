@@ -144,6 +144,22 @@ def is_capital_question(text: str) -> bool:
     return bool(text) and bool(_CAPITAL_Q_RE.search(text or ""))
 
 
+def is_identity_question(text: str) -> bool:
+    """True when the message asks PakGPT who it is (FC-118).
+
+    Canonical check shared with identity.detect() via
+    identity.is_self_question — the two layers can never drift
+    apart. A "who are you" question must never be researched: the
+    identity table (app/identity.py, "self") is the only source —
+    research found a SoundCloud artist named "Kon Ho" for
+    "Kon ho aap" and pasted it with a source line.
+    """
+    if not text:
+        return False
+    from . import identity as _identity
+    return _identity.is_self_question(text)
+
+
 def _is_acknowledgement_only(message: str) -> bool:
     """True when every word of the message is an acknowledgement /
     address / filler word — the message says nothing researchable."""
@@ -180,6 +196,15 @@ def decide_research(*, intent: str, category: str, message: str,
     # (a follow-up resolution can introduce the capital shape).
     if is_capital_question(message) or is_capital_question(effective):
         return ResearchDecision(False, "denied_capital_kb_only",
+                                intent=intent)
+    # FC-118 backstop (2026-12-15): a "who are you" question must
+    # never be researched — the identity table (app/identity.py,
+    # "self") is the only source. Checked on BOTH the original and
+    # the resolved message. A missed identity question falls through
+    # to the honest limitation (step 12), which also queues it for
+    # verified learning.
+    if is_identity_question(message) or is_identity_question(effective):
+        return ResearchDecision(False, "denied_identity_kb_only",
                                 intent=intent)
     # Check 1 — explicit request for research / current information.
     low = (message or "").lower()

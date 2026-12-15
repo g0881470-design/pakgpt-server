@@ -252,7 +252,12 @@ def test_research_four_part_standard_without_detail():
     text = translator.render_research_medicine(
         "Ranitidine", ["H2 blocker"], "ur-Latn", summary=summary)
     assert "H2 blocker" in text
-    assert "Wikipedia ke mutabiq" in text and summary in text
+    # Research gate (FC-118, 2026-12-15, Rule 4): the summary quote
+    # is stated WITHOUT naming its provider — the old assertion
+    # encoded the attribution the owner reported. The four-part
+    # standard is unchanged.
+    assert "Wikipedia ke mutabiq" not in text and summary in text
+    assert "Wikipedia" not in text
     assert "doctor hi tay karega" in text
     assert "SIRF doctor" in text
     for leak in ENGLISH_LEAKAGE:

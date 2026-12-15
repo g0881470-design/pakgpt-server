@@ -196,32 +196,28 @@ def check_intent_match(answer: str, intent: str, category: str,
                        clarify_text: str | None) -> bool:
     """Batch 2 pre-return verification (ANSWER_GENERATION.md): the
     answer shape must match the intent.
-      - A conversational reply (chat / greeting / praise /
-        acknowledgement / capability / self-features / identity)
-        must NEVER carry a research source line or a dump marker —
-        that is the FC-105/FC-106 class: research leaking into a
-        casual reply.
+      - Research gate (FC-118, 2026-12-15, Rule 4): NO reply may
+        carry a research source line or a dump marker — not just
+        conversational replies. The old check ran only for
+        conversational intents, so a GENERAL_KNOWLEDGE research
+        answer shipped "(Zariya: Serper — 15 Dec 2026)" live
+        (FC-118: "Kon ho aap"). Bare provider names (serper /
+        tavily) never occur in legitimate prose either. The
+        "sources mention" / "the sources" markers are deliberately
+        NOT here: the designed news render says "check the sources
+        for full confirmation", which is a legitimate news answer,
+        not a dump.
       - The generic clarify template is only a match when the
         decision actually needed clarification; when a SPECIFIC
         clarification was computed, the generic template is a
         mismatch (the specific question should have ridden the
         reply)."""
-    _conversational_intents = {
-        "chat", "greeting", "praise", "acknowledge", "dua",
-        "capability_question", "diagram_request", "coding_request",
-        "clarification_request", "self_features", "identity_maker",
-        "identity_mission", "identity_name", "identity",
-        "language_switch", "repeat_request", "sarcasm",
-    }
-    if intent in _conversational_intents or category in (
-            "CASUAL_CONVERSATION", "GREETING", "IDENTITY"):
-        low = answer.lower()
-        for marker in ("(source:", "(zariya:", "(ذریعہ:",
-                       "ke bare mein ye maloomat mili",
-                       "کے بارے میں معلومات", "sources mention",
-                       "the sources"):
-            if marker in low:
-                return False
+    low = answer.lower()
+    for marker in ("(source:", "(zariya:", "(ذریعہ:",
+                   "ke bare mein ye maloomat mili",
+                   "کے بارے میں معلومات", "serper", "tavily"):
+        if marker in low:
+            return False
     _clarify_templates = {
         phrases.clarify(language).strip(),
         phrases.clarify("ur-Latn").strip(),
