@@ -10653,5 +10653,45 @@
   "answer": "Peshawar is famous for chapli kebab and namkeen gosht — kahwa (green tea) is also very popular there.",
   "answer_ur_latn": "Peshawar ka mashhoor khana chapli kebab aur namkeen gosht hai — saath mein kahwa bhi bohat pasand kiya jata hai.",
   "answer_ur": "پشاور کا مشہور کھانا چپلی کباب اور نمکین گوشت ہے — ساتھ میں قہوہ بھی بہت پسند کیا جاتا ہے۔"
+ },
+ {
+  "trigger": "alchemist kitab se sab se bara sabak kya milta hai",
+  "answer": "The biggest lesson of The Alchemist is: follow your dream — fulfil your 'Personal Legend'. When you truly want something, the whole universe conspires to help you achieve it.",
+  "answer_ur_latn": "The Alchemist ka sab se bara sabak hai: apne khwab ka peecha karo — apni 'personal legend' ko poora karo. Jab tum kisi cheez ko dil se chahte ho, to poori kainaat tumhari madad karti hai."
+ },
+ {
+  "trigger": "naran jaane ka behtareen mausam kab hai",
+  "answer": "The best season to visit Naran is summer — from May to September, when the roads are open and the weather is pleasant. In winter the road is closed by snow.",
+  "answer_ur_latn": "Naran jaane ka behtareen mausam garmiyan hain — May se September tak, jab sadkein khuli hoti hain aur mausam khushgawar hota hai. Sardiyon mein baraf ki wajah se rasta band ho jata hai."
+ },
+ {
+  "trigger": "badshahi masjid ko kis ne banwaya tha",
+  "answer": "The Badshahi Mosque was built by the Mughal emperor Aurangzeb — between 1671 and 1673, in Lahore.",
+  "answer_ur_latn": "Badshahi Masjid ko Mughal badshah Aurangzeb ne banwaya tha — 1671 se 1673 ke darmiyan, Lahore mein."
+ },
+ {
+  "trigger": "pakistan india hockey muqable mein pakistan ne aakhri bar kab jeeta tha",
+  "answer": "Pakistan last beat India in hockey on 12 February 2016 — the South Asian Games final in Guwahati, 1-0.",
+  "answer_ur_latn": "Pakistan ne India ke khilaf hockey mein aakhri bar 12 February 2016 ko jeeta tha — South Asian Games ka final, Guwahati mein, 1-0 se."
+ },
+ {
+  "trigger": "maula jatt film ka hero kaun hai",
+  "answer": "The hero of The Legend of Maula Jatt (2022) is Fawad Khan — he played Maula Jatt.",
+  "answer_ur_latn": "The Legend of Maula Jatt (2022) ka hero Fawad Khan hai — unhon ne Maula Jatt ka kirdar nibhaya hai."
+ },
+ {
+  "trigger": "daewoo bus mein sab se achi seat kaun si hoti hai",
+  "answer": "In a Daewoo bus the best seat is usually a front window seat — there is less jerking and a better view.",
+  "answer_ur_latn": "Daewoo bus mein sab se achi seat aam tor par aage wali window seat mani jati hai — wahan jhatke kam lagte hain aur nazara behtar hota hai."
+ },
+ {
+  "trigger": "eid ul fitr din log kya karte hain",
+  "answer": "On Eid-ul-Fitr people offer the Eid prayer in the morning, then meet family and friends, give eidi and eat sweets.",
+  "answer_ur_latn": "Eid-ul-Fitr ke din log subah Eid ki namaz parhte hain, phir ghar walon aur doston se milte hain, eidi dete hain aur meetha khate hain."
+ },
+ {
+  "trigger": "kaghan raat guzarne ke liye sab se achi jagah kaun si hai",
+  "answer": "The best place to stay overnight in the Kaghan valley is Naran — it has the most hotels and guest houses, in the middle of the valley.",
+  "answer_ur_latn": "Kaghan wadi mein raat guzarne ke liye Naran sab se achi jagah hai — wahan hotels aur guest houses sab se zyada hain."
  }
 ]

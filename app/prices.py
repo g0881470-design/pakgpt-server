@@ -230,6 +230,13 @@ def detect_price_questions(message: str):
         r"daalna|milana|milao|pakana|ubalna|ubalo|banana|lagana)\b")
     if _USAGE_VERB_RE.search(low) and not (words & _EXPLICIT_PRICE):
         return []
+    # Deploy E (XR-14): a FUEL-AVERAGE question ("Honda 125 ki
+    # petrol average kitni hoti hai?") asks mileage, not the price —
+    # unless an explicit price word is present ("average price").
+    # Without this the price step answers Rs 311 and the KB's
+    # average entry is never reached.
+    if "average" in words and not (words & _EXPLICIT_PRICE):
+        return []
     hits = []
     for key in COMMODITIES:
         m = re.search(r"\b" + re.escape(key) + r"\b", low)
