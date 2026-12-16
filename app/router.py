@@ -1324,6 +1324,19 @@ def route(message: str, language: str, history: list) -> RouteDecision:
     from . import fuzzy as _fuzzy
     norm = _fuzzy.canonicalize(norm)
 
+    # 0e. EMOJI-ONLY (owner order 2026-12-16 ~16:26 PKT, phone
+    # failure): "🤣😂" and a long emoji row both dead-ended with
+    # AMBIGUOUS clarify ("Samajh nahi aaya"). An emoji-only message
+    # is a valid casual turn — never gibberish, never a dead end.
+    # Must run BEFORE step 0: a single emoji is "gibberish" by
+    # length, and four identical emojis trip the repeated-letters
+    # rule. The mood rides in topic as "emoji_<mood>".
+    from . import emoji as _emoji
+    if _emoji.is_emoji_only(text):
+        _mood = _emoji.detect_emoji_mood(text) or "mixed"
+        return RouteDecision("CASUAL_CONVERSATION", "emoji", 0.95,
+                             topic="emoji_" + _mood, language=language)
+
     # 0. Empty / gibberish — never answer with a fact.
     if not text or _is_gibberish(text):
         return RouteDecision("AMBIGUOUS", "gibberish", 0.9,

@@ -2599,7 +2599,17 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
 
     # 5. Casual conversation.
     if category == "CASUAL_CONVERSATION":
-        if intent == "praise":
+        if intent == "emoji":
+            # Emoji-only input (owner order 2026-12-16 ~16:26 PKT,
+            # phone failure: "🤣😂" got "Samajh nahi aaya" twice).
+            # A warm reply matching the emoji mood — never the
+            # clarify dead-end, never a dump, never a link. The mood
+            # rides in decision.topic as "emoji_<mood>".
+            from . import emoji as _emoji_mod
+            _mood = (decision.topic or "").removeprefix("emoji_") or "mixed"
+            text = _emoji_mod.emoji_reply(_mood, lang, history) \
+                or phrases.dont_know(lang)
+        elif intent == "praise":
             # "acha research kar rahe hain aap" — warm acknowledgement,
             # never a question-answering template. (Phone failure
             # 2026-12-13: the compliment got the research template.)

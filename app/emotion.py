@@ -155,6 +155,22 @@ def detect_mood(message: str) -> str | None:
         for mood, markers in _MOODS:
             if word in markers:
                 return mood
+    # Emoji mood (owner order 2026-12-16 ~16:26 PKT): an emoji in a
+    # message with real words colours the mood — "😢 match haar
+    # gaye" is sad even with no sad word in it. Only when the
+    # message has letters: an emoji-ONLY message is handled by the
+    # router's emoji branch, not here (no words, no lead — the pool
+    # reply already fits the mood, a prepended lead would double it).
+    try:
+        from . import emoji as _emoji_mod
+        if re.search(r"[A-Za-z\u0600-\u06FF\u0900-\u097F"
+                     r"\u0A00-\u0A7F\u0980-\u09FF]", t):
+            _emood = _emoji_mod.detect_emoji_mood(message)
+            _mapped = _emoji_mod.EMOJI_TO_EMOTION.get(_emood or "")
+            if _mapped:
+                return _mapped
+    except Exception:
+        pass
     return None
 
 
