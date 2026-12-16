@@ -530,4 +530,22 @@ def lookup(question: str):
         ans = (entry.get("answer") or "") if isinstance(entry, dict) else ""
         if not any(y in ans for y in years):
             return None
+        # SUBJECT COMPLETENESS, year-gated (live 2026-12-16): the
+        # just-learned 2026 Literature entry hijacked "Who won the
+        # 2026 Nobel Peace Prize?" — the two questions share every
+        # token except the category word. For a YEAR-specific
+        # question, a hit must also cover every other subject word
+        # of the question (trigger or answer); a missing category
+        # word rejects the hit so the question is researched
+        # instead. Gated on years on purpose: an ungated version
+        # broke cross-language matches (a Roman Urdu question
+        # whose subject word — "dafan", "paida", "boli" — is not
+        # in the English entry's words), and those are rescued by
+        # the pipeline's dual lookup, not by this rule.
+        if isinstance(entry, dict):
+            entry_tokens = set(entry.get("_tokens") or [])
+            ans_tokens = set(re.findall(r"[a-z0-9]+", ans.lower()))
+            q_subject = _topic_tokens(_tokens(question)) - _PATTERN_WORDS
+            if q_subject and not q_subject <= (entry_tokens | ans_tokens):
+                return None
     return hits[0]

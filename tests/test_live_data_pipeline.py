@@ -342,6 +342,27 @@ def test_research_subject_keeps_category_word():
         "2026 nobel peace prize")
 
 
+def test_learned_entry_cannot_hijack_other_category():
+    """Live 2026-12-16: the just-learned 2026 Literature entry
+    answered "Who won the 2026 Nobel Peace Prize?" with Anne
+    Carson — same tokens except the category word. A KB hit must
+    cover EVERY subject word of the question (trigger or answer);
+    a missing category word rejects the hit so the question is
+    researched instead."""
+    kb_mod.add_learned_entry({
+        "trigger": "who won the 2026 nobel prize in literature",
+        "answer": ("The 2026 Nobel Prize in Literature has been "
+                   "awarded to Canadian poet Anne Carson.")})
+    try:
+        assert kb_mod.lookup(
+            "Who won the 2026 Nobel Prize in Literature?") is not None
+        assert kb_mod.lookup(
+            "Who won the 2026 Nobel Peace Prize?") is None
+    finally:
+        kb_mod.remove_learned_entry(
+            "who won the 2026 nobel prize in literature")
+
+
 def test_netflix_live_stock_price(monkeypatch):
     monkeypatch.setattr(config_mod, "RESEARCH_ENABLED", True)
     cache_mod.RESEARCH_CACHE.clear()
