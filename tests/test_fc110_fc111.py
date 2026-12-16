@@ -183,7 +183,11 @@ def test_fc110_company_founder_english():
 
 def test_fc110_111_no_regression_mission_and_maker():
     d = _ask("PakGPT ko kyun banaya gaya hai? Koi khaas wajah?")
-    assert "ghareeb" in d["answer"] or "poor" in d["answer"], d["answer"]
+    # New mission framing (owner 2026-12-16 ~09:16 PKT): fed up
+    # with paid subscriptions — never "gareeb" / "poor".
+    assert "bezaar" in d["answer"], d["answer"]
+    assert "ghareeb" not in d["answer"], d["answer"]
+    assert "poor" not in d["answer"].lower(), d["answer"]
     d = _ask("PakGPT ko kis ne banaya?")
     assert "Unknown Interactive" in d["answer"], d["answer"]
 

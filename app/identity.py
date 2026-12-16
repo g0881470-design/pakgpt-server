@@ -106,29 +106,33 @@ IDENTITY = {
     "mission": {
         # WHY PakGPT was made — CORRECTED by the owner (voice
         # 2026-12-14 ~17:43 PKT): the "log yaad rakhenge" part is
-        # WRONG and is dropped completely. ONLY these two reasons,
-        # his words: (1) made ESPECIALLY for poor people who cannot
-        # afford ChatGPT's paid version OR other AIs' paid versions;
-        # (2) our purpose is to represent Pakistan to the world —
-        # Pakistan is not less than anyone in technology. "Yehi bas
+        # WRONG and is dropped completely. ONLY these two reasons.
+        # REWORDED by the owner (voice 2026-12-16 ~09:16 PKT):
+        # "gareeb logon ke liye muft" is OUT — it sounds like
+        # charity ("bheek de raha hai") and poor people would feel
+        # bad. Reason 1 is now his framing: made for people who
+        # are FED UP with ChatGPT's paid subscription — completely
+        # free, for everyone. Reason 2 (represent Pakistan) is
+        # unchanged. The word "gareeb" / "poor people" must NEVER
+        # appear in the mission text in ANY language. "Yehi bas
         # reason." The engine may phrase it in its own words around
         # THESE TWO REASONS ONLY — no "yaad rakhenge", no extra
-        # reasons.
-        "en": "The Unknown Interactive made me especially for poor people who cannot afford ChatGPT's paid version or other AIs' paid versions — so they get a great AI for FREE. And our purpose is to represent Pakistan to the world: Pakistan is not less than anyone in technology. Its CEO is Muzamil Hussain Gupchani.",
-        "ur-Latn": "Mujhe Unknown Interactive ne khaas taur par un ghareeb logon ke liye banaya hai jo ChatGPT ke paid version ya doosre AIs ke paid versions afford nahi kar sakte — taake un ko aik zabardast AI FREE mile. Aur hamara maqsad Pakistan ko duniya ke saamne represent karna hai — Pakistan technology mein kisi se kam nahi hai. Iska CEO Muzamil Hussain Gupchani hai.",
-        "ur": "مجھے The Unknown Interactive نے خاص طور پر ان غریب لوگوں کے لیے بنایا ہے جو ChatGPT کے پیڈ ورژن یا دوسرے AIs کے پیڈ ورژن افورڈ نہیں کر سکتے — تاکہ ان کو ایک زبردست AI مفت ملے۔ اور ہمارا مقصد پاکستان کو دنیا کے سامنے پیش کرنا ہے — پاکستان ٹیکنالوجی میں کسی سے کم نہیں ہے۔ اس کے CEO مزمل حسین گپچانی ہیں۔",
-        "pa": "ਮੈਨੂੰ The Unknown Interactive ਨੇ ਖਾਸ ਤੌਰ 'ਤੇ ਉਨ੍ਹਾਂ ਗਰੀਬ ਲੋਕਾਂ ਲਈ ਬਣਾਇਆ ਹੈ ਜੋ ChatGPT ਦੇ ਪੇਡ ਵਰਜ਼ਨ ਜਾਂ ਦੂਜੇ AIs ਦੇ ਪੇਡ ਵਰਜ਼ਨ ਅਫੋਰਡ ਨਹੀਂ ਕਰ ਸਕਦੇ — ਤਾਂ ਜੋ ਉਨ੍ਹਾਂ ਨੂੰ ਇੱਕ ਜ਼ਬਰਦਸਤ AI ਮੁਫ਼ਤ ਮਿਲੇ। ਅਤੇ ਸਾਡਾ ਮਕਸਦ ਪਾਕਿਸਤਾਨ ਨੂੰ ਦੁਨੀਆ ਸਾਹਮਣੇ ਪੇਸ਼ ਕਰਨਾ ਹੈ — ਪਾਕਿਸਤਾਨ ਤਕਨਾਲੋਜੀ ਵਿੱਚ ਕਿਸੇ ਤੋਂ ਘੱਟ ਨਹੀਂ ਹੈ। ਇਸ ਦੇ CEO Muzamil Hussain Gupchani ਹਨ।",
-        "pa-Latn": "Mainu Unknown Interactive ne khaas taur te ohna ghareeb lokan layi banaya hai jo ChatGPT de paid version ya dooje AIs de paid versions afford nahi kar sakde — taan ke ohna nu ik zabardast AI FREE mile. Ate saada maqsad Pakistan nu duniya de saamne pesh karna hai — Pakistan technology vich kise ton ghatt nahi hai. Isda CEO Muzamil Hussain Gupchani han.",
-        "sd": "مونکي The Unknown Interactive خاص طور تي انهن غريب ماڻهن لاءِ ٺاهيو آهي جيڪي ChatGPT جي پيڊ ورزن يا ٻين AIs جي پيڊ ورزن afford نٿا ڪري سگهن — ته جيئن انهن کي هڪ زبردست AI مفت ملي. ۽ اسان جو مقصد پاڪستان کي دنيا جي سامهون پيش ڪرڻ آهي — پاڪستان ٽيڪنالاجي ۾ ڪنهن کان گهٽ ناهي. ان جو CEO Muzamil Hussain Gupchani آهي.",
-        "sd-Latn": "Munkhe Unknown Interactive khaas taur te unhan ghareeb manhan laye thahiyo ahe jeke ChatGPT je paid version ya biyan AIs je paid version afford natha kare saghan — ta jeen unhan khe hik zabardast AI muft mile. Ain asan jo maqsad Pakistan khe duniya je samhun pesh karan ahe — Pakistan technology mein khen khan ghatt nahe. Hin jo CEO Muzamil Hussain Gupchani ahe.",
-        "ps": "ما The Unknown Interactive په ځانګړي ډول د هغو غریبو خلکو لپاره جوړ کړی یم چې د ChatGPT پېډ ورژن یا د نورو AIs پېډ ورژن نشي اخیستی — ترڅو هغوی وړیا یو پیاوړی AI ترلاسه کړي. او زموږ موخه دا ده چې پاکستان نړۍ ته وړاندې کړو — پاکستان په ټیکنالوژۍ کې له چا څخه کم نه دی. د هغه مشر (CEO) Muzamil Hussain Gupchani دی.",
-        "ps-Latn": "Ma Unknown Interactive pa zangarri dol da hagho ghareebo khalko lapara jor karri yam che da ChatGPT paid version ya da noro AIs paid version nashi akhistay — tarso haghoi wrya yo pyawarray AI tarlasa karri. Aw zamung mokha da de che Pakistan naray ta wrande karru — Pakistan pa technology ke la cha sakha kam na de. Da hagha mashar (CEO) Muzamil Hussain Gupchani de.",
-        "bal": "منی The Unknown Interactive ءَ خاص طورا آ غریب مردماں ءِ واستا جوڑ کرتگ کہ ChatGPT ءِ پیڈ ورژن ءُ دگہ AIs ءِ پیڈ ورژن ءَ afford کُرت نہ کن اَنت — تاں کہ آہاں یک زبردست AI مفت بہ رس ایت. ءُ مئے مقصد ایش انت کہ پاکستان ءَ دنیا ءِ دیما پیش بکن ایں — پاکستان ٹیکنالوجی ءَ چہ کس ءَ کم نہ انت. اے ءِ CEO Muzamil Hussain Gupchani انت.",
-        "bal-Latn": "Mani Unknown Interactive e khaas toora a ghareeb marduman e wasta jor kurtag ke ChatGPT e paid version o digah AIs e paid version e afford kurt na kun ant — taan ke ahan yak zabardast AI muft be ras it. O mai maqsad esh ent ke Pakistan e duniya e dema pesh bukun en — Pakistan technology e che kas e kam na ent. E e CEO Muzamil Hussain Gupchani ent.",
-        "skr": "میکوں The Unknown Interactive نے خاص طور تے انہاں غریب لوکاں کیتے بݨایا ہے جو ChatGPT دے پیڈ ورژن یا دوجھے AIs دے پیڈ ورژن afford نئیں کر سکدے — تاں جو انہاں کوں ہک زبردست AI مفت ملے۔ تے ساڈا مقصد پاکستان کوں دنیا دے سامھݨے پیش کرنا ہے — پاکستان ٹیکنالوجی وچ کہیں توں گھٹ نئیں ہے۔ ایں دے CEO مزمل حسین گپچانی ہن۔",
-        "skr-Latn": "Maikoon Unknown Interactive ne khaas taur te unhaan ghareeb lokaan kite banaya hai jo ChatGPT de paid version ya doojhe AIs de paid version afford nein kar sakde — taan jo unhaan koon hik zabardast AI muft mile. Te saada maqsad Pakistan koon duniya de samhne pesh karna hai — Pakistan technology vich kaheen ton ghatt nein hai. Ein de CEO Muzamil Hussain Gupchani hin.",
-        "bn": "The Unknown Interactive আমাকে বিশেষভাবে সেই গরিব মানুষদের জন্য তৈরি করেছে যারা ChatGPT-এর পেইড ভার্সন বা অন্যান্য AI-এর পেইড ভার্সন কিনতে পারে না — যাতে তারা একটি দুর্দান্ত AI বিনামূল্যে পায়। আর আমাদের উদ্দেশ্য পাকিস্তানকে বিশ্বের সামনে তুলে ধরা — প্রযুক্তিতে পাকিস্তান কারও চেয়ে কম নয়। এর CEO Muzamil Hussain Gupchani।",
-        "bn-Latn": "Unknown Interactive amake bisheshbhabe shei gorib manushder jonno toiri korechhe jara ChatGPT-er paid version ba onnanno AI-er paid version kinte pare na — jate tara ekti durdanto AI binamulle pay. Ar amader uddeshyo Pakistan-ke bishwer shamne tule dhora — projuktite Pakistan karo cheye kom noy. Er CEO Muzamil Hussain Gupchani.",
+        # reasons, no charity framing.
+        "en": "The Unknown Interactive made me for people who are fed up with ChatGPT's paid subscription — a completely FREE AI for everyone. And our purpose is to represent Pakistan to the world: Pakistan is not less than anyone in technology. Its CEO is Muzamil Hussain Gupchani.",
+        "ur-Latn": "Mujhe Unknown Interactive ne un logon ke liye banaya hai jo ChatGPT ki paid subscription le kar bezaar ho chuke hain — bilkul muft, sab ke liye aik FREE AI. Aur hamara maqsad Pakistan ko duniya ke saamne represent karna hai — Pakistan technology mein kisi se kam nahi hai. Iska CEO Muzamil Hussain Gupchani hai.",
+        "ur": "مجھے The Unknown Interactive نے ان لوگوں کے لیے بنایا ہے جو ChatGPT کی پیڈ سبسکرپشن لے کر بیزار ہو چکے ہیں — بالکل مفت، سب کے لیے۔ اور ہمارا مقصد پاکستان کو دنیا کے سامنے پیش کرنا ہے — پاکستان ٹیکنالوجی میں کسی سے کم نہیں ہے۔ اس کے CEO مزمل حسین گپچانی ہیں۔",
+        "pa": "ਮੈਨੂੰ The Unknown Interactive ਨੇ ਉਨ੍ਹਾਂ ਲੋਕਾਂ ਲਈ ਬਣਾਇਆ ਹੈ ਜੋ ChatGPT ਦੀ ਪੇਡ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਲੈ ਕੇ ਅੱਕ ਚੁੱਕੇ ਹਨ — ਬਿਲਕੁਲ ਮੁਫ਼ਤ, ਸਭ ਲਈ। ਅਤੇ ਸਾਡਾ ਮਕਸਦ ਪਾਕਿਸਤਾਨ ਨੂੰ ਦੁਨੀਆ ਸਾਹਮਣੇ ਪੇਸ਼ ਕਰਨਾ ਹੈ — ਪਾਕਿਸਤਾਨ ਤਕਨਾਲੋਜੀ ਵਿੱਚ ਕਿਸੇ ਤੋਂ ਘੱਟ ਨਹੀਂ ਹੈ। ਇਸ ਦੇ CEO Muzamil Hussain Gupchani ਹਨ।",
+        "pa-Latn": "Mainu Unknown Interactive ne ohna lokan layi banaya hai jo ChatGPT di paid subscription le ke akk chuke han — bilkul muft, sab layi. Ate saada maqsad Pakistan nu duniya de saamne pesh karna hai — Pakistan technology vich kise ton ghatt nahi hai. Isda CEO Muzamil Hussain Gupchani han.",
+        "sd": "مونکي The Unknown Interactive انهن ماڻهن لاءِ ٺاهيو آهي جيڪي ChatGPT جي پيڊ سبسڪرپشن وٺي بيزار ٿي چڪا آهن — بالڪل مفت، سڀني لاءِ. ۽ اسان جو مقصد پاڪستان کي دنيا جي سامهون پيش ڪرڻ آهي — پاڪستان ٽيڪنالاجي ۾ ڪنهن کان گهٽ ناهي. ان جو CEO Muzamil Hussain Gupchani آهي.",
+        "sd-Latn": "Munkhe Unknown Interactive unhan manhan laye thahiyo ahe jeke ChatGPT je paid subscription wathi bezar thi chuka ahin — bilkul muft, sabhni laye. Ain asan jo maqsad Pakistan khe duniya je samhun pesh karan ahe — Pakistan technology mein khen khan ghatt nahe. Hin jo CEO Muzamil Hussain Gupchani ahe.",
+        "ps": "ما The Unknown Interactive د هغو خلکو لپاره جوړ کړی یم چې د ChatGPT پېډ سبسکرپشن څخه ستړي شوي دي — په بشپړ ډول وړیا، د ټولو لپاره. او زموږ موخه دا ده چې پاکستان نړۍ ته وړاندې کړو — پاکستان په ټیکنالوژۍ کې له چا څخه کم نه دی. د هغه مشر (CEO) Muzamil Hussain Gupchani دی.",
+        "ps-Latn": "Ma Unknown Interactive da hagho khalko lapara jor karri yam che da ChatGPT paid subscription na starri shawi di — pa bashpar dol wrya, da tolo lapara. Aw zamung mokha da de che Pakistan naray ta wrande karru — Pakistan pa technology ke la cha sakha kam na de. Da hagha mashar (CEO) Muzamil Hussain Gupchani de.",
+        "bal": "منی The Unknown Interactive ءَ آ مردماں ءِ واستا جوڑ کرتگ کہ ChatGPT ءِ پیڈ سبسکرپشن ءَ بیزار بوت اَنت — بالکل مفت، ھمک ءِ واستا. ءُ مئے مقصد ایش انت کہ پاکستان ءَ دنیا ءِ دیما پیش بکن ایں — پاکستان ٹیکنالوجی ءَ چہ کس ءَ کم نہ انت. اے ءِ CEO Muzamil Hussain Gupchani انت.",
+        "bal-Latn": "Mani Unknown Interactive e a marduman e wasta jor kurtag ke ChatGPT e paid subscription e bezar bot ant — bilkul muft, hamuk e wasta. O mai maqsad esh ent ke Pakistan e duniya e dema pesh bukun en — Pakistan technology e che kas e kam na ent. E e CEO Muzamil Hussain Gupchani ent.",
+        "skr": "میکوں The Unknown Interactive نے انہاں لوکاں کیتے بݨایا ہے جو ChatGPT دی پیڈ سبسکرپشن گھن کے بیزار تھی چکے ہن — بالکل مفت، سبھاں کیتے۔ تے ساڈا مقصد پاکستان کوں دنیا دے سامھݨے پیش کرنا ہے — پاکستان ٹیکنالوجی وچ کہیں توں گھٹ نئیں ہے۔ ایں دے CEO مزمل حسین گپچانی ہن۔",
+        "skr-Latn": "Maikoon Unknown Interactive ne unhaan lokaan kite banaya hai jo ChatGPT di paid subscription ghin ke bezaar thi chuke hin — bilkul muft, sabhan kite. Te saada maqsad Pakistan koon duniya de samhne pesh karna hai — Pakistan technology vich kaheen ton ghatt nein hai. Ein de CEO Muzamil Hussain Gupchani hin.",
+        "bn": "The Unknown Interactive আমাকে তাদের জন্য তৈরি করেছে যারা ChatGPT-এর পেইড সাবস্ক্রিপশন নিয়ে বিরক্ত হয়ে গেছে — সম্পূর্ণ বিনামূল্যে, সবার জন্য। আর আমাদের উদ্দেশ্য পাকিস্তানকে বিশ্বের সামনে তুলে ধরা — প্রযুক্তিতে পাকিস্তান কারও চেয়ে কম নয়। এর CEO Muzamil Hussain Gupchani।",
+        "bn-Latn": "Unknown Interactive amake tader jonno toiri korechhe jara ChatGPT-er paid subscription niye birokto hoye gechhe — shompurno binamulle, shobar jonno. Ar amader uddeshyo Pakistan-ke bishwer shamne tule dhora — projuktite Pakistan karo cheye kom noy. Er CEO Muzamil Hussain Gupchani.",
     },
     # FC-110/111 (2026-12-15): the COMPANY's founder. This topic
     # fires ONLY when the company is named ("The Unknown
@@ -434,6 +438,26 @@ def detect(message: str) -> str | None:
     # (Before: only why-questions went to mission; who-questions got
     # the short maker answer and failed FC-059 P02/P06/P10/P11.)
     if _made and (_you or _bandy) and (_why or _who_q):
+        return "mission"
+    # Mission BY NAME (2026-12-16, owner order ~09:16 PKT):
+    # "What is the mission of PakGPT?" / "PakGPT ka mission kya
+    # hai?" / "Tumhara mission kya hai?" — a question that names
+    # the mission itself. The guard is the self-reference (PakGPT
+    # / you-words): a mission question about anything else
+    # ("Apollo 11 mission", "NASA missions") has no self-
+    # reference and still reaches KB / research.
+    if _has_word(norm, ("mission", "مشن")) and _you:
+        return "mission"
+    # Mission in URDU SCRIPT (2026-12-16): "پاک جی پی ٹی کیوں
+    # بنایا گیا؟" — the Latin word lists above never match script
+    # text (canonicalize leaves script untouched), so script
+    # mission questions fell to the honest limitation instead of
+    # the mission answer. Self-name in script + "کیوں/کس لیے" +
+    # "بنایا", or the word "مشن" itself.
+    if "پاک جی پی ٹی" in norm and (
+            (_has_word(norm, ("کیوں", "کس لیے"))
+             and _has_word(norm, ("بنایا", "بنائے")))
+            or _has_word(norm, ("مشن",))):
         return "mission"
     # FC-059 P12: "is banday ka naam kya hai" (what is this
     # person's name?) — no "made" word, so neither mission nor

@@ -8,11 +8,11 @@ Incorporated, Garland, Texas, stainless steel furniture".
 
 Correct behaviour (owner order): "why was I made" answers ONLY
 with the MISSION — The Unknown Interactive, CEO Muzamil Hussain
-Gupchani, FREE for the poor who long for ChatGPT's paid version.
-A Roman Urdu common word must NEVER be parsed as a proper noun
-or trigger a web search. STANDING RULE (owner 2026-12-14 ~17:41
-PKT): "LEARN, DON'T DUMP" — research is for learning only,
-never raw to the user.
+Gupchani, FREE for people fed up with ChatGPT's paid
+subscription. A Roman Urdu common word must NEVER be parsed as a
+proper noun or trigger a web search. STANDING RULE (owner
+2026-12-14 ~17:41 PKT): "LEARN, DON'T DUMP" — research is for
+learning only, never raw to the user.
 """
 import sys
 
@@ -42,11 +42,16 @@ def test_owner_question_answers_mission():
     assert "Unknown Interactive" in ans
     assert "Muzamil Hussain Gupchani" in ans
     assert "FREE" in ans or "free" in ans.lower()
-    assert "ghareeb" in ans
+    # REWORDED mission (owner 2026-12-16 ~09:16 PKT): made for
+    # people FED UP with ChatGPT's paid subscription — "gareeb" /
+    # "poor" is OUT of the mission, it sounds like charity.
+    assert "bezaar" in ans
+    assert "ghareeb" not in ans
+    assert "poor" not in ans.lower()
     # CORRECTED mission (owner 2026-12-14 ~17:43 PKT): ONLY two
-    # reasons — poor people who cannot afford paid versions, and
-    # representing Pakistan to the world. "yaad rakhenge" is WRONG
-    # and must never appear in any answer.
+    # reasons — people fed up with paid subscriptions (free for
+    # everyone), and representing Pakistan to the world. "yaad
+    # rakhenge" is WRONG and must never appear in any answer.
     assert "yaad rakhenge" not in ans
     assert "yaad rakhange" not in ans
     assert "Pakistan" in ans
@@ -117,7 +122,11 @@ def test_maker_questions_go_to_mission():
         ans = _ask(m)
         assert "Unknown Interactive" in ans, m
         assert "Pakistan" in ans, m
-        assert "ghareeb" in ans or "poor" in ans.lower(), m
+        # New mission framing (2026-12-16): "bezaar" / "fed up",
+        # never "gareeb" / "poor".
+        assert "bezaar" in ans or "fed up" in ans.lower(), m
+        assert "ghareeb" not in ans, m
+        assert "poor" not in ans.lower(), m
         assert "yaad rakhenge" not in ans, m
 
 
@@ -153,3 +162,26 @@ def test_bandy_proper_noun_kept_in_research_subject():
         research.extract_subject("ess bandy ne ghar banaya") or "")
     assert "person" in pipeline._to_english_topic(
         "ess bandy ne ghar banaya")
+
+
+def test_mission_never_says_poor_new_framing_all_languages():
+    # Owner order 2026-12-16 ~09:16 PKT: the mission's Reason 1
+    # is "people fed up with ChatGPT's paid subscription — free
+    # for everyone". The word "gareeb" / "poor people" must NEVER
+    # appear in the mission answer in ANY language — it sounds
+    # like charity ("bheek"). Reason 2 (represent Pakistan) is
+    # unchanged.
+    cases = [
+        ("PakGPT kis liye banaya gaya?", "ur-Latn", "bezaar"),
+        ("What is the mission of PakGPT?", "en", "fed up"),
+        ("پاک جی پی ٹی کیوں بنایا گیا؟", "ur", "بیزار"),
+    ]
+    for q, lang, marker in cases:
+        ans = _ask(q, lang=lang)
+        assert marker in ans, (q, ans)
+        assert "ghareeb" not in ans, (q, ans)
+        assert "gareeb" not in ans, (q, ans)
+        assert "poor" not in ans.lower(), (q, ans)
+        assert "غریب" not in ans, (q, ans)
+        assert "Pakistan" in ans or "پاکستان" in ans, (q, ans)
+        assert "Unknown Interactive" in ans, (q, ans)
