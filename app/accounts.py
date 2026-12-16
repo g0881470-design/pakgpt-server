@@ -755,6 +755,84 @@ def _check_password(password: str, stored_hash: str) -> bool:
         return False
 
 
+# ---------------------------------------------------------------------------
+# Admin Panel Users view — safe Firestore `users` records (owner order
+# 2026-12-16 ~16:15 PKT): the panel's Users list was EMPTY (manual
+# records only). The panel reads Firestore with the public web key,
+# so on every signup AND login the server upserts a SAFE record to
+# collection `users` — Gmail + the name the user set ONLY. The panel
+# can then list real users without ever seeing a password, DOB,
+# phone number, chat text or API key. Written with the Admin SDK
+# (bypasses Firestore rules); the panel reads through the public
+# `users` rule (read: true, write: false — same pattern as kb).
+# Best-effort: when Firestore is off the write is a no-op and the
+# account itself is unaffected (the disk store keeps working).
+# ---------------------------------------------------------------------------
+
+USER_RECORD_COLLECTION = "users"
+
+_USER_RECORD_FIELDS = {"email", "name", "provider", "joined",
+                       "lastActive", "country"}
+
+_PROVIDER_LABELS = {"otp": "otp", "google": "google",
+                    "password": "password"}
+
+
+def build_user_record(account: dict) -> dict | None:
+    """The SAFE panel record for one account: email, name,
+    provider, joined, lastActive, country — and NOTHING else.
+    No password (not even a hash), no DOB, no phone, no chat
+    text, no install ids, no API keys. None when the account
+    has no usable Gmail."""
+    if not isinstance(account, dict):
+        return None
+    gmail = account.get("gmail")
+    if not gmail or not isinstance(gmail, str):
+        return None
+    methods = account.get("auth_methods") or []
+    provider = None
+    for m in reversed(methods):
+        if m in _PROVIDER_LABELS:
+            provider = _PROVIDER_LABELS[m]
+            break
+    record = {
+        "email": gmail,
+        "name": display_name_for_account(account),
+        "joined": account.get("created_at"),
+        "lastActive": (account.get("last_login_at")
+                       or account.get("created_at")),
+    }
+    if provider:
+        record["provider"] = provider
+    country = country_for_account(account)
+    if country:
+        record["country"] = country
+    return record
+
+
+def sync_user_record(account: dict) -> bool:
+    """Upsert the safe panel record to Firestore `users` (doc id
+    is the sha1 of the Gmail — no Gmail in a doc id, same as the
+    `accounts` collection). Returns False when Firestore is off
+    or the write fails; never raises, never touches the account."""
+    try:
+        record = build_user_record(account)
+        if record is None:
+            return False
+        return bool(firestore_client.doc_set(
+            USER_RECORD_COLLECTION, _hash(record["email"]), record))
+    except Exception:
+        return False
+
+
+def user_count() -> int:
+    """Number of accounts (any store) — health endpoint only."""
+    try:
+        return len(list_accounts())
+    except Exception:
+        return 0
+
+
 def _note_auth_method(account: dict, method: str) -> None:
     """Record that this account has used an auth method ("otp" /
     "google" / "password") — informational only, used by the admin
@@ -767,6 +845,9 @@ def _note_auth_method(account: dict, method: str) -> None:
         _store().put_account(account)
     except Exception:
         pass
+    # Every login/signup refreshes the safe panel record (email +
+    # name + provider + lastActive) in Firestore `users`.
+    sync_user_record(account)
 
 
 def _record_login_fail(norm: str) -> dict:
@@ -977,6 +1058,9 @@ def save_data(account_id: str, data: dict) -> dict:
             account["full_name"] = fixed
     account["data_updated_at"] = _iso(_now())
     store.put_account(account)
+    # A Settings change (display name / country / full name) also
+    # refreshes the safe panel record in Firestore `users`.
+    sync_user_record(account)
     return {"ok": True, "updated_at": account["data_updated_at"]}
 
 

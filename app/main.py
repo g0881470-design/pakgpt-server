@@ -396,6 +396,15 @@ def health():
         "kb_docs": len(kb.load_kb()),
         "dict_pairs": len(kb.load_dict()),
         "firestore": "connected" if firestore_client.available() else "disabled",
+        # Admin Panel Users view (owner order 2026-12-16 ~16:15 PKT):
+        # honest user count (a count only — never a Gmail or name
+        # in a public response) + where the safe `users` records
+        # live. The count reads the account store (disk until
+        # Firestore is connected); users_firestore says whether
+        # the panel's `users` collection is being written at all.
+        "users": accounts_mod.user_count(),
+        "users_store": accounts_mod.store_mode(),
+        "users_firestore": firestore_client.available(),
         "second_brain": second_brain.available(),
         "learn_queued": learn.queue_count(),
         "learn_approved": learn.approved_count(),
