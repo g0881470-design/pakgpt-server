@@ -35,8 +35,8 @@ PROOF_EVIDENCE = (
     "bestseller and has been translated into more than forty languages."
 )
 
-_FALLBACK = ("I don't have a verified answer", "jawab mere paas abhi nahi",
-             "jawab mere paas nahi")
+_FALLBACK = ("I couldn't verify this", "tasdeeq nahi kar saka",
+             "tasdeeq abhi nahi", "تصدیق نہیں کر سکا")
 
 
 def _fake_engine_result(evidence=PROOF_EVIDENCE,
@@ -402,6 +402,74 @@ def test_live_research_failure_is_honest(tmp_queue, clean_kb, monkeypatch):
 
     monkeypatch.setattr(
         "app.research_engine.research_question", _no_sources)
+    out = pipeline.run(PROOF_Q, "en", [])
+    assert any(f in out["answer"] for f in _FALLBACK), out["answer"]
+    assert "Zafón" not in out["answer"]
+
+
+# ---------------------------------------------------------------------------
+# Owner order 2026-12-16 ~08:33: NO "dobara poochho" — EVER, and
+# MULTI-SOURCE — never one source.
+# ---------------------------------------------------------------------------
+
+def test_honest_limitation_never_asks_again():
+    """The honest limitation never tells the user to ask again, in
+    ANY language — no 'dobara', no 'ask again', no 'noted your
+    question'. The fallback is a short 'couldn't verify', nothing
+    else."""
+    from app import phrases as phrases_mod
+    banned = ("dobara", "ask again", "noted", "note kar", "abar jiggesh",
+              "dobara pooch")
+    for lang in phrases_mod.ALL_LANGS:
+        for fn in (phrases_mod.dont_know, phrases_mod.dont_know_again):
+            text = fn(lang) or ""
+            for frag in banned:
+                assert frag not in text.lower(), (lang, frag, text)
+
+
+def test_live_research_requires_two_domains(tmp_queue, clean_kb, monkeypatch):
+    """NEVER one source: a researched answer is composed only when
+    at least 2 independent source domains stand behind it. A
+    single-domain result falls through to the honest limitation —
+    and is queued for background learning, never answered from one
+    source alone."""
+    monkeypatch.setattr(config_mod, "RESEARCH_ENABLED", True)
+
+    def _single_domain(q, **kw):
+        r = _fake_engine_result()
+        r["sources"] = [r["sources"][0]]
+        r["hit"]["sources"] = [r["sources"][0]]
+        return r
+
+    monkeypatch.setattr(
+        "app.research_engine.research_question", _single_domain)
+    out = pipeline.run(PROOF_Q, "en", [])
+    assert any(f in out["answer"] for f in _FALLBACK), out["answer"]
+    assert "Zafón" not in out["answer"]
+    assert "dobara" not in out["answer"].lower()
+    assert "ask again" not in out["answer"].lower()
+
+    monkeypatch.setattr(
+        "app.research_engine.research_question",
+        lambda q, **kw: _fake_engine_result())
+    out = pipeline.run(PROOF_Q, "en", [])
+    assert "Carlos Ruiz Zafón" in out["answer"], out["answer"]
+
+
+def test_live_research_conflict_is_honest(tmp_queue, clean_kb, monkeypatch):
+    """When sources disagree, the engine never picks one side
+    silently — the honest short version, never a composed answer."""
+    monkeypatch.setattr(config_mod, "RESEARCH_ENABLED", True)
+
+    def _conflict(q, **kw):
+        r = _fake_engine_result()
+        r["status"] = "conflict"
+        r["reason"] = "sources disagree on the author"
+        r["conflict"] = "sources disagree on the author"
+        return r
+
+    monkeypatch.setattr(
+        "app.research_engine.research_question", _conflict)
     out = pipeline.run(PROOF_Q, "en", [])
     assert any(f in out["answer"] for f in _FALLBACK), out["answer"]
     assert "Zafón" not in out["answer"]

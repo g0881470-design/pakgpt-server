@@ -20,8 +20,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import pipeline  # noqa: E402
 
-_FALLBACK = ("I don't have a verified answer", "jawab mere paas abhi nahi",
-             "jawab mere paas nahi")
+_FALLBACK = ("I couldn't verify this", "tasdeeq nahi kar saka",
+             "tasdeeq abhi nahi", "تصدیق نہیں کر سکا")
 
 
 def _run(msg, lang="en", history=None):

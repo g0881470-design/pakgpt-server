@@ -88,9 +88,10 @@ def test_multi_source_agreement_is_ok():
     result = research_engine.research_question(
         "amoxicillin", client=_ddg_client())
     assert result["status"] == "ok"
-    # Best hit is DDG (priority 2), which carries no title — the
-    # claim is the subject token, verified in the evidence.
-    assert result["claim"] == "amoxicillin"
+    # Best hit is Wikipedia for a NON-current question (Deep
+    # Research, 2026-12-16): the article lead is the answer text,
+    # so the claim is the article title, verified in the evidence.
+    assert result["claim"] == "Amoxicillin"
     assert result["agreement"] == "multi"
     assert result["hit"] is not None
     assert result["sources"], "sources WITH dates on every answer"

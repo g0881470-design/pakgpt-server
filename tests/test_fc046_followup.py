@@ -164,14 +164,21 @@ def test_neg_08_learning_phrase_in_question():
 
 
 def test_limitation_template_has_concrete_offer():
-    # FL-03 fix case item 4: the limitation template itself is the
-    # approved learning form PLUS a concrete offer — never a bare
-    # dead end. And it must stay language-pure (no counted English
-    # word "is").
+    # FL-03 fix case item 4, SUPERSEDED by the owner order 2026-12-16
+    # ~08:33: NO "dobara poochho" — EVER. The limitation is now a
+    # SHORT honest "couldn't verify" — no re-ask, no "noted your
+    # question", and no concrete offer (the offer was the old dead-end
+    # fix; the new design answers in the same request by researching,
+    # so the limitation only fires when even research cannot verify).
+    # It must stay language-pure (no counted English word "is"), and
+    # the two variants must still differ from each other.
     from app import phrases
     text = phrases.dont_know("ur-Latn")
-    assert "cricket" in text and "Pakistan" in text, text
+    assert "dobara" not in text and "note kar" not in text, text
+    assert "cricket" not in text and "Pakistan" not in text, text
     assert english_strength(text) < 2, text
     text2 = phrases.dont_know_again("ur-Latn")
-    assert "cricket" in text2 and "Pakistan" in text2, text2
+    assert "dobara" not in text2 and "note kar" not in text2, text2
+    assert "cricket" not in text2 and "Pakistan" not in text2, text2
     assert english_strength(text2) < 2, text2
+    assert text != text2

@@ -338,7 +338,8 @@ def _clean_sentences(text: str) -> list:
         if len(sent) < 20:
             continue
         low = sent.lower()
-        if ("may refer to" in low or "disambiguation" in low
+        if (low.startswith(("(", "[", '"', "“"))
+                or "may refer to" in low or "disambiguation" in low
                 or low.startswith("see also")
                 or low.startswith("redirect")
                 or "wikipedia" in low
@@ -398,6 +399,12 @@ def _distinct_domains(sources: list) -> set:
     return domains
 
 
+# Public alias: the live answer path (pipeline step 11b) applies the
+# same multi-source rule the background learner uses — at least 2
+# independent domains must stand behind a researched answer.
+distinct_domains = _distinct_domains
+
+
 def compose_teacher_answer(result: dict, question: str, lang: str):
     """The ANALYZE + COMPOSE step of the Deep Research flow
     (owner order 2026-12-16 ~08:16: research -> analyze -> compose,
@@ -443,7 +450,16 @@ def compose_teacher_answer(result: dict, question: str, lang: str):
     # short and clear — an explanation in the engine's own words,
     # never a pasted research paragraph.
     picked = _rank_sentences(sentences, question, claim)
-    answer_en = " ".join(picked)
+    # Join sentence by sentence, never cutting mid-sentence: the
+    # answer ends on a full stop, not "..." in the middle of a fact.
+    # (A single over-long first sentence is the only case still cut
+    # at a word boundary.)
+    answer_en = ""
+    for sent in picked:
+        nxt = (answer_en + " " + sent).strip() if answer_en else sent
+        if len(nxt) > 500 and answer_en:
+            break
+        answer_en = nxt
     if len(answer_en) > 500:
         answer_en = answer_en[:497].rsplit(" ", 1)[0] + "..."
     composed = {"answer": answer_en, "answer_ur_latn": None,

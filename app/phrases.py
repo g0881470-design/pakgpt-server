@@ -57,8 +57,8 @@ _BN_PHRASES = {
         "bn-Latn": "Dukkhito, ei bishoye amar kachhe tottho nei. Onno kichhu jiggesh korun.",
     },
     "DONT_KNOW_2": {
-        "bn": "মাফ করবেন, এই ব্যাপারে আমি জানি না। আমি শিখছি, আবার জিজ্ঞেস করুন।",
-        "bn-Latn": "Maaf korben, ei byapare ami jani na. Ami shikhchhi, abar jiggesh korun.",
+        "bn": "মাফ করবেন, এই ব্যাপারে আমি এখনও যাচাই করতে পারিনি।",
+        "bn-Latn": "Maaf korben, ei byapare ami ekhono jachai korte parini.",
     },
 }
 ALL_LANGS = ["en", "ur-Latn", "ur"] + PAK_LANGS + list(BN_LANGS)
@@ -409,15 +409,14 @@ _HONEST_LIMITATION_2 = {
     # proved it: every second consecutive unknown question came back
     # as a dead-end deflection. A second unknown question gets a
     # second HONEST answer, never a deflection.
-    "en": ("I don't have an answer for this one yet either — I'm still "
-           "learning. I've noted it too — please ask again later, or "
-           "ask me something else, like cricket, Pakistan, or health."),
-    "ur-Latn": ("Us sawal ka jawab mere paas abhi bhi nahi hai — main us par "
-                "seekh raha hoon, aap ka sawal note kar liya hai. "
-                "Aap dobara pooch sakte hain, ya koi aur sawal poochein, "
-                "jaise cricket, Pakistan, ya sehat ke baare mein."),
-    "ur": ("اس سوال کا جواب بھی میرے پاس ابھی نہیں ہے — میں اس پر سیکھ "
-           "رہا ہوں۔ آپ دوبارہ پوچھ سکتے ہیں، یا کوئی اور سوال پوچھیں، جیسے کرکٹ، پاکستان، یا صحت کے بارے میں۔"),
+    # Owner order 2026-12-16 ~08:33: NO "dobara poochho" — EVER.
+    # The limitation is a short honest "I couldn't verify this",
+    # never a re-ask, never "I've noted your question".
+    "en": ("I still couldn't verify this one — no checked answer "
+           "yet, sorry."),
+    "ur-Latn": ("Iss sawal ki tasdeeq bhi abhi nahi ho saki — jawab "
+                "mere paas abhi nahi hai, maaf kijiye."),
+    "ur": ("اس سوال کی تصدیق بھی ابھی نہیں ہو سکی — جواب میرے پاس ابھی نہیں ہے، معاف کیجیے۔"),
 }
 
 _ACKNOWLEDGE = {
@@ -432,7 +431,7 @@ _ACKNOWLEDGE = {
            "Alright! I'm here — what else can I help with?"],
     "ur-Latn": ["Theek hai Bhai Jan, koi baat nahi — aur kya poochna hai?",
                 "Acha, theek hai! Batao, aur kya baat karni hai?",
-                "Ji Bhai Jan, samajh gaya — aur kya poochna hai?"],
+                "Ji Bhai Jan, samajh gaya — theek hai, aur kya poochna hai?"],
     "ur": ["ٹھیک ہے، کوئی بات نہیں — اور کیا پوچھنا ہے؟",
            "اچھا، ٹھیک ہے! بتاؤ، اور کیا بات کرنی ہے؟"],
 }
@@ -465,29 +464,24 @@ _INTERJECTION = {
 }
 
 _HONEST_LIMITATION = {
-    # Plain "I don't know" + what happens next. The old text promised
-    # "main is par research kar raha hoon" and delivered NOTHING — a
-    # dead end the phone caught twice (2026-12-13, Azomox). The new
-    # text promises only what is TRUE: the question is queued for
-    # learning (the pipeline queues unknown factual questions — see
-    # pipeline.py), and the user can ask again or ask something else.
-    # NEVER emit this as a "research is happening" claim.
-    # Reworded 2026-12-14 (FL-03 fix case item 4): the template is now
-    # the approved learning form PLUS a concrete offer ("jaise
-    # cricket, Pakistan, ya sehat ke baare mein") — a limitation must
-    # never be a bare dead end. The ur-Latn text also avoids the
-    # counted English word "is" ("Is ka jawab..." scored
-    # english_strength 1-2 and tripped the purity gate).
-    "en": ("I don't have a verified answer for that yet. I've noted "
-           "your question so I can learn it — please ask again later, "
-           "or ask me something else, like cricket, Pakistan, or "
-           "health."),
-    "ur-Latn": ("Us sawal ka jawab mere paas abhi nahi hai. Main ne aap ka "
-                "sawal seekhne ke liye note kar liya hai — aap dobara "
-                "pooch sakte hain, ya koi aur sawal poochein, jaise "
-                "cricket, Pakistan, ya sehat ke baare mein."),
-    "ur": ("اس سوال کا جواب میرے پاس ابھی نہیں ہے۔ میں نے آپ کا سوال سیکھنے "
-           "کے لیے نوٹ کر لیا ہے — آپ دوبارہ پوچھ سکتے ہیں، یا کوئی اور سوال پوچھیں، جیسے کرکٹ، پاکستان، یا صحت کے بارے میں۔"),
+    # Plain honest limitation: "I couldn't verify this." Owner order
+    # 2026-12-16 ~08:33 (Whisper-verified): NO "dobara poochho" —
+    # EVER. The old text ("I've noted your question so I can learn
+    # it — please ask again later") is DEAD — nobody asks twice. The
+    # engine researches and answers in the same request; when even
+    # research cannot verify (no sources, disagreement, timeout),
+    # the reply is this short honest line and NOTHING ELSE — no
+    # re-ask, no "noted your question". (The question IS still queued
+    # invisibly for background learning — pipeline step 12 — but the
+    # user is never told to ask again.)
+    # The ur-Latn text avoids the counted English word "is" ("Is ka
+    # jawab..." tripped the purity gate) — "iss" is the Roman Urdu
+    # spelling.
+    "en": ("I couldn't verify this right now — I don't have a "
+           "checked answer for it yet."),
+    "ur-Latn": ("Uss sawal ka jawab mere paas abhi nahi hai — main "
+                "iss ki tasdeeq nahi kar saka."),
+    "ur": ("اس سوال کا جواب میرے پاس ابھی نہیں ہے — میں اس کی تصدیق نہیں کر سکا۔"),
 }
 
 _CLARIFY = {

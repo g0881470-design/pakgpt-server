@@ -3436,17 +3436,34 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             result = research_engine.research_question(
                 _rdec.query, current=(category == "CURRENT_AFFAIRS"))
             if result["status"] == "ok" and result["hit"]:
-                _ret = _research_retrieval(result["hit"], _rdec.query,
-                                           effective)
-                _ret.research_decision = _rdec_record
-                return _ret
-        # Denied, or allowed but the engine found nothing: fall
-        # through to the honest limitation below (step 12).
+                # MULTI-SOURCE (owner order 2026-12-16 ~08:33): NEVER
+                # one source — at least 2 independent source domains
+                # must stand behind a researched answer before it is
+                # composed (Wikipedia + Wikidata count as two
+                # independently curated stores — the same rule the
+                # background learner uses). A single-domain result is
+                # NOT composed; it falls through to the honest
+                # limitation below (and is queued for background
+                # learning, which retries with more sources). A
+                # conflict is already status != "ok" and never reaches
+                # here — the engine never picks one side silently.
+                _domains = learn.distinct_domains(
+                    result.get("sources") or [])
+                if len(_domains) >= 2:
+                    _ret = _research_retrieval(result["hit"], _rdec.query,
+                                               effective)
+                    _ret.research_decision = _rdec_record
+                    return _ret
+        # Denied, allowed but the engine found nothing, or a
+        # single-source result: fall through to the honest limitation
+        # below (step 12).
 
-    # 12. Honest limitation — and the question is QUEUED for learning
-    # (the "research" the old template promised, made real: the
-    # question enters the /v1/learn approval queue and is only added
-    # to the KB after verification). Queueing never breaks the answer.
+    # 12. Honest limitation — short, and NEVER "ask again"
+    # (owner order 2026-12-16 ~08:33: no "dobara poochho", ever).
+    # The question is still QUEUED invisibly for background learning
+    # (it enters the /v1/learn queue and is only added to the KB
+    # after verification) — but the user is never told to re-ask.
+    # Queueing never breaks the answer.
     if category in ("GENERAL_KNOWLEDGE", "EDUCATIONAL", "TECHNICAL",
                     "HISTORICAL", "CURRENT_AFFAIRS", "ANALYTICAL") \
             and len(effective.split()) >= 3:

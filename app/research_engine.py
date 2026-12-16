@@ -242,8 +242,22 @@ def research_question(subject: str, *, client=None,
                                  cache.RESEARCH_TTL_S)
         return dict(empty)
 
-    # Candidate answer: the best-priority hit (owner's chain order).
+    # Candidate answer: the best-priority hit (owner's chain order) —
+    # except for a NON-current question, where the Wikipedia lead is
+    # the best answer text: a coherent article summary, not a stitch
+    # of search snippets (a Serper hit's evidence is concatenated
+    # snippets from Facebook/Reddit/Instagram — factual, but it reads
+    # like a mash, not a teacher's explanation). The chain order
+    # still decides verification (every source counts for agreement);
+    # only the BEST hit (the answer text) prefers Wikipedia.
+    # Current-affairs questions keep the chain order — news search
+    # beats an encyclopedia for today's facts.
     _prio, _origin, best = hits[0]
+    if not current:
+        for _p, _o, _hit in hits:
+            if _o == "wikipedia" and (_hit.get("evidence") or "").strip():
+                best = _hit
+                break
     claim = _claim_from_hit(best, subject)
     sources = _merge_sources(hits)
     evidence = best.get("evidence") or ""
