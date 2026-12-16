@@ -40,18 +40,23 @@ GROQ_MODEL_FALLBACK = os.environ.get("GROQ_MODEL_FALLBACK", "openai/gpt-oss-20b"
 GROQ_VISION_MODEL = os.environ.get(
     "GROQ_VISION_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
 
-# Owner order 2026-12-15 ~22:14 PKT: the RESEARCH SYSTEM is OFF in
-# the answer path — FOR NOW. Answers generate from the KB only, like
-# ChatGPT/Muse replies: NO live research calls while answering (no
-# Tavily / DuckDuckGo / Wikipedia / Serper in the answer path). The
-# research code stays DORMANT and re-enableable — set
-# RESEARCH_ENABLED=1 in the host env (Railway Variables) to bring it
-# back; no code change, no redeploy of a new build needed beyond the
-# env var. Prices come from the pinned KB table while it is off
+# Owner order 2026-12-16 ~08:14 PKT (Whisper-verified) REVERSING the
+# 2026-12-15 ~22:14 removal: LIVE RESEARCH IS BACK in the answer
+# path — ON by default. "Jo nakhre na kare, woh na bolo ke 'abhi
+# mujhe nahi aa raha' — bas ye live research dikhaye, 'PakGPT
+# researching' aur 'PakGPT working', phir 17-18 second ya ek minute
+# ki thinking ke baad woh poora us ka jawab nikaal kar de." Deep
+# Research flow (08:16): research -> analyze -> compose, like
+# ChatGPT/DeepSeek, inside our own pipeline — no raw research
+# shown, no links, no dumps. The answer arrives automatically in
+# the same turn; the user never re-asks. Set RESEARCH_ENABLED=0 in
+# the host env (Railway Variables) to turn the live path off again
+# (kill-switch); the health endpoint reports this flag truthfully
+# either way. Prices still come from the pinned KB table
 # (app/prices.py), never invented. The background auto-learner
 # (app/learn.py) still uses the research module OUTSIDE the answer
 # path to verify queued questions — that is learning, not answering.
-RESEARCH_ENABLED = os.environ.get("RESEARCH_ENABLED", "0") == "1"
+RESEARCH_ENABLED = os.environ.get("RESEARCH_ENABLED", "1") == "1"
 
 # Auto-learning (owner order 2026-12-15 ~22:14 PKT, same voice note):
 # the background worker in main.py verifies pending learn-queue

@@ -5,7 +5,21 @@ The /v1/answer rate limiter is per-install-token (60/hour) AND per-IP
 limit trips mid-suite even though no single test abuses the API. The
 per-token limit stays at 60 (test_rate_limit_endpoint_429 depends on
 it); only the shared IP budget is raised for the test session.
+
+Live research is OFF for the test session (RESEARCH_ENABLED=0):
+the production default is ON (owner order 2026-12-16 ~08:14), but
+the suite must stay deterministic and offline — no test may depend
+on live web results or on the fallback shape changing. Tests for
+the live-research path opt in explicitly (monkeypatch
+config.RESEARCH_ENABLED=True + a mocked research engine).
 """
+import os
+
+os.environ.setdefault("RESEARCH_ENABLED", "0")
+# The production default is ON; the suite must force it OFF even
+# when the shell already exports RESEARCH_ENABLED=1.
+os.environ["RESEARCH_ENABLED"] = "0"
+
 import pytest
 
 from app.main import _limiter

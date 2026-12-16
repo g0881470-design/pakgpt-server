@@ -3486,6 +3486,24 @@ def _research_retrieval(hit: dict, subject: str, effective: str) -> Retrieval:
     is_medicine = bool(hit.get("medicine_class")) or bool(
         hit.get("is_medicine")) or any(
         w in effective.lower() for w in _MEDICINE_WORDS)
+    # Deep Research flow (owner order 2026-12-16 ~08:16): research
+    # -> analyze -> compose. The hit's raw summary is ANALYZED
+    # first (the evidence sentences that most directly answer the
+    # question are ranked first, attribution scrubbed) and the
+    # COMPOSED text becomes the answer the render translates — so
+    # the user gets a natural friend-and-teacher explanation, never
+    # a pasted research paragraph. When composition fails, the
+    # original hit text stands (the existing render path).
+    try:
+        composed = learn.compose_teacher_answer(
+            {"hit": hit, "claim": claim, "evidence": evidence,
+             "sources": hit.get("sources") or []},
+            effective or subject, "en")
+    except Exception:
+        composed = None
+    if composed and composed.get("answer"):
+        hit = dict(hit)
+        hit["answer"] = composed["answer"]
     return Retrieval(text="", confidence="partial", sources=hit["sources"],
                      origin=origin, evidence=evidence, claim=claim,
                      render="research",

@@ -366,8 +366,12 @@ def _split_sentences(text: str):
 
 
 def _tokenize(sentence: str):
-    """Words, numbers/currency and punctuation as separate tokens."""
-    return re.findall(r"\$[\d,]+(?:\.\d+)?|\d[\d,]*(?:\.\d+)?%?|[A-Za-z']+|[^\sA-Za-z0-9$]", sentence)
+    """Words, numbers/currency and punctuation as separate tokens.
+
+    The word class is Latin-1 aware (À-ÖØ-öø-ÿ): a name like
+    "Zafón" must stay ONE token, or the translator splits it into
+    "Zaf ó n" and corrupts the name in every translated answer."""
+    return re.findall(r"\$[\d,]+(?:\.\d+)?|\d[\d,]*(?:\.\d+)?%?|[A-Za-zÀ-ÖØ-öø-ÿ']+|[^\sA-Za-zÀ-ÖØ-öø-ÿ0-9$]", sentence)
 
 
 def _np_end(tokens, i):

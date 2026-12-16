@@ -295,6 +295,13 @@ def health():
         "second_brain": second_brain.available(),
         "learn_queued": learn.queue_count(),
         "learn_approved": learn.approved_count(),
+        # Owner order 2026-12-16 ~08:02 PKT: a noted question must
+        # be answered on re-ask. learn_learned counts records whose
+        # verified answer is LIVE in the KB; learn_last_error says
+        # why the most recent record failed (a code, never a
+        # question's text).
+        "learn_learned": learn.learned_count(),
+        "learn_last_error": learn.last_error(),
         # Owner order 2026-12-15 ~22:14 PKT: research OFF in the answer
         # path (RESEARCH_ENABLED=1 re-enables it); the auto-learner
         # verifies the pending queue in the background instead.
@@ -424,6 +431,58 @@ def learn_endpoint(req: LearnRequest, request: Request,
     # K-1: a question dropped after redaction (nothing answerable
     # left, or a scrub error) is NOT queued — say so honestly.
     return {"queued": rec.get("status") == "pending_review"}
+
+
+class LearnProcessRequest(BaseModel):
+    install_id: str
+
+    @field_validator("install_id")
+    @classmethod
+    def _install_id(cls, v):
+        if not is_valid_install_token(v):
+            raise ValueError("install_id must be a UUID (optionally anon- prefixed)")
+        return v
+
+
+@app.post("/v1/learn/process",
+          summary="Run one auto-learner batch now",
+          description="Owner order 2026-12-16 ~08:02 PKT: research "
+          "the pending learn queue OUTSIDE the answer path, verify "
+          "each record (multi-source + evidence-grounded) and promote "
+          "the verified ones into the live KB, so a re-asked question "
+          "gets the real answer. Same auth + rate limit as /v1/learn. "
+          "Runs at most AUTO_LEARN_BATCH records (default 3).")
+def learn_process_endpoint(req: LearnProcessRequest, request: Request,
+                           authorization: str | None = Header(default=None)):
+    token = _bearer(authorization)
+    _rate_limit(token, request)
+    stats = learn.process_pending(config.AUTO_LEARN_BATCH)
+    meta_log("learn_process",
+             "processed=" + str(stats.get("processed", 0)),
+             "learned=" + str(stats.get("learned", 0)),
+             "failed=" + str(stats.get("failed", 0)))
+    return {**stats,
+            "learn_queued": learn.queue_count(),
+            "learn_learned": learn.learned_count()}
+
+
+@app.get("/v1/learn/export",
+         summary="Export the learn queue for the harvester",
+         description="Returns the pending questions (so the repo "
+         "queue survives a redeploy) and the learned answers (so the "
+         "repo KB additions survive a redeploy). The VM-side harvester "
+         "commits them into the repo; the next deploy loads them. "
+         "Stored questions are REDACTED (K-1). Same auth + rate limit "
+         "as /v1/learn.")
+def learn_export_endpoint(request: Request,
+                          authorization: str | None = Header(default=None),
+                          install_id: str = ""):
+    token = _bearer(authorization)
+    if install_id and token.replace("anon-", "") != install_id.replace("anon-", ""):
+        raise HTTPException(status_code=401,
+                            detail="token does not match install_id")
+    _rate_limit(token, request)
+    return learn.export_records()
 
 
 @app.post("/v1/vision", summary="Understand a photo",

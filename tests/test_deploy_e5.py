@@ -1,7 +1,13 @@
-"""Deploy E-5 tests (2026-12-15, owner order ~22:14 PKT): research OFF in
-the answer path, prices from the pinned KB table, country-mismatch KB
-guard, bullet-list collapse for short preferences, and the background
-auto-learner (verify pending queue records outside the answer path).
+"""Deploy E-5 tests (2026-12-15, owner order ~22:14 PKT): prices from
+the pinned KB table, country-mismatch KB guard, bullet-list collapse
+for short preferences, and the background auto-learner (verify
+pending queue records outside the answer path).
+
+Live research in the answer path was OFF here (2026-12-15 ~22:14)
+and is BACK ON by owner order 2026-12-16 ~08:14 (Deep Research
+flow: research -> analyze -> compose). The suite forces the flag
+OFF via conftest (deterministic, offline tests); the live path is
+covered by tests/test_auto_learn.py with the flag explicitly on.
 
 Run: .venv/bin/python -m pytest tests/test_deploy_e5.py -q
 """
@@ -25,14 +31,34 @@ def _run(msg, history=None):
                         install_id="00000000-0000-0000-0000-000000000000")
 
 
-# --- Research is OFF in the answer path -----------------------------------
-def test_research_flag_off_by_default():
-    # No RESEARCH_ENABLED env var in the suite (or in the Railway
-    # deploy) -> the answer path runs with research off.
+# --- Live research: ON by default, OFF in the test session -----------
+def test_research_flag_on_by_default():
+    # Production default is ON (owner order 2026-12-16 ~08:14,
+    # reversing the 2026-12-15 removal): with no env var, a fresh
+    # interpreter sees research on. The suite itself forces the
+    # flag off via conftest (deterministic, offline tests).
+    import subprocess
+    env = {k: v for k, v in os.environ.items()
+           if k != "RESEARCH_ENABLED"}
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out = subprocess.run(
+        [sys.executable, "-c",
+         "from app import config; print(config.RESEARCH_ENABLED)"],
+        capture_output=True, text=True, cwd=root, env=env, timeout=60)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "True"
+
+
+def test_research_flag_off_in_test_session():
+    # conftest forces RESEARCH_ENABLED=0 so the suite stays
+    # deterministic and offline; live-research tests opt in
+    # explicitly (tests/test_auto_learn.py).
     assert config.RESEARCH_ENABLED is False
 
 
 def test_research_first_returns_none_when_off():
+    # With the flag off (suite-forced), the research-first path
+    # returns nothing — the answer path runs KB-only.
     assert config.RESEARCH_ENABLED is False
     assert pipeline._research_first(
         "Who is the current Prime Minister of Vietnam?", "en") is None
@@ -180,13 +206,20 @@ def test_auto_learn_approves_multi_source_only(monkeypatch, tmp_path):
                          "ur-Latn")
     monkeypatch.setattr(research_engine_mod, "research_question",
                         _ok_engine)
-    stats = learn.process_pending(limit=3)
-    assert stats == {"processed": 1, "approved": 1, "failed": 0}
-    recs = learn.read_queue()
-    assert recs[0]["status"] == "approved"
-    assert recs[0]["verified"] is True
-    assert "Test City" in recs[0]["answer"]
-    assert learn.approved_count() == 1
+    try:
+        stats = learn.process_pending(limit=3)
+        assert stats == {"processed": 1, "approved": 1, "learned": 1,
+                         "failed": 0, "skipped": 0}
+        recs = learn.read_queue()
+        assert recs[0]["status"] == "learned"
+        assert recs[0]["verified"] is True
+        assert "Test City" in recs[0]["answer"]
+        assert learn.approved_count() == 1
+        assert learn.learned_count() == 1
+    finally:
+        # Promotion writes into the live in-memory KB; drop it so
+        # no later test in this session sees the Testland entry.
+        kb.reload_kb()
 
 
 def test_auto_learn_skips_single_source(monkeypatch, tmp_path):
@@ -210,15 +243,21 @@ def test_auto_learn_never_raises(monkeypatch, tmp_path):
         raise RuntimeError("network down")
     monkeypatch.setattr(research_engine_mod, "research_question", _boom)
     stats = learn.process_pending(limit=3)
-    assert stats == {"processed": 1, "approved": 0, "failed": 1}
+    assert stats == {"processed": 1, "approved": 0, "learned": 0,
+                     "failed": 1, "skipped": 0}
 
 
-def test_health_reports_research_flag_and_auto_learn():
+def test_health_reports_research_flag_and_auto_learn(monkeypatch):
     from fastapi.testclient import TestClient
     from app.main import app
+    # Live research is ON in production (owner order 2026-12-16
+    # ~08:14); the health flag must report it truthfully when on.
+    monkeypatch.setattr(config, "RESEARCH_ENABLED", True)
     r = TestClient(app).get("/v1/health")
     assert r.status_code == 200
     data = r.json()
-    assert data["research_enabled"] is False
+    assert data["research_enabled"] is True
     assert "auto_learn" in data
     assert "learn_approved" in data
+    assert "learn_learned" in data
+    assert "learn_last_error" in data

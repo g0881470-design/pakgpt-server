@@ -483,7 +483,12 @@ def test_quality_gate_records_language_gap():
 # Verified learning rule.
 # ---------------------------------------------------------------------------
 
-def test_learn_queue_is_pending_review_not_kb():
+def test_learn_queue_is_pending_review_not_kb(monkeypatch, tmp_path):
+    # Hermetic queue: the shared on-disk queue is also written by
+    # the background auto-learn thread and by earlier suite runs —
+    # a pre-existing "florp theory" record would come back with a
+    # non-pending status instead of pending_review.
+    monkeypatch.setenv("LEARN_QUEUE_DIR", str(tmp_path))
     before = {e["trigger"] for e in kb.load_kb()}
     rec = learn.queue_question("test-install", "What is florp theory?",
                                "en")

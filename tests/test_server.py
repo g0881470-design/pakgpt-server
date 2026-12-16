@@ -332,7 +332,12 @@ def test_no_echo_heading():
 # Learn + news.
 # ---------------------------------------------------------------------------
 
-def test_learn_queues():
+def test_learn_queues(monkeypatch, tmp_path):
+    # Hermetic queue: the shared on-disk queue is also written by
+    # the background auto-learn thread and by earlier suite runs,
+    # so a pre-existing record would make queue_question return a
+    # non-pending record (queued False).
+    monkeypatch.setenv("LEARN_QUEUE_DIR", str(tmp_path))
     token = str(uuid.uuid4())
     r = client.post("/v1/learn",
                     json={"install_id": token,
