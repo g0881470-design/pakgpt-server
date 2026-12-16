@@ -56,6 +56,7 @@ from . import session_facts as session_facts_mod
 from . import session_store as session_store_mod
 from . import sindhi as sindhi_mod
 from . import namaz as namaz_mod
+from . import coding as coding_mod
 from .router import _transliterate_ur, route, strip_language_switch
 
 # ---------------------------------------------------------------------------
@@ -2376,6 +2377,20 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     _story = _story_continuation(message, history)
     if _story is not None:
         return Retrieval(text=_story, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
+    # 0g-v. CODING (coding feature, 2026-12-16, owner order
+    # 2026-12-15 ~21:48 PKT): write / explain / fix code — answered
+    # from the engine's own template library, never research, never
+    # the KB. Runs after safety (0/0a), doctor (0b) and memory
+    # (0c-0g-iv) so a code ask can never swallow a safety or memory
+    # turn. Returns None when the message is not a coding task (or
+    # the task is unknown), so 0h's canned coding reply still
+    # answers vague asks ("code likho" with no task/language).
+    _code = coding_mod.handle(message, lang, history)
+    if _code is not None:
+        return Retrieval(text=_code, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
 
