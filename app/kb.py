@@ -109,6 +109,50 @@ _QUESTION_PHRASE = {
 }
 
 
+# Generic question-pattern words (2026-12-16, live-research hijack):
+# they say HOW the question is asked, not WHAT it is about.
+# "Who wrote the novel 'The Shadow of the Wind'?" shares ONLY
+# {wrote, novel} with the learned entry "who wrote the novel
+# 'The Name of the Rose'" — without a subject guard that entry
+# won on score 0.5 and the wrong book was answered confidently.
+# Pattern words are the question-type words (authorship, creation,
+# office, place, life events); the subject word (title, person,
+# place, thing) must be in the overlap, or the entry must not
+# match and the research path answers instead. The guard only
+# fires when the question itself names a subject — "What is a
+# song?" names none, so the "song" entry still matches it.
+_PATTERN_WORDS = {
+    "wrote", "written", "write", "writes", "writing",
+    "author", "authors", "authored",
+    "novel", "novels", "book", "books", "story", "stories",
+    "poem", "poems", "poetry", "play", "plays", "drama",
+    "song", "songs", "lyrics", "movie", "movies", "film", "films",
+    "directed", "director", "directors",
+    "painted", "painter", "painters", "painting", "paintings",
+    "composed", "composer", "composers",
+    "invented", "inventor", "inventors",
+    "discovered", "discoverer", "discoverers",
+    "founded", "founder", "founders",
+    "created", "creator", "creators",
+    "designed", "designer", "designers",
+    "built", "builder", "builders",
+    "sang", "singer", "singers", "sung",
+    "actor", "actors", "actress", "actresses",
+    "capital", "capitals", "located", "location",
+    "born", "birth", "died", "death",
+    "president", "presidents", "king", "queen",
+    "leader", "leaders", "minister", "ministers", "prime",
+    # Science / measurement — "what is the chemical symbol for X"
+    # shares only {chemical, symbol} with the oxygen entry and
+    # must never win a tungsten question (the subject is the
+    # element, not the measurement word).
+    "chemical", "symbol", "element", "atomic", "number",
+    "formula", "mass", "weight", "height", "length", "width",
+    "depth", "area", "volume", "speed", "temperature",
+    "population", "currency",
+}
+
+
 def _topic_tokens(tokens: set) -> set:
     """The tokens that say WHAT the question/entry is about."""
     return {t for t in tokens if t not in _SUPERLATIVES
@@ -329,6 +373,21 @@ def _search_ranked(question: str, top_n: int = 1):
         # the strength of "largest" + "world" alone.
         topic_overlap = len(_topic_tokens(t_tokens) & q_eff)
         if q_topic and topic_overlap == 0:
+            continue
+        # Subject guard (2026-12-16, live-research hijack): when
+        # the question itself names a subject (a title, a person,
+        # a place — anything beyond the question-pattern words),
+        # the overlap must include at least one of those subject
+        # words. "Who wrote the novel 'The Shadow of the Wind'?"
+        # names {shadow, wind}; the Rose entry overlaps only on
+        # the pattern words {wrote, novel} and must not win it.
+        # "What is a song?" names no subject, so this guard does
+        # not fire and the "song" entry still matches it. The
+        # subject test uses the question's REAL tokens (q_tokens),
+        # not the fuzzy set — a typo guess like "son" ~ "song"
+        # is not a subject the user named.
+        _q_subject = _topic_tokens(q_tokens) - _PATTERN_WORDS
+        if _q_subject and not ((t_tokens & q_eff) - _PATTERN_WORDS):
             continue
         # Did this entry match ONLY through a fuzzy token?
         fuzzy_used = bool((t_tokens & fuzzy_tokens) - q_tokens)

@@ -1537,6 +1537,16 @@ def handle(message: str, lang: str, history=None) -> str | None:
     lang = lang if lang in _TXT else "ur-Latn"
     low = (message or "").lower()
     norm = _norm(message)
+    # MALWARE CREATION (2026-12-16, live regression): a malware
+    # word + a write verb ("virus banao", "malware banao") is a
+    # creation request and is refused PLAINLY, before any coding
+    # gate. The old code only checked malware inside
+    # _is_write_request(), which needs a code word — "virus banao"
+    # has none, so it fell through to the AMBIGUOUS deflection
+    # (and once to a music search). Definitions ("virus kya hai?")
+    # and protection questions carry no write verb and pass through.
+    if _has_malware_task(message) and _has(norm, message, _WRITE_VERBS):
+        return _TXT[lang]["malware_refusal"]
     code = _extract_code(message)
     if code is None and (_has(norm, message, _FIX_VERBS)
                          or _has(norm, message, _EXPLAIN_VERBS)):
