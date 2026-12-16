@@ -154,6 +154,18 @@ def test_recall_speed_with_2000_installs(tmp_env):
     assert max_ms < 50, (max_ms, stats)
 
 
+def test_hit_rate_never_exceeds_one(tmp_env):
+    """stats() itself reads the store to count records — that read
+    must not count as a cache hit, or the hit rate exceeds 1.0 on
+    a quiet server (seen live 2026-12-16: 1.167)."""
+    iid = _iid()
+    _ans("Mera naam Ali hai.", iid)
+    for _ in range(5):
+        store_mod.load(iid)
+        stats = store_mod.stats()
+        assert 0.0 <= stats["cache_hit_rate"] <= 1.0, stats
+
+
 def test_account_cache_hit_rate(tmp_env, mail_capture):
     gmail = "memfast2@gmail.com"
     a = _iid()

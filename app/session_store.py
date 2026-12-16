@@ -73,7 +73,7 @@ def _valid(install_id):
     return bool(install_id) and install_id != _ZERO
 
 
-def _read_all():
+def _read_all(_count=True):
     path = store_path()
     try:
         st = os.stat(path)
@@ -83,7 +83,8 @@ def _read_all():
             and _CACHE["mtime_ns"] == st.st_mtime_ns
             and _CACHE["size"] == st.st_size
             and _CACHE["data"] is not None):
-        _STATS["cache_hits"] += 1
+        if _count:
+            _STATS["cache_hits"] += 1
         return _CACHE["data"]
     try:
         with open(path, encoding="utf-8") as fh:
@@ -132,7 +133,9 @@ def stats():
         "avg_load_ms": round(_STATS["load_ms_total"] / loads, 2)
                        if loads else 0.0,
         "saves": _STATS["saves"],
-        "records": len(_read_all()),
+        # records reads the store without counting itself as a hit,
+        # or the hit rate would exceed 1.0 on a quiet server.
+        "records": len(_read_all(_count=False)),
     }
 
 
