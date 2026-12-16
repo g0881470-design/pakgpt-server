@@ -49,6 +49,19 @@ def answer(message: str, language: str, history: list, category_hint=None,
         if install_id:
             from . import accounts as _accounts_mod
             from . import session_facts as _session_facts_mod
+            # Memory upgrade (2026-12-16 ~16:03 PKT): a "bhool jao"
+            # must REALLY forget. persist() already cleared the disk
+            # record, but the account's durable memory kept the fact
+            # and the pipeline reloaded it next chat — so the name
+            # came back after being forgotten. Clear the account
+            # copy first (one key for delete_name, everything for
+            # clear_session / clear_all), then mirror what is left.
+            _action = out.get("memory_action")
+            if _action == "delete_name":
+                _accounts_mod.clear_memory_for_install(install_id,
+                                                       key="name")
+            elif _action in ("clear_session", "clear_all"):
+                _accounts_mod.clear_memory_for_install(install_id)
             _merged = session_store_mod.load(install_id)
             if _merged:
                 _accounts_mod.save_memory_for_install(install_id, _merged)

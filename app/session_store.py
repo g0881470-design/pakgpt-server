@@ -37,6 +37,18 @@ from . import config
 _EXPIRY_S = 30 * 24 * 3600
 _ZERO = "00000000-0000-0000-0000-000000000000"
 
+# In-process cache (memory upgrade, owner order 2026-12-16 ~16:03 PKT:
+# the memory system must be FAST like ChatGPT's). The pipeline loads
+# the stored facts on EVERY /v1/answer, and the old code parsed the
+# whole JSON file on every load — fine at 100 installs, ~250 ms at
+# 100k. The parsed dict is cached, keyed by (path, mtime_ns, size);
+# any write (here or by another process) invalidates it. Writes
+# refresh the entry. Single worker (Dockerfile --workers 1), so no
+# cross-process races; the mtime check still protects a torn read.
+_CACHE = {"path": None, "mtime_ns": None, "size": None, "data": None}
+_STATS = {"loads": 0, "cache_hits": 0, "load_ms_total": 0.0,
+          "last_load_ms": 0.0, "saves": 0}
+
 # Allowlist: exactly the keys extract_facts() can produce, plus the
 # "prefs" sub-dict. Anything else is dropped on save.
 _ALLOWED_KEYS = frozenset((
@@ -62,12 +74,27 @@ def _valid(install_id):
 
 
 def _read_all():
+    path = store_path()
     try:
-        with open(store_path(), encoding="utf-8") as fh:
+        st = os.stat(path)
+    except OSError:
+        return {}
+    if (_CACHE["path"] == path
+            and _CACHE["mtime_ns"] == st.st_mtime_ns
+            and _CACHE["size"] == st.st_size
+            and _CACHE["data"] is not None):
+        _STATS["cache_hits"] += 1
+        return _CACHE["data"]
+    try:
+        with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
     except (OSError, ValueError):
         return {}
-    return data if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        return {}
+    _CACHE.update({"path": path, "mtime_ns": st.st_mtime_ns,
+                   "size": st.st_size, "data": data})
+    return data
 
 
 def _write_all(data):
@@ -81,6 +108,42 @@ def _write_all(data):
         fh.flush()
         os.fsync(fh.fileno())
     os.replace(tmp, path)
+    try:
+        st = os.stat(path)
+    except OSError:
+        _CACHE.update({"path": None, "mtime_ns": None, "size": None,
+                       "data": None})
+        return
+    _CACHE.update({"path": path, "mtime_ns": st.st_mtime_ns,
+                   "size": st.st_size, "data": data})
+    _STATS["saves"] += 1
+
+
+def stats():
+    """Recall timing for /v1/health — counts and timings only,
+    never a fact, a name, or an install_id."""
+    loads = _STATS["loads"]
+    return {
+        "loads": loads,
+        "cache_hits": _STATS["cache_hits"],
+        "cache_hit_rate": round(_STATS["cache_hits"] / loads, 3)
+                          if loads else 0.0,
+        "last_load_ms": round(_STATS["last_load_ms"], 2),
+        "avg_load_ms": round(_STATS["load_ms_total"] / loads, 2)
+                       if loads else 0.0,
+        "saves": _STATS["saves"],
+        "records": len(_read_all()),
+    }
+
+
+def reset_stats():
+    """Diagnostics/test hook: clear the recall counters and the
+    in-process cache (a test that re-points SESSION_FACTS_PATH
+    gets a fresh cache through the path key anyway)."""
+    _STATS.update({"loads": 0, "cache_hits": 0, "load_ms_total": 0.0,
+                   "last_load_ms": 0.0, "saves": 0})
+    _CACHE.update({"path": None, "mtime_ns": None, "size": None,
+                   "data": None})
 
 
 def _clean_facts(facts):
@@ -103,19 +166,26 @@ def load(install_id):
     it expired (>30 days), or the install_id is unusable."""
     if not _valid(install_id):
         return {}
-    rec = _read_all().get(install_id)
-    if not isinstance(rec, dict):
-        return {}
+    t0 = time.perf_counter()
     try:
-        updated = float(rec.get("updated_at", 0))
-    except (TypeError, ValueError):
-        return {}
-    if time.time() - updated > _EXPIRY_S:
-        return {}
-    facts = rec.get("facts")
-    if not isinstance(facts, dict):
-        return {}
-    return _clean_facts(facts)
+        rec = _read_all().get(install_id)
+        if not isinstance(rec, dict):
+            return {}
+        try:
+            updated = float(rec.get("updated_at", 0))
+        except (TypeError, ValueError):
+            return {}
+        if time.time() - updated > _EXPIRY_S:
+            return {}
+        facts = rec.get("facts")
+        if not isinstance(facts, dict):
+            return {}
+        return _clean_facts(facts)
+    finally:
+        dt = (time.perf_counter() - t0) * 1000.0
+        _STATS["loads"] += 1
+        _STATS["load_ms_total"] += dt
+        _STATS["last_load_ms"] = dt
 
 
 def save(install_id, facts):

@@ -55,7 +55,7 @@ _SHOP_RE = re.compile(
     r"\b([a-z]+) mein aik chhoti karyana dukaan hai\b")
 _TEAM_RE = re.compile(
     r"\b([a-z]+ [a-z]+) pasand hai, wohi meri favourite team hai\b")
-_DEST_RE = re.compile(r"\b([a-z]+) ja raha hoon\b")
+_DEST_RE = re.compile(r"\b([a-z]+) ja rah[ai] hoon\b")
 _BIRTHDAY_RE = re.compile(
     r"\b(?:meri )?(?:beti|beta) ki birthday agle "
     r"(jumma|juma|friday) ko hai, woh (\d+) saal ki")
@@ -66,15 +66,15 @@ _CAMERA_RE = re.compile(r"\bmere paas ([a-z]+) camera hai\b")
 _PET_RE = re.compile(
     r"\bmere paas aik tota hai, uska naam ([a-z]+) hai\b")
 _CROP_RE = re.compile(r"\bwoh ([a-z]+) ugate hain\b")
-_CLASS_RE = re.compile(r"\bclass (\d+) mein parhta hoon\b")
+_CLASS_RE = re.compile(r"\bclass (\d+) mein parht[ai] hoon\b")
 _SUBJECT_RE = re.compile(r"\b([a-z]+) mujhe mushkil lagti hai\b")
 _WORK_END_RE = re.compile(
     r"\boffice timing subah \d+ se shaam (\d+) hai\b")
 _WEIGHT_RE = re.compile(
-    r"\bwazan kam kar raha hoon, ab tak (\d+) kilo kam kar liya\b")
+    r"\bwazan kam kar rah[ai] hoon, ab tak (\d+) kilo kam kar liya\b")
 _WEDDING_RE = re.compile(
     r"\b(?:meri )?(?:behan|bhai) ki shaadi ([A-Za-z]+) mein hai\b")
-_CITY_RE = re.compile(r"\bmain ([a-z]+) mein rehta hoon\b")
+_CITY_RE = re.compile(r"\bmain ([a-z]+) mein reht[ai] hoon\b")
 # Deploy E follow-up: "main Sindh se hoon" — where the user is
 # FROM (origin), not where they live (city). Distinct from _CITY_RE
 # ("main X mein rehta hoon") and from _PROF_RE ("main X hoon").

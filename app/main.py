@@ -43,6 +43,7 @@ from . import public_api
 from . import research_engine as research_engine_mod
 from . import search as search_mod
 from . import second_brain
+from . import session_store as session_store_mod
 from . import sft_bank as sft_bank_mod
 from . import tts as tts_mod
 from . import video_api
@@ -432,6 +433,16 @@ def health():
         "research_cache": cache_mod.RESEARCH_CACHE.stats(),
         "news_cache": cache_mod.NEWS_CACHE.stats(),
         "latency_ms": {"answer": _latency_stats()},
+        # Memory (owner order 2026-12-16 ~16:03 PKT): the memory
+        # system must be FAST like ChatGPT's — recall timing +
+        # cache hit rates prove it live. Counts and timings only —
+        # never a fact, a name, or an install_id.
+        "memory": {
+            "session_store": session_store_mod.stats(),
+            "accounts_cache": accounts_mod.store_cache_stats(),
+            "durable": "firestore" if firestore_client.available()
+                       else "disk",
+        },
         # Video (owner order 2026-12-14 ~12:41 PKT): booleans and
         # counts only — never a prompt, job id, install id, URL or
         # key in a public response.

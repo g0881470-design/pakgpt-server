@@ -134,10 +134,38 @@ def _data_dir() -> str:
         os.path.dirname(config.KB_PATH))
 
 
+# Disk-read cache (memory upgrade 2026-12-16): path -> (mtime_ns,
+# size, parsed dict). Module-level so it survives _DiskStore use
+# across calls; keyed by full path, so a test that re-points
+# ACCOUNT_DATA_DIR gets a fresh entry automatically.
+_READ_CACHE: dict = {}
+_CACHE_STATS = {"reads": 0, "hits": 0}
+
+
+def store_cache_stats() -> dict:
+    """Disk-read cache counters for /v1/health — counts only."""
+    reads = _CACHE_STATS["reads"]
+    return {"reads": reads,
+            "hits": _CACHE_STATS["hits"],
+            "hit_rate": round(_CACHE_STATS["hits"] / reads, 3)
+                        if reads else 0.0}
+
+
 class _DiskStore:
     """JSON files: accounts.json / otp_codes.json / sessions.json /
     account_meta.json under _data_dir(). Temp file + rename so a
-    crash mid-write never corrupts the store."""
+    crash mid-write never corrupts the store.
+
+    In-process read cache (memory upgrade, owner order 2026-12-16
+    ~16:03 PKT): every /v1/answer loads the account memory (link
+    read + account read, twice — memory_for_install AND
+    address_for_install), each a whole-file JSON parse. Parsed files
+    are cached by (path, mtime_ns, size); a write refreshes the
+    entry. Reads return a shallow copy, so a caller mutating the
+    top level (the only mutation pattern: data[key] = / pop) can
+    never corrupt the cache; nested dicts are copied by callers
+    before mutation (save_memory_for_install, set_address_for_install,
+    save_data all dict() their inputs)."""
 
     def __init__(self):
         self._lock = threading.Lock()
@@ -146,12 +174,25 @@ class _DiskStore:
         return os.path.join(_data_dir(), name)
 
     def _read(self, name: str) -> dict:
+        path = self._path(name)
         try:
-            with open(self._path(name), encoding="utf-8") as fh:
+            st = os.stat(path)
+        except OSError:
+            _READ_CACHE.pop(path, None)
+            return {}
+        _CACHE_STATS["reads"] += 1
+        ent = _READ_CACHE.get(path)
+        if ent and ent[0] == st.st_mtime_ns and ent[1] == st.st_size:
+            _CACHE_STATS["hits"] += 1
+            return dict(ent[2])
+        try:
+            with open(path, encoding="utf-8") as fh:
                 data = json.load(fh)
-                return data if isinstance(data, dict) else {}
+                data = data if isinstance(data, dict) else {}
         except (FileNotFoundError, json.JSONDecodeError, OSError):
             return {}
+        _READ_CACHE[path] = (st.st_mtime_ns, st.st_size, data)
+        return dict(data)
 
     def _write(self, name: str, data: dict) -> None:
         path = self._path(name)
@@ -160,6 +201,12 @@ class _DiskStore:
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(data, fh, ensure_ascii=False)
         os.replace(tmp, path)
+        try:
+            st = os.stat(path)
+        except OSError:
+            _READ_CACHE.pop(path, None)
+            return
+        _READ_CACHE[path] = (st.st_mtime_ns, st.st_size, dict(data))
 
     def _update(self, name: str, key: str, value: dict | None) -> None:
         with self._lock:
@@ -1025,6 +1072,38 @@ def save_memory_for_install(install_id: str, facts: dict) -> bool:
                 mem["prefs"] = prefs
             else:
                 mem[key] = value
+        data["memory"] = mem
+        return bool(save_data(acc["account_id"], data).get("ok"))
+    except Exception:
+        return False
+
+
+def clear_memory_for_install(install_id: str, key: str | None = None) -> bool:
+    """Forget account memory for this install: one fact key, or the
+    whole memory when key is None.
+
+    Memory bug (2026-12-16): a "bhool jao" cleared the disk session
+    store, but the account's durable memory kept the fact — and the
+    pipeline reloads account memory when the disk record is gone —
+    so the name came back in the next chat after being forgotten.
+    The forget path must clear BOTH copies (app/answer.py calls
+    this alongside the disk clear). The address_as SETTING is not
+    memory and survives; only data["memory"] is touched.
+    Returns False when no account / nothing stored. Never raises."""
+    acc = get_account_by_install_id(install_id)
+    if not acc:
+        return False
+    try:
+        data = dict(acc.get("data") or {})
+        mem = dict(data.get("memory") or {})
+        if not mem:
+            return False
+        if key is None:
+            mem = {}
+        else:
+            if key not in mem:
+                return False
+            mem.pop(key, None)
         data["memory"] = mem
         return bool(save_data(acc["account_id"], data).get("ok"))
     except Exception:
