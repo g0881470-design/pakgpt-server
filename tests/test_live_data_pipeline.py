@@ -27,6 +27,7 @@ from app import learn as learn_mod
 from app import news as news_mod
 from app import pipeline as pipeline_mod
 from app import prices as prices_mod
+from app import research as research_mod
 from app import research_engine as research_engine_mod
 from app import search as search_mod
 from app import cache as cache_mod
@@ -293,20 +294,20 @@ def test_year_specific_question_rejects_other_year_kb_hit(monkeypatch):
     monkeypatch.setattr(config_mod, "RESEARCH_ENABLED", True)
     cache_mod.RESEARCH_CACHE.clear()
     _evidence = (
-        "The 2026 Nobel Prize in Literature was awarded to Hungarian "
-        "author Laszlo Krasznahorkai. Laszlo Krasznahorkai won the "
-        "2026 Nobel Prize in Literature.")
+        "The 2026 Nobel Prize in Literature was awarded to Canadian "
+        "author Anne Carson. Anne Carson won the 2026 Nobel Prize in "
+        "Literature.")
     _hit = {
         "origin": "wikipedia",
         "answer": _evidence,
         "evidence": _evidence,
-        "title": "Laszlo Krasznahorkai",
+        "title": "Anne Carson",
         "sources": [
             {"title": "Nobel Prize 2026",
              "url": "https://www.nobelprize.org/prizes/literature/2026/",
              "published": TODAY, "publisher": "Nobel Prize"},
-            {"title": "Laszlo Krasznahorkai",
-             "url": "https://en.wikipedia.org/wiki/Laszlo_Krasznahorkai",
+            {"title": "Anne Carson",
+             "url": "https://en.wikipedia.org/wiki/Anne_Carson",
              "published": TODAY, "publisher": "Wikipedia"},
         ],
     }
@@ -315,15 +316,30 @@ def test_year_specific_question_rejects_other_year_kb_hit(monkeypatch):
         lambda *a, **k: {"status": "ok", "hit": _hit,
                          "sources": _hit["sources"],
                          "evidence": _evidence,
-                         "claim": "Laszlo Krasznahorkai",
+                         "claim": "Anne Carson",
                          "agreement": "multi", "conflict": None,
                          "freshness": {"newest": TODAY, "stale": False}})
     out = pipeline_mod.run(
         "Who won the 2026 Nobel Prize in Literature?", "en", [])
     ans = out["answer"]
-    assert "Krasznahorkai" in ans, ans
+    assert "Anne Carson" in ans, ans
     assert "Marie Curie" not in ans, ans
     assert out.get("quality_check") == "passed", out
+
+
+def test_research_subject_keeps_category_word():
+    """Live 2026-12-16: the research query for "Who won the 2026
+    Nobel Prize in Literature?" was "won 2026 nobel prize" — the
+    4-token cap cut the category word "literature" while the verb
+    "won" occupied a slot, so the engine returned the 2026 PEACE
+    Prize winner for a Literature question. Verbs carry no subject
+    and are dropped, so the category word survives."""
+    assert research_mod.extract_subject(
+        "Who won the 2026 Nobel Prize in Literature?") == (
+        "2026 nobel prize literature")
+    assert research_mod.extract_subject(
+        "Who won the 2026 Nobel Peace Prize?") == (
+        "2026 nobel peace prize")
 
 
 def test_netflix_live_stock_price(monkeypatch):

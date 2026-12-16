@@ -582,6 +582,12 @@ _DROP_WORDS = {
     "more", "most", "some", "any", "all", "every", "each", "one",
     "two", "three", "first", "second", "new", "old", "big", "small",
     "good", "bad", "best", "worst", "pm",
+    # Verbs carry no subject: "Who won the 2026 Nobel Prize in
+    # Literature?" must yield "2026 nobel prize literature" — the
+    # 4-token cap cut the category word "literature" while "won"
+    # (a verb) occupied a slot, so the live search returned the
+    # 2026 PEACE Prize winner for a Literature question (2026-12-16).
+    "won", "win", "wins", "winning", "got", "received",
     # Roman Urdu common nouns that are NEVER a research subject:
     # "bandy"/"banday"/"banda" = "person/man". The owner phone test
     # (2026-12-14 ~17:40 PKT) searched "ess bandy" as the company
