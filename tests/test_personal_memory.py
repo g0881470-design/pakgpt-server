@@ -189,6 +189,29 @@ def test_no_forbidden_inference():
 # 4. Live recall — new session, same install.
 # ---------------------------------------------------------------------------
 
+def test_recall_questions_never_overwrite_facts(tmp_env):
+    """Regression (live probe 2026-12-16): asking 'mera favourite
+    khana kya hai?' must NOT store 'kya' as the favourite food, and
+    'meri ami ka naam kya hai?' must NOT overwrite ami with 'Kya'."""
+    iid = str(uuid.uuid4())
+
+    def ans(msg, history=None):
+        return answer_mod.answer(
+            msg, _lang(msg), history or [], install_id=iid)["answer"]
+
+    ans("Mujhe biryani bohat pasand hai.")
+    ans("Meri ami ka naam Fatima hai.")
+    assert "biryani" in ans("Mera favourite khana kya hai?")
+    assert "Fatima" in ans("Meri ami ka naam kya hai?")
+    stored = store_mod.load(iid)
+    assert stored.get("fav_food") == "biryani", stored
+    assert (stored.get("people") or {}).get("ami") == "Fatima", stored
+    summary = ans("Tumhe mere baare mein kya yaad hai?")
+    assert "biryani" in summary and "Fatima" in summary, summary
+    assert "kya hai" not in summary.lower().replace(
+        "kya yaad hai", ""), summary
+
+
 def test_live_recall_habit_new_session(tmp_env):
     iid = _iid()
     t1 = _ans("Mujhe biryani bohat pasand hai.", iid)

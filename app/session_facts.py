@@ -144,15 +144,18 @@ _GAME_WORDS = frozenset((
     "gaming", "video game",
 ))
 _FAV_FOOD_RE = re.compile(
-    r"\bmujhe ([a-z]+) khana (?:bohat |bahut |boht )?pasand hai\b"
-    r"|\bmera favourite khana ([a-z]+) hai\b"
-    r"|\bmera pasandeeda khana ([a-z]+) hai\b")
+    r"\bmujhe (?!kya\b|kia\b|kaun\b|konsa\b)([a-z]+) khana "
+    r"(?:bohat |bahut |boht )?pasand hai\b"
+    r"|\bmera favourite khana (?!kya\b|kia\b|kaun\b|konsa\b|kaisa\b)"
+    r"([a-z]+) hai\b"
+    r"|\bmera pasandeeda khana (?!kya\b|kia\b|kaun\b|konsa\b|kaisa\b)"
+    r"([a-z]+) hai\b")
 _FAV_FOOD_UR_RE = re.compile(
-    r"مجھے ([\u0600-\u06ff]+) کھانا پسند ہے"
-    r"|میرا پسندیدہ کھانا ([\u0600-\u06ff]+) ہے")
+    r"مجھے (?!کیا|کون|کونسا)([\u0600-\u06ff]+) کھانا پسند ہے"
+    r"|میرا پسندیدہ کھانا (?!کیا|کون|کونسا)([\u0600-\u06ff]+) ہے")
 _FAV_FOOD_SD_RE = re.compile(
-    r"مونکي ([\u0600-\u06ff\u0750-\u077f]+) کاڌو پسند آهي"
-    r"|منهنجو پسنديده کاڌو ([\u0600-\u06ff\u0750-\u077f]+) آهي")
+    r"مونکي (?!ڇا|ڪير)([\u0600-\u06ff\u0750-\u077f]+) کاڌو پسند آهي"
+    r"|منهنجو پسنديده کاڌو (?!ڇا|ڪير)([\u0600-\u06ff\u0750-\u077f]+) آهي")
 _FAV_LIKE_RE = re.compile(
     r"\bmujhe ([a-z ]+?) (?:bohat |bahut |boht )?pasand hai\b")
 _FAV_LIKE_UR_RE = re.compile(
@@ -183,22 +186,23 @@ _NAMAZ_RE = re.compile(
     r"\bmain (fajr|zohar|zuhar|asar|maghrib|isha) parht[ai] hoon\b"
     r"|\bmain paanch waqt ki namaz parht[ai] hoon\b")
 _HOBBY_RE = re.compile(
-    r"\bmera shauq ([a-z ]+?) hai\b"
-    r"|\bmujhe ([a-z]+) ka shauq hai\b")
+    r"\bmera shauq (?!kya\b|kia\b|kaun\b|konsa\b)([a-z ]+?) hai\b"
+    r"|\bmujhe (?!kya\b|kia\b)([a-z]+) ka shauq hai\b")
 # Important people — only names the user states.
 _PEOPLE_RE = re.compile(
     r"\bmeri (ami|abba|abbu|behan|bhai|dost|biwi|shohar|beti) ka "
-    r"naam ([a-z]+) hai\b")
+    r"naam (?!kya\b|kia\b|kaun\b|konsa\b)([a-z]+) hai\b")
 _PEOPLE_UR_RE = re.compile(
     r"میری (امی|ابو|بہن|بھائی|دوست|بیوی|شوہر|بیٹی) کا نام "
-    r"([\u0600-\u06ff]+) ہے")
+    r"(?!کیا|کون|کونسا)([\u0600-\u06ff]+) ہے")
 _PEOPLE_SD_RE = re.compile(
     r"منهنجي (امي|ابو|ڀيڻ|ڀاءُ|دوست|زال|مڙس|ڌيءَ) جو نالو "
-    r"([\u0600-\u06ff\u0750-\u077f]+) آهي")
+    r"(?!ڇا|ڪير)([\u0600-\u06ff\u0750-\u077f]+) آهي")
 # Own birthday / exam date.
 _MY_BIRTHDAY_RE = re.compile(
     r"\bmeri birthday (\d{1,2} [a-z]+) ko hai\b"
-    r"|\bmeri birthday ([a-z]+) mein hai\b")
+    r"|\bmeri birthday (?!kab\b|kis\b|kya\b|kaun\b|konsa\b)"
+    r"([a-z]+) mein hai\b")
 _MY_BIRTHDAY_UR_RE = re.compile(
     r"میری سالگرہ (\d{1,2} [\u0600-\u06ff]+) کو ہے"
     r"|میری سالگرہ ([\u0600-\u06ff]+) میں ہے")
@@ -215,9 +219,9 @@ _MOOD_MAP = (
 )
 _MOOD_RES = [(re.compile(p), v) for p, v in _MOOD_MAP]
 _CHEER_UP_RE = re.compile(
-    r"\bjab main udaas hot[ai] hoon to ([a-z ]+?) "
+    r"\bjab main udaas hot[ai] hoon to (?!kya\b|kia\b)([a-z ]+?) "
     r"(?:dekhta|dekhti|karta|karti|sunta|sunti|khelta|khelti) hoon\b"
-    r"|\bmujhe udaasi mein ([a-z ]+?) ach[ai] lagta hai\b")
+    r"|\bmujhe udaasi mein (?!kya\b|kia\b)([a-z ]+?) ach[ai] lagta hai\b")
 # Explicit "remember this".
 _REMEMBER_RE = re.compile(
     r"\b(?:ye|yeh) yaad rakho (?:ke |ki )?(.{3,120})\b"
@@ -228,9 +232,10 @@ _REMEMBER_UR_RE = re.compile(
 _REMEMBER_SD_RE = re.compile(
     r"هي ياد رکو ته (.{3,120})")
 # Dislikes — a stated dislike only.
-_DISLIKE_RE = re.compile(r"\bmujhe ([a-z]+) (?:bilkul )?nahi pasand\b")
+_DISLIKE_RE = re.compile(
+    r"\bmujhe (?!kya\b|kia\b)([a-z]+) (?:bilkul )?nahi pasand\b")
 _DISLIKE_UR_RE = re.compile(
-    r"مجھے ([\u0600-\u06ff]+) (?:بالکل )?پسند نہیں")
+    r"مجھے (?!کیا|کون)([\u0600-\u06ff]+) (?:بالکل )?پسند نہیں")
 
 # Style preferences (M-02).
 _PREF_SHORT_RE = re.compile(
