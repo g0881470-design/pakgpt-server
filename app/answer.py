@@ -60,6 +60,14 @@ def answer(message: str, language: str, history: list, category_hint=None,
             if _action == "delete_name":
                 _accounts_mod.clear_memory_for_install(install_id,
                                                        key="name")
+            elif isinstance(_action, str) and _action.startswith(
+                    "delete_key:"):
+                _accounts_mod.clear_memory_for_install(
+                    install_id, key=_action.split(":", 1)[1])
+            elif _action == "delete_personal":
+                for _k in _session_facts_mod.PERSONAL_KEYS:
+                    _accounts_mod.clear_memory_for_install(
+                        install_id, key=_k)
             elif _action in ("clear_session", "clear_all"):
                 _accounts_mod.clear_memory_for_install(install_id)
             _merged = session_store_mod.load(install_id)

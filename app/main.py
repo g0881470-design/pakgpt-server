@@ -455,6 +455,10 @@ def health():
             "accounts_cache": accounts_mod.store_cache_stats(),
             "durable": "firestore" if firestore_client.available()
                        else "disk",
+            # Personal memory (owner order 2026-12-16 ~16:28 PKT):
+            # how many installs carry personal facts (habits, likes,
+            # people, moods) — counts only, never a fact or a name.
+            "personal": session_store_mod.personal_stats(),
         },
         # Video (owner order 2026-12-14 ~12:41 PKT): booleans and
         # counts only — never a prompt, job id, install id, URL or

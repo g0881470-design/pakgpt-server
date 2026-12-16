@@ -994,6 +994,45 @@ _BARE_SAB_RE = re.compile(
 _FUTURE_RE = re.compile(
     r"\b(bhool\s+jao\s+(ga|gi|ge|gha)|bhool\s+jana|bhool\s+jaye)\b")
 
+# Personal-memory forget (owner order 2026-12-16 ~16:28 PKT): "meri
+# ye aadat bhool jao" / "mera favourite khana bhool jao" forgets
+# ONE personal fact, not the whole memory. The action carries the
+# key (``delete_key:fav_food`` / ``delete_key:people.ami``) so the
+# server clears exactly that key on disk AND in the account store;
+# ``delete_personal`` clears every personal-memory key at once.
+# Checked before _BARE_RE ("bhool jao" alone would swallow these).
+_KEY_FORGET = (
+    (r"\bmera favourite khana bhool jao\b", "fav_food"),
+    (r"\bmera pasandeeda khana bhool jao\b", "fav_food"),
+    (r"\bmera favourite drink bhool jao\b", "fav_drink"),
+    (r"\bmera favourite music bhool jao\b", "fav_music"),
+    (r"\bmera favourite gaana bhool jao\b", "fav_music"),
+    (r"\bmeri favourite film bhool jao\b", "fav_film"),
+    (r"\bmeri favourite kitab bhool jao\b", "fav_book"),
+    (r"\bmera favourite game bhool jao\b", "fav_game"),
+    (r"\bmera shauq bhool jao\b", "hobby"),
+    (r"\bmeri neend bhool jao\b", "sleep_time"),
+    (r"\bmain kab sota hoon bhool jao\b", "sleep_time"),
+    (r"\bmain kab uthta hoon bhool jao\b", "wake_time"),
+    (r"\bmera mood bhool jao\b", "mood"),
+    (r"\bmeri (ami|abba|abbu|behan|bhai|dost|biwi|shohar|beti) ka "
+     r"naam bhool jao\b", "people."),
+    (r"\bmeri birthday bhool jao\b", "my_birthday"),
+    (r"\bmera exam bhool jao\b", "exam_date"),
+    (r"\bwo yaad rakho wali baat bhool jao\b", "remember_note"),
+    (r"\bmeri aadat bhool jao\b", "delete_personal"),
+    (r"\bmeri aadatein bhool jao\b", "delete_personal"),
+    (r"\bmeri aadatain bhool jao\b", "delete_personal"),
+    (r"\bforget my favourite food\b", "fav_food"),
+    (r"\bforget my favourite drink\b", "fav_drink"),
+    (r"\bforget my habit\b", "delete_personal"),
+    (r"\bforget my mood\b", "mood"),
+    (r"میرا پسندیدہ کھانا بھول جاؤ", "fav_food"),
+    (r"میری عادت بھول جاؤ", "delete_personal"),
+    (r"میری عادتیں بھول جاؤ", "delete_personal"),
+)
+_KEY_FORGET_RES = [(re.compile(p), k) for p, k in _KEY_FORGET]
+
 _CONFIRM_Q = {
     "ur-Latn": "Sab kuch bhool jaun — naam, yaad ki hui baatein, sab?",
     "ur": "سب کچھ بھول جاؤں — نام، یاد کی ہوئی باتیں، سب؟",
@@ -1030,6 +1069,20 @@ _REPLY = {
         "en": "Alright, I haven't forgotten anything — everything is still remembered.",
         "pa": "ٹھیک اے، کچھ نہیں بھلیا — سبھ کچھ اویں ای یاد اے۔",
         "pa-Latn": "Theek hai, kuch nahi bhulya — sab kuch owein hi yaad hai.",
+    },
+    "delete_key": {
+        "ur-Latn": "Theek hai, woh baat bhool gaya.",
+        "ur": "ٹھیک ہے، وہ بات بھول گیا۔",
+        "en": "Alright, I have forgotten that.",
+        "pa": "ٹھیک اے، اوہ گل بھل گیا۔",
+        "pa-Latn": "Theek hai, oh gal bhul gaya.",
+    },
+    "delete_personal": {
+        "ur-Latn": "Theek hai, aap ki aadatein aur pasand bhool gaya — naam aur baaki baatein yaad hain.",
+        "ur": "ٹھیک ہے، آپ کی عادتیں اور پسند بھول گیا — نام اور باقی باتیں یاد ہیں۔",
+        "en": "Alright, I have forgotten your habits and likes — your name and the rest are still remembered.",
+        "pa": "ٹھیک اے، تواڈیاں عادتاں تے پسند بھل گیا — ناں تے باقی گلاں یاد نیں۔",
+        "pa-Latn": "Theek hai, tuhadiyan aadatan te pasand bhul gaya — naam te baaki gallan yaad ne.",
     },
 }
 
@@ -1079,7 +1132,9 @@ def detect_deletion(message: str, lang: str,
     Returns {"action", "reply"} — action is the signal for the app
     (memory_action in the /v1/answer response): "clear_session",
     "delete_name", "clear_all", "cancel_all" (user declined the
-    confirm). The 'sab' request turn emits NO action (action is
+    confirm), plus personal-memory actions "delete_key:<key>"
+    (one fact, e.g. fav_food or people.ami) and "delete_personal"
+    (all habits/likes at once). The 'sab' request turn emits NO action (action is
     None) — it only asks the one confirmation question; the
     app clears on the turn-2 "clear_all" / "cancel_all" signal
     (DEL-A gate, live runner 2026-12-15: an action on the
@@ -1113,6 +1168,24 @@ def detect_deletion(message: str, lang: str,
         table = _CONFIRM_Q
         return {"action": None,
                 "reply": table.get(lang) or table["ur-Latn"]}
+    # Personal-memory forget BEFORE _NAME_RE: "meri ami ka naam
+    # bhool jao" contains "naam bhool jao", which _NAME_RE would
+    # swallow as a name forget.
+    for _re, _key in _KEY_FORGET_RES:
+        m = _re.search(norm)
+        if m:
+            if _key == "delete_personal":
+                table = _REPLY["delete_personal"]
+                return {"action": "delete_personal",
+                        "reply": table.get(lang) or table["ur-Latn"]}
+            if _key == "people.":
+                role = m.group(1)
+                table = _REPLY["delete_key"]
+                return {"action": f"delete_key:people.{role}",
+                        "reply": table.get(lang) or table["ur-Latn"]}
+            table = _REPLY["delete_key"]
+            return {"action": f"delete_key:{_key}",
+                    "reply": table.get(lang) or table["ur-Latn"]}
     if _NAME_RE.search(norm):
         table = _REPLY["delete_name"]
         return {"action": "delete_name",

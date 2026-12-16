@@ -1384,6 +1384,8 @@ def clear_memory_for_install(install_id: str, key: str | None = None) -> bool:
     The forget path must clear BOTH copies (app/answer.py calls
     this alongside the disk clear). The address_as SETTING is not
     memory and survives; only data["memory"] is touched.
+    A dotted key (``people.ami``) drops one named person from the
+    people dict; the dict itself is dropped when it becomes empty.
     Returns False when no account / nothing stored. Never raises."""
     acc = get_account_by_install_id(install_id)
     if not acc:
@@ -1395,6 +1397,15 @@ def clear_memory_for_install(install_id: str, key: str | None = None) -> bool:
             return False
         if key is None:
             mem = {}
+        elif "." in key:
+            top, sub = key.split(".", 1)
+            if not isinstance(mem.get(top), dict) \
+                    or sub not in mem[top]:
+                return False
+            mem[top] = {k: v for k, v in mem[top].items()
+                        if k != sub}
+            if not mem[top]:
+                mem.pop(top, None)
         else:
             if key not in mem:
                 return False

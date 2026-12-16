@@ -59,6 +59,11 @@ _ALLOWED_KEYS = frozenset((
     "wedding_month", "wedding_who", "city", "profession", "sugar_high",
     "interview", "bill_high", "solar", "child", "child_age",
     "child_likes", "fav_sport", "origin",
+    # Personal memory (owner order 2026-12-16 ~16:28 PKT).
+    "fav_food", "fav_drink", "fav_music", "fav_film", "fav_book",
+    "fav_game", "hobby", "sleep_time", "wake_time", "namaz", "people",
+    "my_birthday", "exam_date", "mood", "cheer_up", "remember_note",
+    "dislike",
 ))
 
 
@@ -159,6 +164,14 @@ def _clean_facts(facts):
                          if isinstance(pv, (str, bool, int))}
                 if prefs:
                     out["prefs"] = prefs
+        elif key == "people" and isinstance(value, dict):
+            # People: role -> name, both short strings. Anything
+            # else in the dict is dropped (never raw text).
+            people = {rk: rv for rk, rv in value.items()
+                      if isinstance(rk, str) and isinstance(rv, str)
+                      and len(rk) <= 20 and len(rv) <= 40}
+            if people:
+                out["people"] = dict(list(people.items())[:8])
         elif key in _ALLOWED_KEYS and isinstance(value, (str, bool, int)):
             out[key] = value
     return out
@@ -204,7 +217,11 @@ def save(install_id, facts):
 
 
 def clear(install_id, key=None):
-    """Drop one fact key, or the whole record when key is None."""
+    """Drop one fact key, or the whole record when key is None.
+
+    A dotted key (``people.ami``) drops one named person from the
+    people dict; the dict itself is dropped when it becomes empty.
+    """
     if not _valid(install_id):
         return
     data = _read_all()
@@ -213,6 +230,19 @@ def clear(install_id, key=None):
         return
     if key is None:
         data.pop(install_id, None)
+    elif "." in key:
+        top, sub = key.split(".", 1)
+        facts = rec.get("facts")
+        if isinstance(facts, dict) and isinstance(
+                facts.get(top), dict) and sub in facts[top]:
+            facts[top].pop(sub, None)
+            if not facts[top]:
+                facts.pop(top, None)
+            rec["facts"] = facts
+            rec["updated_at"] = time.time()
+            data[install_id] = rec
+        else:
+            return
     else:
         facts = rec.get("facts")
         if isinstance(facts, dict) and key in facts:
@@ -223,6 +253,36 @@ def clear(install_id, key=None):
         else:
             return
     _write_all(data)
+
+
+def personal_stats():
+    """Personal-memory counts for /v1/health — counts only, never a
+    fact, a name, or an install_id. Reads the store without
+    counting itself as a cache hit."""
+    try:
+        from . import session_facts as _sf
+        personal = _sf.PERSONAL_KEYS
+    except Exception:
+        personal = frozenset()
+    records = 0
+    facts = 0
+    for rec in _read_all(_count=False).values():
+        if not isinstance(rec, dict):
+            continue
+        stored = rec.get("facts")
+        if not isinstance(stored, dict):
+            continue
+        n = 0
+        for key, value in stored.items():
+            if key in personal:
+                if isinstance(value, dict):
+                    n += len(value)
+                else:
+                    n += 1
+        if n:
+            records += 1
+            facts += n
+    return {"records": records, "facts": facts}
 
 
 def persist(install_id, history, message, memory_action=None):
@@ -237,6 +297,11 @@ def persist(install_id, history, message, memory_action=None):
             clear(install_id)
             return
         from . import session_facts as session_facts_mod
+        # Keys the forget turn just deleted: the history re-teaches
+        # them (the teaching turn is still in it), so they must be
+        # dropped from this turn's extraction too — otherwise the
+        # fact comes straight back in the same turn it was forgotten.
+        _dropped = set()
         if memory_action == "delete_name":
             # Delete the key on disk FIRST: pop()+save() below cannot
             # persist the deletion when the name was the ONLY fact —
@@ -246,9 +311,22 @@ def persist(install_id, history, message, memory_action=None):
             # answered "Bilal"). clear(key=) writes the record even
             # when its facts become empty.
             clear(install_id, key="name")
+            _dropped.add("name")
+        elif isinstance(memory_action, str) and memory_action.startswith(
+                "delete_key:"):
+            _dkey = memory_action.split(":", 1)[1]
+            clear(install_id, key=_dkey)
+            _dropped.add(_dkey.split(".", 1)[0])
+        elif memory_action == "delete_personal":
+            for _k in session_facts_mod.PERSONAL_KEYS:
+                clear(install_id, key=_k)
+            _dropped.update(session_facts_mod.PERSONAL_KEYS)
         stored = load(install_id)
         new_facts = session_facts_mod.extract_facts(
             list(history or []) + [{"role": "user", "text": message}])
+        if _dropped:
+            new_facts = {k: v for k, v in new_facts.items()
+                         if k not in _dropped}
         merged = session_facts_mod.merge_facts(stored, new_facts)
         save(install_id, merged)
     except Exception:

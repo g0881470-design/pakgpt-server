@@ -30,6 +30,30 @@ alone. Nothing is written to disk, to the KB, or to the learn queue.
 
 import re
 
+# Personal memory (owner order 2026-12-16 ~16:28 PKT): the bot must
+# GET TO KNOW the user — habits, likes, routines, important people,
+# moods and what cheers them up — and remember them FOR A LIFETIME.
+# Only what the user THEMSELVES states is learned. Never infer
+# health, finances, religion or politics the user did not state.
+# These keys ride the same durable path as the other facts
+# (session_store allowlist + accounts data["memory"] mirror).
+PERSONAL_KEYS = frozenset((
+    "fav_food", "fav_drink", "fav_music", "fav_film", "fav_book",
+    "fav_game", "hobby", "sleep_time", "wake_time", "namaz", "people",
+    "my_birthday", "exam_date", "mood", "cheer_up", "remember_note",
+    "dislike",
+))
+
+# People the user names: role -> key inside the "people" dict.
+_PEOPLE_ROLES = ("ami", "abba", "abbu", "behan", "bhai", "dost",
+                 "biwi", "shohar", "beti")
+_PEOPLE_ROLE_LABEL = {
+    "ami": "aap ki ami", "abba": "aap ke abba", "abbu": "aap ke abbu",
+    "behan": "aap ki behan", "bhai": "aap ke bhai",
+    "dost": "aap ke dost", "biwi": "aap ki biwi",
+    "shohar": "aap ke shohar", "beti": "aap ki beti",
+}
+
 # ---------------------------------------------------------------------------
 # Fact extraction
 # ---------------------------------------------------------------------------
@@ -89,6 +113,124 @@ _CHILD_RE = re.compile(
 _CHILD_LIKES_RE = re.compile(r"\buse ([a-z]+) pasand hai\b")
 _FAV_SPORT_RE = re.compile(r"\bmujhe ([a-z]+) pasand hai, [a-z]+ nahi\b")
 _FAV_SPORT2_RE = re.compile(r"\bmujhe ([a-z]+) pasand hai\b")
+
+# --- Personal memory (owner order 2026-12-16 ~16:28 PKT) --------------
+# Likes: a stated like is only learned when the liked thing is a
+# known kind (food / drink / music / film / book / game) — a bare
+# "mujhe X pasand hai" with an unknown X is never guessed.
+_FOOD_WORDS = frozenset((
+    "biryani", "daal", "dal", "sabzi", "roti", "naan", "chawal",
+    "karahi", "korma", "nihari", "haleem", "samosa", "pakora",
+    "pizza", "burger", "pasta", "chicken", "gosht", "machli",
+    "anda", "paratha", "halwa", "kheer", "mithai", "chaat",
+    "tikka", "seekh", "kabab", "qorma", "salan", "achar",
+))
+_DRINK_WORDS = frozenset((
+    "chai", "doodh", "lassi", "sharbat", "coffee", "juice", "pani",
+    "soda", "cola", "green tea",
+))
+_MUSIC_WORDS = frozenset((
+    "qawwali", "ghazal", "sufi", "folk", "pop", "rock", "classical",
+    "nazm", "naat", "geet",
+))
+_FILM_WORDS = frozenset((
+    "film", "movie", "drama", "comedy", "action", "documentary",
+))
+_BOOK_WORDS = frozenset((
+    "kitab", "book", "novel", "poetry", "shayari", "quran",
+))
+_GAME_WORDS = frozenset((
+    "pubg", "cricket", "football", "ludo", "chess", "shatranj",
+    "gaming", "video game",
+))
+_FAV_FOOD_RE = re.compile(
+    r"\bmujhe ([a-z]+) khana (?:bohat |bahut |boht )?pasand hai\b"
+    r"|\bmera favourite khana ([a-z]+) hai\b"
+    r"|\bmera pasandeeda khana ([a-z]+) hai\b")
+_FAV_FOOD_UR_RE = re.compile(
+    r"مجھے ([\u0600-\u06ff]+) کھانا پسند ہے"
+    r"|میرا پسندیدہ کھانا ([\u0600-\u06ff]+) ہے")
+_FAV_FOOD_SD_RE = re.compile(
+    r"مونکي ([\u0600-\u06ff\u0750-\u077f]+) کاڌو پسند آهي"
+    r"|منهنجو پسنديده کاڌو ([\u0600-\u06ff\u0750-\u077f]+) آهي")
+_FAV_LIKE_RE = re.compile(
+    r"\bmujhe ([a-z ]+?) (?:bohat |bahut |boht )?pasand hai\b")
+_FAV_LIKE_UR_RE = re.compile(
+    r"مجھے ([\u0600-\u06ff ]+?) (?:بہت )?پسند ہے")
+_SD_FOOD_WORDS = frozenset((
+    "برياني", "دال", "سبزي", "چانور", "ڪڙاهي", "نهاري", "سموسو",
+    "پيزا", "برگر", "مڇي", "پراٺو", "ڪير", "مٺائي",
+))
+_SD_DRINK_WORDS = frozenset((
+    "چانهه", "کير", "لسي", "ڪافي", "جوس",
+))
+_FAV_LIKE_SD_RE = re.compile(
+    r"مونکي ([\u0600-\u06ff\u0750-\u077f ]+?) (?:گهڻو )?پسند آهي")
+# Habits / routines.
+_SLEEP_RE = re.compile(
+    r"\bmain (?:raat )?(\d{1,2}) baje sot[ai] hoon\b")
+_SLEEP_UR_RE = re.compile(
+    r"میں رات (\d{1,2}) بجے سوت[اا] ہوں"
+    r"|میں (\d{1,2}) بجے سوت[اا] ہوں")
+_SLEEP_SD_RE = re.compile(
+    r"مان رات (\d{1,2}) بجي سمهندو آهيان"
+    r"|مان (\d{1,2}) بجي سمهندو آهيان")
+_WAKE_RE = re.compile(
+    r"\bmain subah (\d{1,2}) baje utht[ai] hoon\b")
+_WAKE_UR_RE = re.compile(
+    r"میں صبح (\d{1,2}) بجے اٹھت[اا] ہوں")
+_NAMAZ_RE = re.compile(
+    r"\bmain (fajr|zohar|zuhar|asar|maghrib|isha) parht[ai] hoon\b"
+    r"|\bmain paanch waqt ki namaz parht[ai] hoon\b")
+_HOBBY_RE = re.compile(
+    r"\bmera shauq ([a-z ]+?) hai\b"
+    r"|\bmujhe ([a-z]+) ka shauq hai\b")
+# Important people — only names the user states.
+_PEOPLE_RE = re.compile(
+    r"\bmeri (ami|abba|abbu|behan|bhai|dost|biwi|shohar|beti) ka "
+    r"naam ([a-z]+) hai\b")
+_PEOPLE_UR_RE = re.compile(
+    r"میری (امی|ابو|بہن|بھائی|دوست|بیوی|شوہر|بیٹی) کا نام "
+    r"([\u0600-\u06ff]+) ہے")
+_PEOPLE_SD_RE = re.compile(
+    r"منهنجي (امي|ابو|ڀيڻ|ڀاءُ|دوست|زال|مڙس|ڌيءَ) جو نالو "
+    r"([\u0600-\u06ff\u0750-\u077f]+) آهي")
+# Own birthday / exam date.
+_MY_BIRTHDAY_RE = re.compile(
+    r"\bmeri birthday (\d{1,2} [a-z]+) ko hai\b"
+    r"|\bmeri birthday ([a-z]+) mein hai\b")
+_MY_BIRTHDAY_UR_RE = re.compile(
+    r"میری سالگرہ (\d{1,2} [\u0600-\u06ff]+) کو ہے"
+    r"|میری سالگرہ ([\u0600-\u06ff]+) میں ہے")
+_EXAM_DATE_RE = re.compile(
+    r"\bmera exam (\d{1,2} [a-z]+) ko hai\b")
+# Mood + what cheers the user up (stated only — never inferred).
+_MOOD_MAP = (
+    (r"\bmain (?:bohat |bahut |boht )?udaas hoon\b", "udaas"),
+    (r"\bmain (?:bohat |bahut |boht )?khush hoon\b", "khush"),
+    (r"\bmain thak gay[ai] hoon\b", "thaka hua"),
+    (r"\bmain pareshan hoon\b", "pareshan"),
+    (r"\bmujhe gussa aa rah[ai] hai\b", "gussa"),
+    (r"\bmain akel[ai] hoon\b", "akela"),
+)
+_MOOD_RES = [(re.compile(p), v) for p, v in _MOOD_MAP]
+_CHEER_UP_RE = re.compile(
+    r"\bjab main udaas hot[ai] hoon to ([a-z ]+?) "
+    r"(?:dekhta|dekhti|karta|karti|sunta|sunti|khelta|khelti) hoon\b"
+    r"|\bmujhe udaasi mein ([a-z ]+?) ach[ai] lagta hai\b")
+# Explicit "remember this".
+_REMEMBER_RE = re.compile(
+    r"\b(?:ye|yeh) yaad rakho (?:ke |ki )?(.{3,120})\b"
+    r"|\bis baat ko yaad rakho[:،, ]+(.{3,120})\b")
+_REMEMBER_UR_RE = re.compile(
+    r"یہ یاد رکھو کہ (.{3,120})"
+    r"|اس بات کو یاد رکھو[:،, ]+(.{3,120})")
+_REMEMBER_SD_RE = re.compile(
+    r"هي ياد رکو ته (.{3,120})")
+# Dislikes — a stated dislike only.
+_DISLIKE_RE = re.compile(r"\bmujhe ([a-z]+) (?:bilkul )?nahi pasand\b")
+_DISLIKE_UR_RE = re.compile(
+    r"مجھے ([\u0600-\u06ff]+) (?:بالکل )?پسند نہیں")
 
 # Style preferences (M-02).
 _PREF_SHORT_RE = re.compile(
@@ -244,6 +386,146 @@ def extract_facts(history):
         if m and m.group(1) in (
                 "cricket", "football", "hockey", "tennis", "badminton"):
             facts["fav_sport"] = m.group(1)
+        # --- Personal memory (owner order 2026-12-16 ~16:28 PKT) ---
+        # Likes: only a known kind is learned; an unknown "mujhe X
+        # pasand hai" is never guessed.
+        m = _FAV_FOOD_RE.search(t)
+        if m:
+            val = next((g for g in m.groups() if g), None)
+            if val:
+                facts["fav_food"] = val.strip()
+        if "fav_food" not in facts:
+            m = _FAV_FOOD_UR_RE.search(t) or _FAV_FOOD_SD_RE.search(t)
+            if m:
+                val = next((g for g in m.groups() if g), None)
+                if val:
+                    facts["fav_food"] = val.strip()
+        if "fav_food" not in facts:
+            m = _FAV_LIKE_RE.search(t)
+            if m:
+                liked = m.group(1).strip()
+                if liked in _FOOD_WORDS:
+                    facts["fav_food"] = liked
+                elif liked in _DRINK_WORDS:
+                    facts["fav_drink"] = liked
+                elif liked in _MUSIC_WORDS:
+                    facts["fav_music"] = liked
+                elif liked in _FILM_WORDS:
+                    facts["fav_film"] = liked
+                elif liked in _BOOK_WORDS:
+                    facts["fav_book"] = liked
+                elif liked in _GAME_WORDS:
+                    facts["fav_game"] = liked
+        if "fav_food" not in facts and "fav_drink" not in facts:
+            m = _FAV_LIKE_UR_RE.search(t)
+            if m:
+                liked = m.group(1).strip()
+                if liked in ("بریانی", "دال", "سبزی", "روٹی", "چاول",
+                             "کڑاہی", "نہاری", "سموسہ", "پیزا", "برگر"):
+                    facts["fav_food"] = liked
+                elif liked in ("چائے", "دودھ", "لسی", "کافی", "جوس"):
+                    facts["fav_drink"] = liked
+        if "fav_food" not in facts and "fav_drink" not in facts:
+            m = _FAV_LIKE_SD_RE.search(t)
+            if m:
+                liked = m.group(1).strip()
+                if liked in _SD_FOOD_WORDS:
+                    facts["fav_food"] = liked
+                elif liked in _SD_DRINK_WORDS:
+                    facts["fav_drink"] = liked
+        m = _SLEEP_RE.search(t)
+        if m:
+            facts["sleep_time"] = (f"raat {m.group(1)} baje"
+                                   if "raat" in m.group(0)
+                                   else f"{m.group(1)} baje")
+        if "sleep_time" not in facts:
+            m = _SLEEP_UR_RE.search(t) or _SLEEP_SD_RE.search(t)
+            if m:
+                hour = next((g for g in m.groups() if g), None)
+                if hour:
+                    facts["sleep_time"] = f"raat {hour} baje"
+        m = _WAKE_RE.search(t)
+        if m:
+            facts["wake_time"] = f"subah {m.group(1)} baje"
+        if "wake_time" not in facts:
+            m = _WAKE_UR_RE.search(t)
+            if m:
+                facts["wake_time"] = f"subah {m.group(1)} baje"
+        m = _NAMAZ_RE.search(t)
+        if m:
+            prayer = next((g for g in m.groups() if g), None)
+            if prayer:
+                facts["namaz"] = prayer
+            elif "paanch waqt" in t:
+                facts["namaz"] = "paanch waqt"
+        m = _HOBBY_RE.search(t)
+        if m:
+            val = next((g for g in m.groups() if g), None)
+            if val:
+                facts["hobby"] = val.strip()
+        m = _PEOPLE_RE.search(t)
+        if m:
+            role, name = m.group(1), m.group(2)
+            people = dict(facts.get("people") or {})
+            people[role] = name.capitalize()
+            facts["people"] = people
+        if "people" not in facts:
+            m = _PEOPLE_UR_RE.search(t) or _PEOPLE_SD_RE.search(t)
+            if m:
+                role, name = m.group(1), m.group(2)
+                role_key = {"امی": "ami", "امي": "ami", "ابو": "abba",
+                            "بہن": "behan",
+                            "بھائی": "bhai", "دوست": "dost",
+                            "بیوی": "biwi", "شوہر": "shohar",
+                            "بیٹی": "beti", "ڀيڻ": "behan",
+                            "ڀاءُ": "bhai", "زال": "biwi",
+                            "مڙس": "shohar", "ڌيءَ": "beti"}.get(
+                                role, role)
+                people = dict(facts.get("people") or {})
+                people[role_key] = name.strip()
+                facts["people"] = people
+        m = _MY_BIRTHDAY_RE.search(t)
+        if m:
+            val = next((g for g in m.groups() if g), None)
+            if val:
+                facts["my_birthday"] = val.strip().title()
+        if "my_birthday" not in facts:
+            m = _MY_BIRTHDAY_UR_RE.search(t)
+            if m:
+                val = next((g for g in m.groups() if g), None)
+                if val:
+                    facts["my_birthday"] = val.strip()
+        m = _EXAM_DATE_RE.search(t)
+        if m:
+            facts["exam_date"] = m.group(1).strip().title()
+        for _re, _val in _MOOD_RES:
+            if _re.search(t):
+                facts["mood"] = _val
+                break
+        m = _CHEER_UP_RE.search(t)
+        if m:
+            val = next((g for g in m.groups() if g), None)
+            if val:
+                verb = "dekhna" if "dekhta" in t or "dekhti" in t \
+                    else "sunna" if "sunta" in t or "sunti" in t \
+                    else "khelna" if "khelta" in t or "khelti" in t \
+                    else "karna"
+                facts["cheer_up"] = f"{val.strip()} {verb}"
+        m = (_REMEMBER_RE.search(t) or _REMEMBER_UR_RE.search(t)
+             or _REMEMBER_SD_RE.search(t))
+        if m:
+            val = next((g for g in m.groups() if g), None)
+            if val:
+                note = val.strip().rstrip(".!۔")
+                if len(note) > 3:
+                    facts["remember_note"] = note[:120]
+        m = _DISLIKE_RE.search(t)
+        if m:
+            facts["dislike"] = m.group(1).strip()
+        if "dislike" not in facts:
+            m = _DISLIKE_UR_RE.search(t)
+            if m:
+                facts["dislike"] = m.group(1).strip()
         # Preferences.
         if _PREF_SHORT_RE.search(t):
             prefs["short"] = True
@@ -287,6 +569,15 @@ def merge_facts(stored, history_facts):
     stored_prefs = dict(merged.get("prefs") or {})
     for key, value in (history_facts or {}).items():
         if key == "prefs":
+            continue
+        if key == "people" and isinstance(value, dict):
+            # People merge per person (a new ami name must not wipe
+            # a stored dost name); later wins per role.
+            people = dict(merged.get("people") or {})
+            people.update({k: v for k, v in value.items()
+                           if isinstance(v, str)})
+            if people:
+                merged["people"] = people
             continue
         merged[key] = value
     hist_prefs = (history_facts or {}).get("prefs") or {}
@@ -339,6 +630,48 @@ def _budget_split(amount):
             f"Ye kul mila kar Rs {total:,} banta hai.")
 
 
+def _personal_summary(facts):
+    """Warm "what I know about you" summary.
+
+    Only warm, shareable facts — NEVER salary, allergy, sugar or
+    weight (sensitive even though the user stated them). People
+    names are included (the user named them); the summary stays
+    short — name + a few favourites/habits, never a data dump.
+    """
+    parts = []
+    if facts.get("name"):
+        parts.append(f"aap ka naam {facts['name']} hai")
+    if facts.get("city"):
+        parts.append(f"aap {facts['city']} mein rehte hain")
+    elif facts.get("origin"):
+        parts.append(f"aap {facts['origin']} se hain")
+    for key, label in (("fav_food", "favourite khana"),
+                       ("fav_drink", "favourite drink"),
+                       ("fav_music", "favourite music"),
+                       ("fav_sport", "favourite khel"),
+                       ("hobby", "shauq")):
+        if facts.get(key):
+            parts.append(f"aap ka {label} {facts[key]} hai")
+    if facts.get("sleep_time"):
+        parts.append(f"aap {facts['sleep_time']} sote hain")
+    if facts.get("my_birthday"):
+        parts.append(f"aap ki birthday {facts['my_birthday']} ko hai")
+    if facts.get("exam_date"):
+        parts.append(f"aap ka exam {facts['exam_date']} ko hai")
+    people = facts.get("people") or {}
+    for role in ("ami", "abba", "dost"):
+        if people.get(role):
+            parts.append(
+                f"{_PEOPLE_ROLE_LABEL[role]} ka naam {people[role]} hai")
+    if facts.get("mood"):
+        parts.append(f"aap {facts['mood']} mehsoos kar rahe the")
+    if not parts:
+        return ("Abhi aap ke baare mein zyada kuch yaad nahi — "
+                "batayein, kya yaad rakhun?")
+    return ("Mujhe yaad hai — " + "; ".join(parts[:6]) + ". "
+            "Aur kuch batayein to woh bhi yaad rakhunga.")
+
+
 def answer_from_facts(message, facts, lang="ur-Latn"):
     """A direct answer when the question is about a stated fact.
 
@@ -359,7 +692,9 @@ def answer_from_facts(message, facts, lang="ur-Latn"):
                    if isinstance(v, str)}
     for c in caps:
         if c not in fact_words and c not in ("Main", "Mera", "Meri",
-                                             "Mujhe", "Aap"):
+                                             "Mujhe", "Aap", "Tumhe",
+                                             "Tum", "Mere", "Apna",
+                                             "Apni"):
             return None
 
     # --- Recall -------------------------------------------------------
@@ -390,6 +725,69 @@ def answer_from_facts(message, facts, lang="ur-Latn"):
     if re.search(r"\bmera beta kaun hai\b", t):
         if facts.get("child"):
             return f"Aap ka beta {facts['child']} hai."
+
+    # --- Personal memory recall (owner order 2026-12-16 ~16:28) ----
+    # Favourites.
+    _fav_q = (
+        (r"\bmera favourite khana (?:kya|kaun sa) hai\b", "fav_food",
+         "khana"),
+        (r"\bmera favourite drink (?:kya|kaun sa) hai\b", "fav_drink",
+         "drink"),
+        (r"\bmera favourite music (?:kya|kaun sa) hai\b", "fav_music",
+         "music"),
+        (r"\bmeri favourite film (?:kya|kaun si) hai\b", "fav_film",
+         "film"),
+        (r"\bmeri favourite kitab (?:kya|kaun si) hai\b", "fav_book",
+         "kitab"),
+        (r"\bmera favourite game (?:kya|kaun sa) hai\b", "fav_game",
+         "game"),
+    )
+    for _pat, _key, _label in _fav_q:
+        if re.search(_pat, t) and facts.get(_key):
+            return (f"Aap ka favourite {_label} {facts[_key]} hai.")
+    if re.search(r"\bmujhe kya pasand hai\b", t):
+        _likes = [facts[k] for k in
+                  ("fav_food", "fav_drink", "fav_music", "fav_film",
+                   "fav_book", "fav_game", "fav_sport")
+                  if facts.get(k)]
+        if _likes:
+            return "Aap ko " + ", ".join(_likes) + " pasand hai."
+    if re.search(r"\bmain kab sot[ai] hoon\b", t) \
+            or re.search(r"\bmain kitne baje sot[ai] hoon\b", t):
+        if facts.get("sleep_time"):
+            return f"Aap {facts['sleep_time']} sote hain."
+    if re.search(r"\bmain kab utht[ai] hoon\b", t) \
+            or re.search(r"\bmain kitne baje utht[ai] hoon\b", t):
+        if facts.get("wake_time"):
+            return f"Aap {facts['wake_time']} uthte hain."
+    m = re.search(
+        r"\bmeri (ami|abba|abbu|behan|bhai|dost|biwi|shohar|beti) ka "
+        r"naam kya hai\b", t)
+    if m:
+        _people = facts.get("people") or {}
+        if _people.get(m.group(1)):
+            return (f"{_PEOPLE_ROLE_LABEL[m.group(1)]} ka naam "
+                    f"{_people[m.group(1)]} hai.")
+    if re.search(r"\bmeri birthday kab hai\b", t):
+        if facts.get("my_birthday"):
+            return f"Aap ki birthday {facts['my_birthday']} ko hai."
+    if re.search(r"\bmera exam kab hai\b", t):
+        if facts.get("exam_date"):
+            return f"Aap ka exam {facts['exam_date']} ko hai."
+    if re.search(r"\bmera mood kaisa hai\b", t) \
+            or re.search(r"\bmain kaisa mehsoos kar rah[ai] hoon\b", t):
+        if facts.get("mood"):
+            return (f"Aap ne bataya tha ke aap {facts['mood']} hain "
+                    f"— main yahan hoon, dil ki baat karein.")
+    if re.search(r"\bmujhe kya ach[ai] lagta hai jab main udaas "
+                 r"hot[ai] hoon\b", t):
+        if facts.get("cheer_up"):
+            return (f"Jab aap udaas hote hain to {facts['cheer_up']} "
+                    f"aap ko acha lagta hai.")
+    if re.search(r"\btumhe mere baare mein kya yaad hai\b", t) \
+            or re.search(r"\bmere baare mein kya jante ho\b", t) \
+            or re.search(r"\btum mujhe kitna jante ho\b", t):
+        return _personal_summary(facts)
 
     # --- Translate into the user's mother tongue ----------------------
     m = _TRANSLATE_RE.search(t)
@@ -873,6 +1271,62 @@ def _ack_clause(key, value, lang):
             "sd": f"tuhan {value} aahiyo",
             "sd-Latn": f"tuhan {value} aahiyo",
         },
+        "fav_food": {
+            "ur-Latn": f"aap ka favourite khana {value} hai",
+            "ur": f"آپ کا پسندیدہ کھانا {value} ہے",
+            "en": f"your favourite food is {value}",
+            "sd": f"tuhinjo pasandeeda khaado {value} ahe",
+            "sd-Latn": f"tuhinjo pasandeeda khaado {value} ahe",
+        },
+        "fav_drink": {
+            "ur-Latn": f"aap ko {value} pasand hai",
+            "ur": f"آپ کو {value} پسند ہے",
+            "en": f"you like {value}",
+            "sd": f"tuhan khe {value} pasand ahe",
+            "sd-Latn": f"tuhan khe {value} pasand ahe",
+        },
+        "sleep_time": {
+            "ur-Latn": f"aap {value} sote hain",
+            "ur": f"آپ {value} سوتے ہیں",
+            "en": f"you sleep at {value}",
+            "sd": f"tuhan {value} samhanda aahiyo",
+            "sd-Latn": f"tuhan {value} samhanda aahiyo",
+        },
+        "wake_time": {
+            "ur-Latn": f"aap {value} uthte hain",
+            "ur": f"آپ {value} اٹھتے ہیں",
+            "en": f"you wake up at {value}",
+            "sd": f"tuhan {value} uthanda aahiyo",
+            "sd-Latn": f"tuhan {value} uthanda aahiyo",
+        },
+        "my_birthday": {
+            "ur-Latn": f"aap ki birthday {value} ko hai",
+            "ur": f"آپ کی سالگرہ {value} کو ہے",
+            "en": f"your birthday is on {value}",
+            "sd": f"tuhinjo janam deehanh {value} te ahe",
+            "sd-Latn": f"tuhinjo janam deehanh {value} te ahe",
+        },
+        "mood": {
+            "ur-Latn": f"aap {value} hain",
+            "ur": f"آپ {value} ہیں",
+            "en": f"you are feeling {value}",
+            "sd": f"tuhan {value} aahiyo",
+            "sd-Latn": f"tuhan {value} aahiyo",
+        },
+        "cheer_up": {
+            "ur-Latn": f"jab aap udaas hote hain to {value} aap ko acha lagta hai",
+            "ur": f"جب آپ اداس ہوتے ہیں تو {value} آپ کو اچھا لگتا ہے",
+            "en": f"when you are sad, {value} makes you feel better",
+            "sd": f"jadhanh tuhan udaas hunda aahiyo te {value} tuhan khe sutho lagando ahe",
+            "sd-Latn": f"jadhanh tuhan udaas hunda aahiyo te {value} tuhan khe sutho lagando ahe",
+        },
+        "hobby": {
+            "ur-Latn": f"aap ka shauq {value} hai",
+            "ur": f"آپ کا شوق {value} ہے",
+            "en": f"your hobby is {value}",
+            "sd": f"tuhinjo shauq {value} ahe",
+            "sd-Latn": f"tuhinjo shauq {value} ahe",
+        },
     }
     return table.get(key, {}).get(lang)
 
@@ -888,14 +1342,33 @@ def statement_ack(new_facts, lang="ur-Latn"):
     lang = lang if lang in _ACK_PREFIX else "ur-Latn"
     clauses = []
     for key in ("name", "origin", "city", "colour", "language",
-                "profession"):
+                "profession", "fav_food", "fav_drink", "sleep_time",
+                "wake_time", "my_birthday", "mood", "cheer_up",
+                "hobby"):
         if key in new_facts:
             clause = _ack_clause(key, new_facts[key], lang)
             if clause:
                 clauses.append(clause)
+    # People are named per role ("aap ki ami ka naam Fatima hai").
+    _people = new_facts.get("people") or {}
+    if isinstance(_people, dict):
+        for role in ("ami", "abba", "abbu", "behan", "bhai", "dost",
+                     "biwi", "shohar", "beti"):
+            if _people.get(role):
+                label = _PEOPLE_ROLE_LABEL.get(role, role)
+                if lang == "ur":
+                    clauses.append(f"{label} کا نام {_people[role]} ہے")
+                elif lang == "en":
+                    clauses.append(f"{label}'s name is {_people[role]}")
+                else:
+                    clauses.append(
+                        f"{label} ka naam {_people[role]} hai")
     generic_keys = [k for k in new_facts
                     if k not in ("name", "origin", "city", "colour",
-                                 "language", "profession", "prefs")]
+                                 "language", "profession", "prefs",
+                                 "fav_food", "fav_drink", "sleep_time",
+                                 "wake_time", "my_birthday", "mood",
+                                 "cheer_up", "hobby", "people")]
     if generic_keys:
         clauses.append(_ACK_GENERIC[lang])
     if not clauses:

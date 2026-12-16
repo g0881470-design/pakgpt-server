@@ -3855,6 +3855,23 @@ def run(message: str, lang: str, history: list, category_hint=None,
                 _lead = _emotion_mod.empathy_lead(_mood, lang, _lead_addr)
                 if _lead and _lead not in text:
                     text = _lead + " " + text
+                # Personal memory (owner order 2026-12-16 ~16:28
+                # PKT): when the user sounds sad/worried/stressed
+                # and PakGPT knows what cheers them up, say so —
+                # like a close friend who remembers. One gentle
+                # sentence, only when the cheer-up is known and not
+                # already in the reply.
+                _cheer = _facts.get("cheer_up")
+                if _mood in ("sad", "worried", "stressed", "lonely") \
+                        and _cheer and _cheer not in text:
+                    if lang == "ur":
+                        text = (text + f" اور جب آپ اداس ہوتے ہیں تو "
+                                f"{_cheer} آپ کو اچھا لگتا ہے — وہ "
+                                f"کریں، دل ہلکا ہو جائے گا۔")
+                    elif lang == "ur-Latn":
+                        text = (text + f" Aur jab aap udaas hote hain "
+                                f"to {_cheer} aap ko acha lagta hai — "
+                                f"woh karein, dil halka ho jayega.")
         except Exception:
             pass
     # Stage 6 — Response Generator (provisional; stage 7 may replace it).
