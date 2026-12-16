@@ -677,6 +677,113 @@ def _personal_summary(facts):
             "Aur kuch batayein to woh bhi yaad rakhunga.")
 
 
+def _unknown_fact_reply(label_latn, label_en, label_ur, lang):
+    """Honest \"I don't know yet\" reply for a personal-recall question.
+
+    The label is the full question phrase in each language, so the
+    reply reads naturally: \"Mujhe nahi pata aap ka favourite khana
+    kya hai — batayein, main yaad rakhunga.\"
+    """
+    if lang == "en":
+        return (f"I don't know {label_en} yet — tell me and I'll "
+                f"remember it.")
+    if lang == "ur":
+        return f"مجھے نہیں پتا {label_ur} — بتائیں، میں یاد رکھوں گا۔"
+    return f"Mujhe nahi pata {label_latn} — batayein, main yaad rakhunga."
+
+
+# (pattern, fact key, label ur-Latn, label en, label ur) — a personal
+# recall question whose fact the user never told us. Mirrors the
+# known-fact branches in answer_from_facts below; the fact key is
+# None for "mujhe kya pasand hai" (any favourite counts) and
+# "people" for the role pattern (handled separately).
+_UNKNOWN_FACT_PATTERNS = (
+    (r"\bmera naam kya hai\b", "name",
+     "aap ka naam kya hai", "what your name is", "آپ کا نام کیا ہے"),
+    (r"\bwhat(?:'s| is) my name\b", "name",
+     "aap ka naam kya hai", "what your name is", "آپ کا نام کیا ہے"),
+    (r"\bmain kahan se hoon\b", "origin",
+     "aap kahan se hain", "where you're from", "آپ کہاں سے ہیں"),
+    (r"\bmera favourite colour kaun sa hai\b", "colour",
+     "aap ka favourite colour kaun sa hai",
+     "what your favourite colour is", "آپ کا پسندیدہ رنگ کون سا ہے"),
+    (r"\bwhat(?:'s| is) my favou?rite colou?r\b", "colour",
+     "aap ka favourite colour kaun sa hai",
+     "what your favourite colour is", "آپ کا پسندیدہ رنگ کون سا ہے"),
+    (r"\bmera sheher kaun sa hai\b", "city",
+     "aap ka sheher kaun sa hai", "which city you live in",
+     "آپ کا شہر کون سا ہے"),
+    (r"\bmeri tankhwah kitni hai\b", "salary",
+     "aap ki tankhwah kitni hai", "what your salary is",
+     "آپ کی تنخواہ کتنی ہے"),
+    (r"\bmera beta kaun hai\b", "child",
+     "aap ka beta kaun hai", "who your son is", "آپ کا بیٹا کون ہے"),
+    (r"\bmera favourite khana (?:kya|kaun sa) hai\b", "fav_food",
+     "aap ka favourite khana kya hai", "what your favourite food is",
+     "آپ کا پسندیدہ کھانا کیا ہے"),
+    (r"\bwhat(?:'s| is) my favou?rite food\b", "fav_food",
+     "aap ka favourite khana kya hai", "what your favourite food is",
+     "آپ کا پسندیدہ کھانا کیا ہے"),
+    ("میرا پسندیدہ کھانا کیا ہے", "fav_food",
+     "aap ka favourite khana kya hai", "what your favourite food is",
+     "آپ کا پسندیدہ کھانا کیا ہے"),
+    (r"\bmera favourite drink (?:kya|kaun sa) hai\b", "fav_drink",
+     "aap ka favourite drink kya hai",
+     "what your favourite drink is", "آپ کا پسندیدہ مشروب کیا ہے"),
+    (r"\bmera favourite music (?:kya|kaun sa) hai\b", "fav_music",
+     "aap ka favourite music kya hai",
+     "what your favourite music is", "آپ کی پسندیدہ موسیقی کیا ہے"),
+    (r"\bmeri favourite film (?:kya|kaun si) hai\b", "fav_film",
+     "aap ki favourite film kaun si hai",
+     "what your favourite film is", "آپ کی پسندیدہ فلم کون سی ہے"),
+    (r"\bmeri favourite kitab (?:kya|kaun si) hai\b", "fav_book",
+     "aap ki favourite kitab kaun si hai",
+     "what your favourite book is", "آپ کی پسندیدہ کتاب کون سی ہے"),
+    (r"\bmera favourite game (?:kya|kaun sa) hai\b", "fav_game",
+     "aap ka favourite game kya hai", "what your favourite game is",
+     "آپ کا پسندیدہ کھیل کیا ہے"),
+    (r"\bmujhe kya pasand hai\b", None,
+     "aap ko kya pasand hai", "what you like", "آپ کو کیا پسند ہے"),
+    (r"\bwhat do i like\b", None,
+     "aap ko kya pasand hai", "what you like", "آپ کو کیا پسند ہے"),
+    (r"\bmain kab sot[ai] hoon\b", "sleep_time",
+     "aap kab sote hain", "when you sleep", "آپ کب سوتے ہیں"),
+    (r"\bmain kitne baje sot[ai] hoon\b", "sleep_time",
+     "aap kab sote hain", "when you sleep", "آپ کب سوتے ہیں"),
+    (r"\bmain kab utht[ai] hoon\b", "wake_time",
+     "aap kab uthte hain", "when you wake up", "آپ کب اٹھتے ہیں"),
+    (r"\bmain kitne baje utht[ai] hoon\b", "wake_time",
+     "aap kab uthte hain", "when you wake up", "آپ کب اٹھتے ہیں"),
+    (r"\bmeri birthday kab hai\b", "my_birthday",
+     "aap ki birthday kab hai", "when your birthday is",
+     "آپ کی سالگرہ کب ہے"),
+    (r"\bmera exam kab hai\b", "exam_date",
+     "aap ka exam kab hai", "when your exam is",
+     "آپ کا امتحان کب ہے"),
+    (r"\bmera mood kaisa hai\b", "mood",
+     "aap ka mood kaisa hai", "how you're feeling",
+     "آپ کا موڈ کیسا ہے"),
+    (r"\bmain kaisa mehsoos kar rah[ai] hoon\b", "mood",
+     "aap ka mood kaisa hai", "how you're feeling",
+     "آپ کا موڈ کیسا ہے"),
+    (r"\bmujhe kya ach[ai] lagta hai jab main udaas hot[ai] hoon\b",
+     "cheer_up", "jab aap udaas hote hain to aap ko kya acha lagta hai",
+     "what cheers you up when you're sad",
+     "جب آپ اداس ہوتے ہیں تو آپ کو کیا اچھا لگتا ہے"),
+)
+
+_PEOPLE_ROLE_EN = {
+    "ami": "mother", "abba": "father", "abbu": "father",
+    "behan": "sister", "bhai": "brother", "dost": "friend",
+    "biwi": "wife", "shohar": "husband", "beti": "daughter",
+}
+_PEOPLE_ROLE_UR = {
+    "ami": "امی", "abba": "ابا", "abbu": "ابو",
+    "behan": "بہن", "bhai": "بھائی", "dost": "دوست",
+    "biwi": "بیوی", "shohar": "شوہر", "beti": "بیٹی",
+}
+
+
 def answer_from_facts(message, facts, lang="ur-Latn"):
     """A direct answer when the question is about a stated fact.
 
@@ -685,6 +792,43 @@ def answer_from_facts(message, facts, lang="ur-Latn"):
     message naming a different explicit entity is left to the normal
     pipeline (topic-change safety, M-05).
     """
+    # --- Unknown personal fact (Deploy G, 2026-12-16) ----------------
+    # A recall question about something the user never told us must
+    # get the honest "I don't know yet" reply — NEVER a research
+    # dump. Live, 2026-12-16 ~22:05 PKT: a fresh install asking
+    # "mera favourite khana kya hai?" got a YouTube/Pinterest dump
+    # ("Travelling Paaji...") because every recall branch below
+    # returns None when the fact is unknown and the question then
+    # falls through to research. Mirrors the known-fact patterns
+    # below: fires only when the fact is missing, so a known fact
+    # still answers from the fact. Runs even when facts is empty —
+    # a fresh install is exactly the case that used to dump.
+    _t = message.lower().strip()
+    _f = facts or {}
+    for _pat, _key, _latn, _en, _ur in _UNKNOWN_FACT_PATTERNS:
+        if not re.search(_pat, _t):
+            continue
+        if _key is None:
+            _known = any(_f.get(k) for k in
+                         ("fav_food", "fav_drink", "fav_music",
+                          "fav_film", "fav_book", "fav_game",
+                          "fav_sport"))
+        else:
+            _known = bool(_f.get(_key))
+        if not _known:
+            return _unknown_fact_reply(_latn, _en, _ur, lang)
+        break
+    _m = re.search(
+        r"\bmeri (ami|abba|abbu|behan|bhai|dost|biwi|shohar|beti) ka "
+        r"naam kya hai\b", _t)
+    if _m:
+        _role = _m.group(1)
+        if not (_f.get("people") or {}).get(_role):
+            return _unknown_fact_reply(
+                f"{_PEOPLE_ROLE_LABEL[_role]} ka naam kya hai",
+                f"what your {_PEOPLE_ROLE_EN[_role]}'s name is",
+                f"آپ کی {_PEOPLE_ROLE_UR[_role]} کا نام کیا ہے", lang)
+
     if not facts:
         return None
     t = message.lower().strip()
