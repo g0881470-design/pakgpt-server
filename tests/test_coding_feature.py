@@ -115,6 +115,18 @@ def test_write_sindhi_roman():
     assert "Hite" in ans
 
 
+def test_write_sindhi_roman_verbs():
+    # Real Sindhi Roman verb forms ("banae de", "thahe") must trigger
+    # the feature too — the owner is Sindhi; a Sindhi ask that hits
+    # the honest limitation is a bug, not a gap.
+    ans = _run("Python mein calculator banae de, mehrbani kare",
+               "sd-Latn")
+    assert "```python" in ans
+    assert "Hite" in ans
+    ans = _run("Python mein table thahe de", "sd-Latn")
+    assert "range(1, 11)" in ans
+
+
 def test_write_urdu_script():
     ans = _run("پائتھن میں کیلکولیٹر بناؤ", "ur")
     assert "```python" in ans

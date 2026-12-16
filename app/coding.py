@@ -40,18 +40,20 @@ _WRITE_VERBS = (
     "banao", "bnao", "bana do", "bana dein", "bana de",
     "banayen", "banaye", "likho", "likh", "likh do",
     "write", "create", "make", "build",
+    "banae", "banae de", "thahe", "thahe de", "likhi", "likhi de",
     "بناؤ", "بنائیں", "بنا دو", "بنا دیں", "لکھو", "لکھیں",
     "لکھ دو", "ٺاهيو", "ٺاهي", "لکيو",
 )
 _EXPLAIN_VERBS = (
     "samjhao", "samjha", "samjha do", "samjhaein", "samjhayen",
-    "explain", "matlab",
+    "explain", "matlab", "samjhae", "samjhae de",
     "سمجھاؤ", "سمجھا", "سمجھائیں", "سمجھايو",
 )
 _FIX_VERBS = (
     "theek karo", "theek kar", "theek kar do", "fix", "debug",
     "ghalti", "galti", "error", "masla", "nahi chal raha",
-    "nahi chal", "chal nahi raha",
+    "nahi chal", "chal nahi raha", "theek kare", "theek kari de",
+    "sahi kare",
     "ٹھیک کرو", "ٹھیک کر", "غلطی", "ٺيڪ ڪريو", "غلطي",
 )
 _ERROR_NAMES = (
