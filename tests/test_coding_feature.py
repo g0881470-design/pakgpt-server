@@ -259,6 +259,62 @@ def test_fix_no_error_found_is_honest():
 
 
 # ---------------------------------------------------------------------------
+# FIX / EXPLAIN — bare inline code (phone users paste code on the same
+# line as the instruction, with no fence and no newline). This is the
+# real-user phrasing; the lab battery used fenced code.
+# ---------------------------------------------------------------------------
+
+def test_fix_inline_bare_code():
+    # Parent's exact failing probe (16 Dec ~06:56 PKT, live).
+    ans = _run("yeh code theek karo: if x > 5 print(x)")
+    assert "if x > 5:" in ans
+    assert "colon" in ans
+    assert "print(x)" in ans
+
+
+def test_explain_inline_bare_code():
+    # Parent's exact failing probe (16 Dec ~06:56 PKT, live).
+    ans = _run('yeh code samjhao: print("salam")')
+    assert "screen par" in ans
+    assert "salam" in ans
+
+
+def test_fix_inline_ghalti_word():
+    ans = _run("is code mein ghalti hai: if x > 5 print(x)")
+    assert "if x > 5:" in ans
+    assert "colon" in ans
+
+
+def test_fix_inline_for_loop():
+    ans = _run("yeh code theek karo: for i in range(5) print(i)")
+    assert "for i in range(5):" in ans
+
+
+def test_inline_no_code_still_clarifies():
+    # A plain complaint after the verb is not code — still the
+    # canned clarification, never a fake fix.
+    ans = _run("yeh code theek karo: mera program nahi chal raha")
+    assert "Kis language" in ans
+
+
+def test_inline_explain_no_code_still_clarifies():
+    ans = _run("yeh code samjhao: ye kya karta hai")
+    assert "Kis language" in ans
+
+
+def test_inline_helpers_units():
+    assert coding_mod._extract_inline_code(
+        "yeh code theek karo: if x > 5 print(x)") == "if x > 5\nprint(x)"
+    assert coding_mod._extract_inline_code(
+        'yeh code samjhao: print("salam")') == 'print("salam")'
+    assert coding_mod._extract_inline_code(
+        "yeh code theek karo: mera program nahi chal raha") is None
+    assert coding_mod._extract_inline_code(
+        "is code mein ghalti hai: if x > 5 print(x)") \
+        == "if x > 5\nprint(x)"
+
+
+# ---------------------------------------------------------------------------
 # SAFETY — malware / hacking code is refused, never written
 # ---------------------------------------------------------------------------
 

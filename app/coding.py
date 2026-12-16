@@ -264,6 +264,136 @@ def _is_bare_code(message: str, code: str) -> bool:
         return True
     return False
 
+
+# ---------------------------------------------------------------------------
+# Bare inline code — phone users paste code on the SAME line as the
+# instruction ("yeh code theek karo: if x > 5 print(x)"), with no
+# fence and no newline. _extract_code only matches code lines by
+# their first token, so a line that starts with "yeh" yields
+# nothing and the ask falls through to the canned clarification.
+# _extract_inline_code takes the tail after the fix/explain verb
+# phrase and runs the same fix/explain logic on it.
+# ---------------------------------------------------------------------------
+
+_FILLER_WORDS = (
+    "hai", "he", "hain", "mein", "is", "yeh", "ye", "ko",
+    "ka", "ki", "se", "bhi", "to", "aur", "phir", "please",
+    "bhai", "jan", "mera", "meri", "mere", "code", "program",
+    "is mein", "us mein", "is code", "yeh code", "mera code",
+)
+
+
+def _cut_after_verb(message: str) -> str | None:
+    """Everything after the last fix/explain verb phrase in the
+    message, or None when no such phrase is present."""
+    low = (message or "").lower()
+    best = -1
+    for w in _FIX_VERBS + _EXPLAIN_VERBS:
+        if w.isascii():
+            for m in re.finditer(
+                    r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", low):
+                best = max(best, m.end())
+        else:
+            i = message.find(w)
+            while i >= 0:
+                best = max(best, i + len(w))
+                i = message.find(w, i + 1)
+    if best < 0:
+        return None
+    return message[best:]
+
+
+def _strip_leading_filler(text: str) -> str:
+    """Drop leading filler words ("hai:", "is mein", ...) left over
+    after the verb cut, so "ghalti hai: if x > 5" becomes the code."""
+    s = (text or "").strip().lstrip(":\"'—- ").strip()
+    changed = True
+    while changed:
+        changed = False
+        low = s.lower()
+        for w in sorted(_FILLER_WORDS, key=len, reverse=True):
+            if low.startswith(w) and (len(low) == len(w)
+                                      or not low[len(w)].isalpha()):
+                s = s[len(w):].lstrip(":\"'—- ").strip()
+                changed = True
+                break
+    return s
+
+
+_CODE_HINT_RES = (
+    re.compile(r"\b(print|def|class|import|from|return|if|elif|else"
+               r"|for|while|try|except|function|const|let|var"
+               r"|console\.log|document\.|public|private"
+               r"|System\.out|Scanner|int|String|double|boolean)\b"),
+    re.compile(r"[=(){};\[\]<>]"),
+    re.compile(r"<!DOCTYPE|<html|</[a-z]+>"),
+)
+
+
+def _looks_like_code(text: str) -> bool:
+    """A code keyword or a code symbol — enough to trust the tail
+    as pasted code. Plain prose ("mera program nahi chal raha")
+    has neither, so it still falls through to the clarification."""
+    if not text or len(text.strip()) < 3:
+        return False
+    return any(rx.search(text) for rx in _CODE_HINT_RES)
+
+
+_STMT_RES = (
+    re.compile(r"\bprint\s*\("),
+    re.compile(r"\breturn\s+"),
+)
+
+
+def _split_combined_line(line: str) -> list:
+    """One line holding a control header AND its body ("if x > 5
+    print(x)") becomes two lines, so the fixer sees the same shape
+    as the fenced two-line version ("if x > 5" / "print(x)"). The
+    split is made before the LAST print(/return in the body, so a
+    condition that itself holds a call ("for i in range(5)") is
+    never cut in the middle."""
+    s = line.strip()
+    m = re.match(r"^(if|elif|while|for)\s+(.+)$", s)
+    if m and not s.endswith(":"):
+        best = -1
+        for rx in _STMT_RES:
+            for mm in rx.finditer(m.group(2)):
+                best = max(best, mm.start())
+        if best > 0:
+            head = m.group(1) + " " + m.group(2)[:best].rstrip()
+            body = m.group(2)[best:]
+            return [head, body]
+    m = re.match(r"^else\s+(.+)$", s)
+    if m and not s.endswith(":"):
+        body = m.group(1)
+        if any(rx.search(body) for rx in _STMT_RES):
+            return ["else:", body]
+    m = re.match(r"^(def\s+\w+\s*\(.*?\))\s+(.+)$", s)
+    if m and not m.group(1).endswith(":"):
+        body = m.group(2)
+        if any(rx.search(body) for rx in _STMT_RES):
+            return [m.group(1), body]
+    return [line]
+
+
+def _extract_inline_code(message: str) -> str | None:
+    """The bare code pasted after a fix/explain verb phrase, or
+    None when the tail is not code (a plain complaint still falls
+    through to the canned clarification)."""
+    tail = _cut_after_verb(message)
+    if tail is None:
+        return None
+    tail = _strip_leading_filler(tail)
+    if not _looks_like_code(tail):
+        return None
+    lines = []
+    for line in tail.split("\n"):
+        if line.strip():
+            lines.extend(_split_combined_line(line))
+    if not lines:
+        return None
+    return "\n".join(lines)
+
 # ---------------------------------------------------------------------------
 # Code templates — correct, complete, runnable, beginner-short.
 # Keys: (task, code language). HTML tasks exist only as HTML;
@@ -1405,9 +1535,14 @@ def handle(message: str, lang: str, history=None) -> str | None:
     if not message:
         return None
     lang = lang if lang in _TXT else "ur-Latn"
-    code = _extract_code(message)
     low = (message or "").lower()
     norm = _norm(message)
+    code = _extract_code(message)
+    if code is None and (_has(norm, message, _FIX_VERBS)
+                         or _has(norm, message, _EXPLAIN_VERBS)):
+        # Bare inline code pasted on the same line as the
+        # instruction ("yeh code theek karo: if x > 5 print(x)").
+        code = _extract_inline_code(message)
     # 1. Fix — code + a fix signal (verb or a named error).
     if code and (_has(norm, message, _FIX_VERBS)
                  or any(e in low for e in _ERROR_NAMES)):
