@@ -237,9 +237,16 @@ def persist(install_id, history, message, memory_action=None):
             clear(install_id)
             return
         from . import session_facts as session_facts_mod
-        stored = load(install_id)
         if memory_action == "delete_name":
-            stored.pop("name", None)
+            # Delete the key on disk FIRST: pop()+save() below cannot
+            # persist the deletion when the name was the ONLY fact —
+            # save() early-returns on empty facts, so the record (and
+            # the name) survived the forget (live 2026-12-16: "mera
+            # naam bhool jao" then "Mera naam kya hai?" still
+            # answered "Bilal"). clear(key=) writes the record even
+            # when its facts become empty.
+            clear(install_id, key="name")
+        stored = load(install_id)
         new_facts = session_facts_mod.extract_facts(
             list(history or []) + [{"role": "user", "text": message}])
         merged = session_facts_mod.merge_facts(stored, new_facts)

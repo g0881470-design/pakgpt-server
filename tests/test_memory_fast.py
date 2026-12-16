@@ -232,6 +232,26 @@ def test_forget_name_clears_account_memory(tmp_env, mail_capture):
     assert "Aap ne apna naam abhi bataya nahi hai." in got, got
 
 
+def test_forget_only_fact_really_forgets(tmp_env):
+    """Regression (live 2026-12-16): when the name was the ONLY
+    stored fact, "mera naam bhool jao" did NOT delete it — persist()
+    popped the name, merged to {}, and save() early-returned on
+    empty facts, so the record (and the name) survived and the
+    next "Mera naam kya hai?" answered "Bilal" again."""
+    iid = _iid()
+    _ans("Mera naam Bilal hai.", iid)
+    assert store_mod.load(iid).get("name") == "Bilal"
+    out = answer_mod.answer("mera naam bhool jao",
+                            _lang("mera naam bhool jao"), [],
+                            install_id=iid)
+    assert out.get("memory_action") == "delete_name", out
+    assert store_mod.load(iid).get("name") is None
+    assert store_mod.load(iid) == {}
+    got = _ans("Mera naam kya hai?", iid)
+    assert "Aap ne apna naam abhi bataya nahi hai." in got, got
+    assert "Bilal" not in got, got
+
+
 def test_forget_everything_clears_account_memory(tmp_env, mail_capture):
     gmail = "memfast4@gmail.com"
     iid = _iid()
