@@ -184,7 +184,16 @@ def test_data_preserved_across_variant_relogin(tmp_accounts, mail_capture):
     assert sess_b["account_id"] == sess_a["account_id"]
     assert sess_b["is_new_account"] is False
     restored = accounts_mod.load_data(sess_b["account_id"])
-    assert restored["data"] == blob
+    # The saved blob is preserved verbatim; the server ALSO
+    # derives the durable per-chat summaries on save (chat
+    # archive, owner follow-up 2026-12-16 ~16:20 PKT), so the
+    # restored blob carries those two extra keys.
+    for key, value in blob.items():
+        assert restored["data"][key] == value
+    assert restored["data"]["chat_summaries"] == [{
+        "title": "Physics", "about": "", "topics": [],
+        "turns": 12}]
+    assert restored["data"]["chat_archive_meta"]["total_chats"] == 1
 
 
 def test_v11630_login_flow_fresh_install(client, tmp_accounts,

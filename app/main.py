@@ -405,6 +405,10 @@ def health():
         "users": accounts_mod.user_count(),
         "users_store": accounts_mod.store_mode(),
         "users_firestore": firestore_client.available(),
+        # Per-account chat archive (owner follow-up 2026-12-16
+        # ~16:20 PKT): counts only — never a title, topic or
+        # message. Proves live that old chats are being kept.
+        "chat_archive": accounts_mod.chat_archive_stats(),
         "second_brain": second_brain.available(),
         "learn_queued": learn.queue_count(),
         "learn_approved": learn.approved_count(),

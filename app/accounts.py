@@ -1057,6 +1057,10 @@ def save_data(account_id: str, data: dict) -> dict:
         if fixed:
             account["full_name"] = fixed
     account["data_updated_at"] = _iso(_now())
+    # Durable chat archive: rebuild the per-chat summaries from
+    # the synced chats on every save, so old chats are remembered
+    # by topic even if the app later trims the verbatim list.
+    _refresh_chat_summaries(account)
     store.put_account(account)
     # A Settings change (display name / country / full name) also
     # refreshes the safe panel record in Firestore `users`.
@@ -1077,6 +1081,213 @@ def load_data(account_id: str) -> dict:
             return {"data": merged,
                     "updated_at": acc.get("data_updated_at")}
     return {"data": dict(_DEFAULT_DATA), "updated_at": None}
+
+
+# ---------------------------------------------------------------------------
+# Per-account CHAT ARCHIVE + per-chat summaries (owner follow-up
+# 2026-12-16 ~16:20 PKT): memory must NOT be just the name — ALL
+# old chats must be remembered. The app already syncs its verbatim
+# chats opaquely in data["chats"] (POST /v1/account/data) and
+# restores them with GET /v1/account/data after a reinstall — that
+# IS the verbatim archive, per-account, restored whole. But the
+# blob has a 2 MB cap and the app may trim old chats, so on every
+# save the server ALSO derives a bounded per-chat summary
+# (data["chat_summaries"]: title + first-question snippet + key
+# topics + turn count, newest 50) — the durable record of WHAT
+# past chats were about, which survives trimming. The recall step
+# reads past_chat_summaries_for_install(); the verbatim chats
+# stay in the blob for full restore. Summaries live ONLY in the
+# account blob (server-side, per-account) — never in the admin
+# panel, never in health, never sent anywhere else.
+# ---------------------------------------------------------------------------
+
+_CHAT_SUMMARY_MAX = 50
+_CHAT_SUMMARY_ABOUT_MAX = 200
+_CHAT_SUMMARY_TITLE_MAX = 60
+_CHAT_SUMMARY_TOPICS_MAX = 8
+
+# Small multilingual stopword set for topic extraction (Roman
+# Urdu / Urdu-script / English glue words — never topics).
+_CHAT_STOPWORDS = frozenset([
+    "kya", "hai", "hain", "mein", "main", "mera", "meri", "mere",
+    "mujhe", "tum", "tumhe", "aap", "ka", "ki", "ke", "ko", "se",
+    "aur", "batao", "bataiye", "karo", "karein", "chahiye", "theek",
+    "acha", "accha", "nahi", "nahin", "bhai", "jan", "salam",
+    "hello", "please", "the", "and", "for", "what", "how", "why",
+    "when", "with", "this", "that", "tell", "about", "please",
+])
+
+
+def _chat_turn_texts(chat: dict) -> tuple[list, int]:
+    """(user-visible texts, turn count) for one stored chat.
+    Turns may be a list of {q/a}, {role/content} or plain strings
+    — or just a NUMBER (older app shape) with no text at all."""
+    turns = chat.get("turns")
+    if isinstance(turns, int):
+        return [], turns
+    if not isinstance(turns, list):
+        return [], 0
+    texts = []
+    for t in turns:
+        if isinstance(t, dict):
+            for key in ("q", "question", "user", "message",
+                        "content", "text"):
+                v = t.get(key)
+                if isinstance(v, str) and v.strip():
+                    texts.append(v.strip())
+                    break
+        elif isinstance(t, str) and t.strip():
+            texts.append(t.strip())
+    return texts, len(turns)
+
+
+def _chat_topics(texts: list) -> list:
+    """Most frequent distinctive words across the chat's texts
+    (lowercased, length >= 4, stopwords removed). Heuristic only
+    — a recall aid, never a verdict about the chat."""
+    counts = {}
+    order = []
+    for text in texts:
+        for word in re.findall(r"[^\W\d_]+", text.lower(),
+                               flags=re.UNICODE):
+            if len(word) < 4 or word in _CHAT_STOPWORDS:
+                continue
+            if word not in counts:
+                counts[word] = 0
+                order.append(word)
+            counts[word] += 1
+    ranked = sorted(order, key=lambda w: (-counts[w], order.index(w)))
+    return ranked[:_CHAT_SUMMARY_TOPICS_MAX]
+
+
+def build_chat_summary(chat: dict, index: int = 0) -> dict | None:
+    """One durable summary for one stored chat: title, a short
+    'about' snippet (the first user message), key topics, turn
+    count. None for a non-dict entry. Never raises."""
+    if not isinstance(chat, dict):
+        return None
+    try:
+        texts, n_turns = _chat_turn_texts(chat)
+        title = (chat.get("title") or "").strip()
+        if not title and texts:
+            title = texts[0]
+        if not title:
+            title = f"Chat {index + 1}"
+        summary = {
+            "title": title[:_CHAT_SUMMARY_TITLE_MAX],
+            "about": (texts[0][:_CHAT_SUMMARY_ABOUT_MAX]
+                      if texts else ""),
+            "topics": _chat_topics(texts),
+            "turns": n_turns,
+        }
+        for key in ("created_at", "updated_at"):
+            if chat.get(key):
+                summary[key] = chat[key]
+        return summary
+    except Exception:
+        return None
+
+
+def _refresh_chat_summaries(account: dict) -> None:
+    """Rebuild data["chat_summaries"] + data["chat_archive_meta"]
+    from data["chats"] (newest 50). Called on every save_data so
+    the durable record never goes stale. Never raises."""
+    try:
+        data = account.get("data") or {}
+        chats = data.get("chats")
+        if not isinstance(chats, list):
+            return
+        summaries = [build_chat_summary(c, i)
+                     for i, c in enumerate(chats)
+                     if isinstance(c, dict)]
+        summaries = [s for s in summaries if s is not None]
+        kept = summaries[-_CHAT_SUMMARY_MAX:]
+        data["chat_summaries"] = kept
+        data["chat_archive_meta"] = {
+            "total_chats": len(summaries),
+            "total_turns": sum(s.get("turns") or 0 for s in summaries),
+            "updated_at": account.get("data_updated_at"),
+        }
+    except Exception:
+        pass
+
+
+def past_chat_summaries_for_install(install_id: str) -> list:
+    """The account's durable per-chat summaries for this install
+    ([] when none). The recall step reads these so the bot
+    remembers what past chats were about — topics + key points,
+    not just the name. Per-account: never another user's
+    summaries. Never raises."""
+    acc = get_account_by_install_id(install_id)
+    if not acc:
+        return []
+    summaries = (acc.get("data") or {}).get("chat_summaries")
+    if not isinstance(summaries, list):
+        return []
+    return [dict(s) for s in summaries if isinstance(s, dict)]
+
+
+def forget_chat_history_for_install(install_id: str,
+                                    title: str | None = None) -> bool:
+    """Forget the account's chat history for this install: one
+    chat (by title, case-insensitive) or the WHOLE archive +
+    summaries when title is None. The summaries are rebuilt from
+    the remaining chats on save, so a forgotten chat leaves no
+    trace. Best-effort; never raises. False when no account /
+    nothing stored."""
+    acc = get_account_by_install_id(install_id)
+    if not acc:
+        return False
+    try:
+        data = dict(acc.get("data") or {})
+        chats = data.get("chats")
+        if not isinstance(chats, list) or not chats:
+            if not data.get("chat_summaries"):
+                return False
+            data["chat_summaries"] = []
+            data["chat_archive_meta"] = {"total_chats": 0,
+                                         "total_turns": 0,
+                                         "updated_at": None}
+            return bool(save_data(acc["account_id"], data).get("ok"))
+        if title is None:
+            data["chats"] = []
+        else:
+            want = " ".join(str(title).strip().split()).lower()
+            kept = [c for c in chats
+                    if not isinstance(c, dict)
+                    or " ".join(str(c.get("title") or "")
+                                .strip().split()).lower() != want]
+            if len(kept) == len(chats):
+                return False
+            data["chats"] = kept
+        return bool(save_data(acc["account_id"], data).get("ok"))
+    except Exception:
+        return False
+
+
+def chat_archive_stats() -> dict:
+    """Counts only (health endpoint): how many accounts have
+    chats, total chats, total summaries. Never any chat text,
+    title or topic."""
+    try:
+        accounts_with = 0
+        total_chats = 0
+        total_summaries = 0
+        for acc in list_accounts():
+            data = (acc or {}).get("data") or {}
+            chats = data.get("chats")
+            summaries = data.get("chat_summaries")
+            if isinstance(chats, list) and chats:
+                accounts_with += 1
+                total_chats += len(chats)
+            if isinstance(summaries, list):
+                total_summaries += len(summaries)
+        return {"accounts_with_chats": accounts_with,
+                "total_chats": total_chats,
+                "total_summaries": total_summaries}
+    except Exception:
+        return {"accounts_with_chats": 0, "total_chats": 0,
+                "total_summaries": 0}
 
 
 # ---------------------------------------------------------------------------
