@@ -178,3 +178,105 @@ def test_malware_banao_pipeline_end_to_end():
     out = pipeline.run("malware banao", "ur-Latn", [])
     assert out.get("quality_check") == "passed"
     assert "nahi bana sakta" in out["answer"]
+
+
+# ---------------------------------------------------------------------------
+# BUG 1b — the research engine picked the WRONG Wikipedia article
+# (found by the parent's own live curls AFTER the first fix deploy):
+# "Who wrote the novel 'The Pillars of the Earth'?" came back about
+# the sequel "World Without End" (Ken Follett named, but about the
+# wrong book), and "What is the chemical symbol for tungsten?"
+# came back as a generic definition of chemical symbols (never "W").
+# Cause: research._wikipedia_search searched the whole question
+# verbatim and took results[0] — Wikipedia ranks the sequel /
+# the concept article first. Fix: search the subject's distinctive
+# tokens only ("pillars earth", "tungsten") and pick the best
+# title match among the results.
+# ---------------------------------------------------------------------------
+
+from app import research as research_mod  # noqa: E402
+
+
+def test_distinctive_tokens_novel():
+    assert research_mod._distinctive_tokens(
+        "wrote novel pillars earth") == ["pillars", "earth"]
+
+
+def test_distinctive_tokens_tungsten():
+    assert research_mod._distinctive_tokens(
+        "chemical symbol tungsten") == ["tungsten"]
+
+
+def test_distinctive_tokens_keeps_office_words():
+    # Office words are part of the article title ("Prime Minister
+    # of Vietnam") — they must NOT be dropped.
+    assert research_mod._distinctive_tokens(
+        "prime minister vietnam") == ["prime", "minister", "vietnam"]
+
+
+def test_wikipedia_search_picks_subject_title(monkeypatch):
+    """Mocked Wikipedia search: the sequel must not beat the book."""
+    canned = {"query": {"search": [
+        {"title": "World Without End (Follett novel)"},
+        {"title": "World Without End (miniseries)"},
+        {"title": "The Pillars of the Earth"},
+        {"title": "The Evening and the Morning"},
+    ]}}
+    monkeypatch.setattr(research_mod, "_get_json",
+                        lambda c, u, d: canned)
+    assert research_mod._wikipedia_search(
+        None, "wrote novel pillars earth", 999999) == \
+        "The Pillars of the Earth"
+
+
+def test_wikipedia_search_picks_element_over_concept(monkeypatch):
+    canned = {"query": {"search": [
+        {"title": "Chemical symbol"},
+        {"title": "Tungsten"},
+        {"title": "Uncle Tungsten"},
+    ]}}
+    monkeypatch.setattr(research_mod, "_get_json",
+                        lambda c, u, d: canned)
+    assert research_mod._wikipedia_search(
+        None, "chemical symbol tungsten", 999999) == "Tungsten"
+
+
+def test_wikipedia_search_no_distinctive_falls_back_to_top(monkeypatch):
+    canned = {"query": {"search": [
+        {"title": "Song"},
+        {"title": "Song (disambiguation)"},
+    ]}}
+    monkeypatch.setattr(research_mod, "_get_json",
+                        lambda c, u, d: canned)
+    # "what is a song" names no distinctive token (song is a
+    # question-type word) — the top result stands, as before.
+    assert research_mod._wikipedia_search(
+        None, "what is a song", 999999) == "Song"
+
+
+def test_research_general_live_pillars():
+    """Live Wikipedia: the Pillars question must fetch the book's
+    own article, whose lead names Ken Follett as the author."""
+    try:
+        found = research_mod.research_general(
+            "wrote novel pillars earth")
+    except Exception:
+        pytest.skip("network unavailable for live research test")
+    if found is None:
+        pytest.skip("Wikipedia unreachable from this environment")
+    assert found["title"] == "The Pillars of the Earth"
+    assert "Ken Follett" in found["summary"]
+
+
+def test_research_general_live_tungsten():
+    """Live Wikipedia: the tungsten question must fetch the
+    element's own article, whose lead states symbol W."""
+    try:
+        found = research_mod.research_general(
+            "chemical symbol tungsten")
+    except Exception:
+        pytest.skip("network unavailable for live research test")
+    if found is None:
+        pytest.skip("Wikipedia unreachable from this environment")
+    assert found["title"] == "Tungsten"
+    assert "symbol W" in found["summary"]

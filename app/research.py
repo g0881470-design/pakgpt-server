@@ -836,17 +836,97 @@ def extract_medicine_class(extract: str) -> list[str]:
     return found
 
 
+def _distinctive_tokens(subject: str) -> list:
+    """The subject words of a research query, in order — the words
+    that name WHAT the question is about, not how it is asked.
+
+    Dropped: plain question words AND the question-type words
+    (authorship/creation + measurement). "Who wrote the novel
+    'The Pillars of the Earth'?" -> ["pillars", "earth"]; "What is
+    the chemical symbol for tungsten?" -> ["tungsten"]. Office /
+    place / life-event words (capital, president, born, located)
+    are NOT dropped — they are part of the article title ("Prime
+    Minister of Vietnam", "Paris"), so dropping them would lose
+    the subject. Distinct from kb._PATTERN_WORDS on purpose: the
+    KB guard needs the broad set (any pattern word can hijack a
+    KB entry); the title search needs the narrow set (only words
+    that can never be part of the right article's title)."""
+    _DROP = {
+        "who", "what", "which", "when", "where", "how", "why",
+        "is", "are", "was", "were", "the", "a", "an", "of", "in",
+        "on", "to", "for", "tell", "me", "about", "please",
+        "kya", "hai", "hain", "ka", "ki", "ke", "kis", "ko", "se",
+        "aur", "kaun", "kahan", "kab", "kaise", "kitna", "kitne",
+        "batao", "mujhe",
+        # Authorship / creation — the article is about the work,
+        # whose title is the other tokens.
+        "wrote", "written", "write", "writes", "writing",
+        "author", "authors", "authored",
+        "novel", "novels", "book", "books", "story", "stories",
+        "poem", "poems", "poetry", "play", "plays", "drama",
+        "song", "songs", "lyrics", "movie", "movies", "film",
+        "films", "directed", "director", "directors",
+        "painted", "painter", "painters", "painting", "paintings",
+        "composed", "composer", "composers",
+        "invented", "inventor", "inventors",
+        "discovered", "discoverer", "discoverers",
+        "founded", "founder", "founders",
+        "created", "creator", "creators",
+        "designed", "designer", "designers",
+        "built", "builder", "builders",
+        "sang", "singer", "singers", "sung",
+        "actor", "actors", "actress", "actresses",
+        # Measurement — the article is about the thing measured.
+        "chemical", "symbol", "element", "atomic", "number",
+        "formula", "mass", "weight", "height", "length", "width",
+        "depth", "area", "volume", "speed", "temperature",
+        "population", "currency",
+    }
+    out = []
+    for t in re.findall(r"[a-z0-9]+", (subject or "").lower()):
+        if len(t) >= 3 and t not in _DROP and t not in out:
+            out.append(t)
+    return out
+
+
 def _wikipedia_search(client, subject: str, deadline: float):
-    """Wikipedia search API -> top article title, or None."""
+    """Wikipedia search API -> the article title that best matches
+    the subject, or None.
+
+    The search runs on the subject's DISTINCTIVE tokens, not the
+    whole question: "wrote novel pillars earth" searched verbatim
+    returns the sequel "World Without End (Follett novel)" — the
+    question words bury the title — while "pillars earth" returns
+    "The Pillars of the Earth" first. The same for "chemical
+    symbol tungsten" (verbatim: the generic "Chemical symbol"
+    article first; "tungsten": the element first). The returned
+    title is the best distinctive-token match among the top
+    results; ties keep Wikipedia's own order. When the question
+    names no distinctive token at all, the top result stands
+    (unchanged behaviour)."""
+    want = _distinctive_tokens(subject)
+    query = " ".join(want) if want else subject
     url = (f"{config.WIKI_SEARCH_API}?action=query&list=search"
-           f"&srsearch={quote(subject)}&format=json&srlimit=3")
+           f"&srsearch={quote(query)}&format=json&srlimit=5")
     data = _get_json(client, url, deadline)
     if not data:
         return None
     results = ((data.get("query", {}) or {}).get("search", []) or [])
     if not results:
         return None
-    return results[0].get("title")
+    if not want:
+        return results[0].get("title")
+    want_set = set(want)
+    best = None
+    best_score = -1
+    for r in results:
+        title = r.get("title") or ""
+        t_toks = set(re.findall(r"[a-z0-9]+", title.lower()))
+        score = len(want_set & t_toks)
+        if score > best_score:
+            best_score = score
+            best = title
+    return best
 
 
 def _wikidata_description(client, qid: str, deadline: float):
