@@ -2230,6 +2230,32 @@ US_TICKERS = {
     "disney": "DIS", "toyota": "TM", "samsung": "005930",
 }
 
+# PSX (Pakistan Stock Exchange) symbols -> full company name.
+# A bare PSX ticker ("PRL ka live price kya hai?") must search
+# the PSX quote in PKR — never a same-letter US ticker in dollars.
+# Live 2026-12-16: "PRL stock price today" returned "$17.24"
+# (a US instrument) while PRL on the PSX was Rs ~80. The map
+# scopes the query ("Pakistan Refinery PRL PSX share price PKR
+# today") so PSX sources win the vote. Well-known PSX symbols
+# only; an unknown symbol still works through the generic path.
+PSX_SYMBOLS = {
+    "prl": "Pakistan Refinery", "ogdc": "Oil & Gas Development Company",
+    "ppl": "Pakistan Petroleum", "pso": "Pakistan State Oil",
+    "hbl": "Habib Bank", "ubl": "United Bank", "mcb": "MCB Bank",
+    "engro": "Engro Corporation", "luck": "Lucky Cement",
+    "hubc": "Hub Power Company", "ffc": "Fauji Fertilizer",
+    "efert": "Engro Fertilizers", "mari": "Mari Energies",
+    "pol": "Pakistan Oilfields", "atrl": "Attock Refinery",
+    "nrl": "National Refinery", "bafl": "Bank Alfalah",
+    "mebl": "Meezan Bank", "sys": "Systems Limited",
+    "trg": "TRG Pakistan", "kel": "K-Electric",
+    "kapco": "Kot Addu Power", "nestle": "Nestle Pakistan",
+    "colg": "Colgate-Palmolive Pakistan", "searl": "Searle Pakistan",
+    "mlcf": "Maple Leaf Cement", "dgkc": "D.G. Khan Cement",
+    "fccl": "Fauji Cement", "mtl": "Millat Tractors",
+    "indu": "Indus Motor", "psmc": "Pak Suzuki Motor",
+}
+
 _ANY_PRICE_WORDS = {"price", "prices", "rate", "rates", "qemat",
                     "qeemat", "kimat", "keemat", "bhaav", "bhav",
                     "bhao", "value", "cost", "costs", "kitne",
@@ -2330,6 +2356,17 @@ def detect_any_price_question(message: str):
     if not (has_strong or has_kitna_ka or (has_stock and has_kitna)
             or (kahan_tak and (has_stock or looks_like_ticker))):
         return None
+    # PSX scope (live 2026-12-16: bare "PRL" returned a US
+    # "$17.24" quote while PRL on the PSX was Rs ~80). A known
+    # PSX symbol scopes the query to the PSX quote in PKR.
+    for tok in tokens:
+        if tok in PSX_SYMBOLS:
+            name = PSX_SYMBOLS[tok]
+            sym = tok.upper()
+            return {"subject": tok, "display": f"{name} ({sym})",
+                    "query": (f"{name} {sym} PSX share price "
+                              "PKR today"),
+                    "kind": "stock"}
     # Private-company check on the token set: "Elon Musk ki
     # company SpaceX ka stock price" still names SpaceX.
     for tok in tokens:

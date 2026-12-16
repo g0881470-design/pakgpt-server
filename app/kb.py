@@ -512,6 +512,22 @@ def search_ranked(question: str, top_n: int = 1):
 
 
 def lookup(question: str):
-    """Best entry for the question, or None."""
+    """Best entry for the question, or None.
+
+    YEAR RULE (live 2026-12-16): "Who won the 2026 Nobel Prize in
+    Literature?" matched a Roman Urdu KB entry about Marie Curie's
+    1903/1911 prizes — a year-specific question answered with
+    another year's facts, in the wrong language. When the question
+    names a year, a KB hit whose answer does not mention that year
+    is rejected, so the question falls through to live research
+    instead of a stale KB answer."""
     hits = search(question, top_n=1)
-    return hits[0] if hits else None
+    if not hits:
+        return None
+    entry, score, conf = hits[0]
+    years = re.findall(r"\b(?:19|20)\d{2}\b", question or "")
+    if years:
+        ans = (entry.get("answer") or "") if isinstance(entry, dict) else ""
+        if not any(y in ans for y in years):
+            return None
+    return hits[0]

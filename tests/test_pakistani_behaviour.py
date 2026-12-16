@@ -122,8 +122,11 @@ CASUAL_CHATS = [
     ("shukriya", "ur-Latn", None),
     ("Hello Bhai Jan", "en", None),
     # English users get the SAME Pakistani warmth, in English
-    # (owner order 16 Dec ~13:01 PKT).
-    ("How are you?", "en", "thank you"),
+    # (owner order 16 Dec ~13:01 PKT). "How are you?" rotates
+    # between "I'm doing great, thank you!" and "Hi there! I'm
+    # doing great — how about you?" — "great" is in both variants,
+    # "thank you" only in one, so the expectation is "great".
+    ("How are you?", "en", "great"),
     ("Thank you", "en", "thank you"),
     ("Thank you so much", "en", "thank you"),
 ]

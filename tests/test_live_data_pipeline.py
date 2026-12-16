@@ -22,6 +22,7 @@ and ~09:52 PKT, Whisper-verified).
 import pytest
 
 from app import config as config_mod
+from app import kb as kb_mod
 from app import learn as learn_mod
 from app import news as news_mod
 from app import pipeline as pipeline_mod
@@ -233,6 +234,95 @@ def test_prl_live_price(monkeypatch):
     assert "79.15" in ans, ans
     assert "16 Dec 2026" in ans, ans
     assert "311" not in ans and "319" not in ans, ans
+    assert out.get("quality_check") == "passed", out
+
+
+def test_psx_symbol_scopes_query_to_psx_pkr(monkeypatch):
+    """Live 2026-12-16: "PRL ka live price kya hai?" returned
+    "$17.24" — a same-letter US instrument — while PRL on the PSX
+    was Rs ~80. A known PSX symbol must scope the search query to
+    the PSX quote in PKR, so PSX sources win the vote."""
+    det = prices_mod.detect_any_price_question(
+        "PRL ka live price kya hai?")
+    assert det is not None and det["kind"] == "stock", det
+    assert "PSX" in det["query"] and "PKR" in det["query"], det
+    assert "Pakistan Refinery" in det["query"], det
+    assert det["display"] == "Pakistan Refinery (PRL)", det
+    det2 = prices_mod.detect_any_price_question("OGDC ka share price?")
+    assert det2 is not None and "PSX" in det2["query"], det2
+    # A definition is never a price question, even for a PSX symbol.
+    assert prices_mod.detect_any_price_question("PRL kya hai?") is None
+
+
+def test_prl_query_reaches_search_with_psx_scope(monkeypatch):
+    """The PSX-scoped query (not the bare ticker) is what the
+    search engine sees — the regression is in the query, so the
+    test captures it."""
+    monkeypatch.setattr(config_mod, "RESEARCH_ENABLED", True)
+    cache_mod.RESEARCH_CACHE.clear()
+    seen = {}
+    def _collect(subject, *a, **k):
+        seen["subject"] = subject
+        return [_fresh_hit(
+            "Pakistan Refinery (PRL) last traded at Rs 80.03 on the "
+            "Pakistan Stock Exchange.",
+            ["PRL 80.03 on the Pakistan Stock Exchange today.",
+             "Pakistan Refinery shares Rs 80.03."],
+            publisher="PSX")]
+    monkeypatch.setattr(search_mod, "collect_sources", _collect)
+    out = pipeline_mod.run("PRL ka live price kya hai?", "ur-Latn", [])
+    ans = out["answer"]
+    assert "PSX" in seen.get("subject", "") or "Pakistan Refinery" in seen.get("subject", ""), seen
+    assert "80.03" in ans, ans
+    assert "$17" not in ans and "17.24" not in ans, ans
+    assert out.get("quality_check") == "passed", out
+
+
+def test_year_specific_question_rejects_other_year_kb_hit(monkeypatch):
+    """Live 2026-12-16: "Who won the 2026 Nobel Prize in
+    Literature?" matched a Roman Urdu KB entry about Marie
+    Curie's 1903/1911 prizes — a year-specific question answered
+    with another year's facts, in the wrong language. A KB hit
+    whose answer does not mention the asked year is rejected, so
+    the question falls through to live research."""
+    assert kb_mod.lookup(
+        "Who won the 2026 Nobel Prize in Literature?") is None
+    # A year the answer DOES mention still matches.
+    hit = kb_mod.lookup("Marie Curie ko how many Nobel Prize mile the")
+    assert hit is not None, hit
+    monkeypatch.setattr(config_mod, "RESEARCH_ENABLED", True)
+    cache_mod.RESEARCH_CACHE.clear()
+    _evidence = (
+        "The 2026 Nobel Prize in Literature was awarded to Hungarian "
+        "author Laszlo Krasznahorkai. Laszlo Krasznahorkai won the "
+        "2026 Nobel Prize in Literature.")
+    _hit = {
+        "origin": "wikipedia",
+        "answer": _evidence,
+        "evidence": _evidence,
+        "title": "Laszlo Krasznahorkai",
+        "sources": [
+            {"title": "Nobel Prize 2026",
+             "url": "https://www.nobelprize.org/prizes/literature/2026/",
+             "published": TODAY, "publisher": "Nobel Prize"},
+            {"title": "Laszlo Krasznahorkai",
+             "url": "https://en.wikipedia.org/wiki/Laszlo_Krasznahorkai",
+             "published": TODAY, "publisher": "Wikipedia"},
+        ],
+    }
+    monkeypatch.setattr(
+        research_engine_mod, "research_question",
+        lambda *a, **k: {"status": "ok", "hit": _hit,
+                         "sources": _hit["sources"],
+                         "evidence": _evidence,
+                         "claim": "Laszlo Krasznahorkai",
+                         "agreement": "multi", "conflict": None,
+                         "freshness": {"newest": TODAY, "stale": False}})
+    out = pipeline_mod.run(
+        "Who won the 2026 Nobel Prize in Literature?", "en", [])
+    ans = out["answer"]
+    assert "Krasznahorkai" in ans, ans
+    assert "Marie Curie" not in ans, ans
     assert out.get("quality_check") == "passed", out
 
 
