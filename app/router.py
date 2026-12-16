@@ -1114,6 +1114,11 @@ _SCRIPT_WORDS = {
     # Urdu-script samurai questions dead-ended.
     "سمورائی": "samurai", "میاموتو": "miyamoto", "موساشی": "musashi",
     "بوشیدو": "bushido", "کٹانا": "katana", "رونن": "ronin",
+    # Ninja KB (2026-12-16): same gap — "ننجا" transliterated to
+    # "nnja", "شنوبی" to "shnwby", so Urdu-script ninja questions
+    # could never match the "ninja"/"shinobi" triggers.
+    "ننجا": "ninja", "شنوبی": "shinobi", "ہانزو": "hanzo",
+    "ایگا": "iga", "کوگا": "koga", "شوروکن": "shuriken",
 }
 
 _SCRIPT_CHARS = {
