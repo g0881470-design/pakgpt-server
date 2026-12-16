@@ -2497,12 +2497,17 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
 
     # 0g-x. APNI DICTIONARY (Deploy G, 2026-12-16 — owner order
     # ~23:03 PKT): "'love' ka matlab kya hai" — the meaning in
-    # every language, from our own 250-word bank. Only fires when
+    # every language, from our own 418-word bank. Only fires when
     # the word IS in the bank; anything else falls through to the
     # old KB dictionary (step 11), which keeps its 40 pairs.
+    # When the word is ALSO in the KB dictionary, its value wins as
+    # the head meaning (Batch 2 discipline: "acha" -> "theek",
+    # "school" -> "Madrasa") and the bank supplies the other
+    # languages around it — the old exact answers stay exact.
     _dw = dictionary_mod.detect_meaning_question(message)
     if _dw is not None:
-        _d_ans = dictionary_mod.answer(_dw, lang)
+        _kb_val = kb.load_dict().get(_dw) or ""
+        _d_ans = dictionary_mod.answer(_dw, lang, primary=_kb_val)
         if _d_ans is not None:
             return Retrieval(text=_d_ans, confidence="verified",
                              origin="conversational", render="raw",

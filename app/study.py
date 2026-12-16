@@ -9,7 +9,7 @@ kiye hue, koi dump nahi.
 
 Strongest in 8 subjects (owner order ~23:11 PKT): science,
 physics, mathematics, biology, chemistry, general knowledge,
-social sciences, social studies. 54 topics.
+social sciences, social studies. 53 topics.
 
 Honest scope: a curated bank of core topics. A topic that is not
 in the bank returns None and the normal pipeline (KB / research)
@@ -274,6 +274,7 @@ BANK = {
     },
     "light": {
         "match": ("light", "roshni kya hai", "reflection", "roshni"),
+        "not": ("speed of", "speed"),
         "en": ("Light travels in straight lines at about 300,000 km "
                "per second — the fastest thing in the universe. It "
                "bounces off surfaces (reflection) and bends when it "
@@ -292,6 +293,7 @@ BANK = {
     },
     "sound": {
         "match": ("sound", "awaz", "awaz kya hai", "sound waves"),
+        "not": ("speed of", "speed"),
         "en": ("Sound is a vibration that travels through air, water "
                "or solids as a wave. It needs a medium — in space, "
                "where there is no air, there is no sound. Sound "
@@ -371,8 +373,7 @@ BANK = {
                "مثال: راکٹ اوپر اس لیے جاتا ہے کہ اس کا انجن گیس کو نیچے دھکیلتا ہے (عمل) اور گیس راکٹ کو اوپر دھکیلتی ہے (ردعمل)۔"),
     },
     "motion": {
-        "match": ("motion", "harkat", "motion kya hai", "speed kya hai",
-                  "velocity"),
+        "match": ("motion", "harkat", "motion kya hai", "speed kya hai"),
         "en": ("Motion is a change of position with time. Speed is "
                "distance ÷ time (km/h), and velocity is speed with a "
                "direction. Acceleration is how fast the speed itself "
@@ -819,29 +820,6 @@ BANK = {
                "un jo pH ghat aahe — hu hik tez acid aahe."),
     },
     # --- GENERAL KNOWLEDGE ---
-    "pakistan_capital": {
-        "match": ("capital of pakistan", "pakistan ka darul hakumat",
-                  "islamabad"),
-        "en": ("The capital of Pakistan is Islamabad. It became the "
-               "capital in 1967, replacing Karachi. It sits at the "
-               "foot of the Margalla Hills, next to Rawalpindi.\n"
-               "Example: the Parliament, the Supreme Court and the "
-               "President's house are all in Islamabad."),
-        "ur-Latn": ("Pakistan ka darul hakumat Islamabad hai. Ye 1967 "
-                    "mein darul hakumat bana, Karachi ki jagah. Ye "
-                    "Margalla ki pahariyon ke daaman mein hai, "
-                    "Rawalpindi ke paas.\n"
-                    "Misaal: Parliament, Supreme Court aur Sadar ka "
-                    "ghar — teenon Islamabad mein hain."),
-        "ur": ("پاکستان کا دارالحکومت اسلام آباد ہے۔ یہ 1967 میں دارالحکومت بنا، کراچی کی جگہ۔ یہ مارگلہ کی پہاڑیوں کے دامن میں ہے، راولپنڈی کے پاس۔\n"
-               "مثال: پارلیمنٹ، سپریم کورٹ اور صدر کا گھر — تینوں اسلام آباد میں ہیں۔"),
-        "sd": ("Pakistan jo darul hakumat Islamabad aahe. Hu 1967 "
-               "mein darul hakumat thiyo, Karachi ji jagah. Hu "
-               "Margalla ji pahariyon je daaman mein aahe, Rawalpindi "
-               "je vehje.\n"
-               "Misaal: Parliament, Supreme Court ain Sadar jo ghar — "
-               "tinai Islamabad mein aahin."),
-    },
     "pakistan_provinces": {
         "match": ("provinces of pakistan", "pakistan ke soobe",
                   "soobe kitne hain"),
@@ -981,8 +959,7 @@ BANK = {
                "saamhan barabar aahe."),
     },
     "indus_valley": {
-        "match": ("indus valley", "mohenjo daro", "mohenjo-daro",
-                  "sindhu tehzeeb"),
+        "match": ("indus valley", "sindhu tehzeeb"),
         "en": ("The Indus Valley Civilisation (about 2500 BCE) was "
                "one of the world's first great civilisations, in "
                "present-day Pakistan and India. Its cities "
@@ -1257,7 +1234,7 @@ SD_TEXTS = {
 _TEACH_RE = re.compile(
     r"\b(kya hai|kya hota hai|samjhao|samjha do|explain|define|"
     r"ka matlab|kya matlab|batao|kya|what is|what are|kaise|"
-    r"chha aahe|chha|kiyen|samjhaayo)\b",
+    r"kitna|kitne|chha aahe|chha|kiyen|samjhaayo)\b",
     re.I)
 
 _INTRO = {
@@ -1267,6 +1244,19 @@ _INTRO = {
     "sd": "Halo samjhoon — ",
     "sd-Latn": "Halo samjhoon — ",
 }
+
+
+# A COMPUTATION is not a lesson (Deploy G, 2026-12-16 ~23:30 PKT —
+# the study bank hijacked maths questions: "What is 15 percent of
+# 240?" got the percentages lesson instead of 36, and "Aik circle
+# ka area kya hota hai agar radius 5 ho?" got the formula example
+# instead of 78.5). A message with a digit AND a computation cue
+# ("kitna", "of", "agar", "radius", "percent"...) is a calculation
+# for the maths solver (step 7) — the bank never answers it.
+_COMPUTE_WORDS = ("kitna", "kitne", "agar", "radius", "area",
+                  "percent", "%", "mean", "median", "average", "ausat",
+                  "calculate", "compute", "multiply", "divide",
+                  "squared", "half", "double", "plus", "minus")
 
 
 def detect_study(message: str, lang: str):
@@ -1282,6 +1272,9 @@ def detect_study(message: str, lang: str):
         return None
     low = text.lower()
     if not _TEACH_RE.search(low):
+        return None
+    if any(c.isdigit() for c in low) and \
+            any(w in low for w in _COMPUTE_WORDS):
         return None
     if lang in ("sd", "sd-Latn"):
         want = "sd"

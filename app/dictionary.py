@@ -572,24 +572,31 @@ def detect_meaning_question(message: str):
     return None
 
 
-def render(entry, lang: str, word: str = "") -> str:
+def render(entry, lang: str, word: str = "", primary: str = "") -> str:
     """The meaning in the user's language first, then every other
-    language that has it. Never invents a missing language."""
+    language that has it. Never invents a missing language.
+
+    primary: when the word is also in the old KB dictionary, its
+    value wins as the head meaning (Batch 2 discipline: "acha" ->
+    "theek", "school" -> "Madrasa") and the bank supplies the other
+    languages around it."""
     en, gloss = entry[0], entry[1]
     main_code = lang if lang in _IDX else "ur-Latn"
     main = entry[_IDX[main_code]] if _IDX[main_code] < len(entry) else ""
     if not main:
         main = entry[3]  # Roman Urdu fallback
         main_code = "ur-Latn"
+    if primary:
+        main = primary
     if lang == "en":
         # The English column IS the headword: an English user asking
         # about the English word itself gets the gloss ("a female
         # parent"); asking about a foreign form gets the headword.
-        if word and word.strip().lower() == en:
+        if word and word.strip().lower() == en and not primary:
             head = gloss or en
             parts = [f"'{en}' means: {head}."]
         else:
-            parts = [f"'{word or en}' means: {en} (English)."]
+            parts = [f"'{word or en}' means: {main} (Roman Urdu)."]
     else:
         label = _LANG_LABELS.get(main_code, "Roman Urdu")
         if lang == "ur":
@@ -598,11 +605,11 @@ def render(entry, lang: str, word: str = "") -> str:
             parts = [f"'{en}' ka matlab hai: {main} ({label})."]
     others = []
     for code in ("ur", "ur-Latn", "sd", "pa", "ps", "bal", "skr", "bn"):
-        if code == main_code:
+        if code == main_code and not primary:
             continue
         pos = _IDX[code]
         val = entry[pos] if pos < len(entry) else ""
-        if val:
+        if val and val != primary:
             others.append(f"{_LANG_LABELS[code]}: {val}")
     if others:
         if lang == "en":
@@ -614,10 +621,10 @@ def render(entry, lang: str, word: str = "") -> str:
     return "\n".join(parts)
 
 
-def answer(word: str, lang: str):
+def answer(word: str, lang: str, primary: str = ""):
     """Full reply for a meaning question, or None when the word is
     not in the bank (the caller falls through to the old KB dict)."""
     entry = lookup(word)
     if entry is None:
         return None
-    return render(entry, lang, word)
+    return render(entry, lang, word, primary=primary)

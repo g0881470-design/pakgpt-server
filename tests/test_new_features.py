@@ -195,7 +195,7 @@ def test_study_exclusions():
 
 def test_study_bank_strong_subjects():
     keys = set(study_mod.BANK)
-    assert len(keys) >= 54
+    assert len(keys) >= 53
     for topic in ("photosynthesis", "gravity", "newton_laws", "force",
                   "energy", "fractions", "pythagoras", "algebra",
                   "cells", "dna", "digestion"):
@@ -204,24 +204,31 @@ def test_study_bank_strong_subjects():
 
 def test_study_eight_subjects():
     keys = set(study_mod.BANK)
+    assert len(keys) >= 53
     for topic in ("periodic_table", "chemical_reaction",
                   "metals_nonmetals", "carbon", "ph_scale",
-                  "pakistan_capital", "pakistan_provinces",
+                  "pakistan_provinces",
                   "national_symbols", "continents", "oceans",
                   "democracy", "constitution", "indus_valley",
                   "mughal_empire"):
         assert topic in keys
+    # The capital is a KB fact, not a lesson (Batch 2 discipline:
+    # "What is the capital of Pakistan?" must get the KB answer).
+    assert "pakistan_capital" not in keys
 
 
 def test_study_chemistry_gk_social():
     out = study_mod.detect_study("periodic table kya hai?", "ur-Latn")
     assert out is not None and "118" in out
     out = study_mod.detect_study(
-        "Pakistan ka darul hakumat kya hai?", "en")
-    assert out is not None and "Islamabad" in out
+        "Pakistan ke soobe kitne hain?", "en")
+    assert out is not None and "Punjab" in out
     out = study_mod.detect_study("jamhooriyat kya hai?", "ur-Latn")
     assert out is not None and "vote" in out.lower()
     out = study_mod.detect_study("Mohenjo-daro kya hai?", "ur-Latn")
+    assert out is None  # KB owns Mohenjo-daro; the lesson is Indus Valley
+    out = study_mod.detect_study(
+        "Indus Valley Civilisation kya hai?", "ur-Latn")
     assert out is not None and "Mohenjo-daro" in out
 
 
@@ -239,8 +246,8 @@ def test_study_sindhi_answers():
     out = study_mod.detect_study("Newton ke qawaneen samjhao", "sd")
     assert out is not None and "F = ma" in out
     out = study_mod.detect_study(
-        "Pakistan ka darul hakumat kya hai?", "sd")
-    assert out is not None and "Islamabad" in out
+        "Pakistan ke soobe kitne hain?", "sd")
+    assert out is not None and "Punjab" in out
     # A Sindhi-script question also routes to Sindhi.
     out = study_mod.detect_study("gravity chha aahe?", "sd")
     assert out is not None and "gravity" in out.lower()
@@ -381,6 +388,61 @@ def test_http_answer_business_study_dictionary(client, tmp_docs):
         headers=AUTH)
     assert r.status_code == 200, r.text
     assert "Tarjuma" in r.json()["answer"] or "ترجمہ" in r.json()["answer"]
+
+
+def test_http_no_hijack_maths_light_velocity(client):
+    # The study bank must never hijack a computation, a KB fact or
+    # an honest-limitation question (Deploy G, 2026-12-16 ~23:30 PKT).
+    r = client.post("/v1/answer", json={
+        "install_id": INSTALL,
+        "message": "What is 15 percent of 240?"}, headers=AUTH)
+    assert r.status_code == 200, r.text
+    assert "36" in r.json()["answer"]
+    r = client.post("/v1/answer", json={
+        "install_id": INSTALL,
+        "message": "Aik circle ka area kya hota hai agar radius 5 ho?"},
+        headers=AUTH)
+    assert r.status_code == 200, r.text
+    assert "78.5" in r.json()["answer"]
+    r = client.post("/v1/answer", json={
+        "install_id": INSTALL,
+        "message": "What is the speed of light?"}, headers=AUTH)
+    assert r.status_code == 200, r.text
+    assert "299,792,458" in r.json()["answer"]
+    r = client.post("/v1/answer", json={
+        "install_id": INSTALL,
+        "message": "What is the airspeed velocity of a purple quantum banana?"},
+        headers=AUTH)
+    assert r.status_code == 200, r.text
+    assert r.json()["confidence"] == "unverified"
+
+
+def test_http_dictionary_kb_words_keep_old_answers(client):
+    # Batch 2 discipline: the KB dictionary's exact answers stay
+    # exact ("acha" -> "theek", "school" -> "Madrasa"), with the
+    # other languages added around them.
+    r = client.post("/v1/answer", json={
+        "install_id": INSTALL,
+        "message": "\"acha\" ka matlab kya hai?"}, headers=AUTH)
+    assert r.status_code == 200, r.text
+    assert "theek" in r.json()["answer"]
+    assert r.json()["category"] == "MULTILINGUAL"
+    r = client.post("/v1/answer", json={
+        "install_id": INSTALL,
+        "message": "aur 'school' ko Urdu mein kya kehte hain?"},
+        headers=AUTH)
+    assert r.status_code == 200, r.text
+    assert "Madrasa" in r.json()["answer"]
+    assert "'and'" not in r.json()["answer"]
+
+
+def test_http_capital_is_kb_answer(client):
+    r = client.post("/v1/answer", json={
+        "install_id": INSTALL,
+        "message": "What is the capital of Pakistan? mujhe jaldi batao"},
+        headers=AUTH)
+    assert r.status_code == 200, r.text
+    assert "Pakistan ka capital Islamabad hai" in r.json()["answer"]
 
 
 def test_http_answer_document_qa(client, tmp_docs):
