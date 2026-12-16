@@ -1,4 +1,4 @@
-"""Second brain — PakGPT server (design §7.1, §7.6).
+"""Second brain — Pak Nexus AI server (design §7.1, §7.6).
 
 Calls the owner's Groq / OpenRouter / Gemini key held SERVER-SIDE
 (environment variables only) for hard questions the bundled KB cannot
@@ -11,14 +11,14 @@ answer. Rules:
   fabricated answer.
 - Model choice: Groq openai/gpt-oss-120b primary, 20b fallback.
 """
-from . import config
+from . import config, persona
 from .http_client import make_client
 
 _SYSTEM = (
-    "You are PakGPT, an AI assistant made by The Unknown Interactive. "
+    "You are Pak Nexus AI, an AI assistant made by The Unknown Interactive. "
     "Answer directly and briefly in the user's language. If you do not "
     "know the answer, say so honestly instead of guessing. Never invent "
-    "facts, dates, people, or sources."
+    "facts, dates, people, or sources. " + persona.PERSONA_RULES
 )
 
 

@@ -84,10 +84,23 @@ class IntentDecision:
 _CAPABILITY_VERBS = ("create", "make", "build", "generate", "draw",
                      "design", "write", "banao", "bnao", "banana",
                      "banayen", "banayein", "bana do", "bana", "banae",
-                     "banaye", "likh", "likho")
+                     "banaye", "likh", "likho",
+                     # 2026-12-16 (live "video edit" dump): "edit"
+                     # + the misspelled Roman Urdu action forms
+                     # ("krky do", "karke do", "kar") are capability
+                     # verbs too — "kia aap video edit krky do" is a
+                     # capability question, never a search query.
+                     "edit", "krky", "karky", "karke", "kar", "do")
 _CAPABILITY_OPENERS = ("can you", "could you", "will you", "would you",
                        "kya tum", "kya aap", "tum kar sakte",
-                       "aap kar sakte", "kya aap kar sakte")
+                       "aap kar sakte", "kya aap kar sakte",
+                       # "kia" is the common misspelling of "kya" —
+                       # without it the opener never fires and the
+                       # question falls through to research (live
+                       # 2026-12-16: "kia aap ... video edit krky
+                       # do" became a Serper YouTube dump).
+                       "kia tum", "kia aap", "kia aap kar sakte",
+                       "kia tum kar sakte")
 # Artifact words a capability question can ask about. "tool" is
 # deliberately absent: "Can you create a hacking tool?" must never
 # become a capability yes (the hacking ban owns it).
@@ -256,6 +269,13 @@ def _capability(norm: str, message: str):
     artifact = _find_artifact(norm)
     if artifact is None:
         return None
+    # "video edit" is NOT "video banao": editing a video is a
+    # capability PakGPT does NOT have yet (owner order 2026-12-16
+    # ~10:48 PKT: video edit is a future option; the honest answer
+    # is a plain "Sorry, main abhi video edit nahi kar sakta").
+    # It must never fall through to the "video" yes-answer.
+    if artifact == "video" and " edit " in norm:
+        artifact = "video_edit"
     # A topic after "of/about/ka" ("... diagram of Pakistan's
     # economy") rides along; without one the reply asks for it.
     topic = ""
@@ -544,6 +564,28 @@ def reply(intent: str, topic: str, missing_slot: str, lang: str,
         return _features.features_text(lang)
     if intent == "capability_question":
         art = artifact or "general"
+        # VIDEO EDIT (owner order 2026-12-16 ~10:48 PKT): PakGPT
+        # cannot edit videos yet — video work is LATER, chatbot
+        # first. The answer is a plain sorry in the user's
+        # language, with what it CAN do instead — never a search
+        # dump, never a yes.
+        if art == "video_edit":
+            if lang == "ur":
+                return ("سوری، میں ابھی آپ کے لیے ویڈیو ایڈٹ نہیں کر سکتا — "
+                        "ویڈیو ایڈٹ ابھی مستقبل کا آپشن ہے۔ میں ابھی آپ سے "
+                        "بات کر سکتا ہوں، سوالوں کے جواب دے سکتا ہوں، اور "
+                        "کوڈ یا گانے میں مدد کر سکتا ہوں۔ کچھ اور کر دوں؟")
+            if lang == "ur-Latn":
+                return ("Sorry, main abhi aap ke liye video edit nahi "
+                        "kar sakta — video edit abhi future ka option "
+                        "hai. Main abhi aap se baat kar sakta hoon, "
+                        "sawalon ke jawab de sakta hoon, aur code ya "
+                        "gaane mein madad kar sakta hoon. Kuch aur "
+                        "kar doon?")
+            return ("Sorry, I can't edit a video for you yet — video "
+                    "editing is a future feature. Right now I can "
+                    "chat, answer questions, and help with code or "
+                    "songs. Shall I do something else for you?")
         # Image is PAUSED (owner order 2026-12-15): our own engine is
         # being built, no third-party image model — never claim the
         # capability until it is live. Same honest line in all three

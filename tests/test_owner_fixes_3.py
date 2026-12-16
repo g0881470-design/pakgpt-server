@@ -121,7 +121,7 @@ def test_fa_gold_per_gram_mislabel_dropped():
 
 def test_fa_vote_beats_stale_table_value(monkeypatch):
     """REGRESSION (live 2026-12-14 ~08:20 PKT, F-A): diesel came back
-    "Rs 378" — an old table value — instead of today's Rs 323. The
+    "Rs 378" — an old table value — instead of today's Rs 319. The
     vote across fresh sources (answer counts triple) must pick the
     value most sources agree on."""
     from datetime import date as _date
@@ -130,22 +130,22 @@ def test_fa_vote_beats_stale_table_value(monkeypatch):
         today = _date.today().strftime("%Y-%m-%d")
         return [(0, "tavily", {
             "origin": "tavily",
-            "answer": "Diesel price in Pakistan is Rs 323 per litre.",
+            "answer": "Diesel price in Pakistan is Rs 319 per litre.",
             "results": [
-                {"content": "Diesel was Rs 378 per litre in early November, now Rs 323.",
+                {"content": "Diesel was Rs 378 per litre in early November, now Rs 319.",
                  "title": "t", "url": "https://x", "published_date": today},
-                {"content": "OGRA: diesel Rs 323 per litre.",
+                {"content": "OGRA: diesel Rs 319 per litre.",
                  "title": "t2", "url": "https://y", "published_date": today}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": today, "publisher": "Tavily"}],
-            "evidence": "Diesel price in Pakistan is Rs 323 per litre.",
+            "evidence": "Diesel price in Pakistan is Rs 319 per litre.",
         })]
 
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
     assert found["unit"] == "per litre", found
 
 
@@ -177,7 +177,7 @@ def test_fa_inverse_rate_only_still_returns_price(monkeypatch):
 
 def test_fa_snippets_outweigh_wrong_answer(monkeypatch):
     """REGRESSION (live 2026-12-14 ~08:50 PKT, F-A): the Tavily
-    answer said diesel "Rs 353" while the sources said Rs 323.
+    answer said diesel "Rs 353" while the sources said Rs 319.
     Verbatim snippets must outweigh the generated summary."""
     from datetime import date as _date
 
@@ -187,9 +187,9 @@ def test_fa_snippets_outweigh_wrong_answer(monkeypatch):
             "origin": "tavily",
             "answer": "Diesel price in Pakistan is Rs 353 per litre.",
             "results": [
-                {"content": "High-speed diesel costs Rs 323 per litre.",
+                {"content": "High-speed diesel costs Rs 319 per litre.",
                  "title": "t", "url": "https://x", "published_date": today},
-                {"content": "OGRA: diesel Rs 323 per litre, petrol Rs 311.",
+                {"content": "OGRA: diesel Rs 319 per litre, petrol Rs 311.",
                  "title": "t2", "url": "https://y", "published_date": today}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": today, "publisher": "Tavily"}],
@@ -200,7 +200,7 @@ def test_fa_snippets_outweigh_wrong_answer(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_fa_gold_prefers_per_ounce_over_per_gram(monkeypatch):
@@ -331,7 +331,7 @@ def test_fa_single_snippet_value_is_verified(monkeypatch):
             "origin": "tavily",
             "answer": "Diesel prices vary by region.",
             "results": [
-                {"content": "High-speed diesel costs Rs 323 per litre today.",
+                {"content": "High-speed diesel costs Rs 319 per litre today.",
                  "title": "t", "url": "https://x", "published_date": today}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": today, "publisher": "Tavily"}],
@@ -342,7 +342,7 @@ def test_fa_single_snippet_value_is_verified(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_fa_miss_is_not_cached(monkeypatch):
@@ -848,17 +848,22 @@ def test_r4_dollar_full_pipeline_survives_gate(monkeypatch):
               "title": "USD/PKR", "url": "https://x",
               "published_date": today}], today)
 
-    # Owner order 2026-12-15 ~22:14 PKT (research OFF): the dollar
-    # has NO row in the pinned price table, so the mocked live rate
-    # must NOT be served — the honest limitation answers instead,
-    # never a guessed rate. (The table gains a dollar row only when
-    # the parent adds a verified rate.)
+    # UPDATED 2026-12-16: the parent HAS added a verified dollar
+    # row to the pinned price table (SBP interbank 276.22 + open
+    # market 277.25/278.17, effective 15 Dec 2026). The pipeline
+    # now serves the TABLE answer — and the mocked live rate
+    # (276.50) must still NOT override it; the table is the
+    # authority for the dollar, never a stray research number.
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     out = pipeline_mod.run("Aaj dollar ka rate kya hai?", "ur-Latn", [],
                            install_id="test")
     assert "276.50" not in out["answer"], out
     assert "Samajh nahi aaya" not in out["answer"], out
-    assert out["confidence"] == "unverified", out
+    assert "276.22" in out["answer"], out  # SBP interbank (table)
+    assert "277.25" in out["answer"], out  # open-market buying
+    assert "278.17" in out["answer"], out  # open-market selling
+    assert "15 December 2026" in out["answer"], out
+    assert out["confidence"] == "partial", out
 
 
 def test_r4_euro_full_pipeline_survives_gate(monkeypatch):
@@ -1202,7 +1207,7 @@ def test_r7_two_day_old_revision_still_returns_price(monkeypatch):
     snippets are dropped, only the answer remains, unverified).
     (2026-12-15 update: the frozen Dec 12/Dec 14 dates are now
     relative — the mechanism is a 2-day-old revision stating
-    TODAY's price vs a November row; the current price is Rs 323.)"""
+    TODAY's price vs a November row; the current price is Rs 319.)"""
     from datetime import date as _date, timedelta as _td
     prices_mod.cache.RESEARCH_CACHE.clear()
     today = _date.today()
@@ -1212,9 +1217,9 @@ def test_r7_two_day_old_revision_still_returns_price(monkeypatch):
     def fake_collect(query, client=None, deadline=None, parallel=None):
         return [(0, "tavily", {
             "origin": "tavily",
-            "answer": "Diesel price in Pakistan is Rs 323 per litre.",
+            "answer": "Diesel price in Pakistan is Rs 319 per litre.",
             "results": [
-                {"content": "High-speed diesel costs Rs 323 per litre today.",
+                {"content": "High-speed diesel costs Rs 319 per litre today.",
                  "title": "t", "url": "https://x",
                  "published_date": two_days_ago},
                 {"content": "Diesel was Rs 353 per litre in November.",
@@ -1222,13 +1227,13 @@ def test_r7_two_day_old_revision_still_returns_price(monkeypatch):
                  "published_date": two_days_ago}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": today_s, "publisher": "Tavily"}],
-            "evidence": "Diesel price in Pakistan is Rs 323 per litre.",
+            "evidence": "Diesel price in Pakistan is Rs 319 per litre.",
         })]
 
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
     assert found["unit"] == "per litre", found
 
 
@@ -1315,7 +1320,7 @@ def test_r8_newer_revision_outvotes_older(monkeypatch):
     states Rs 328. Recency decay + the pair rule must return 328.
     (2026-12-15 update: frozen Dec 11/Dec 12 dates are now
     relative — the mechanism is a 2-day-old result stating TODAY's
-    price (Rs 323) vs a 3-day-old result stating the old Rs 332.)"""
+    price (Rs 319) vs a 3-day-old result stating the old Rs 332.)"""
     from datetime import date as _date, timedelta as _td
     prices_mod.cache.RESEARCH_CACHE.clear()
     today = _date.today()
@@ -1326,9 +1331,9 @@ def test_r8_newer_revision_outvotes_older(monkeypatch):
     def fake_collect(query, client=None, deadline=None, parallel=None):
         return [(0, "tavily", {
             "origin": "tavily",
-            "answer": "Diesel price in Pakistan is Rs 323 per litre.",
+            "answer": "Diesel price in Pakistan is Rs 319 per litre.",
             "results": [
-                {"content": "High-speed diesel costs Rs 323 per litre today.",
+                {"content": "High-speed diesel costs Rs 319 per litre today.",
                  "title": "t", "url": "https://x",
                  "published_date": two_days_ago},
                 {"content": "Diesel costs Rs 332 per litre today.",
@@ -1336,13 +1341,13 @@ def test_r8_newer_revision_outvotes_older(monkeypatch):
                  "published_date": three_days_ago}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": today_s, "publisher": "Tavily"}],
-            "evidence": "Diesel price in Pakistan is Rs 323 per litre.",
+            "evidence": "Diesel price in Pakistan is Rs 319 per litre.",
         })]
 
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 # ---------------------------------------------------------------------------
@@ -1377,8 +1382,8 @@ def test_r9_rice_in_price_is_not_a_commodity():
 def test_r9_wrong_answer_still_returns_diesel(monkeypatch):
     """The exact live replay that returned petrol's Rs 313 for a
     diesel question: the Tavily answer says the OLD Rs 328, the
-    snippets carry 'falls from Rs328 to Rs323' + a Dec 14 'Rs 328
-    today' + 'Rs 323 per litre' rows. Must return Rs 323."""
+    snippets carry 'falls from Rs328 to Rs319' + a Dec 14 'Rs 328
+    today' + 'Rs 319 per litre' rows. Must return Rs 319."""
     from datetime import date as _date, timedelta as _td
     prices_mod.cache.RESEARCH_CACHE.clear()
     today = _date.today()
@@ -1390,17 +1395,17 @@ def test_r9_wrong_answer_still_returns_diesel(monkeypatch):
             "answer": "Diesel price in Pakistan is Rs 328 per litre.",
             "results": [
                 {"content": "Petrol falls from Rs313 to Rs311 per litre "
-                            "and diesel from Rs328 to Rs323.",
+                            "and diesel from Rs328 to Rs319.",
                  "title": "t", "url": "https://x",
                  "published_date": d(0)},
-                {"content": "High-speed diesel is Rs323 per litre, down "
+                {"content": "High-speed diesel is Rs319 per litre, down "
                             "Rs5. Petrol costs Rs311 per litre.",
                  "title": "t2", "url": "https://y",
                  "published_date": d(2)},
                 {"content": "Diesel costs Rs 328 per litre today.",
                  "title": "t3", "url": "https://z",
                  "published_date": d(3)},
-                {"content": "OGRA: diesel Rs 323 per litre, petrol Rs 311.",
+                {"content": "OGRA: diesel Rs 319 per litre, petrol Rs 311.",
                  "title": "t4", "url": "https://w",
                  "published_date": d(2)}],
             "sources": [{"title": "Tavily", "url": "https://x",
@@ -1411,7 +1416,7 @@ def test_r9_wrong_answer_still_returns_diesel(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
     assert found["unit"] == "per litre", found
 
 
@@ -1446,11 +1451,11 @@ def test_r10_from_value_in_change_clause_skipped():
     assert 313.0 in vals, vals
 
 
-def test_r10_live_style_diesel_returns_323(monkeypatch):
+def test_r10_live_style_diesel_returns_returns_319(monkeypatch):
     """The live payload shape that kept returning 328: the Tavily
     answer says the OLD Rs 328; snippets carry both the pair form
     AND the 'down ... from' form plus a Dec 14 'Rs 328 today'.
-    Must return Rs 323."""
+    Must return Rs 319."""
     from datetime import date as _date, timedelta as _td
     prices_mod.cache.RESEARCH_CACHE.clear()
     today = _date.today()
@@ -1462,14 +1467,14 @@ def test_r10_live_style_diesel_returns_323(monkeypatch):
             "answer": "Diesel price in Pakistan is Rs 328 per litre.",
             "results": [
                 {"content": "Petrol falls from Rs313 to Rs311 per litre "
-                            "and diesel from Rs328 to Rs323.",
+                            "and diesel from Rs328 to Rs319.",
                  "title": "t", "url": "https://x",
                  "published_date": d(0)},
-                {"content": "Diesel down Rs5 to Rs323 from Rs328 "
+                {"content": "Diesel down Rs5 to Rs319 from Rs328 "
                             "per litre.",
                  "title": "t2", "url": "https://y",
                  "published_date": d(0)},
-                {"content": "High-speed diesel is Rs323 per litre.",
+                {"content": "High-speed diesel is Rs319 per litre.",
                  "title": "t3", "url": "https://z",
                  "published_date": d(2)},
                 {"content": "Diesel costs Rs 328 per litre today.",
@@ -1483,7 +1488,7 @@ def test_r10_live_style_diesel_returns_323(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 # ---------------------------------------------------------------------------
@@ -1514,24 +1519,24 @@ def _deploy_c_collect(answer, results):
 
 def test_deploy_c_diesel_revision_beats_old_price(monkeypatch):
     """Diesel: Dec 14 snippets + stale Tavily answer say Rs 328, the
-    Dec 15 revision says Rs 323. The NEWEST sources must win."""
+    Dec 15 revision says Rs 319. The NEWEST sources must win."""
     fake = _deploy_c_collect(
         "The price of high-speed diesel in Pakistan is Rs 328 per litre.",
         [
             ("Diesel price in Pakistan is Rs 328 per litre.", "2026-12-14"),
             ("High-speed diesel costs Rs 328 per litre in Pakistan.", "2026-12-14"),
             ("The government has reduced the price of high-speed diesel "
-             "by Rs 5, from Rs 328 to Rs 323 per litre, effective "
+             "by Rs 5, from Rs 328 to Rs 319 per litre, effective "
              "December 15.", "2026-12-15"),
-            ("Diesel falls from Rs328 to Rs323 per litre.", "2026-12-15"),
-            ("Petrol Rs 311, Diesel Rs 323 per litre from today.", "2026-12-15"),
-            ("High speed diesel will now cost Rs 323 per litre.", "2026-12-15"),
+            ("Diesel falls from Rs328 to Rs319 per litre.", "2026-12-15"),
+            ("Petrol Rs 311, Diesel Rs 319 per litre from today.", "2026-12-15"),
+            ("High speed diesel will now cost Rs 319 per litre.", "2026-12-15"),
         ])
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
     assert found["unit"] == "per litre", found
 
 
@@ -1627,7 +1632,7 @@ def test_deploy_c_multi_commodity_detect_and_render():
 def test_deploy_c_guard_ignores_unmarked_history_value(monkeypatch):
     """REGRESSION (Deploy C live 0/11): an old price in a bare
     history line with NO fresh/stale marker ("Rs 378 ... now
-    Rs 323") must not trip the disagreement guard — it is history,
+    Rs 319") must not trip the disagreement guard — it is history,
     not a contradiction. Only values STATED as current (fresh
     context) count for the guard."""
     from datetime import date as _date, timedelta as _td
@@ -1640,17 +1645,17 @@ def test_deploy_c_guard_ignores_unmarked_history_value(monkeypatch):
             "answer": "Diesel price in Pakistan is Rs 328 per litre.",
             "results": [
                 {"content": "Petrol falls from Rs313 to Rs311 per litre "
-                            "and diesel from Rs328 to Rs323.",
+                            "and diesel from Rs328 to Rs319.",
                  "title": "t", "url": "https://x", "published_date": d(0)},
-                {"content": "High-speed diesel is Rs323 per litre, down "
+                {"content": "High-speed diesel is Rs319 per litre, down "
                             "Rs5. Petrol costs Rs311 per litre.",
                  "title": "t2", "url": "https://y", "published_date": d(2)},
                 {"content": "Diesel costs Rs 328 per litre today.",
                  "title": "t3", "url": "https://z", "published_date": d(3)},
-                {"content": "OGRA: diesel Rs 323 per litre, petrol Rs 311.",
+                {"content": "OGRA: diesel Rs 319 per litre, petrol Rs 311.",
                  "title": "t4", "url": "https://w", "published_date": d(2)},
                 {"content": "Diesel Rs 378 per litre in the old "
-                            "notification, now Rs 323.",
+                            "notification, now Rs 319.",
                  "title": "t5", "url": "https://v", "published_date": d(0)}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": d(0), "publisher": "Tavily"}],
@@ -1661,12 +1666,12 @@ def test_deploy_c_guard_ignores_unmarked_history_value(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_deploy_c_dollar_per_litre_is_not_a_disagreement(monkeypatch):
     """REGRESSION (Deploy C live 0/11): an international listing
-    ("Pakistan $0.89 per litre") next to the local "Rs 323 per
+    ("Pakistan $0.89 per litre") next to the local "Rs 319 per
     litre" is the SAME price in another currency, not a wild
     disagreement — the vote key is currency-aware, so the guard
     never compares $ against Rs."""
@@ -1677,11 +1682,11 @@ def test_deploy_c_dollar_per_litre_is_not_a_disagreement(monkeypatch):
     def fake_collect(query, client=None, deadline=None, parallel=None):
         return [(0, "tavily", {
             "origin": "tavily",
-            "answer": "Diesel price in Pakistan is Rs 323 per litre today.",
+            "answer": "Diesel price in Pakistan is Rs 319 per litre today.",
             "results": [
-                {"content": "Petrol Rs 311, Diesel Rs 323 per litre from today.",
+                {"content": "Petrol Rs 311, Diesel Rs 319 per litre from today.",
                  "title": "t", "url": "https://x", "published_date": d(0)},
-                {"content": "High speed diesel will now cost Rs 323 per litre.",
+                {"content": "High speed diesel will now cost Rs 319 per litre.",
                  "title": "t2", "url": "https://y", "published_date": d(1)},
                 {"content": "Diesel prices around the world: Pakistan $0.89 "
                             "per litre, India $1.02 per litre.",
@@ -1697,14 +1702,14 @@ def test_deploy_c_dollar_per_litre_is_not_a_disagreement(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_deploy_c_headline_moves_do_not_win(monkeypatch):
     """REGRESSION (Deploy C live 0/11, then $0.89): the freshest
     texts may state only MOVES ("Petrol down Rs2, diesel sees Rs5
     decline") plus a $/litre world listing — no absolute Rs price.
-    The band must widen to the 2-day-old Rs 323 instead of
+    The band must widen to the 2-day-old Rs 319 instead of
     returning the $0.89 listing or no-price."""
     from datetime import date as _date, timedelta as _td
     today = _date.today()
@@ -1718,7 +1723,7 @@ def test_deploy_c_headline_moves_do_not_win(monkeypatch):
                 {"content": "Petrol down Rs2, diesel sees Rs5 decline per litre.",
                  "title": "t", "url": "https://x", "published_date": d(0)},
                 {"content": "Petrol Rs311 per litre from 13 December, diesel "
-                            "Rs 323 per litre.",
+                            "Rs 319 per litre.",
                  "title": "t2", "url": "https://y", "published_date": d(2)},
                 {"content": "Diesel prices around the world: Pakistan $0.89 "
                             "per litre.",
@@ -1732,7 +1737,7 @@ def test_deploy_c_headline_moves_do_not_win(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_deploy_c_change_word_after_amount_excluded():
@@ -1785,12 +1790,12 @@ def test_deploy_c_other_products_do_not_trip_guard(monkeypatch):
 
 def test_deploy_c_dec14_evening_mix_returns_328(monkeypatch):
     """REGRESSION (Deploy C live 0/11) — UPDATED Dec 15: the Dec 14
-    evening mix announces the Dec-15 revision (diesel Rs323 from
+    evening mix announces the Dec-15 revision (diesel Rs319 from
     Dec 15) alongside a history table and the then-current Rs 328.
     On Dec 14 it had to return Rs 328 (the rate in effect then);
-    from Dec 15 the rate in effect is Rs 323, and the supersession
+    from Dec 15 the rate in effect is Rs 319, and the supersession
     rule (round 3) makes the Dec-15 label win — so today it returns
-    Rs 323, never no-price. The name keeps the Dec-14 history; the
+    Rs 319, never no-price. The name keeps the Dec-14 history; the
     expectation follows today's PKT date."""
     from datetime import date as _date, timedelta as _td
     today = _date.today()
@@ -1801,12 +1806,12 @@ def test_deploy_c_dec14_evening_mix_returns_328(monkeypatch):
             "origin": "tavily",
             "answer": "Diesel price in Pakistan is Rs 328 per litre.",
             "results": [
-                {"content": "Petrol down Rs2 to Rs311, diesel down Rs5 to Rs323 "
+                {"content": "Petrol down Rs2 to Rs311, diesel down Rs5 to Rs319 "
                             "per litre, effective December 15. Kerosene Rs241.41 "
                             "per litre, light diesel oil Rs193.61.",
                  "title": "t", "url": "https://x", "published_date": d(0)},
                 {"content": "Daily revisions: 14 December petrol Rs311 diesel "
-                            "Rs323; 11 December petrol Rs313 diesel Rs328; "
+                            "Rs319; 11 December petrol Rs313 diesel Rs328; "
                             "10 December petrol Rs315 diesel Rs332.",
                  "title": "t2", "url": "https://y", "published_date": d(0)},
                 {"content": "High speed diesel costs Rs 328.00 per litre today, "
@@ -1821,7 +1826,7 @@ def test_deploy_c_dec14_evening_mix_returns_328(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_deploy_c_was_is_history_for_guard():
@@ -1854,7 +1859,7 @@ def test_deploy_c_by_amount_with_far_verb_excluded():
 def test_deploy_c_wild_outlier_does_not_veto(monkeypatch):
     """REDESIGNED GUARD (Deploy C live 0/11): a wild value with
     little support (one snippet says diesel Rs 500) must NOT veto
-    the consensus Rs 323 (three fresh snippets). Only a genuine
+    the consensus Rs 319 (three fresh snippets). Only a genuine
     near-tie between wild values trips the guard (R5 BTC)."""
     from datetime import date as _date
     today = _date.today().strftime("%Y-%m-%d")
@@ -1862,31 +1867,31 @@ def test_deploy_c_wild_outlier_does_not_veto(monkeypatch):
     def fake_collect(query, client=None, deadline=None, parallel=None):
         return [(0, "tavily", {
             "origin": "tavily",
-            "answer": "Diesel price in Pakistan is Rs 323 per litre.",
+            "answer": "Diesel price in Pakistan is Rs 319 per litre.",
             "results": [
-                {"content": "Diesel costs Rs 323 per litre today.",
+                {"content": "Diesel costs Rs 319 per litre today.",
                  "title": "t", "url": "https://x", "published_date": today},
-                {"content": "High speed diesel is Rs 323 per litre.",
+                {"content": "High speed diesel is Rs 319 per litre.",
                  "title": "t2", "url": "https://y", "published_date": today},
-                {"content": "Petrol Rs 311, Diesel Rs 323 per litre from today.",
+                {"content": "Petrol Rs 311, Diesel Rs 319 per litre from today.",
                  "title": "t3", "url": "https://z", "published_date": today},
                 {"content": "Diesel Rs 500 per litre at one station today.",
                  "title": "t4", "url": "https://w", "published_date": today}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": today, "publisher": "Tavily"}],
-            "evidence": "Diesel price in Pakistan is Rs 323 per litre.",
+            "evidence": "Diesel price in Pakistan is Rs 319 per litre.",
         })]
 
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 # ---------------------------------------------------------------------------
 # Deploy C, Dec 15 (2026-12-15 ~00:10 PKT): OGRA rates change at midnight
-# (petrol Rs 311, diesel Rs 323, effective Dec 15) and the engine
+# (petrol Rs 311, diesel Rs 319, effective Dec 15) and the engine
 # answered Dec 14's stale values (diesel Rs 332, petrol Rs 313,
 # silver $46.02, gold $3,730.84). Root causes fixed here:
 # (a) date.today() is the SERVER's UTC date — at 00:05 PKT it is
@@ -1913,8 +1918,8 @@ def test_deploy_c_earlier_december_day_is_stale(monkeypatch):
     """SUPERSESSION (round 3): a value labelled with an earlier day
     is stale ONLY when a newer-labelled value exists in the band —
     and the newest-labelled value wins even when NO label is
-    today. A history table alone (yesterday Rs323, 5 days ago
-    Rs328, no today sentence, no today label) must return Rs 323
+    today. A history table alone (yesterday Rs319, 5 days ago
+    Rs328, no today sentence, no today label) must return Rs 319
     — the newest-labelled row — never Rs 332 and never no-price.
     (The old bare day<today rule killed every earlier-day row,
     which is why silver returned no-price live; the day label is
@@ -1924,23 +1929,23 @@ def test_deploy_c_earlier_december_day_is_stale(monkeypatch):
     d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
     dstr = lambda n: (today - _td(days=n)).strftime("%d %B")
     fake = _deploy_c_collect(
-        f"Daily revisions: {dstr(1)} petrol Rs311 diesel Rs323; "
+        f"Daily revisions: {dstr(1)} petrol Rs311 diesel Rs319; "
         f"{dstr(5)} petrol Rs313 diesel Rs328.",
-        [(f"Diesel price history: {dstr(1)} Rs323 per litre, "
+        [(f"Diesel price history: {dstr(1)} Rs319 per litre, "
           f"{dstr(5)} Rs328 per litre.", d(1))])
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
-def test_deploy_c_dec15_mix_returns_323(monkeypatch):
+def test_deploy_c_dec15_mix_returns_returns_319(monkeypatch):
     """REGRESSION (Deploy C live 2/11, 2026-12-15 ~00:05 PKT): the
-    Dec 15 mix — new-revision articles (diesel Rs323 from today),
+    Dec 15 mix — new-revision articles (diesel Rs319 from today),
     a history table (yesterday Rs328, 5 days ago Rs332), other
     products' prices, and a "today" sentence — must return
-    Rs 323 (the rate in effect TODAY), never 328/332 and never
+    Rs 319 (the rate in effect TODAY), never 328/332 and never
     no-price."""
     from datetime import date as _date, timedelta as _td
     today = prices_mod._today_pkt()
@@ -1950,28 +1955,28 @@ def test_deploy_c_dec15_mix_returns_323(monkeypatch):
     def fake_collect(query, client=None, deadline=None, parallel=None):
         return [(0, "tavily", {
             "origin": "tavily",
-            "answer": "Diesel price in Pakistan is Rs 323 per litre.",
+            "answer": "Diesel price in Pakistan is Rs 319 per litre.",
             "results": [
-                {"content": "Petrol down Rs2 to Rs311, diesel down Rs5 to Rs323 "
+                {"content": "Petrol down Rs2 to Rs311, diesel down Rs5 to Rs319 "
                             f"per litre, effective {dstr(0)}. Kerosene Rs241.41 "
                             "per litre, light diesel oil Rs193.61.",
                  "title": "t", "url": "https://x", "published_date": d(1)},
                 {"content": f"Daily revisions: {dstr(1)} petrol Rs313 diesel "
                             f"Rs328; {dstr(5)} petrol Rs315 diesel Rs332.",
                  "title": "t2", "url": "https://y", "published_date": d(0)},
-                {"content": "High speed diesel costs Rs 323.00 per litre today, "
+                {"content": "High speed diesel costs Rs 319.00 per litre today, "
                             "the same in every city.",
                  "title": "t3", "url": "https://z", "published_date": d(0)}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": d(0), "publisher": "Tavily"}],
-            "evidence": "Diesel price in Pakistan is Rs 323 per litre.",
+            "evidence": "Diesel price in Pakistan is Rs 319 per litre.",
         })]
 
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_deploy_c_display_date_is_pkt_today(monkeypatch):
@@ -1985,13 +1990,13 @@ def test_deploy_c_display_date_is_pkt_today(monkeypatch):
     def fake_collect(query, client=None, deadline=None, parallel=None):
         return [(0, "tavily", {
             "origin": "tavily",
-            "answer": "Diesel price in Pakistan is Rs 323 per litre.",
+            "answer": "Diesel price in Pakistan is Rs 319 per litre.",
             "results": [
-                {"content": "High speed diesel costs Rs 323.00 per litre today.",
+                {"content": "High speed diesel costs Rs 319.00 per litre today.",
                  "title": "t", "url": "https://x", "published_date": d(1)}],
             "sources": [{"title": "Tavily", "url": "https://x",
                          "published": d(1), "publisher": "Tavily"}],
-            "evidence": "Diesel price in Pakistan is Rs 323 per litre.",
+            "evidence": "Diesel price in Pakistan is Rs 319 per litre.",
         })]
 
     prices_mod.cache.RESEARCH_CACHE.clear()
@@ -2040,8 +2045,8 @@ def test_deploy_c_evidence_window_contains_late_value():
 def test_deploy_c_late_value_passes_gate(monkeypatch):
     """End to end for the live diesel dead-end: the Tavily answer
     recounts the revision history first (old Rs 328/332 early) and
-    states the current Rs 323 late (past 400 chars). research_price
-    must return Rs 323 AND its evidence must contain 323, so the
+    states the current Rs 319 late (past 400 chars). research_price
+    must return Rs 319 AND its evidence must contain 319, so the
     quality gate's claim-in-evidence check passes instead of
     dead-ending with failed:no_contradiction."""
     from datetime import timedelta as _td
@@ -2054,18 +2059,18 @@ def test_deploy_c_late_value_passes_gate(monkeypatch):
                 "to Rs 328 per litre. The Oil and Gas Regulatory Authority "
                 "announced another revision on Monday. ")
     answer = (preamble * 2 +
-              "The latest revision, effective December 15, sets diesel "
-              "at Rs 323 per litre for today.")
+              "The latest revision, effective December 16, sets diesel "
+              "at Rs 319 per litre for today.")
 
     def fake_collect(query, client=None, deadline=None, parallel=None):
         return [(0, "tavily", {
             "origin": "tavily",
             "answer": answer,
             "results": [
-                {"content": "Diesel will retail at Rs323.00 per litre on "
-                            "Dec 15, down from Rs328.",
+                {"content": "Diesel will retail at Rs319.00 per litre on "
+                            "Dec 16, down from Rs323.",
                  "title": "t", "url": "https://x", "published_date": d(1)},
-                {"content": "High speed diesel costs Rs 323.00 per litre "
+                {"content": "High speed diesel costs Rs 319.00 per litre "
                             "today.",
                  "title": "t2", "url": "https://y", "published_date": d(0)}],
             "sources": [{"title": "Tavily", "url": "https://x",
@@ -2077,8 +2082,8 @@ def test_deploy_c_late_value_passes_gate(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake_collect)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
-    assert "323" in (found.get("evidence") or ""), found
+    assert found["value"] == "Rs 319", found
+    assert "319" in (found.get("evidence") or ""), found
     rendered = prices_mod.render_price(found, "ur-Latn")
     assert check_no_contradiction(rendered, found.get("evidence", ""),
                                   "research_price", found["value"])
@@ -2145,17 +2150,17 @@ def test_deploy_c_ldo_does_not_win_diesel(monkeypatch):
     """REGRESSION (live 2026-12-15 ~00:43 PKT): every diesel probe
     returned Light Diesel Oil's Rs 159.76 — "light speed diesel"
     contains the bare word "diesel", so the LDO price won the
-    proximity bonus and outvoted HSD Rs 323 on volume. Another
+    proximity bonus and outvoted HSD Rs 319 on volume. Another
     fuel's price is now excluded entirely, so even a mix where
-    LDO appears in MORE snippets than HSD returns Rs 323."""
+    LDO appears in MORE snippets than HSD returns Rs 319."""
     fake = _deploy_c_collect(
         "Diesel price in Pakistan today: Light Speed Diesel Rs. 159.76 "
-        "per litre. High Speed Diesel Rs. 323.00 per litre.",
+        "per litre. High Speed Diesel Rs. 319.00 per litre.",
         [
             ("Light Speed Diesel Rs. 159.76 per litre. High Speed Diesel "
-             "Rs. 323.00 per litre. Prices effective from March 2026.",
+             "Rs. 319.00 per litre. Prices effective from March 2026.",
              "2026-12-14"),
-            ("Fuel prices today: Petrol Rs 311, High Speed Diesel Rs 323, "
+            ("Fuel prices today: Petrol Rs 311, High Speed Diesel Rs 319, "
              "Light Diesel Oil Rs 159.76, Kerosene Rs 241.41 per litre.",
              "2026-12-14"),
             ("Light diesel oil price Rs 159.76 per litre in Pakistan.",
@@ -2165,7 +2170,7 @@ def test_deploy_c_ldo_does_not_win_diesel(monkeypatch):
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_deploy_c_ldo_nearest_word_is_ldo():
@@ -2217,20 +2222,20 @@ def test_deploy_c_answer_date_label_does_not_poison_band(monkeypatch):
     was then dropped as unverified, so _pick returned None.
     The newest label now comes from snippets only, so the
     answer's label cannot poison the band: this mix must return
-    Rs 323, never None."""
+    Rs 319, never None."""
     from datetime import timedelta as _td
     today = prices_mod._today_pkt()
     d = lambda n: (today - _td(days=n)).strftime("%Y-%m-%d")
     dstr = lambda n: (today - _td(days=n)).strftime("%d %B")
     fake = _deploy_c_collect(
         f"Diesel price in Pakistan is Rs 335.86 per litre as of {dstr(0)}.",
-        [(f"Daily revisions: {dstr(1)} diesel Rs323 per litre; "
+        [(f"Daily revisions: {dstr(1)} diesel Rs319 per litre; "
           f"{dstr(5)} petrol Rs311 diesel Rs328 per litre.", d(1))])
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_debug_search_endpoint_removed():
@@ -2287,14 +2292,14 @@ def test_deploy_c_content_date_drops_old_undated_result(monkeypatch):
         "Diesel price in Pakistan is Rs 360 per litre.",
         [("High Speed Diesel is Rs. 360.00/Ltr as of 13 November 2026, "
           "the official rate effective from 13 November 2026.", None),
-         ("Following the revision, diesel will now cost Rs323 per litre, "
+         ("Following the revision, diesel will now cost Rs319 per litre, "
           "down from Rs328, while petrol will be sold at Rs311 per litre.",
           d(0))])
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_deploy_c_difference_amount_excluded():
@@ -2386,8 +2391,8 @@ def test_deploy_c_news_hit_sources_dec15_diesel(monkeypatch):
         "The government reduced diesel by Rs 5 per litre.",
         [("The government has reduced the price of petrol by Rs 2 and "
           "diesel by Rs 5 per litre, effective December 15. Petrol will "
-          "cost Rs 311 per litre and diesel Rs 323 per litre.", today),
-         ("Petrol down to Rs 311, diesel to Rs 323 for 15 December.",
+          "cost Rs 311 per litre and diesel Rs 319 per litre.", today),
+         ("Petrol down to Rs 311, diesel to Rs 319 for 15 December.",
           today)])
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
@@ -2395,7 +2400,7 @@ def test_deploy_c_news_hit_sources_dec15_diesel(monkeypatch):
                         lambda q, client=None: news)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_deploy_c_news_hit_sources_dec15_petrol(monkeypatch):
@@ -2449,16 +2454,16 @@ def test_deploy_c_no_news_hit_still_works(monkeypatch):
     from datetime import date as _date
     today = _date.today().strftime("%Y-%m-%d")
     fake = _deploy_c_collect(
-        "Diesel price in Pakistan is Rs 323 per litre.",
-        [("Diesel price in Pakistan is Rs 323 per litre.", today),
-         ("OGRA: diesel Rs 323 per litre.", today)])
+        "Diesel price in Pakistan is Rs 319 per litre.",
+        [("Diesel price in Pakistan is Rs 319 per litre.", today),
+         ("OGRA: diesel Rs 319 per litre.", today)])
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
     monkeypatch.setattr(prices_mod.search, "tavily_search_news",
                         lambda q, client=None: None)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_deploy_c_tavily_news_topic_payload(monkeypatch):
@@ -2521,7 +2526,7 @@ def test_debug_news_endpoint_removed():
 # with the general mix's live market pages.
 # ---------------------------------------------------------------------------
 _REVISION_SNIPPET = ("Following the revision, diesel will now cost "
-                     "Rs323 per litre, down from Rs328, while petrol "
+                     "Rs319 per litre, down from Rs323, while petrol "
                      "will be sold at Rs311 per litre, according to a "
                      "notification issued")
 
@@ -2565,7 +2570,7 @@ def test_deploy_c_fuel_news_first_beats_general_diesel(monkeypatch):
          ("High-speed diesel costs Rs 332 per litre.", today),
          ("OGRA: diesel Rs 332 per litre.", today)])
     news = _deploy_c_news_hit(
-        "Diesel is now Rs 323 per litre.",
+        "Diesel is now Rs 319 per litre.",
         [(_REVISION_SNIPPET, today)])
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
@@ -2573,7 +2578,7 @@ def test_deploy_c_fuel_news_first_beats_general_diesel(monkeypatch):
                         lambda q, client=None: news)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_deploy_c_fuel_news_first_beats_general_petrol(monkeypatch):
@@ -2607,11 +2612,11 @@ def test_deploy_c_fuel_news_stale_falls_back_to_general(monkeypatch):
     from datetime import date as _date
     today = _date.today().strftime("%Y-%m-%d")
     fake = _deploy_c_collect(
-        "Diesel price in Pakistan is Rs 323 per litre.",
-        [("Diesel price in Pakistan is Rs 323 per litre.", today),
-         ("OGRA: diesel Rs 323 per litre.", today)])
+        "Diesel price in Pakistan is Rs 319 per litre.",
+        [("Diesel price in Pakistan is Rs 319 per litre.", today),
+         ("OGRA: diesel Rs 319 per litre.", today)])
     news = _deploy_c_news_hit(
-        "Diesel is now Rs 323 per litre.",
+        "Diesel is now Rs 319 per litre.",
         [(_REVISION_SNIPPET, "2026-12-11")])
     prices_mod.cache.RESEARCH_CACHE.clear()
     monkeypatch.setattr(prices_mod.search, "collect_sources", fake)
@@ -2619,7 +2624,7 @@ def test_deploy_c_fuel_news_stale_falls_back_to_general(monkeypatch):
                         lambda q, client=None: news)
     found = prices_mod.research_price("diesel", "diesel price Pakistan today")
     assert found is not None, found
-    assert found["value"] == "Rs 323", found
+    assert found["value"] == "Rs 319", found
 
 
 def test_deploy_c_news_hit_not_called_for_metals(monkeypatch):

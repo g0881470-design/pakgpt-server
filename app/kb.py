@@ -199,6 +199,32 @@ def add_learned_entry(entry: dict) -> bool:
     return True
 
 
+def remove_learned_entry(trigger: str) -> bool:
+    """Remove a LEARNED entry (only one the auto-learner promoted)
+    from the live in-memory KB, by trigger (case/space-insensitive).
+
+    POISONED FIRST LEARN (owner order 2026-12-16 ~10:59 PKT):
+    the worker learned a verbatim YouTube dump for "how were you
+    made, which tool was used" — this removes it so the re-ask
+    falls back to the identity table. Only entries carrying
+    learned_at/learned_from are removed — a base KB entry with the
+    same trigger is never touched. The durable copies are removed
+    by learn.remove_learned() (Firestore `kb` + the queue); the
+    in-memory removal takes effect at once, no restart. Returns
+    True when at least one learned entry was removed."""
+    global _KB
+    load_kb()
+    key = " ".join((trigger or "").strip().lower().split())
+    if not key:
+        return False
+    before = len(_KB)
+    _KB[:] = [e for e in _KB
+              if not (e.get("learned_at") or e.get("learned_from"))
+              or " ".join((e.get("trigger") or "")
+                          .strip().lower().split()) != key]
+    return len(_KB) != before
+
+
 def reload_kb() -> None:
     """Drop the in-memory KB cache so the next load_kb() re-reads
     the bundled KB + server additions + Firestore `kb`. Used by
@@ -211,7 +237,22 @@ def reload_kb() -> None:
 
 def _tokens(text: str) -> set:
     words = re.findall(r"[a-z0-9]+", text.lower())
-    return {w for w in words if w not in _STOPWORDS and len(w) > 1}
+    toks = {w for w in words if w not in _STOPWORDS and len(w) > 1}
+    # Rename (owner order 2026-12-16 ~12:27 PKT): the app is now
+    # Pak Nexus (model Pak Nexus-1). The old name "pakgpt" and the
+    # new name "pak nexus" are ONE canonical token, so every KB
+    # trigger written for the old name still matches a question
+    # asked with the new name, and vice versa. Without this, "who
+    # created pak nexus" would miss the "who created pakgpt"
+    # trigger (whole-trigger overlap) and the identity entries
+    # would go silent. A lone "nexus" (a Nexus phone) is NOT
+    # canonicalised — only the "pak"+"nexus" pair.
+    if "pakgpt" in toks or ("pak" in toks and "nexus" in toks):
+        toks.discard("pakgpt")
+        toks.discard("pak")
+        toks.discard("nexus")
+        toks.add("paknexus")
+    return toks
 
 
 def load_kb() -> list:

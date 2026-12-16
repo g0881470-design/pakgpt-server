@@ -42,7 +42,7 @@ def test_roman_sindhi_detection():
 
 def test_sindhi_name_identity():
     assert identity_detect("توهان جو نالو چا آهي؟") == "name"
-    assert "PakGPT" in identity_answer("name", "sd")
+    assert "Pak Nexus AI" in identity_answer("name", "sd")
 
 
 def test_sindhi_templates():

@@ -1,5 +1,5 @@
 """Coding feature (owner order, 15 Dec 2026 ~21:48 PKT):
-"PakGPT ke andar coding bhi feature add hai ke woh hamare liye
+"Pak Nexus AI ke andar coding bhi feature add hai ke woh hamare liye
 coding kare?" — write code, explain code, fix code.
 
 Gate: the exact probes below must return real code / a real
@@ -356,7 +356,7 @@ def test_not_coding_joke_explain():
 
 def test_regression_identity():
     ans = _run("Tumhara naam kya hai?")
-    assert "PakGPT" in ans
+    assert "Pak Nexus AI" in ans
 
 
 def test_regression_petrol():

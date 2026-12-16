@@ -23,3 +23,13 @@ numpy==1.26.4
 # Local S1 runs use the bundled KB and do not need it.
 firebase-admin==6.5.0
 pytest==8.3.4
+# Password auth (owner order 2026-12-16 ~12:49 PKT, login spec
+# update #2): bcrypt hashes passwords server-side — never
+# plaintext, never in logs. Without it the password endpoints
+# answer 503 password_unavailable.
+bcrypt==5.1.0
+# Google Sign-Up (owner order 2026-12-16 ~12:35 PKT): app/google_auth.py
+# verifies Google ID tokens with google-auth. It was installed in the
+# dev venv but MISSING from this file — Railway would not install it
+# and the Google endpoint would fail. Pinned now.
+google-auth==2.63.5

@@ -55,10 +55,80 @@ _EXPLICIT_MARKERS = (
 # diagram" with no topic) is not researchable — it is a request for
 # an artifact, not a fact.
 _CAPABILITY_VERBS = {"create", "creates", "created", "make", "makes",
-                     "build", "generate", "draw", "design"}
+                     "build", "generate", "draw", "design",
+                     # 2026-12-16 (live "video edit" dump): "edit"
+                     # is a capability verb too.
+                     "edit", "edited", "editing"}
 _GENERIC_NOUNS = {"diagram", "image", "picture", "photo", "code",
                   "song", "video", "poem", "story", "chart",
                   "flowchart", "app", "website"}
+
+
+# ---------------------------------------------------------------------------
+# Backstops (2026-12-16, live "video edit" + "BAK tonneau" dumps):
+# the intent engine missed both messages, so the gate itself must
+# recognise them. TRY-THEN-SORRY (owner order ~10:51 PKT) still
+# holds: these deny research because there is NOTHING factual to
+# try for — a capability gap is answered from capability knowledge
+# and a chat-about-the-assistant from the conversational reply.
+# A genuine factual question the KB missed is still researched.
+# ---------------------------------------------------------------------------
+
+# A capability ask: a second-person opener + an artifact word + an
+# action word. "kia aap ... video edit krky do", "tum video edit
+# kar sakte ho", "can you make a video for me". A bare definition
+# ("video editing kya hai?") has no opener, so it still researches.
+_CAPABILITY_ASK_RE = re.compile(
+    r"\b(kia|kya)\s+(aap|tum)\b|\b(aap|tum)\b.{0,30}\b(kar|kr)\s+"
+    r"(sakte|sakta|sakti|sakty)\b|\b(can|could|will|would)\s+you\b",
+    re.IGNORECASE)
+_CAPABILITY_ARTIFACTS = {
+    "video", "image", "picture", "photo", "tasveer", "tasweer",
+    "diagram", "flowchart", "code", "program", "song", "gaana",
+    "gana", "geet", "music", "poem", "story", "shayari", "ghazal",
+    "nazm", "sher", "kahani", "app", "website", "clip", "film",
+    "movie",
+}
+_CAPABILITY_ACTIONS = {
+    "edit", "edited", "editing", "banao", "bnao", "banana",
+    "banayen", "banayein", "bana", "create", "make", "build",
+    "generate", "draw", "design", "likh", "likho", "kar", "krky",
+    "karky", "karke", "do",
+}
+
+
+def is_capability_ask(text: str) -> bool:
+    """True when the message asks PakGPT to DO something (make /
+    edit / build an artifact) — a capability question, never a
+    research subject. Tolerant of the "kia" spelling."""
+    if not text:
+        return False
+    low = (text or "").lower()
+    if not _CAPABILITY_ASK_RE.search(low):
+        return False
+    words = set(re.findall(r"[a-z0-9]+", low))
+    return bool(words & _CAPABILITY_ARTIFACTS) and bool(
+        words & _CAPABILITY_ACTIONS)
+
+
+# Chat ABOUT the assistant's own speech — "Kia bak rhy Hain aap"
+# (what nonsense are you talking?), "kya bakwas kar rahe ho".
+# There is no factual subject here: "bak" is the Roman Urdu verb
+# for talking nonsense, not a search term. Researching it dumped
+# BAK tonneau covers on the user (live 2026-12-16 ~10:46 PKT).
+_ASSISTANT_CHAT_RE = re.compile(
+    r"\b(kia|kya)\s+(bak|bakwas|bol|keh|keht|bolt|bolty)\b"
+    r"|\b(bak|bakwas)\s+(rhy|rahe|raha|rehe|kar|kya)\b"
+    r"|\b(bak|bakwas)\s+(rhy|rahe|raha)\s+(hain|hai|ho)\b",
+    re.IGNORECASE)
+
+
+def is_assistant_chat(text: str) -> bool:
+    """True when the message is a challenge / complaint about what
+    PakGPT itself is saying — conversational, never researchable."""
+    if not text:
+        return False
+    return bool(_ASSISTANT_CHAT_RE.search(text or ""))
 
 
 @dataclass
@@ -153,11 +223,24 @@ def is_identity_question(text: str) -> bool:
     identity table (app/identity.py, "self") is the only source —
     research found a SoundCloud artist named "Kon Ho" for
     "Kon ho aap" and pasted it with a source line.
+
+    POISONED FIRST LEARN (owner order 2026-12-16 ~10:59 PKT):
+    is_self_question alone is NOT enough — "Aapko bnaya kaisy
+    gaya hy ... konsa tool use Kiya gya tha" (how were you made,
+    which tool was used) is a maker/mission question, not a
+    "who are you" question, so it was researched and the worker
+    learned a YouTube dump. ANY identity topic detect() returns
+    (self, maker, mission, company, from, online) is identity —
+    the identity table answers it, never research, never the
+    learner. detect() always requires a self-reference, so a
+    question about anyone/anything else still reaches research.
     """
     if not text:
         return False
     from . import identity as _identity
-    return _identity.is_self_question(text)
+    if _identity.is_self_question(text):
+        return True
+    return _identity.detect(text) is not None
 
 
 def _is_acknowledgement_only(message: str) -> bool:
@@ -205,6 +288,18 @@ def decide_research(*, intent: str, category: str, message: str,
     # verified learning.
     if is_identity_question(message) or is_identity_question(effective):
         return ResearchDecision(False, "denied_identity_kb_only",
+                                intent=intent)
+    # 2026-12-16 backstops (live "video edit" + "BAK tonneau"
+    # dumps): a capability ask ("kia aap video edit krky do") and
+    # chat about the assistant's own speech ("Kia bak rhy Hain
+    # aap") must never be researched, even when the intent engine
+    # missed them and the router scored "question". Checked on
+    # BOTH the original and the resolved message.
+    if (is_capability_ask(message) or is_capability_ask(effective)):
+        return ResearchDecision(False, "denied_capability_ask",
+                                intent=intent)
+    if (is_assistant_chat(message) or is_assistant_chat(effective)):
+        return ResearchDecision(False, "denied_assistant_chat",
                                 intent=intent)
     # Check 1 — explicit request for research / current information.
     low = (message or "").lower()

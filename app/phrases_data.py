@@ -109,23 +109,23 @@ PHRASES = {
         "skr-Latn": 'Mein Pakistan ton haan — The Unknown Interactive ne mainu banaya hai.',
     },
     "GREET": {
-        "pa": 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਠੀਕ ਹਾਂ, ਤੁਸੀਂ ਕਿੱਦਾਂ ਹੋ? ਮੈਂ PakGPT ਹਾਂ — ਤੁਹਾਡੀ ਕੀ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ?',
-        "pa-Latn": 'Sat Sri Akal! Main theek haan, tusi kiddan ho? Main PakGPT haan — tuhadi ki madad kar sakda haan?',
+        "pa": 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਠੀਕ ਹਾਂ, ਤੁਸੀਂ ਕਿੱਦਾਂ ਹੋ? ਮੈਂ Pak Nexus AI ਹਾਂ — ਤੁਹਾਡੀ ਕੀ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ?',
+        "pa-Latn": 'Sat Sri Akal! Main theek haan, tusi kiddan ho? Main Pak Nexus AI haan — tuhadi ki madad kar sakda haan?',
         # "pa-shah" — Punjabi in SHAHMUKHI (Arabic script). The "pa"
         # variant is Gurmukhi; a Shahmukhi input must get a Shahmukhi
         # reply, never Gurmukhi (Round 5 real-conv C7T1). A data key,
         # not a language code — see phrases.greet(). No Latin
-        # letters: a script reply with "PakGPT" fails the purity
+        # letters: a script reply with "Pak Nexus AI" fails the purity
         # check, so the self-introduction is dropped here.
         "pa-shah": 'اسلام علیکم! میں ٹھیک ہاں، تسی کیویں ہو؟ دسو، میں تہاڈی کی مدد کر سکدا ہاں؟',
-        "sd": 'السلام عليڪم! مان ٺيڪ آهيان، توهان ڪيئن آهيو؟ مان PakGPT آهيان — توهانجي ڪهڙي مدد ڪريان؟',
-        "sd-Latn": 'Assalam-o-Alaikum! Maa theek aahiyan, tawahin kiyen aahiyo? Maa PakGPT aahiyan — tawhanji kehdi madad kayan?',
-        "ps": 'السلام علیکم! زه ښه یم، ته څنګه یې؟ زه PakGPT یم — ستا څه مدد کولی شم؟',
-        "ps-Latn": 'Assalam-o-Alaikum! Za kha yam, ta sanga ye? Za PakGPT yam — sta sa madad kawaly sham?',
-        "bal": 'السلام علیکم! من وش حال ہاں، ترا چونے؟ من PakGPT ہاں — ترا چی مدد بکن؟',
-        "bal-Latn": 'Assalam-o-Alaikum! Man wash haal haan, tara chone? Man PakGPT haan — tara chi madad bekan?',
-        "skr": 'السلام علیکم! میں ٹھیک ہاں، تساں کیویں ہو؟ میں PakGPT ہاں — تہاڈی کی مدد کر سکدا ہاں؟',
-        "skr-Latn": 'Assalam-o-Alaikum! Mein theek haan, tusan kivein ho? Mein PakGPT haan — tuhadi ki madad kar sakda haan?',
+        "sd": 'السلام عليڪم! مان ٺيڪ آهيان، توهان ڪيئن آهيو؟ مان Pak Nexus AI آهيان — توهانجي ڪهڙي مدد ڪريان؟',
+        "sd-Latn": 'Assalam-o-Alaikum! Maa theek aahiyan, tawahin kiyen aahiyo? Maa Pak Nexus AI aahiyan — tawhanji kehdi madad kayan?',
+        "ps": 'السلام علیکم! زه ښه یم، ته څنګه یې؟ زه Pak Nexus AI یم — ستا څه مدد کولی شم؟',
+        "ps-Latn": 'Assalam-o-Alaikum! Za kha yam, ta sanga ye? Za Pak Nexus AI yam — sta sa madad kawaly sham?',
+        "bal": 'السلام علیکم! من وش حال ہاں، ترا چونے؟ من Pak Nexus AI ہاں — ترا چی مدد بکن؟',
+        "bal-Latn": 'Assalam-o-Alaikum! Man wash haal haan, tara chone? Man Pak Nexus AI haan — tara chi madad bekan?',
+        "skr": 'السلام علیکم! میں ٹھیک ہاں، تساں کیویں ہو؟ میں Pak Nexus AI ہاں — تہاڈی کی مدد کر سکدا ہاں؟',
+        "skr-Latn": 'Assalam-o-Alaikum! Mein theek haan, tusan kivein ho? Mein Pak Nexus AI haan — tuhadi ki madad kar sakda haan?',
     },
     "HOW_ARE_YOU": {
         "pa": 'ਮੈਂ ਬਿਲਕੁਲ ਠੀਕ ਹਾਂ, ਸ਼ੁਕਰੀਆ! ਤੁਸੀਂ ਕਿੱਦਾਂ ਹੋ? ਅੱਜ ਕੀ ਕਰਨਾ ਹੈ?',
@@ -140,16 +140,16 @@ PHRASES = {
         "skr-Latn": 'Mein bilkul theek haan, shukriya! Tusan kivein ho? Ajj ki karna hai?',
     },
     "IDENTITY": {
-        "pa": 'ਮੈਂ PakGPT ਹਾਂ — The Unknown Interactive ਦੀ ਬਣਾਈ ਹੋਈ AI ਹਾਂ। ਮੇਰੇ CEO Muzamil Hussain Gupchani ਨੇ।',
-        "pa-Latn": 'Main PakGPT haan — The Unknown Interactive di banayi hui AI haan. Mere CEO Muzamil Hussain Gupchani ne.',
-        "sd": 'مان PakGPT آهيان — The Unknown Interactive جي ٺاهيل AI آهيان. منهنجو CEO Muzamil Hussain Gupchani آهي.',
-        "sd-Latn": 'Maa PakGPT aahiyan — The Unknown Interactive ji banayal AI aahiyan. Munhinjo CEO Muzamil Hussain Gupchani aahe.',
-        "ps": 'زه PakGPT یم — د The Unknown Interactive جوړه کړې AI یم. زما CEO Muzamil Hussain Gupchani دی.',
-        "ps-Latn": 'Za PakGPT yam — da The Unknown Interactive jorh karhi AI yam. Zama CEO Muzamil Hussain Gupchani dai.',
-        "bal": 'من PakGPT ہاں — The Unknown Interactive اے بنائے AI ہاں. منی CEO Muzamil Hussain Gupchani انت.',
-        "bal-Latn": 'Man PakGPT haan — The Unknown Interactive e banaye AI haan. Mani CEO Muzamil Hussain Gupchani ent.',
-        "skr": 'میں PakGPT ہاں — The Unknown Interactive دی بنائی ہوئی AI ہاں۔ میرا CEO Muzamil Hussain Gupchani ہے۔',
-        "skr-Latn": 'Mein PakGPT haan — The Unknown Interactive di banayi hoyi AI haan. Mere CEO Muzamil Hussain Gupchani ne.',
+        "pa": 'ਮੈਂ Pak Nexus AI ਹਾਂ — The Unknown Interactive ਦੀ ਬਣਾਈ ਹੋਈ AI ਹਾਂ। ਮੇਰੇ CEO Muzamil Hussain Gupchani ਨੇ।',
+        "pa-Latn": 'Main Pak Nexus AI haan — The Unknown Interactive di banayi hui AI haan. Mere CEO Muzamil Hussain Gupchani ne.',
+        "sd": 'مان Pak Nexus AI آهيان — The Unknown Interactive جي ٺاهيل AI آهيان. منهنجو CEO Muzamil Hussain Gupchani آهي.',
+        "sd-Latn": 'Maa Pak Nexus AI aahiyan — The Unknown Interactive ji banayal AI aahiyan. Munhinjo CEO Muzamil Hussain Gupchani aahe.',
+        "ps": 'زه Pak Nexus AI یم — د The Unknown Interactive جوړه کړې AI یم. زما CEO Muzamil Hussain Gupchani دی.',
+        "ps-Latn": 'Za Pak Nexus AI yam — da The Unknown Interactive jorh karhi AI yam. Zama CEO Muzamil Hussain Gupchani dai.',
+        "bal": 'من Pak Nexus AI ہاں — The Unknown Interactive اے بنائے AI ہاں. منی CEO Muzamil Hussain Gupchani انت.',
+        "bal-Latn": 'Man Pak Nexus AI haan — The Unknown Interactive e banaye AI haan. Mani CEO Muzamil Hussain Gupchani ent.',
+        "skr": 'میں Pak Nexus AI ہاں — The Unknown Interactive دی بنائی ہوئی AI ہاں۔ میرا CEO Muzamil Hussain Gupchani ہے۔',
+        "skr-Latn": 'Mein Pak Nexus AI haan — The Unknown Interactive di banayi hoyi AI haan. Mere CEO Muzamil Hussain Gupchani ne.',
     },
     "JOKE": {
         "pa": "ਇੱਕ ਬੰਦਾ ਡਾਕਟਰ ਕੋਲ ਗਿਆ ਤੇ ਕਿਹਾ — 'ਡਾਕਟਰ ਸਾਹਿਬ, ਮੈਨੂੰ ਭੁੱਲਣ ਦੀ ਬਿਮਾਰੀ ਹੈ।' ਡਾਕਟਰ ਨੇ ਕਿਹਾ — 'ਕਦੋਂ ਤੋਂ?' ਬੰਦਾ ਨੇ ਕਿਹਾ — 'ਕੀ ਕਦੋਂ ਤੋਂ?'",

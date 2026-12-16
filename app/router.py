@@ -735,6 +735,12 @@ _COMPLAINT = [
     "jawab kyun nahi diya", "jawab nahi diya", "jawab kyun nahi",
     "jawab kyun nahi de rahe", "abhi tak jawab", "jawab kyun nahi aaya",
     "jawab nahi aaya",
+    # 2026-12-16 (live "BAK tonneau" dump): "Kia bak rhy Hain aap"
+    # (what nonsense are you talking?) is a complaint about what
+    # PakGPT itself is saying — a warm apology in the user's
+    # language, never a research dump about "BAK".
+    "kia bak", "kya bak", "bak rhy", "bak rahe", "bak raha",
+    "bak rhe", "bakwas kar", "bakwas kr",
 ]
 
 # Source question — "Is khabar ka source kya hai" (Round 4 D-08).

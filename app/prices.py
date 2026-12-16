@@ -76,11 +76,12 @@ def table_version():
 
 
 # Alias -> table key (the table keys are canonical: petrol, diesel,
-# gold, silver; COMMODITIES has the same names as aliases).
+# gold, silver, dollar; COMMODITIES has the same names as aliases).
 _CANON_TABLE_KEY = {
     "gold": "gold", "sona": "gold", "sone": "gold",
     "silver": "silver", "chandi": "silver",
     "petrol": "petrol", "diesel": "diesel",
+    "dollar": "dollar", "usd": "dollar",
 }
 
 
@@ -100,10 +101,24 @@ def metal_row(commodity):
     return row if isinstance(row, dict) else None
 
 
+def currency_row(commodity):
+    """The table's currency row for a commodity, or None.
+    Deploy G (2026-12-16): a dollar answer ALWAYS carries BOTH the
+    interbank rate and the open-market buying/selling rates with
+    the effective date + authority — one bare number is a bug (a
+    single research source served Rs 275.82 with no market named,
+    ~40 paisa below the SBP interbank close)."""
+    table = load_price_table()
+    key = _CANON_TABLE_KEY.get(commodity or "")
+    row = (table.get("currencies") or {}).get(key or "") if key else None
+    return row if isinstance(row, dict) else None
+
+
 def known_wrong_values(commodity):
     """Values the table says must NEVER be served as today's price
     for this commodity (stale rates, hallucinations)."""
-    row = fuel_row(commodity) or metal_row(commodity)
+    row = (fuel_row(commodity) or metal_row(commodity)
+           or currency_row(commodity))
     if not row:
         return []
     return list(row.get("known_wrong_values_never_serve") or [])
@@ -1758,7 +1773,18 @@ def _resolve_fuel(commodity, subject, lang, deadline=None):
             }
             return {"found": found, "text": None, "table_stale": True,
                     "table_version": table_version(), "source": "live"}
-    if _fuel_row_current(row):
+    # Deploy G LIVE-DATA FRESHNESS (owner order 2026-12-16 ~09:50):
+    # no fresh news confirmed the table and no live value was
+    # found — the table serves as TODAY's price ONLY when its
+    # effective date IS today. OGRA revises daily, so a row dated
+    # before today is NOT today's price: the answer is the DATED
+    # fallback (last verified rate + its date), never yesterday's
+    # number presented as today's. The 15-day window
+    # (_fuel_row_current) is only the outer bound for the dated
+    # fallback in the research-off branch, not a licence to serve
+    # a stale row as current.
+    eff = (row.get("effective_date") or "")[:10]
+    if eff == _today_pkt().isoformat():
         return {"found": _table_found(commodity, row), "text": None,
                 "table_stale": False, "table_version": table_version(),
                 "source": "table"}
@@ -1816,6 +1842,102 @@ def _resolve_metal(commodity, subject, lang, deadline=None):
         return {"found": found, "text": None, "table_stale": False,
                 "table_version": table_version(), "source": "live"}
     return {"found": None, "text": metal_dated_fallback(commodity, lang),
+            "table_stale": True, "table_version": table_version(),
+            "source": "dated"}
+
+
+def _currency_table_found(commodity, row):
+    """A found-dict for a table currency row: the interbank rate is
+    the headline value; the open-market buying/selling rates ride
+    alongside so the render carries BOTH markets. The evidence
+    carries all three numbers + the table version, so the quality
+    gate's claim-in-evidence check passes and the trace records
+    which table version answered."""
+    inter = row["interbank_pkr"]
+    buy = row["open_market_buying_pkr"]
+    sell = row["open_market_selling_pkr"]
+    eff = row.get("effective_date", "")
+    auth = row.get("authority", "SBP + open market")
+    return {
+        "commodity": commodity,
+        "value": f"Rs {inter:g}",
+        "unit": "per US dollar",
+        "date": _fmt_date_long(eff),
+        "authority": auth,
+        "interbank": f"Rs {inter:g}",
+        "open_buying": f"Rs {buy:g}",
+        "open_selling": f"Rs {sell:g}",
+        "sources": [{"title": auth, "publisher": auth,
+                     "published": eff}],
+        "evidence": (f"Price table {table_version()}: dollar "
+                     f"interbank Rs {inter:g}, open market buying "
+                     f"Rs {buy:g} / selling Rs {sell:g}, effective "
+                     f"{_fmt_date_long(eff)}"),
+        "table_version": table_version(),
+        "table_confirmed": True,
+    }
+
+
+def _currency_row_current(row):
+    """A currency row is current only on its as-of day (FX moves
+    intraday; the interbank figure is the latest SBP close). On a
+    later day the dated fallback answers instead, never the old
+    numbers as today's price."""
+    try:
+        as_of = date.fromisoformat((row.get("as_of", "") or "")[:10])
+    except ValueError:
+        return False
+    return as_of == _today_pkt()
+
+
+def currency_dated_fallback(commodity, lang):
+    """The dated fallback for an expired currency row: the last
+    verified interbank + open-market rates WITH their date, never
+    the old numbers as current."""
+    row = currency_row(commodity)
+    if row is None:
+        return no_price_text(lang, commodity)
+    inter = row["interbank_pkr"]
+    buy = row["open_market_buying_pkr"]
+    sell = row["open_market_selling_pkr"]
+    eff = _fmt_date_long(row.get("effective_date", ""))
+    _subject, name_ur, name_script = COMMODITIES[commodity]
+    if lang == "ur":
+        return (f"آج {name_script} کا لائیو ریٹ ابھی نہیں مل سکا — آخری "
+                f"تصدیق شدہ انٹربینک ریٹ Rs {inter:g} تھا اور اوپن مارکیٹ "
+                f"میں خرید Rs {buy:g} / فروخت Rs {sell:g} تھی "
+                f"({eff}, SBP + open market)۔")
+    if lang == "en":
+        return (f"I could not get a live {_en_name(commodity)} quote right now — the "
+                f"last verified interbank rate was Rs {inter:g} and the "
+                f"open market was buying Rs {buy:g} / selling "
+                f"Rs {sell:g} ({eff}, SBP + open market).")
+    return (f"Aaj {name_ur} ka live rate abhi nahi mil saka — aakhri "
+            f"tasdeeq-shuda interbank rate Rs {inter:g} tha aur open "
+            f"market mein buying Rs {buy:g} / selling Rs {sell:g} thi "
+            f"({eff}, SBP + open market).")
+
+
+def _resolve_currency(commodity, subject, lang, deadline=None):
+    """Currencies: table-first, like fuels/metals. The table is
+    parent-verified (SBP close + open-market quotes); live research
+    NEVER overrides it with a stray number — that is exactly how a
+    single source served Rs 275.82 with no market named
+    (2026-12-16). A newer close arrives via the next table version.
+    While the row is current it serves; on a later day the dated
+    fallback answers instead."""
+    row = currency_row(commodity)
+    if row is None:
+        found = (research_price(commodity, subject, deadline=deadline)
+                 if config.RESEARCH_ENABLED else None)
+        return {"found": found, "text": None, "table_stale": False,
+                "table_version": table_version(), "source": "live"}
+    if _currency_row_current(row):
+        return {"found": _currency_table_found(commodity, row),
+                "text": None, "table_stale": False,
+                "table_version": table_version(), "source": "table"}
+    return {"found": None,
+            "text": currency_dated_fallback(commodity, lang),
             "table_stale": True, "table_version": table_version(),
             "source": "dated"}
 
@@ -2056,11 +2178,14 @@ def resolve_price(commodity, subject, message, lang, deadline=None):
         if text is not None:
             return {"found": None, "text": text, "table_stale": False,
                     "table_version": table_version(), "source": "yesterday"}
-    # 3. Table-first for fuels, live+band for metals.
+    # 3. Table-first for fuels, live+band for metals, table-first
+    # for currencies (interbank + open market, both markets named).
     if canon in ("petrol", "diesel"):
         return _resolve_fuel(commodity, subject, lang, deadline)
     if canon in ("gold", "silver"):
         return _resolve_metal(commodity, subject, lang, deadline)
+    if canon in ("dollar",):
+        return _resolve_currency(commodity, subject, lang, deadline)
     # 4. Everything else: the existing live engine — OFF while
     # research is off (owner order 2026-12-15 ~22:14); the caller
     # then serves the honest no-price text, never a guess.
@@ -2068,6 +2193,355 @@ def resolve_price(commodity, subject, message, lang, deadline=None):
              if config.RESEARCH_ENABLED else None)
     return {"found": found, "text": None, "table_stale": False,
             "table_version": table_version(), "source": "live"}
+
+
+# ------------------------------------------------------------------
+# Deploy G ANY-PRICE-LIVE (owner order 2026-12-16 ~09:52):
+# "Jis cheez ka main is se price poochhoon, mujhe LIVE internet
+# se bataye." A price question for something with NO table row —
+# a PSX stock (PRL), a US stock (Netflix/NFLX), an Amazon/Daraz
+# product — is answered LIVE from the internet at answer time,
+# with the as-of date. Never a frozen table (none exists for
+# these), never a guess: no live value -> the honest limitation.
+# Private companies have NO public stock price, so the honest
+# answer is the latest reported valuation + its date, never an
+# invented quote (SpaceX, Twitter/X are private — X since Oct
+# 2022).
+# ------------------------------------------------------------------
+
+# Companies with no public stock: a price question names the
+# company, the answer is its latest reported valuation.
+PRIVATE_COMPANIES = {
+    "spacex": "SpaceX",
+    "starlink": "Starlink (SpaceX)",
+    "twitter": "X (Twitter)",
+    "openai": "OpenAI",
+    "bytedance": "ByteDance",
+    "stripe": "Stripe",
+}
+
+# Well-known US names -> ticker, used ONLY to build the search
+# query ("Netflix NFLX stock price today"), never in the answer.
+US_TICKERS = {
+    "netflix": "NFLX", "apple": "AAPL", "tesla": "TSLA",
+    "amazon": "AMZN", "google": "GOOGL", "alphabet": "GOOGL",
+    "microsoft": "MSFT", "meta": "META", "facebook": "META",
+    "nvidia": "NVDA", "amd": "AMD", "intel": "INTC",
+    "disney": "DIS", "toyota": "TM", "samsung": "005930",
+}
+
+_ANY_PRICE_WORDS = {"price", "prices", "rate", "rates", "qemat",
+                    "qeemat", "kimat", "keemat", "bhaav", "bhav",
+                    "bhao", "value", "cost", "costs", "kitne",
+                    "kitna", "kitni", "qimat"}
+
+# STRONG price words: these alone mark a price ask. "kitne /
+# kitna / kitni" alone do NOT — they also mean "how many" ("Ek
+# saal mein kitne mahine hote hain?", "Mount Everest ki unchai
+# kitni hai?", "Islamabad ki abadi kitni hai?"). A bare kitne
+# only marks a price ask in the "kitne ka" construction ("kapda
+# kitne ka hai" — how much does it cost) or with a stock marker
+# ("Tesla stock kitna hai?"). A bare kitne + any noun used to
+# route every "how many" question to the no-price text (live
+# 2026-12-16: months, height, population and match duration all
+# answered as prices). _ANY_PRICE_WORDS keeps kitne for the
+# strip set; the trigger below is the strict rule.
+_ANY_STRONG_PRICE_WORDS = {"price", "prices", "rate", "rates",
+                           "qemat", "qeemat", "kimat", "keemat",
+                           "bhaav", "bhav", "bhao", "value", "cost",
+                           "costs", "qimat"}
+_ANY_KITNA_KA_RE = re.compile(r"\b(kitne|kitna|kitni)\s+(ka|ki|ke)\b")
+
+# Words stripped when extracting the subject: price words,
+# question words, politeness, marketplaces, stock words.
+_ANY_STRIP = _ANY_PRICE_WORDS | {
+    "kya", "kia", "hai", "hy", "ka", "ki", "ke", "aaj", "today",
+    "live", "batao", "bataein", "bata", "do", "mujhe", "zara",
+    "please", "par", "mein", "main", "se", "kaunsa", "konsa",
+    "kahan", "tak", "gaya", "gayi", "gaye", "hoga", "hogi",
+    "abhi", "current", "latest", "stock", "stocks", "share",
+    "shares", "psx", "nasdaq", "nyse", "amazon", "daraz",
+    "aur", "or", "the", "is", "what", "s", "ki", "company",
+    "bataen", "batayen", "chahiye", "wala", "wali",
+}
+
+# Short tokens that are ordinary words, never a ticker/product.
+_COMMON_SHORT = {"aaj", "kal", "kya", "kia", "hai", "ka", "ki",
+                 "ke", "aur", "par", "mein", "the", "is", "to",
+                 "of", "in", "on", "at", "by", "for", "bhi",
+                 "yeh", "ye", "wo", "woh", "kab", "kahan", "tak",
+                 "gaya", "live", "rate", "batao", "sona", "sone",
+                 "chandi", "cheeni", "aata", "gandum", "piyaz",
+                 "chawal", "tamatar", "kapda", "kapde"}
+
+
+_ANY_USAGE_VERB_RE = re.compile(
+    r"\b(kitni|kitna|kitne)\b[^.?!]{0,12}\b(dalni|dalna|dalo|"
+    r"daalna|milana|milao|pakana|ubalna|ubalo|banana|lagana)\b")
+_ANY_EXPLICIT_PRICE = {"price", "rate", "qemat", "qeemat", "kimat",
+                       "keemat", "bhaav", "bhav", "bhao", "value",
+                       "qimat"}
+
+
+def detect_any_price_question(message: str):
+    """A price question for something with NO table row. Returns
+    {"subject", "display", "query", "kind"} or None. kind is
+    "private" (SpaceX/Twitter — valuation, not a quote), "stock"
+    (PSX/US ticker or a stock marker), or "product" (anything
+    else priced). A table-commodity question returns None — the
+    table path owns it. A usage question ("chai mein cheeni
+    kitni dalni") or a definitional question ("Netflix kya hai")
+    is never a price question."""
+    if detect_price_questions(message):
+        return None
+    low = (message or "").lower()
+    words = set(re.findall(r"[a-z]+", low))
+    stock_markers = {"stock", "stocks", "share", "shares", "psx",
+                     "nasdaq", "nyse", "ticker"}
+    has_stock = bool(words & stock_markers)
+    has_strong = bool(words & _ANY_STRONG_PRICE_WORDS)
+    has_kitna_ka = bool(_ANY_KITNA_KA_RE.search(low))
+    has_kitna = bool(words & {"kitne", "kitna", "kitni"})
+    kahan_tak = "kahan tak" in low
+    if _ANY_USAGE_VERB_RE.search(low) and not (words & _ANY_EXPLICIT_PRICE):
+        return None
+    if "average" in words and not (words & _ANY_EXPLICIT_PRICE):
+        return None
+    tokens = [t for t in re.findall(r"[a-z]+", low)
+              if t not in _ANY_STRIP]
+    # "Amazon ka stock price" names the STOCK (AMZN), not the
+    # marketplace: a stock marker + a known ticker name in the
+    # message supplies the subject even though "amazon" is a
+    # strip word. Without a stock marker, "amazon" stays the
+    # marketplace ("Amazon par kapda kitne ka hai" -> product).
+    ticker_keys = [k for k in US_TICKERS
+                   if re.search(r"\b" + re.escape(k) + r"\b", low)]
+    if not tokens and has_stock and ticker_keys:
+        tokens = [ticker_keys[0]]
+    if not tokens:
+        return None
+    looks_like_ticker = (len(tokens) == 1 and len(tokens[0]) <= 5
+                         and tokens[0] not in _COMMON_SHORT)
+    # STRICT trigger (see _ANY_STRONG_PRICE_WORDS): a strong price
+    # word, the "kitne ka" cost construction, a stock marker with
+    # a kitne, or "kahan tak" with a stock/ticker. A bare "kitne
+    # mahine / kitni unchai / kitni abadi" is a "how many" question,
+    # never a price ask.
+    if not (has_strong or has_kitna_ka or (has_stock and has_kitna)
+            or (kahan_tak and (has_stock or looks_like_ticker))):
+        return None
+    # Private-company check on the token set: "Elon Musk ki
+    # company SpaceX ka stock price" still names SpaceX.
+    for tok in tokens:
+        if tok in PRIVATE_COMPANIES:
+            disp = PRIVATE_COMPANIES[tok]
+            return {"subject": tok, "display": disp,
+                    "query": f"{disp} valuation latest",
+                    "kind": "private"}
+    if looks_like_ticker or has_stock or any(t in US_TICKERS
+                                             for t in tokens):
+        kind = "stock"
+    else:
+        kind = "product"
+    if kind == "stock" and len(tokens) == 1 and len(tokens[0]) <= 5:
+        display = tokens[0].upper()
+    else:
+        display = " ".join(tokens).title()
+    if kind == "stock":
+        ticker = US_TICKERS.get(tokens[0], "")
+        q = (f"{display} {ticker} stock price today" if ticker
+             else f"{display} stock price today")
+    else:
+        market = ""
+        if "amazon" in low:
+            market = "Amazon"
+        elif "daraz" in low:
+            market = "Daraz"
+        q = f"{display} price {market} today".strip()
+    return {"subject": " ".join(tokens), "display": display,
+            "query": q, "kind": kind}
+
+
+_VALUATION_RE = re.compile(
+    r"\$\s*([\d,]+(?:\.\d+)?)\s*(billion|million|trillion)\b",
+    re.IGNORECASE)
+
+
+def research_valuation(display: str, deadline: float | None = None):
+    """Latest reported valuation for a private company, from the
+    live internet. A valuation is a $N billion/million figure —
+    the generic price vote would strip the scale ("$400
+    billion" -> "$400"), so this extracts the scale explicitly
+    and requires the same (value, scale) in >= 2 texts. Returns
+    {"value", "date", "sources", "evidence"} or None. The date
+    is the REPORT date (when the valuation was published), not
+    today — a months-old valuation must not wear today's date."""
+    if deadline is None:
+        deadline = time.monotonic() + 10
+    today = _today_pkt()
+    try:
+        hits = search.collect_sources(f"{display} valuation latest",
+                                      deadline=deadline)
+    except Exception:
+        return None
+    votes = {}
+    for _prio, _origin, hit in hits:
+        hit_dates = [parse_date(s.get("published"))
+                     for s in hit.get("sources") or []]
+        hit_dates = [d for d in hit_dates if d is not None]
+        if not hit_dates:
+            continue
+        if min((today - d).days for d in hit_dates) > 1:
+            continue
+        hit_newest = max(hit_dates)
+        publisher = ((hit.get("sources") or [{}])[0].get("publisher")
+                     or "" or hit.get("origin", ""))
+        texts = []
+        if hit.get("answer"):
+            texts.append((hit["answer"], publisher, hit_newest))
+        for res in hit.get("results") or []:
+            t = res.get("content") or res.get("snippet") or ""
+            rd = parse_date(res.get("published_date")
+                            or res.get("published"))
+            if rd is None:
+                rd = _content_date(t)
+            if rd is not None and (today - rd).days > 30:
+                continue
+            if t.strip():
+                texts.append((t, publisher,
+                              rd if rd is not None else hit_newest))
+        for text, pub, d in texts:
+            seen = set()
+            for m in _VALUATION_RE.finditer(text):
+                num = m.group(1).replace(",", "")
+                try:
+                    val = float(num)
+                except ValueError:
+                    continue
+                if val <= 0:
+                    continue
+                scale = m.group(2).lower()
+                key = (val, scale)
+                if key in seen:
+                    continue
+                seen.add(key)
+                cur = votes.get(key)
+                if cur is None:
+                    votes[key] = [1, d, pub, text[:300]]
+                else:
+                    cur[0] += 1
+                    if d > cur[1]:
+                        cur[1] = d
+                        cur[2] = pub
+    if not votes:
+        return None
+    (val, scale), (n, newest, pub, evidence) = max(
+        votes.items(), key=lambda kv: (kv[1][0], kv[1][1]))
+    if n < 2:
+        return None
+    disp_val = f"${val:g} {scale}"
+    return {"value": disp_val,
+            "date": newest.strftime("%d %B %Y"),
+            "sources": [{"title": pub or "news", "publisher": pub or "",
+                         "published": newest.strftime("%Y-%m-%d")}],
+            "evidence": evidence}
+
+
+def render_live_price(found: dict, display: str, lang: str) -> str:
+    """A live (non-table) price in the user's language, with the
+    as-of date — the price is FOR today, so the date is today."""
+    value = found["value"]
+    unit = found.get("unit") or ""
+    if unit.lower() == "per liter":
+        unit = "per litre"
+    unit = (" " + unit) if unit else ""
+    date_str = found.get("date") or ""
+    suffix = f" ({date_str})" if date_str else ""
+    if lang == "ur":
+        return f"آج {display} کا لائیو پرائس {value}{unit} ہے{suffix}۔"
+    if lang == "en":
+        return (f"Today's live {display} price is "
+                f"{value}{unit}{suffix}.")
+    return f"Aaj {display} ka live price {value}{unit} hai{suffix}."
+
+
+def render_private_valuation(display: str, found: dict,
+                             lang: str) -> str:
+    """A private company has NO public stock price — say so
+    plainly, then the latest reported valuation with its report
+    date. Never an invented quote."""
+    value = found["value"]
+    date_str = found.get("date") or ""
+    suffix = f" ({date_str})" if date_str else ""
+    if lang == "ur":
+        return (f"{display} ایک پرائیویٹ کمپنی ہے — اس کا کوئی پبلک "
+                f"اسٹاک پرائس نہیں ہے۔ تازہ ترین رپورٹ شدہ ویلیویشن: "
+                f"{value}{suffix}۔")
+    if lang == "en":
+        return (f"{display} is a private company — it has no "
+                f"public stock price. Latest reported valuation: "
+                f"{value}{suffix}.")
+    return (f"{display} ek private company hai — iska koi public "
+            f"stock price nahi hai. Latest reported valuation: "
+            f"{value}{suffix}.")
+
+
+def no_live_price_text(lang: str, display: str) -> str:
+    """Honest limitation when no live value could be fetched for
+    a non-table price ask — never a guess, never a stale number."""
+    if lang == "ur":
+        return (f"آج {display} کا لائیو پرائس ابھی نہیں مل سکا — تھوڑی "
+                f"دیر بعد دوبارہ پوچھیں۔")
+    if lang == "en":
+        return (f"I could not get a live {display} price right now — "
+                f"please ask again in a little while.")
+    return (f"Aaj {display} ka live price abhi nahi mil saka — "
+            f"thodi der baad dobara poochein.")
+
+
+def no_valuation_text(lang: str, display: str) -> str:
+    """A private company whose latest valuation could not be
+    fetched: still no public stock price, plainly."""
+    if lang == "ur":
+        return (f"{display} ایک پرائیویٹ کمپنی ہے — اس کا کوئی پبلک "
+                f"اسٹاک پرائس نہیں ہے۔ تازہ ترین ویلیویشن ابھی نہیں "
+                f"مل سکی۔")
+    if lang == "en":
+        return (f"{display} is a private company — it has no "
+                f"public stock price. I could not get its latest "
+                f"reported valuation right now.")
+    return (f"{display} ek private company hai — iska koi public "
+            f"stock price nahi hai. Latest reported valuation abhi "
+            f"nahi mil saki.")
+
+
+def resolve_any_price(detected: dict, lang: str, deadline=None):
+    """Resolve a detected non-table price question. Returns
+    {"found", "text", "source"} like resolve_price: found -> the
+    pipeline renders it with render_live_price (claim/evidence
+    ride on it); text -> a complete answer (private-company
+    valuation, or the honest limitation when nothing live could
+    be fetched)."""
+    kind = detected["kind"]
+    display = detected["display"]
+    if kind == "private":
+        if not config.RESEARCH_ENABLED:
+            return {"found": None,
+                    "text": no_valuation_text(lang, display),
+                    "source": "private"}
+        found = research_valuation(display, deadline=deadline)
+        if found is None:
+            return {"found": None,
+                    "text": no_valuation_text(lang, display),
+                    "source": "private"}
+        return {"found": None,
+                "text": render_private_valuation(display, found, lang),
+                "source": "private"}
+    if not config.RESEARCH_ENABLED:
+        return {"found": None, "text": None, "source": "live"}
+    found = research_price(detected["subject"], detected["query"],
+                           deadline=deadline)
+    return {"found": found, "text": None, "source": "live"}
 
 
 # Deploy C: English commodity names. The COMMODITIES table's
@@ -2101,6 +2575,22 @@ def _en_name(commodity: str) -> str:
 def _render_one(found: dict, lang: str) -> str:
     """One commodity's price sentence, no date suffix."""
     _subject, name_ur, name_script = COMMODITIES[found["commodity"]]
+    # Deploy G (2026-12-16): a currency answer ALWAYS names BOTH
+    # markets — the interbank rate AND the open-market buying /
+    # selling rates. One bare number ("Rs 275.82") is a bug.
+    if found.get("interbank"):
+        inter = found["interbank"]
+        buy = found.get("open_buying", "")
+        sell = found.get("open_selling", "")
+        if lang == "ur":
+            return (f"آج {name_script} کا انٹربینک ریٹ {inter} ہے اور "
+                    f"اوپن مارکیٹ میں خرید {buy} / فروخت {sell} ہے۔")
+        if lang == "en":
+            return (f"Today the {_en_name(found['commodity'])}'s "
+                    f"interbank rate is {inter}, and in the open "
+                    f"market buying is {buy} / selling is {sell}.")
+        return (f"Aaj {name_ur} ka interbank rate {inter} hai aur "
+                f"open market mein buying {buy} / selling {sell} hai.")
     value = found["value"]
     # Deploy C: canonical unit spelling — "per litre" (never the
     # source's "per liter") for fuels, "per ounce" for metals.

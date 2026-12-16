@@ -161,3 +161,93 @@ def write_kb_entry(entry: dict) -> bool:
         return True
     except Exception:  # noqa: BLE001 - disk fallback owns the error.
         return False
+
+
+def delete_kb_entry(entry_trigger: str) -> bool:
+    """Delete one learned KB entry from Firestore `kb` (doc id is
+    the sha1 of the trigger, mirroring write_kb_entry). Used by
+    the poisoned-learn removal (owner order 2026-12-16 ~10:59
+    PKT). Returns False when Firestore is off or the delete
+    fails."""
+    if not available():
+        return False
+    try:
+        import hashlib
+        trigger = (entry_trigger or "").strip().lower()
+        if not trigger:
+            return False
+        doc_id = hashlib.sha1(trigger.encode("utf-8")).hexdigest()
+        _client.collection("kb").document(doc_id).delete()
+        return True
+    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+        return False
+
+
+def delete_learn_record(question_norm: str) -> bool:
+    """Delete one auto-learn queue record from Firestore (doc id
+    is the sha1 of the normalised question, mirroring
+    upsert_learn_record). Used by the poisoned-learn removal.
+    Returns False when Firestore is off or the delete fails."""
+    if not available():
+        return False
+    try:
+        norm = (question_norm or "").strip()
+        if not norm:
+            return False
+        _client.collection(_LEARN_QUEUE_COLLECTION).document(
+            _learn_doc_id(norm)).delete()
+        return True
+    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+        return False
+
+
+# ---------------------------------------------------------------------------
+# Generic document helpers (account + OTP system, owner order
+# 2026-12-16 ~10:06 PKT). Same safe-empty contract as the helpers
+# above: {} / False when Firestore is off or a call fails, and the
+# caller (app/accounts.py) falls back to the disk store.
+# ---------------------------------------------------------------------------
+
+def doc_get(collection: str, doc_id: str):
+    """One document as a dict, or None when missing/off/error."""
+    if not available():
+        return None
+    try:
+        doc = _client.collection(collection).document(doc_id).get()
+        return doc.to_dict() if doc.exists else None
+    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+        return None
+
+
+def doc_set(collection: str, doc_id: str, data: dict) -> bool:
+    """Upsert one document (merge). Returns False when off/error."""
+    if not available():
+        return False
+    try:
+        _client.collection(collection).document(doc_id).set(
+            dict(data), merge=True)
+        return True
+    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+        return False
+
+
+def doc_delete(collection: str, doc_id: str) -> bool:
+    """Delete one document. Returns False when off/error."""
+    if not available():
+        return False
+    try:
+        _client.collection(collection).document(doc_id).delete()
+        return True
+    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+        return False
+
+
+def collection_docs(collection: str) -> list:
+    """All documents in a collection as dicts, or [] when off."""
+    if not available():
+        return []
+    try:
+        return [doc.to_dict() or {}
+                for doc in _client.collection(collection).stream()]
+    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+        return []

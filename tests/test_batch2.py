@@ -193,13 +193,16 @@ def test_to_material_kinds():
 
 def test_compose_kb_identical():
     # The moved render must produce the same Roman Urdu KB answer
-    # the old stage_language produced (FL-01 class).
+    # the old stage_language produced (FL-01 class) — plus the
+    # Deploy G G1 ask-back, which the composer now appends to
+    # factual KB answers (never a dead end).
     ret = pipeline.Retrieval(text="Paris is the capital of France.",
                              confidence="verified", origin="kb",
                              render="kb")
     text, gap, rep = answer_gen.compose(answer_gen.to_material(ret),
                                         "ur-Latn")
-    assert text == "France ka capital Paris hai.", text
+    assert text == ("France ka capital Paris hai. "
+                    "Aur kuch poochna hai?"), text
     assert gap is False and rep is None
 
 

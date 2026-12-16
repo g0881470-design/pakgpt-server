@@ -737,7 +737,7 @@ def test_search_dormant_without_keys():
 
 # ---------------------------------------------------------------------------
 # 6. 100-question battery fixes (2026-12-13 evening). The owner is
-# testing PakGPT on his phone with 100 questions; the first run was
+# testing Pak Nexus AI on his phone with 100 questions; the first run was
 # 63/100. Every failure below is one of those 37, with the question
 # number in the comment.
 # ---------------------------------------------------------------------------
@@ -879,9 +879,9 @@ def test_motivational_and_cricket():
 
 
 def test_identity_kis_ne_banaya():
-    # #65: "PakGPT ko kis ne banaya?" matched the Pakistan-creation
+    # #65: "Pak Nexus AI ko kis ne banaya?" matched the Pakistan-creation
     # entry ("kis ne banaya" overlap) — Jinnah / Pakistan Movement.
-    a = _run100("PakGPT ko kis ne banaya?")
+    a = _run100("Pak Nexus AI ko kis ne banaya?")
     assert "Unknown Interactive" in a
     assert "Muzamil" in a
     assert "Jinnah" not in a and "Pakistan Movement" not in a

@@ -1,4 +1,4 @@
-"""PakGPT server — strengthening round (S2 research + language purity
+"""Pak Nexus AI server — strengthening round (S2 research + language purity
 + sarcasm + pipeline + verified learning). ChatGPT follow-up audit,
 owner orders 2026-12-13 ~17:35 / ~17:38 / ~17:42 PKT.
 

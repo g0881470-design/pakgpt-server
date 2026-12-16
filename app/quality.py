@@ -41,7 +41,7 @@ user's message is logged — only the check name.
 """
 import re
 
-from . import phrases
+from . import persona, phrases
 
 _BANNED_ENGLISH = ("Hello", "Got it", "Okay", "Hope that helps",
                    "I don't have", "I don't know", "Sorry, I",
@@ -243,6 +243,16 @@ def check_intent_match(answer: str, intent: str, category: str,
     return True
 
 
+def check_warmth(answer: str) -> bool:
+    """Pakistani behaviour system (owner order 2026-12-16 ~12:53
+    PKT): no reply may sound like a cold machine. A reply that
+    contains cold borrowed-model phrasing ("as an AI language
+    model", "I cannot help", ...) fails — the caller falls back
+    instead of shipping it. Applies to every origin: even a factual
+    answer must never carry that phrasing."""
+    return not persona.is_cold(answer)
+
+
 def check_completeness(answer: str, claim: str | None,
                        origin: str) -> bool:
     """Batch 2 pre-return verification: a factual answer-shape
@@ -274,7 +284,7 @@ def check(answer: str, *, question: str, language: str, category: str,
 
     failed_check is one of: language_purity, relevance,
     no_invention, no_echo, no_contradiction, no_repeat,
-    intent_match, completeness — or None when passed.
+    intent_match, completeness, warmth — or None when passed.
     gap is "language_gap" when a factual answer stayed English for a
     non-English request (measured, not a failure)."""
     ok, gap = check_language_purity(answer, language, conversational)
@@ -297,4 +307,6 @@ def check(answer: str, *, question: str, language: str, category: str,
         return False, "intent_match", None
     if not check_completeness(answer, claim, origin):
         return False, "completeness", None
+    if not check_warmth(answer):
+        return False, "warmth", None
     return True, None, gap

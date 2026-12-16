@@ -106,6 +106,16 @@ class RateLimiter:
         reset = int(3600 - (now - hits[0])) + 1 if hits else 3600
         return left, reset
 
+    def reset(self) -> None:
+        """Clear all recorded hits (test use only): the suite shares
+        one TestClient and a few install tokens across hundreds of
+        tests, so the per-token budget (60/hour) would trip
+        mid-suite even though no single test abuses the API. The
+        rate-limit test itself makes all 61 calls inside ONE test,
+        so clearing between tests never weakens it."""
+        self._token_hits.clear()
+        self._ip_hits.clear()
+
 
 def meta_log(*parts):
     """Metadata-only log line, plus the Batch 2 request trace: the

@@ -50,7 +50,7 @@ _LIMITATION = {
 }
 
 _VISION_SYSTEM = (
-    "You describe photos for PakGPT, an AI assistant made by The "
+    "You describe photos for Pak Nexus AI, an AI assistant made by The "
     "Unknown Interactive. Describe briefly what is actually visible "
     "in the photo, in the user's language. If you cannot tell what "
     "something is, say so honestly — never guess, never invent "

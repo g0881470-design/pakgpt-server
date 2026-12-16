@@ -1,4 +1,4 @@
-"""PakGPT server — Roman Urdu music-request safety net (rule 1e18).
+"""Pak Nexus AI server — Roman Urdu music-request safety net (rule 1e18).
 
 Owner-tested failure 2026-12-14 ~16:20 PKT (parent-verified by own
 curls): "GANA bnao" AND "gaana banao" both returned the ENGLISH

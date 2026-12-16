@@ -2587,6 +2587,12 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                           lang, history) \
             or _pool_text("greeting", lang, history) \
             or phrases.dont_know(lang)
+        # Deploy G (2026-12-16 ~10:12 PKT): "Hi PakGPT" -> "Hello
+        # Boss" — greetings address the user by their chosen title
+        # (account setting, or stated in chat). No-op without one.
+        _addr = _facts.get("prefs", {}).get("address_as")
+        if _addr:
+            text = session_facts_mod.address_greeting(text, _addr)
         return Retrieval(text=text, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
@@ -3168,6 +3174,35 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                          confidence="unverified", origin="honest",
                          render="raw")
 
+    # 9d2. ANY-PRICE-LIVE (Deploy G, owner order 2026-12-16 ~09:52):
+    # a price question for something with NO table row — a PSX
+    # stock (PRL), a US stock (Netflix), an Amazon product — is
+    # answered LIVE from the internet at answer time, with the
+    # as-of date. Never a frozen table (none exists), never a
+    # guess: no live value -> the honest limitation. A private
+    # company (SpaceX, Twitter/X) has no public stock price: the
+    # answer is its latest reported valuation + report date.
+    any_price = prices_mod.detect_any_price_question(eff)
+    if any_price:
+        _ares = prices_mod.resolve_any_price(any_price, lang)
+        if _ares["text"] is not None:
+            return Retrieval(text=_ares["text"], confidence="partial",
+                             origin="honest", render="raw")
+        _afound = _ares["found"]
+        if _afound:
+            return Retrieval(
+                text=prices_mod.render_live_price(
+                    _afound, any_price["display"], lang),
+                confidence="partial",
+                sources=_afound.get("sources", []),
+                origin="research_price", render="raw",
+                claim=_afound["value"],
+                evidence=_afound.get("evidence", ""))
+        return Retrieval(
+            text=prices_mod.no_live_price_text(
+                lang, any_price["display"]),
+            confidence="unverified", origin="honest", render="raw")
+
     # 10. Current affairs / breaking news -> fresh RSS, dated, partial.
     # How-to questions are NEVER news: "Aaj khana kya banayein?" was
     # routed CURRENT_AFFAIRS by "aaj" alone and the news branch ate it
@@ -3452,8 +3487,12 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                 if len(_domains) >= 2:
                     _ret = _research_retrieval(result["hit"], _rdec.query,
                                                effective)
-                    _ret.research_decision = _rdec_record
-                    return _ret
+                    if _ret is not None:
+                        _ret.research_decision = _rdec_record
+                        return _ret
+                    # Composed nothing (the evidence did not answer
+                    # the question): fall through to the honest
+                    # limitation — never a raw-evidence fallback.
         # Denied, allowed but the engine found nothing, or a
         # single-source result: fall through to the honest limitation
         # below (step 12).
@@ -3509,8 +3548,14 @@ def _research_retrieval(hit: dict, subject: str, effective: str) -> Retrieval:
     # question are ranked first, attribution scrubbed) and the
     # COMPOSED text becomes the answer the render translates — so
     # the user gets a natural friend-and-teacher explanation, never
-    # a pasted research paragraph. When composition fails, the
-    # original hit text stands (the existing render path).
+    # a pasted research paragraph. TRY-THEN-SORRY (owner order
+    # 2026-12-16 ~10:51 PKT): research is the TRY — but when
+    # composition fails (the evidence does not actually answer the
+    # question), the honest limitation is the SORRY. The raw lead
+    # must NEVER stand as the fallback: the live "BAK tonneau"
+    # dump (2026-12-16 ~10:46) reached the user exactly through
+    # the dedump_lead fallback serving an irrelevant product
+    # sentence. compose None -> return None -> step 12.
     try:
         composed = learn.compose_teacher_answer(
             {"hit": hit, "claim": claim, "evidence": evidence,
@@ -3518,14 +3563,51 @@ def _research_retrieval(hit: dict, subject: str, effective: str) -> Retrieval:
             effective or subject, "en")
     except Exception:
         composed = None
-    if composed and composed.get("answer"):
-        hit = dict(hit)
-        hit["answer"] = composed["answer"]
+    if not (composed and composed.get("answer")):
+        return None
+    hit = dict(hit)
+    hit["answer"] = composed["answer"]
     return Retrieval(text="", confidence="partial", sources=hit["sources"],
                      origin=origin, evidence=evidence, claim=claim,
                      render="research",
                      render_data={"hit": hit, "subject": subject,
-                                  "is_medicine": is_medicine})
+                                  "is_medicine": is_medicine,
+                                  # The composer ALWAYS produced this
+                                  # answer (compose None returns None
+                                  # above) — the promotion hook below
+                                  # trusts only a composed answer.
+                                  "composed": True})
+
+
+def _promote_live_researched(effective: str, lang: str, category: str,
+                             ret: "Retrieval") -> None:
+    """Deploy G learner boost (owner order 2026-12-16 ~10:00 PKT):
+    a verified researched answer becomes long-held memory AT ONCE.
+    The background queue only filled on dead-ends, so the model
+    learned nothing from the questions it DID answer — the queue
+    stayed empty and the worker idle. Now the composed answer is
+    promoted to the KB immediately, so the re-ask answers
+    instantly without re-researching. Same verified bar as the
+    worker (>= 2 source domains); time-sensitive and current-
+    affairs answers are never promoted (the KB must never learn a
+    stale current fact). Best-effort — never raises, never breaks
+    the answer being returned."""
+    if category in ("CURRENT_AFFAIRS", "BREAKING_NEWS"):
+        return
+    if learn._is_time_sensitive(effective):
+        return
+    data = ret.render_data or {}
+    if not data.get("composed"):
+        return
+    hit = data.get("hit") or {}
+    answer = (hit.get("answer") or "").strip()
+    if not answer:
+        return
+    sources = ret.sources or []
+    if len(learn._distinct_domains(sources)) < 2:
+        return
+    learn.record_learned(effective, lang, answer, sources,
+                         origin="live_research")
 
 
 # ---------------------------------------------------------------------------
@@ -3644,6 +3726,25 @@ def run(message: str, lang: str, history: list, category_hint=None,
     # stage_retrieval.
     _stored_facts = session_store_mod.load(install_id) \
         if install_id else {}
+    # Deploy G (2026-12-16 ~10:12 PKT): CROSS-CHAT MEMORY — the
+    # account's durable memory (Firestore when connected) survives
+    # the Railway redeploys that wipe the disk session store, so a
+    # name learned in chat A is still there in a brand-new chat B.
+    # Disk facts win per key (freshest in this container); the
+    # account setting for "what PakGPT calls you" wins over the
+    # mirrored title. Best-effort — memory must never break an
+    # answer.
+    if install_id:
+        try:
+            from . import accounts as _accounts_mod
+            _acct_facts = _accounts_mod.memory_for_install(install_id)
+            _stored_facts = session_facts_mod.merge_facts(
+                _acct_facts, _stored_facts)
+            _addr = _accounts_mod.address_for_install(install_id)
+            if _addr:
+                _stored_facts.setdefault("prefs", {})["address_as"] = _addr
+        except Exception:
+            pass
     retrieval = stage_retrieval(message, effective, decision, lang,
                                 history, repeat_topic, install_id,
                                 stored_facts=_stored_facts)
@@ -3666,10 +3767,10 @@ def run(message: str, lang: str, history: list, category_hint=None,
     # no links). Runs before the quality gate so the gate checks the
     # final text. Never on doctor answers (a truncated medical reply
     # could drop the mandatory doctor advice) or deletion replies.
+    _facts = session_facts_mod.merge_facts(
+        _stored_facts,
+        session_facts_mod.extract_facts(history))
     if retrieval.origin != "doctor" and not retrieval.memory_action:
-        _facts = session_facts_mod.merge_facts(
-            _stored_facts,
-            session_facts_mod.extract_facts(history))
         text = session_facts_mod.apply_preferences(text, _facts, lang)
     _material = answer_gen.to_material(retrieval)
     _trace_obj.set_material(effective, _material.kind,
@@ -3689,11 +3790,50 @@ def run(message: str, lang: str, history: list, category_hint=None,
     if text.strip() == limitation.strip():
         for turn in reversed(history):
             if turn.get("role") == "assistant":
-                if turn.get("text", "").strip() == limitation.strip():
+                # Deploy G — G1: the stored assistant text is the
+                # GUIDED reply now, not the bare limitation — the
+                # comparison must match either form, or the
+                # second consecutive unknown never gets its
+                # "again" variant.
+                _prev = turn.get("text", "").strip()
+                _guided = answer_gen.guide_shape(limitation, lang).strip()
+                if _prev in (limitation.strip(), _guided):
                     again = phrases.dont_know_again(lang)
                     if again.strip() != limitation.strip():
                         text = again
                 break
+    # Deploy G — G1 `guide` shape: an unverifiable question never
+    # ends at the bare limitation. The guided reply is honest, says
+    # the engine is learning it, and asks back — never "ask again"
+    # (owner order 2026-12-16 ~08:33). Runs after the no-repeat
+    # rule so the first/again variation survives; the Quality Check
+    # below still gates the guided text (origin "honest" passes all
+    # checks by construction: no claim, no sources, no markers).
+    text = answer_gen.guide_shape(text, lang)
+    # Deploy G (2026-12-16 ~10:12 PKT): EMOTIONAL INTELLIGENCE —
+    # sense the user's mood from THIS message and answer with
+    # matching warmth, addressed by their chosen title. Only on
+    # conversational replies and honest limitations — never on
+    # factual/KB/research answers, never on doctor or safety
+    # replies, never on memory actions. Pure keyword detection:
+    # no research, no learning disclosure, no source lines. Runs
+    # after guide_shape so the guided limitation keeps its
+    # question-back, and before the quality gate so the gate checks
+    # the final text.
+    if retrieval.origin in ("conversational", "honest") \
+            and not retrieval.memory_action:
+        try:
+            from . import emotion as _emotion_mod
+            _mood = _emotion_mod.detect_mood(message)
+            if _mood:
+                _lead_addr = (_facts.get("prefs", {}).get("address_as")
+                              or _facts.get("prefs", {}).get("name")
+                              or _facts.get("name"))
+                _lead = _emotion_mod.empathy_lead(_mood, lang, _lead_addr)
+                if _lead and _lead not in text:
+                    text = _lead + " " + text
+        except Exception:
+            pass
     # Stage 6 — Response Generator (provisional; stage 7 may replace it).
     out = stage_response(text, retrieval, decision, "passed", gap)
     # Trace (Critical Intelligence Repair Batch 1+2): the Batch 1
@@ -3772,4 +3912,15 @@ def run(message: str, lang: str, history: list, category_hint=None,
     _trace_obj.set_verification("passed")
     _trace.update(_trace_obj.to_dict())
     out["_trace"] = _trace
+    # Deploy G learner boost (owner order 2026-12-16 ~10:00 PKT):
+    # the answer passed the gate — if it is a verified researched
+    # answer, promote it into the KB at once, so the re-ask answers
+    # from memory without re-researching. Only gate-passed answers
+    # are promoted (never a repaired or rejected one). Best-effort.
+    if retrieval.origin.startswith("research_"):
+        try:
+            _promote_live_researched(
+                effective, lang, decision.category, retrieval)
+        except Exception:
+            pass
     return out

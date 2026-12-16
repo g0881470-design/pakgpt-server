@@ -39,4 +39,24 @@ def answer(message: str, language: str, history: list, category_hint=None,
                                   out.get("memory_action"))
     except Exception:
         pass
+    # Deploy G (2026-12-16 ~10:12 PKT): CROSS-CHAT MEMORY — mirror
+    # the merged facts into the account's durable memory (Firestore
+    # when connected) so a redeploy can never wipe what the user
+    # taught PakGPT; a title stated in chat ("Mujhe Boss bulao")
+    # also becomes the account's address_as setting. Best-effort:
+    # persistence never raises and never changes the answer.
+    try:
+        if install_id:
+            from . import accounts as _accounts_mod
+            from . import session_facts as _session_facts_mod
+            _merged = session_store_mod.load(install_id)
+            if _merged:
+                _accounts_mod.save_memory_for_install(install_id, _merged)
+            _title = _session_facts_mod.extract_facts(
+                [{"role": "user", "text": message}]).get(
+                    "prefs", {}).get("address_as")
+            if _title:
+                _accounts_mod.set_address_for_install(install_id, _title)
+    except Exception:
+        pass
     return out

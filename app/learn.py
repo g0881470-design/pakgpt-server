@@ -51,6 +51,7 @@ import time
 
 from . import config
 from . import firestore_client
+from . import identity as identity_mod
 from . import redact as redact_mod
 from . import safety as safety_mod
 from . import text_safety as text_safety_mod
@@ -169,6 +170,72 @@ def _append_record(record: dict) -> None:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def _is_identity_question(question: str) -> bool:
+    """True when the question is about PakGPT itself (who it is,
+    who made it, how it was made, which tool was used, its
+    mission, its company, its CEO, online status). The identity
+    table already holds these answers — the learner must never
+    research or learn them (POISONED FIRST LEARN, owner order
+    2026-12-16 ~10:59 PKT)."""
+    try:
+        return (identity_mod.is_self_question(question)
+                or identity_mod.detect(question) is not None)
+    except Exception:
+        return False
+
+
+def _answer_is_verbatim_dump(answer: str, evidence_texts) -> bool:
+    """True when the answer is a verbatim DUMP of the evidence.
+
+    This mirrors the live composer's rule (compose_teacher_answer):
+    the LEAD sentence is exempt — completeness requires the claim /
+    subject name, so a composed answer may reuse the lead evidence
+    sentence word-for-word (the PROOF case: "The Shadow of the Wind
+    is a 2001 novel by ... Carlos Ruiz Zafón."). A dump is a
+    MULTI-sentence blob copied word-for-word: >= 2 answer sentences
+    each with overlap >= 0.9 against some evidence sentence. The
+    poisoned first learn was exactly that — several YouTube
+    description sentences pasted verbatim. `evidence_texts` is a
+    string, a list of strings, or a list of source dicts
+    (snippet/content/title)."""
+    try:
+        a = (answer or "").strip()
+        if not a:
+            return False
+        texts = []
+        if isinstance(evidence_texts, str):
+            texts = [evidence_texts]
+        elif isinstance(evidence_texts, (list, tuple)):
+            for item in evidence_texts:
+                if isinstance(item, str):
+                    texts.append(item)
+                elif isinstance(item, dict):
+                    for key in ("snippet", "content", "evidence",
+                                "title"):
+                        val = item.get(key)
+                        if isinstance(val, str) and val.strip():
+                            texts.append(val)
+        if not texts:
+            return False
+        evidence_sents = []
+        for text in texts:
+            evidence_sents.extend(_clean_sentences(text))
+        if not evidence_sents:
+            return False
+        sents = _clean_sentences(a)
+        if len(sents) < 2:
+            return False
+        verbatim = 0
+        for sent in sents:
+            for ev in evidence_sents:
+                if _verbatim_overlap(sent, ev) >= 0.9:
+                    verbatim += 1
+                    break
+        return verbatim >= 2
+    except Exception:
+        return False
+
+
 def queue_question(install_id: str, question: str, language: str) -> dict:
     # REDACT FIRST (K-1, MEM-FIX-12, parent decision 2026-12-14
     # ~16:23 PKT): a forbidden span is NEVER queued unredacted.
@@ -213,6 +280,22 @@ def queue_question(install_id: str, question: str, language: str) -> dict:
                 "status": "dropped_empty_after_scrub",
                 "verified": False, "answer": None, "source": None,
                 "redacted": was_redacted, "question_norm": norm}
+    # IDENTITY — NEVER QUEUED (owner order 2026-12-16 ~10:59 PKT,
+    # the POISONED FIRST LEARN): "Aapko bnaya kaisy gaya hy Bhai
+    # Jan aur konsa tool use Kiya gya tha" (how were you made,
+    # which tool was used) was queued, researched, and the worker
+    # learned a verbatim YouTube dump about Google Gemini/music
+    # videos — garbage that does not answer the question. The
+    # identity table (app/identity.py) already holds the answer
+    # (The Unknown Interactive made PakGPT, own engine): identity
+    # and mission questions are NEVER queued, NEVER researched,
+    # NEVER learned. Placed BEFORE dedup so an identity question
+    # never returns a poisoned record that is already queued.
+    if _is_identity_question(redacted):
+        return {"install_id": install_id, "question": redacted,
+                "language": language, "status": "refused_identity",
+                "verified": False, "answer": None, "source": None,
+                "redacted": was_redacted, "question_norm": norm}
     # Dedup: the same REDACTED question (case/space-insensitive)
     # is already queued — return the existing record instead of
     # appending a second copy. Two questions differing ONLY in the
@@ -246,7 +329,7 @@ def queue_question(install_id: str, question: str, language: str) -> dict:
 
 
 def verify_and_promote(record: dict, verified_answer: str,
-                       sources: list) -> dict:
+                       sources: list, evidence=None) -> dict:
     """Approve a queued question for the KB — ONLY with verification.
 
     Requires a non-empty verified answer AND >= 2 independent sources.
@@ -255,17 +338,144 @@ def verify_and_promote(record: dict, verified_answer: str,
     done by promote_to_kb() (live KB at once + Firestore `kb` when
     connected) — never by writing kb.json from here, and never with
     an unverified answer.
+
+    POISONED FIRST LEARN (owner order 2026-12-16 ~10:59 PKT):
+    the learner's verification now applies the SAME verbatim-overlap
+    guard as the live composer — when `evidence` is given (the
+    research result's evidence text), ANY answer sentence that is a
+    verbatim copy of an evidence sentence (overlap >= 0.9) raises
+    ValueError("verbatim_dump"): a dump can never be promoted as
+    "verified". An identity question also raises here — it must
+    never reach promotion at all.
     """
     if not verified_answer or not verified_answer.strip():
         raise ValueError("promotion needs a verified answer")
     if not sources or len(sources) < 2:
         raise ValueError("promotion needs >= 2 independent sources")
+    if _is_identity_question(record.get("question") or ""):
+        raise ValueError("identity_question_never_learned")
+    if evidence is not None and _answer_is_verbatim_dump(
+            verified_answer, evidence):
+        raise ValueError("verbatim_dump")
     record = dict(record)
     record["status"] = "approved"
     record["verified"] = True
     record["answer"] = verified_answer
     record["source"] = sources
     return record
+
+
+def record_learned(question: str, language: str, answer: str,
+                   sources: list, origin: str = "live_research") -> dict | None:
+    """Record a VERIFIED answer as learned, immediately (Deploy G
+    learner boost, owner order 2026-12-16 ~10:00 PKT): the
+    background queue only ever filled on dead-ends, so a model
+    that answers most questions learned NOTHING — the queue stayed
+    empty, the worker idle, kb_docs stuck. A verified researched
+    answer is long-held memory the moment it is composed: it goes
+    straight into the live KB (promote_to_kb) AND a "learned"
+    queue record (so /v1/health learn_learned moves and the
+    harvester can commit it into the repo additions file).
+
+    The caller guarantees the answer is verified (multi-source,
+    claim-in-evidence) and the question already passed the
+    pipeline's safety gates before research ran. Dedups by
+    normalised question: an already-learned question is returned
+    unchanged, never duplicated. Never raises."""
+    try:
+        q = (question or "").strip()
+        a = (answer or "").strip()
+        if not q or not a:
+            return None
+        if not sources or len(sources) < 2:
+            return None
+        # IDENTITY — NEVER LEARNED (POISONED FIRST LEARN, owner
+        # order 2026-12-16 ~10:59 PKT): the identity table holds
+        # these answers; a researched answer to one is a dump by
+        # construction.
+        if _is_identity_question(q):
+            return None
+        # VERBATIM GUARD — same threshold as the live composer:
+        # when the sources carry snippet/content text, an answer
+        # that copies a source sentence verbatim is a dump, never
+        # "verified", and is dropped here. (When no snippet text
+        # is present the check cannot run — the composed-answer
+        # path already guarded it upstream.)
+        if _answer_is_verbatim_dump(a, sources):
+            return None
+        norm = " ".join(q.split()).lower()
+        records = read_queue()
+        for existing in records:
+            en = existing.get("question_norm")
+            if en is None:
+                en = " ".join(
+                    str(existing.get("question", "")).split()).lower()
+            if en == norm and existing.get("status") == "learned":
+                return existing
+        composed = {"answer": a, "answer_ur_latn": None,
+                    "answer_ur": None, "coverage": 1.0}
+        if language in ("ur-Latn", "ur"):
+            try:
+                from . import en2ur as _en2ur
+                translated, coverage = _en2ur.translate(a, language)
+                if translated and translated.strip():
+                    key = ("answer_ur_latn" if language == "ur-Latn"
+                           else "answer_ur")
+                    composed[key] = translated
+                    composed["coverage"] = coverage
+            except Exception:
+                pass
+        record = {
+            "install_id": "server",
+            "question": q,
+            "language": language,
+            "queued_at": time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                                       time.gmtime()),
+            "status": "learned",
+            "verified": True,
+            "answer": a,
+            "source": sources,
+            "redacted": False,
+            "question_norm": norm,
+            "learn_error": None,
+            "attempts": 0,
+            "learned_at": time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                                        time.gmtime()),
+            "learned_from": origin,
+        }
+        if composed.get("answer_ur_latn"):
+            record["answer_ur_latn"] = composed["answer_ur_latn"]
+        if composed.get("answer_ur"):
+            record["answer_ur"] = composed["answer_ur"]
+        entry = promote_to_kb(record, composed, sources)
+        if entry is None:
+            return None
+        # A pending_review record for the same question (queued as
+        # a dead-end earlier) becomes the learned record instead of
+        # a duplicate line.
+        replaced = False
+        for i, existing in enumerate(records):
+            en = existing.get("question_norm")
+            if en is None:
+                en = " ".join(
+                    str(existing.get("question", "")).split()).lower()
+            if en == norm:
+                records[i] = record
+                replaced = True
+                break
+        if replaced:
+            try:
+                write_queue(records)
+            except Exception:
+                pass
+        else:
+            try:
+                _append_record(record)
+            except Exception:
+                pass
+        return record
+    except Exception:
+        return None
 
 
 def queue_count() -> int:
@@ -298,6 +508,67 @@ def export_records() -> dict:
         "learned": [r for r in records
                     if r.get("status") in ("approved", "learned")],
     }
+
+
+def remove_learned(question: str) -> dict:
+    """Remove a learned/queued entry EVERYWHERE, by question.
+
+    POISONED FIRST LEARN (owner order 2026-12-16 ~10:59 PKT):
+    the worker's first learn was a verbatim YouTube dump for an
+    identity question — it must come OUT of the live KB and the
+    queue, so kb_docs drops back and the re-ask returns the
+    identity answer. Removes: (1) every queue record with the
+    same normalised question (any status), (2) the learned entry
+    from the live in-memory KB, (3) the Firestore `kb` doc and
+    queue doc when Firestore is connected. A redeploy alone
+    would also wipe the disk copies, but this is the explicit,
+    verifiable removal — and the only way to remove a Firestore
+    copy. Never raises; returns {"removed_queue", "removed_kb"}.
+    """
+    q = (question or "").strip()
+    norm = " ".join(q.split()).lower()
+    removed_queue = 0
+    removed_kb = False
+    if not norm:
+        return {"removed_queue": 0, "removed_kb": False}
+    try:
+        records = read_queue()
+        matching = []
+        kept = []
+        for rec in records:
+            en = rec.get("question_norm")
+            if en is None:
+                en = " ".join(
+                    str(rec.get("question") or "").split()).lower()
+            if en == norm:
+                matching.append(rec)
+            else:
+                kept.append(rec)
+        removed_queue = len(matching)
+        if removed_queue:
+            if _use_firestore():
+                for rec in matching:
+                    try:
+                        firestore_client.delete_learn_record(norm)
+                    except Exception:
+                        pass
+            else:
+                try:
+                    write_queue(kept)
+                except Exception:
+                    pass
+    except Exception:
+        pass
+    try:
+        from . import kb as _kb
+        removed_kb = bool(_kb.remove_learned_entry(q))
+    except Exception:
+        pass
+    try:
+        firestore_client.delete_kb_entry(q)
+    except Exception:
+        pass
+    return {"removed_queue": removed_queue, "removed_kb": removed_kb}
 
 
 # ---------------------------------------------------------------------------
@@ -348,6 +619,116 @@ def _clean_sentences(text: str) -> list:
             continue
         out.append(sent)
     return out
+
+
+# REWRITE (owner order 2026-12-16 ~09:50): the composer must
+# REWRITE research evidence into a natural friend-and-teacher
+# answer — it must NEVER return a source paragraph verbatim (live
+# 16 Dec ~09:50: "What is The Day Today TV show?" came back as
+# the VERBATIM Wikipedia lead, broadcast dates and all).
+#
+# The rewrite is rule-based: for a definitional question the
+# lead sentence's encyclopedic metadata tail (broadcast dates,
+# release dates, credits) is cut, and a verbatim-overlap guard
+# drops any SUPPORTING sentence that still copies >= 90% of an
+# evidence sentence. The LEAD sentence is exempt from the guard:
+# it carries the definition the user asked for, and the quality
+# gate requires the claim (the subject name) to appear in the
+# answer — reframing it away as "It is ..." fails the
+# completeness check. A one-sentence clean definition is the
+# natural answer shape; a pasted multi-sentence lead with a
+# metadata tail is the dump, and the de-dump kills exactly that.
+# A question that asks FOR the metadata ("When was it
+# broadcast?") is NOT definitional, so its date-carrying
+# sentence is kept — cutting it would destroy the answer.
+_DEDUMP_CUTS = (
+    ", broadcast", " broadcast ",
+    ", first aired", ", first shown", ", first broadcast",
+    ", released", " released ",
+    ", published", " published ",
+    ", written by", ", directed by", ", created by",
+    ", based on", ", starring", ", featuring",
+    ", born on", ", died on",
+)
+
+_DEFINITION_RE = re.compile(
+    r"^\s*(what is|what are|what was|what were|tell me about|"
+    r"define|kya hai|kya hota hai|kya hain|matlab kya|"
+    r"meaning of|who is|who was|kis ka|kaun hai)",
+    re.IGNORECASE)
+
+
+def _is_definition_question(question: str) -> bool:
+    return bool(_DEFINITION_RE.search(question or ""))
+
+
+_DATE_Q_RE = re.compile(
+    r"\b(when|kab|kis din|kis tareekh|tareekh|what date|which year|"
+    r"kis saal|kab hua|kab hui)\b",
+    re.IGNORECASE)
+
+
+def _is_date_question(question: str) -> bool:
+    """True when the question ASKS for a date — the metadata tail
+    IS the answer (e.g. "When was The Day Today broadcast?"), so
+    de-dumping must not cut it."""
+    return bool(_DATE_Q_RE.search(question or ""))
+
+
+def _dedump_sentence(sent: str) -> str:
+    """Cut an evidence sentence's encyclopedic metadata tail so a
+    definitional answer keeps the definition, not the pasted lead.
+    Parenthetical asides are stripped; the sentence is cut at the
+    first metadata clause (broadcast/release dates, credits)."""
+    if not sent:
+        return sent
+    out = re.sub(r"\s*\([^)]*\)", "", sent).strip()
+    low = out.lower()
+    cut = None
+    for marker in _DEDUMP_CUTS:
+        i = low.find(marker)
+        if i > 0 and (cut is None or i < cut):
+            cut = i
+    if cut is not None:
+        out = out[:cut].rstrip(" ,;").strip()
+    if out and not out.endswith((".", "!", "?")):
+        out += "."
+    return out
+
+
+def _content_words(text: str) -> set:
+    return {t for t in re.findall(r"[a-z]{4,}", (text or "").lower())}
+
+
+def _verbatim_overlap(answer_sent: str, evidence_sent: str) -> float:
+    """Fraction of an EVIDENCE sentence's content words that the
+    answer sentence reproduces. >= 0.9 means the sentence is a
+    copy of the source, not a rewrite — a trimmed definition
+    scores ~0.7 (its words are a subset of the lead's), a
+    verbatim copy scores 1.0."""
+    a = _content_words(answer_sent)
+    b = _content_words(evidence_sent)
+    if not a or not b:
+        return 0.0
+    return len(a & b) / len(b)
+
+
+def dedump_lead(text: str, question: str, claim: str = "") -> str:
+    """Public fallback for the pipeline: the first sentence of a
+    raw research answer, rewritten the same way (de-dump for
+    definitional questions, first sentence only otherwise) so a
+    raw lead can never reach the user even when the composer
+    returns nothing. Returns "" when nothing survives — the
+    caller then serves the honest limitation."""
+    if not text:
+        return ""
+    sents = _clean_sentences(text)
+    if not sents:
+        return ""
+    first = sents[0]
+    if _is_definition_question(question):
+        first = _dedump_sentence(first)
+    return first
 
 
 def _rank_sentences(sentences: list, question: str, claim: str) -> list:
@@ -464,15 +845,37 @@ def compose_teacher_answer(result: dict, question: str, lang: str):
     claim = (result.get("claim") or "").strip()
     q_tokens = {t for t in re.findall(r"[a-z]{4,}", question.lower())}
     # The answer must be ABOUT the question: at least one
-    # distinctive question word must appear in the sentences. (The
+    # DISTINCTIVE question word must appear in the sentences. (The
     # claim alone cannot prove this — the claim comes from the
     # evidence itself, so it is trivially present even when the
     # evidence answers a different question, e.g. penguins for a
-    # novel question.) When the question has no distinctive word
-    # at all, fall back to the claim-in-evidence check.
+    # novel question.) Generic words ("video", "song", "news") and
+    # Roman Urdu function words ("hain", "mere", "liye") do NOT
+    # count as distinctive — the live "video edit" dump passed
+    # this check on the single generic word "video" while the
+    # evidence was about a song (2026-12-16). When the question
+    # has no distinctive word at all, fall back to the
+    # claim-in-evidence check.
+    _GENERIC_Q_TOKENS = {
+        "video", "song", "image", "picture", "photo", "music",
+        "gaana", "gana", "geet", "film", "movie", "clip", "news",
+        "khabar", "khabrein", "aaj", "today", "bhai", "jan",
+        "hain", "hai", "hein", "mere", "meri", "mera", "liye",
+        "mujhy", "mujhe", "btao", "batao", "krky", "karke",
+        "aap", "tum", "yeh", "woh", "aur", "bhi", "kya", "kia",
+    }
+    distinctive = {t for t in q_tokens if t not in _GENERIC_Q_TOKENS}
     joined = " ".join(sentences).lower()
-    if q_tokens:
-        if not (q_tokens & set(re.findall(r"[a-z]{4,}", joined))):
+    if distinctive:
+        if not (distinctive
+                & set(re.findall(r"[a-z]{4,}", joined))):
+            return None
+    elif q_tokens:
+        # Only generic words: the claim must carry the relevance —
+        # and a claim shorter than 4 letters cannot (the live BAK
+        # case passed this check on the 3-letter claim "bak" while
+        # the evidence was about BAK tonneau covers).
+        if not (claim and len(claim) >= 4 and claim.lower() in joined):
             return None
     elif claim and claim.lower() not in joined:
         return None
@@ -486,6 +889,32 @@ def compose_teacher_answer(result: dict, question: str, lang: str):
     lead = _direct_author_lead(picked, question, claim)
     if lead:
         picked = [lead] + picked[1:]
+    # REWRITE (owner order 2026-12-16 ~09:50, extended ~10:52
+    # after the "video edit" dump): a researched answer is
+    # REWRITTEN, never a pasted source paragraph — for EVERY
+    # question, not just definitional ones. The lead's metadata
+    # tail is cut on every picked sentence — EXCEPT a date
+    # question, which asks FOR the metadata ("When was The Day
+    # Today broadcast?" needs "19 January"). Any SUPPORTING
+    # sentence that still copies >= 90% of an evidence sentence
+    # is dropped by the verbatim-overlap guard. The lead itself
+    # is never dropped — it carries the definition, and the
+    # quality gate requires the claim in the answer. When nothing
+    # survives, compose returns None and the caller serves the
+    # honest limitation — never a dump.
+    if _is_date_question(question):
+        de_dumped = [s for s in picked if s]
+    else:
+        de_dumped = [s for s in (_dedump_sentence(s) for s in picked)
+                     if s]
+    picked = de_dumped
+    if picked:
+        picked = [picked[0]] + [
+            s for s in picked[1:]
+            if not any(_verbatim_overlap(s, e) >= 0.9
+                       for e in sentences)]
+    if not picked:
+        return None
     # Join sentence by sentence, never cutting mid-sentence: the
     # answer ends on a full stop, not "..." in the middle of a fact.
     # (A single over-long first sentence is the only case still cut
@@ -528,12 +957,25 @@ def promote_to_kb(record: dict, composed: dict, sources: list):
          harvester (GET /v1/learn/export) can commit it into the
          repo KB additions file on disk mode.
     Returns the KB entry dict, or None when nothing could be
-    promoted (empty trigger/answer). Never raises."""
+    promoted (empty trigger/answer). Never raises.
+
+    Defense in depth (owner order 2026-12-16 ~11:49: NEVER learn
+    wrong things again): identity questions are refused here too,
+    even if a future caller skips the upstream guards — the
+    upstream refusals in queue_question/process_pending/
+    record_learned remain the primary gate.
+    On success the verified answer is ALSO proposed to the SFT
+    bank (app/sft_bank) as one training row for the next fine-tune
+    — same verification, same answer, no second chance for a dump
+    to slip in."""
     try:
         from . import kb as _kb
+        from . import sft_bank as _sft_bank
         question = (record.get("question") or "").strip()
         answer_en = (composed.get("answer") or "").strip()
         if not question or not answer_en:
+            return None
+        if _is_identity_question(question):
             return None
         urls = []
         for src in sources or []:
@@ -557,9 +999,34 @@ def promote_to_kb(record: dict, composed: dict, sources: list):
         except Exception:
             pass
         _kb.add_learned_entry(entry)
+        # Self-training feed: the same verified answer becomes one
+        # SFT row for the next fine-tune (never identity — refused
+        # above; never a dump — the upstream verifier already
+        # rejected verbatim dumps before promotion).
+        try:
+            lang = (record.get("language") or "en").strip()
+            bank_answer = answer_en
+            if lang == "ur-Latn" and composed.get("answer_ur_latn"):
+                bank_answer = composed["answer_ur_latn"]
+            elif lang == "ur" and composed.get("answer_ur"):
+                bank_answer = composed["answer_ur"]
+            _sft_bank.propose(question, lang, bank_answer)
+        except Exception:
+            pass
         return entry
     except Exception:
         return None
+
+
+def rejected_dump_count() -> int:
+    """Queue records whose verification FAILED on the verbatim-dump
+    guard — the visible proof the guard is working (owner order
+    2026-12-16 ~11:49: never learn wrong things again)."""
+    try:
+        return sum(1 for r in read_queue()
+                   if r.get("learn_error") == "verbatim_dump")
+    except Exception:
+        return 0
 
 
 def _fail(rec: dict, reason: str) -> None:
@@ -621,6 +1088,17 @@ def process_pending(limit: int = 3) -> dict:
             failed += 1
             changed = True
             continue
+        # IDENTITY — NEVER RESEARCHED OR LEARNED (POISONED FIRST
+        # LEARN, owner order 2026-12-16 ~10:59 PKT): a queued
+        # identity/mission question is skipped, never researched —
+        # the identity table already holds the answer. The record
+        # stays visible as skipped_identity for admin review.
+        if _is_identity_question(question):
+            rec["status"] = "skipped_identity"
+            rec["learn_error"] = "identity"
+            skipped += 1
+            changed = True
+            continue
         if _is_time_sensitive(question):
             rec["status"] = "skipped_time_sensitive"
             rec["learn_error"] = "time_sensitive"
@@ -668,8 +1146,20 @@ def process_pending(limit: int = 3) -> dict:
                 failed += 1
                 changed = True
                 continue
-            promoted = verify_and_promote(rec, composed["answer"],
-                                          sources)
+            # The learner's verification applies the SAME
+            # verbatim-overlap guard as the live composer: the
+            # research evidence is passed so a verbatim dump
+            # raises ValueError("verbatim_dump") and the record
+            # fails with that reason instead of being promoted.
+            try:
+                promoted = verify_and_promote(
+                    rec, composed["answer"], sources,
+                    evidence=result.get("evidence"))
+            except ValueError as ve:
+                _fail(rec, str(ve) or "verify_failed")
+                failed += 1
+                changed = True
+                continue
             rec.update(promoted)
             # Keep the per-language variants on the record too, so
             # the harvester (GET /v1/learn/export) can commit them

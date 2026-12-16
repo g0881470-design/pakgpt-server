@@ -558,6 +558,107 @@ def _join(words):
     return text
 
 
+# ---------------------------------------------------------------------------
+# Deploy G — G2: proper-noun preservation (no-mangle).
+#
+# The "of"-swap scrambles multi-word proper nouns: "The Shadow of
+# the Wind" became "Wind ki Shadow", "The Name of the Rose" lost
+# its title shape. A title is not a phrase to rearrange — it is a
+# NAME, and names stay verbatim in every language.
+#
+# Rule: protect a span when it is (a) a quoted span ('...' / "..."),
+# (b) 3+ capitalised words (with optional connectors), or (c) 2
+# capitalised words joined by a connector (of/with/and/de/van/von).
+# A 2-word span with NO connector ("In Lahore", "Umberto Eco") is
+# NOT protected — those are already handled correctly word by word
+# (preposition swap / capitalised-keep), and protecting them would
+# freeze the preposition ("In Lahore" would stay English "In").
+# ---------------------------------------------------------------------------
+
+_CAP = r"[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.\-]*"
+_CONN = r"(?:of|the|and|de|van|von|with|al|bin)"
+_PROPER_SPAN_RE = re.compile(
+    rf"\b{_CAP}(?:\s+{_CAP}|\s+(?:{_CONN}\s+){{1,2}}{_CAP})+")
+_QUOTED_SPAN_RE = re.compile(r"'[^']{2,80}'|\"[^\"]{2,80}\"")
+_CONN_WORDS = {"of", "the", "and", "de", "van", "von", "with", "al",
+              "bin"}
+# Connectors that by THEMSELVES make a 2-word span a title/name
+# ("War of the Worlds", "Osama bin Laden"). "and" / "the" do NOT
+# qualify: "Karachi and Pakistan" is ordinary prose — its "and"
+# must still translate to "aur" (FC regression, 2026-12-16). A
+# 3+-capital span is protected by the count rule regardless.
+_TITLE_CONN_WORDS = {"of", "with", "de", "van", "von", "al", "bin"}
+
+
+def _protect_proper_nouns(sentence: str):
+    """Replace proper-noun spans with inert placeholder tokens.
+    Returns (protected_sentence, restore_fn). Placeholders are
+    letters-only and capitalised, so _tokenize keeps each as one
+    token, the swap passes leave it alone, and _translate_word
+    keeps it as-is (capitalised = name)."""
+    spans = []
+
+    def _mark(m):
+        spans.append(m.group(0))
+        return "\x00%d\x00" % (len(spans) - 1)
+
+    def _mark_span(span: str) -> str:
+        spans.append(span)
+        return "\x00%d\x00" % (len(spans) - 1)
+
+    # Quoted spans first (a quote IS a title by definition).
+    text = _QUOTED_SPAN_RE.sub(_mark, sentence)
+
+    def _mark_run(m):
+        span = m.group(0)
+        # The span regex's word class admits "." (initials like
+        # "H. G. Wells") — so a sentence-final period is swallowed
+        # into the span ("Zafón.") and restored mid-sentence as
+        # "Zafón. se tha". The trailing sentence punctuation is
+        # NOT part of the name: keep it outside the marker.
+        trail = ""
+        while span and span[-1] in ".,;:":
+            trail = span[-1] + trail
+            span = span[:-1]
+        words = re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ]+", span)
+        caps = [w for w in words if w[:1].isupper()]
+        # Deploy G — G2: the 2-word title rule uses
+        # _TITLE_CONN_WORDS, NOT _CONN_WORDS. "and" / "the" must
+        # NOT qualify — "Karachi and Pakistan" is ordinary prose
+        # and its "and" must still translate to "aur" (FC
+        # regression, 2026-12-16: the span was frozen and "and"
+        # stayed English). Only a title connector (of/with/de/van/
+        # von/al/bin) makes a 2-cap span a name by itself.
+        has_conn = any(w.lower() in _TITLE_CONN_WORDS for w in words)
+        if len(caps) >= 3 or (len(caps) >= 2 and has_conn):
+            return _mark_span(span) + trail
+        return m.group(0)
+
+    text = _PROPER_SPAN_RE.sub(_mark_run, text)
+
+    def _placeholder(i: int) -> str:
+        # Letters-only, capitalised — one token under _tokenize.
+        s = ""
+        n = i
+        while True:
+            s = chr(ord("a") + n % 26) + s
+            n = n // 26 - 1
+            if n < 0:
+                break
+        return "Zqxproper" + s
+
+    table = {_placeholder(i): span for i, span in enumerate(spans)}
+    protected = re.sub(r"\x00(\d+)\x00",
+                       lambda m: _placeholder(int(m.group(1))), text)
+
+    def _restore(out: str) -> str:
+        for ph, span in table.items():
+            out = out.replace(ph, span)
+        return out
+
+    return protected, _restore
+
+
 def translate(text: str, lang: str = "ur-Latn"):
     """Translate English prose to Roman Urdu (ur-Latn) or Urdu script
     (ur). Returns (translated_text, coverage) where coverage is the
@@ -570,6 +671,10 @@ def translate(text: str, lang: str = "ur-Latn"):
     known = 0
     total = 0
     for sent in _split_sentences(text):
+        # Deploy G — G2: proper nouns are protected BEFORE the swap
+        # passes and restored after joining, so a title survives
+        # translation verbatim.
+        sent, _restore = _protect_proper_nouns(sent)
         tokens = _tokenize(sent)
         # Order matters: the preposition swap runs BEFORE the copula
         # move, or the predicate adjective lands inside the "in"
@@ -604,6 +709,7 @@ def translate(text: str, lang: str = "ur-Latn"):
                 if k:
                     known += 1
         s = _join(words)
+        s = _restore(s)
         if s:
             sentences.append(s[0].upper() + s[1:] if s[:1].islower() else s)
     coverage = (known / total) if total else 1.0

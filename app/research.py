@@ -605,6 +605,14 @@ _DROP_WORDS = {
     "dawa", "medicine", "group", "kisam", "qism", "konsi", "konsa",
     "kro", "karo", "karna", "karta", "karti", "karte", "rha", "rhy",
     "raha", "rahe", "rahi", "kr", "hy", "h", "g", "ka", "bata",
+    # 2026-12-16 (live "video edit" dump): the subject extractor
+    # kept "ab mujhy btao video" — "ab" (now), "mujhy" (me),
+    # "btao" (tell, misspelled "batao") and the "karke/do" action
+    # forms are function words, never the subject. Without them the
+    # subject is just "video", which the capability backstop then
+    # rejects (a request, not a fact). "tum"/"tu" likewise.
+    "ab", "mujhy", "mujh", "btao", "btayo", "btayen", "krky",
+    "karky", "karke", "tum", "tu", "tou", "bta", "btaen",
     # Meta words, never the subject: "X ke baare mein Wikipedia se
     # batao" is ABOUT X, FROM Wikipedia — "baare" (about) and the
     # source name "wikipedia" poisoned the subject ("internet baare

@@ -38,6 +38,13 @@ PROOF_EVIDENCE = (
 _FALLBACK = ("I couldn't verify this", "tasdeeq nahi kar saka",
              "tasdeeq abhi nahi", "تصدیق نہیں کر سکا")
 
+# Deploy G G1: an unverifiable question no longer gets the bare
+# limitation — it gets the guided reply (honest + a question back).
+# Owner order 2026-12-16 ~09:27: the guide is INVISIBLE — it never
+# names the mechanism (no "researching", no "learning"). Tests
+# below assert the guide shape, not the bare fallback.
+_GUIDE_EN = "I don't have a verified answer for that yet"
+
 
 def _fake_engine_result(evidence=PROOF_EVIDENCE,
                         claim="Carlos Ruiz Zafón",
@@ -224,6 +231,16 @@ def test_process_pending_roman_urdu_reask(tmp_queue, clean_kb, monkeypatch):
     assert "Carlos Ruiz Zafón" in ans
 
 
+def test_auto_learn_runs_every_minute():
+    """Owner order 2026-12-16 ~09:27: the learner runs
+    CONTINUOUSLY — every minute, all day ("har minute seekhta
+    rahe"). The worker loop in main.py never stops while the
+    server runs; the default cadence is 60 seconds."""
+    from app import config as config_mod
+    assert config_mod.AUTO_LEARN_ENABLED is True
+    assert config_mod.AUTO_LEARN_INTERVAL_S == 60
+
+
 def test_single_domain_fails_and_stays_pending(
         tmp_queue, clean_kb, monkeypatch):
     learn_mod.queue_question(INSTALL, PROOF_Q, "en")
@@ -236,7 +253,15 @@ def test_single_domain_fails_and_stays_pending(
     assert learn_mod.learned_count() == 0
     assert learn_mod.last_error() == "fewer_than_2_sources"
     out = pipeline.run(PROOF_Q, "en", [])
-    assert any(frag in out["answer"] for frag in _FALLBACK)
+    # Deploy G G1 guide, not the bare limitation — and still no
+    # fabricated claim from the single source.
+    assert _GUIDE_EN in out["answer"], out["answer"]
+    assert out["answer"].rstrip().endswith("?")
+    # Invisible (owner order 2026-12-16 ~09:27): the guide never
+    # names research or learning.
+    assert "research" not in out["answer"].lower()
+    assert "learn" not in out["answer"].lower()
+    assert "Zafón" not in out["answer"]
 
 
 def test_two_urls_same_domain_fails_agreement(
@@ -423,7 +448,13 @@ def test_live_research_failure_is_honest(tmp_queue, clean_kb, monkeypatch):
     monkeypatch.setattr(
         "app.research_engine.research_question", _no_sources)
     out = pipeline.run(PROOF_Q, "en", [])
-    assert any(f in out["answer"] for f in _FALLBACK), out["answer"]
+    # Deploy G G1 guide: honest, no invented answer.
+    assert _GUIDE_EN in out["answer"], out["answer"]
+    assert out["answer"].rstrip().endswith("?")
+    # Invisible (owner order 2026-12-16 ~09:27): the guide never
+    # names research or learning.
+    assert "research" not in out["answer"].lower()
+    assert "learn" not in out["answer"].lower()
     assert "Zafón" not in out["answer"]
 
 
@@ -464,7 +495,14 @@ def test_live_research_requires_two_domains(tmp_queue, clean_kb, monkeypatch):
     monkeypatch.setattr(
         "app.research_engine.research_question", _single_domain)
     out = pipeline.run(PROOF_Q, "en", [])
-    assert any(f in out["answer"] for f in _FALLBACK), out["answer"]
+    # Deploy G G1 guide: never answered from one source alone,
+    # never "ask again".
+    assert _GUIDE_EN in out["answer"], out["answer"]
+    assert out["answer"].rstrip().endswith("?")
+    # Invisible (owner order 2026-12-16 ~09:27): the guide never
+    # names research or learning.
+    assert "research" not in out["answer"].lower()
+    assert "learn" not in out["answer"].lower()
     assert "Zafón" not in out["answer"]
     assert "dobara" not in out["answer"].lower()
     assert "ask again" not in out["answer"].lower()
@@ -491,5 +529,362 @@ def test_live_research_conflict_is_honest(tmp_queue, clean_kb, monkeypatch):
     monkeypatch.setattr(
         "app.research_engine.research_question", _conflict)
     out = pipeline.run(PROOF_Q, "en", [])
-    assert any(f in out["answer"] for f in _FALLBACK), out["answer"]
+    # Deploy G G1 guide: never picks one side silently.
+    assert _GUIDE_EN in out["answer"], out["answer"]
+    assert out["answer"].rstrip().endswith("?")
+    # Invisible (owner order 2026-12-16 ~09:27): the guide never
+    # names research or learning.
+    assert "research" not in out["answer"].lower()
+    assert "learn" not in out["answer"].lower()
     assert "Zafón" not in out["answer"]
+
+
+# ---------------------------------------------------------------------------
+# Deploy G learner boost (owner order 2026-12-16 ~10:00 PKT):
+# /v1/health proved the background learner NEVER RAN — enabled=true
+# but last_run=null, processed=0, learned=0, queue=0, kb_docs stuck
+# at 5,194. The queue only filled on dead-ends, so a model that
+# answers most questions learned NOTHING. The fix: a verified
+# researched answer is promoted into the KB AT ONCE (live path),
+# and the worker loop records a heartbeat every tick so health
+# proves it is alive even with an empty queue.
+# ---------------------------------------------------------------------------
+
+_AMBER_Q = "Who wrote the novel 'The Amber Citadel'?"
+_AMBER_EVIDENCE = (
+    "The Amber Citadel is a 2019 novel by the British writer "
+    "Elena Marsh. It was published in London in 2019 and became a "
+    "bestseller in the United Kingdom."
+)
+
+
+def _amber_engine_result():
+    sources = [
+        {"url": "https://en.wikipedia.org/wiki/The_Amber_Citadel",
+         "title": "The Amber Citadel", "published": "15 Dec 2026"},
+        {"url": "https://www.wikidata.org/wiki/Q999",
+         "title": "The Amber Citadel", "published": "15 Dec 2026"},
+    ]
+    return {
+        "status": "ok", "reason": None, "claim": "Elena Marsh",
+        "agreement": "single", "sources": sources,
+        "evidence": _AMBER_EVIDENCE,
+        "hit": {"title": "The Amber Citadel",
+                "evidence": _AMBER_EVIDENCE, "origin": "wikipedia",
+                "sources": sources},
+    }
+
+
+def _unverifiable_engine(q, **kw):
+    return {"status": "unverifiable", "reason": "no_sources",
+            "hit": None, "sources": [], "evidence": "",
+            "claim": None, "agreement": "single", "conflict": None,
+            "freshness": {"newest": None, "stale": False}}
+
+
+def test_live_researched_answer_promoted_and_reasked(
+        tmp_queue, clean_kb, monkeypatch):
+    """The parent's proof criterion: a fresh question asked twice
+    returns the learned answer on the second ask — WITHOUT
+    re-researching. The first ask researches (mock called once)
+    and promotes at once; the second ask answers from the KB
+    even though the research engine now returns nothing."""
+    monkeypatch.setattr(config_mod, "RESEARCH_ENABLED", True)
+    calls = []
+    monkeypatch.setattr(
+        "app.research_engine.research_question",
+        lambda q, **kw: (calls.append(q), _amber_engine_result())[1])
+    out = pipeline.run(_AMBER_Q, "en", [])
+    assert out.get("quality_check") == "passed", out
+    assert "Elena Marsh" in out["answer"], out["answer"]
+    assert len(calls) == 1, calls
+    assert learn_mod.learned_count() == 1
+    # Second ask: the engine is dead — the KB must answer.
+    monkeypatch.setattr(
+        "app.research_engine.research_question", _unverifiable_engine)
+    out2 = pipeline.run(_AMBER_Q, "en", [])
+    assert out2.get("quality_check") == "passed", out2
+    assert "Elena Marsh" in out2["answer"], out2["answer"]
+    # The composed answer is the author lead only (the second
+    # evidence sentence scores 0 on the question words and is
+    # dropped by the ranker) — the re-ask returns exactly the
+    # learned lead, no re-research.
+
+
+def test_record_learned_dedups(tmp_queue, clean_kb):
+    srcs = [{"url": "https://en.wikipedia.org/wiki/X",
+             "title": "X"},
+            {"url": "https://www.wikidata.org/wiki/Q1",
+             "title": "X"}]
+    first = learn_mod.record_learned(
+        _AMBER_Q, "en",
+        "The Amber Citadel was written by Elena Marsh.", srcs)
+    assert first is not None
+    assert first["status"] == "learned"
+    again = learn_mod.record_learned(
+        _AMBER_Q, "en",
+        "The Amber Citadel was written by Elena Marsh.", srcs)
+    assert again["question_norm"] == first["question_norm"]
+    assert learn_mod.learned_count() == 1
+    assert learn_mod.queue_count() == 1
+
+
+def test_live_promotion_skips_time_sensitive(tmp_queue, clean_kb):
+    """A price question's researched answer must NEVER be promoted
+    — the KB must never learn a stale current fact."""
+    from app.pipeline import Retrieval
+    srcs = [{"url": "https://example.com/gold",
+             "title": "Gold", "publisher": "Kitco"},
+            {"url": "https://example.org/gold",
+             "title": "Gold", "publisher": "Reuters"}]
+    ret = Retrieval(
+        text="", confidence="partial", sources=srcs,
+        origin="research_serper", evidence="Gold is $3,710.",
+        claim="$3,710", render="research",
+        render_data={"hit": {"answer": "Gold is $3,710 per ounce."},
+                     "subject": "gold", "composed": True})
+    pipeline._promote_live_researched(
+        "What is the price of gold today?", "en",
+        "GENERAL_KNOWLEDGE", ret)
+    assert learn_mod.learned_count() == 0
+    assert learn_mod.queue_count() == 0
+
+
+def test_live_promotion_skips_uncomposed_fallback(tmp_queue, clean_kb):
+    """The dedump fallback (compose failed) is not a verified
+    answer — it must not be promoted."""
+    from app.pipeline import Retrieval
+    srcs = [{"url": "https://en.wikipedia.org/wiki/The_Day_Today",
+             "title": "The Day Today"},
+            {"url": "https://www.wikidata.org/wiki/Q123",
+             "title": "The Day Today"}]
+    ret = Retrieval(
+        text="", confidence="partial", sources=srcs,
+        origin="research_wikipedia",
+        evidence="The Day Today is a British comedy show.",
+        claim="The Day Today", render="research",
+        render_data={"hit": {"answer": "The Day Today is a show."},
+                     "subject": "The Day Today",
+                     "composed": False})
+    pipeline._promote_live_researched(
+        "What is The Day Today TV show?", "en",
+        "GENERAL_KNOWLEDGE", ret)
+    assert learn_mod.learned_count() == 0
+
+
+def test_worker_tick_heartbeat(tmp_queue, monkeypatch):
+    """The worker loop records a heartbeat on EVERY tick, even with
+    an empty queue — /v1/health last_run must move, so a live loop
+    can never again look identical to a dead one."""
+    before_ticks = main_mod._LEARN_STATS.get("ticks", 0)
+    before_run = main_mod._LEARN_STATS.get("last_run")
+    stats = main_mod._auto_learn_tick()
+    assert stats["processed"] == 0
+    assert main_mod._LEARN_STATS.get("ticks", 0) == before_ticks + 1
+    assert main_mod._LEARN_STATS.get("last_run") is not None
+    assert main_mod._LEARN_STATS["last_run"] != before_run
+
+# ---------------------------------------------------------------------------
+# POISONED FIRST LEARN (owner order 2026-12-16 ~10:59 PKT).
+# The auto-learner's FIRST learned item (queued 10:20 PKT) was for
+# "Aapko bnaya kaisy gaya hy Bhai Jan aur konsa tool use Kiya gya
+# tha" (how were you made, which tool was used?). The learned
+# answer was a VERBATIM YouTube description dump about Google
+# Gemini / music videos — it does not answer the question. The
+# correct answer is the identity rule (The Unknown Interactive
+# made Pak Nexus AI, own engine). Root causes: (1) identity.detect()
+# did not recognise the "how were you made" shape, so the
+# question was researched; (2) the learner's verification never
+# checked for verbatim dumps. Standing watch from the owner
+# (~11:01 PKT): "ye cheezein SAHI seekhe" — a dump must never
+# count as "verified".
+# ---------------------------------------------------------------------------
+
+POISONED_Q = ("Aapko bnaya kaisy gaya hy Bhai Jan aur konsa tool "
+              "use Kiya gya tha")
+POISONED_DUMP = ("is video mein maine bataya hai ki kaise aap AI ki "
+                 "madad se bilkul free mein apne khud ke Music Videos, "
+                 "Albums aur Songs create kar sakte hain. Hello & "
+                 "Namaste Everyone, Google Gemini Kya Hai aur Kaise "
+                 "Use Kare | Google Gemini Full Tutorial For Beginners "
+                 "... SUBSCRIBE FOR MORE VIDEO ...")
+
+
+def test_poisoned_question_is_identity_not_researched(
+        tmp_queue, clean_kb, monkeypatch):
+    """The exact poisoned question is an identity/mission question:
+    detect() returns "mission", the research guard denies it, and
+    the pipeline answers from the identity table (The Unknown
+    Interactive, own engine) with ZERO research calls."""
+    from app import identity as identity_mod
+    from app import research_guard as guard_mod
+    assert identity_mod.detect(POISONED_Q) == "mission"
+    assert guard_mod.is_identity_question(POISONED_Q) is True
+    # The parent's LIVE probe wording (11:13 PKT) — the one being
+    # SERVED the dump from the live KB — is identity too.
+    live_probe = "aap ko kisny bnaya hai aur konsa tool use kiya gya tha"
+    assert identity_mod.detect(live_probe) == "mission"
+    assert guard_mod.is_identity_question(live_probe) is True
+    d = guard_mod.decide_research(
+        intent="question", category="GENERAL_KNOWLEDGE",
+        message=POISONED_Q, effective=POISONED_Q, kb_missed=True)
+    assert d.allowed is False, d
+    assert d.reason == "denied_identity_kb_only", d
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("research must not run for identity")
+    monkeypatch.setattr("app.research_engine.research_question", _boom)
+    out = pipeline.run(POISONED_Q, "ur-Latn", [])
+    assert out.get("quality_check") == "passed", out
+    ans = out["answer"]
+    assert "Unknown Interactive" in ans, ans
+    for bad in ("Gemini", "Music Videos", "SUBSCRIBE", "Namaste"):
+        assert bad not in ans, ans
+    # The parent's live-probe wording gets the same direct identity
+    # answer — never the "wazeh kar ke poochhein / kis mulk, kis
+    # saal" dodge the owner's phone got.
+    out2 = pipeline.run(
+        "aap ko kisny bnaya hai aur konsa tool use kiya gya tha",
+        "ur-Latn", [])
+    assert out2.get("quality_check") == "passed", out2
+    ans2 = out2["answer"]
+    assert "Unknown Interactive" in ans2, ans2
+    for bad in ("wazeh", "kis mulk", "kis saal", "Gemini", "SUBSCRIBE"):
+        assert bad not in ans2, ans2
+
+
+def test_poisoned_question_never_queued_or_learned(tmp_queue, clean_kb):
+    """An identity question is refused at the queue, refused by
+    record_learned, and never reaches the KB."""
+    rec = learn_mod.queue_question(INSTALL, POISONED_Q, "ur-Latn")
+    assert rec.get("status") == "refused_identity", rec
+    assert learn_mod.queue_count() == 0
+    sources = [{"url": "https://a.example/x", "title": "A"},
+               {"url": "https://b.example/y", "title": "B"}]
+    assert learn_mod.record_learned(
+        POISONED_Q, "ur-Latn",
+        "The Unknown Interactive made Pak Nexus AI.", sources) is None
+    assert learn_mod.learned_count() == 0
+
+
+def test_worker_skips_identity_question(tmp_queue, clean_kb, monkeypatch):
+    """A poisoned record that is ALREADY queued (the live state
+    at 10:59 PKT) is skipped by the worker — never researched,
+    never promoted. The research engine must not be called."""
+    learn_mod._append_record({
+        "install_id": INSTALL, "question": POISONED_Q,
+        "language": "ur-Latn",
+        "queued_at": "2026-12-16T10:20:00Z",
+        "status": "pending_review", "verified": False, "answer": None,
+        "source": None, "redacted": False,
+        "question_norm": " ".join(POISONED_Q.split()).lower(),
+        "learn_error": None, "attempts": 0, "learned_at": None,
+    })
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("worker must not research identity")
+    monkeypatch.setattr("app.research_engine.research_question", _boom)
+    stats = learn_mod.process_pending(3)
+    assert stats["processed"] == 1
+    assert stats["skipped"] == 1
+    assert stats["learned"] == 0
+    assert stats["approved"] == 0
+    recs = learn_mod.read_queue()
+    assert len(recs) == 1
+    assert recs[0]["status"] == "skipped_identity"
+    assert recs[0]["learn_error"] == "identity"
+
+
+def test_verify_and_promote_rejects_verbatim_dump(tmp_queue):
+    """The learner's verification applies the SAME verbatim-overlap
+    guard as the live composer: an answer that copies an evidence
+    sentence word-for-word is refused, never promoted."""
+    rec = {"install_id": INSTALL, "question": "Who wrote the novel "
+           "'The Amber Citadel'?", "language": "en",
+           "status": "pending_review", "verified": False,
+           "answer": None, "source": None}
+    sources = [{"url": "https://a.example/x", "title": "A"},
+               {"url": "https://b.example/y", "title": "B"}]
+    # A multi-sentence verbatim blob (the poisoned-learn shape) is
+    # refused; the lead sentence alone is exempt, exactly like the
+    # live composer's rule.
+    dump = ("The Amber Citadel is a 2019 novel by Elena Marsh. "
+            "It was published in London in the spring of 2019.")
+    with pytest.raises(ValueError, match="verbatim_dump"):
+        learn_mod.verify_and_promote(
+            rec, dump, sources,
+            evidence="The Amber Citadel is a 2019 novel by Elena Marsh. "
+                     "It was published in London in the spring of 2019. "
+                     "The novel won several awards.")
+    # A single verbatim lead sentence passes (the composer's lead
+    # exemption — completeness requires the claim/subject name).
+    ok = learn_mod.verify_and_promote(
+        rec, "The Amber Citadel is a 2019 novel by Elena Marsh.",
+        sources,
+        evidence="The Amber Citadel is a 2019 novel by Elena Marsh. "
+                 "It was published in London.")
+    assert ok["status"] == "approved"
+    assert ok["verified"] is True
+    # A genuinely rewritten answer passes the same gate.
+    ok2 = learn_mod.verify_and_promote(
+        rec, "Elena Marsh wrote The Amber Citadel, published in 2019.",
+        sources,
+        evidence="The Amber Citadel is a 2019 novel by Elena Marsh. "
+                 "It was published in London.")
+    assert ok2["status"] == "approved"
+
+
+def test_record_learned_rejects_dump_from_snippets(tmp_queue, clean_kb):
+    """record_learned also refuses a dump when the sources carry
+    the copied text as snippets — the promotion path for live
+    researched answers."""
+    sources = [{"url": "https://a.example/x", "title": "A",
+                "snippet": "The Amber Citadel is a 2019 novel by "
+                           "Elena Marsh. It was published in London "
+                           "in the spring of 2019."},
+               {"url": "https://b.example/y", "title": "B",
+                "snippet": "Elena Marsh wrote The Amber Citadel."}]
+    assert learn_mod.record_learned(
+        "Who wrote the novel 'The Amber Citadel'?", "en",
+        "The Amber Citadel is a 2019 novel by Elena Marsh. It was "
+        "published in London in the spring of 2019.",
+        sources) is None
+    assert learn_mod.learned_count() == 0
+
+
+def test_remove_learned_removes_kb_and_queue(tmp_queue, clean_kb):
+    """remove_learned() pulls a learned entry OUT of the live KB
+    and the queue — kb_docs drops back and the re-ask no longer
+    finds it. This is the removal the parent runs live against
+    the poisoned first learn."""
+    q = "Who wrote the novel 'The Amber Citadel'?"
+    sources = [{"url": "https://a.example/x", "title": "A"},
+               {"url": "https://b.example/y", "title": "B"}]
+    rec = learn_mod.record_learned(
+        q, "en", "Elena Marsh wrote The Amber Citadel.", sources)
+    assert rec is not None
+    assert learn_mod.learned_count() == 1
+    assert kb_mod.lookup(q) is not None
+    docs_before = len(kb_mod.load_kb())
+    res = learn_mod.remove_learned(q)
+    assert res == {"removed_queue": 1, "removed_kb": True}, res
+    assert learn_mod.learned_count() == 0
+    assert learn_mod.queue_count() == 0
+    assert kb_mod.lookup(q) is None
+    assert len(kb_mod.load_kb()) == docs_before - 1
+    # Removing again is a harmless no-op.
+    assert learn_mod.remove_learned(q) == {"removed_queue": 0,
+                                           "removed_kb": False}
+
+
+def test_learn_remove_endpoint_requires_admin(tmp_queue, clean_kb, client):
+    """POST /v1/learn/remove is admin-gated; without the token it
+    is 401 and nothing is removed."""
+    q = "Who wrote the novel 'The Amber Citadel'?"
+    sources = [{"url": "https://a.example/x", "title": "A"},
+               {"url": "https://b.example/y", "title": "B"}]
+    learn_mod.record_learned(
+        q, "en", "Elena Marsh wrote The Amber Citadel.", sources)
+    resp = client.post("/v1/learn/remove", json={"question": q})
+    assert resp.status_code == 401
+    assert learn_mod.learned_count() == 1

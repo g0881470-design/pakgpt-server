@@ -63,10 +63,21 @@ RESEARCH_ENABLED = os.environ.get("RESEARCH_ENABLED", "1") == "1"
 # records (research + >= 2 sources, admin still promotes to the KB).
 # AUTO_LEARN_ENABLED=0 disables it; interval/batch bound its pace so
 # it never burns the free search quotas in a burst.
+# Owner order 2026-12-16 ~09:27: the learner runs CONTINUOUSLY —
+# every minute, all day ("har minute seekhta rahe"). The default
+# interval is 60s; the worker loop in main.py never stops while the
+# server runs, and processes up to AUTO_LEARN_BATCH records per
+# pass (failed records park after 3 attempts, so a big queue drains
+# instead of looping forever on the same questions).
+# Owner order 2026-12-16 ~11:49: parameters + learning FIRST, full
+# speed, NO daily limit — the learner is never throttled by a quota
+# of the day; its only bounds are the free search quotas and the
+# research latency itself. Batch 5 per minute is the pace the free
+# search layer can sustain without burning quota in a burst.
 AUTO_LEARN_ENABLED = os.environ.get("AUTO_LEARN_ENABLED", "1") == "1"
 AUTO_LEARN_INTERVAL_S = float(os.environ.get("AUTO_LEARN_INTERVAL_S",
-                                            "1800"))
-AUTO_LEARN_BATCH = int(os.environ.get("AUTO_LEARN_BATCH", "3"))
+                                            "60"))
+AUTO_LEARN_BATCH = int(os.environ.get("AUTO_LEARN_BATCH", "5"))
 
 # Timeouts (seconds) — contract: server answers <10s p95 cached.
 SECOND_BRAIN_TIMEOUT = float(os.environ.get("SECOND_BRAIN_TIMEOUT", "10"))
@@ -76,6 +87,19 @@ RESEARCH_TIMEOUT = float(os.environ.get("RESEARCH_TIMEOUT", "10"))
 # Rate limits (per hour) — 429 with Retry-After when exceeded.
 RATE_LIMIT_PER_TOKEN = int(os.environ.get("RATE_LIMIT_PER_TOKEN", "60"))
 RATE_LIMIT_PER_IP = int(os.environ.get("RATE_LIMIT_PER_IP", "120"))
+
+# Admin token for the occasional-email endpoint (POST /v1/admin/
+# announce, owner order 2026-12-16 ~10:09 PKT). Railway Variable
+# PAKGPT_ADMIN_TOKEN. Unset/empty = the endpoint is disabled (401).
+# Never log it, never return it.
+ADMIN_TOKEN = os.environ.get("PAKGPT_ADMIN_TOKEN", "")
+
+# Google Sign-In client ID (owner order 2026-12-16 ~12:35 PKT:
+# "Sign up with Google"). Railway Variable GOOGLE_CLIENT_ID —
+# the OAuth client ID created for the app in Google Cloud
+# Console. Unset/empty = POST /v1/auth/google answers 503
+# "google_not_configured", never a fake login.
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 
 # Request caps (contract §7.4).
 MAX_MESSAGE_CHARS = 2000

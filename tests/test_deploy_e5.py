@@ -108,11 +108,12 @@ def test_prices_from_table_when_off():
                                  "aaj petrol ka price kya hai?", "ur-Latn")
     assert r["source"] == "table"
     assert r["found"]["value"] == "Rs 311"
-    assert "15 December 2026" in r["found"]["date"]
+    # OGRA 16 Dec 2026: petrol 311 effective 16 Dec (unchanged).
+    assert "16 December 2026" in r["found"]["date"]
     r = prices_mod.resolve_price("diesel", "diesel",
                                  "aaj diesel ka price kya hai?", "ur-Latn")
     assert r["source"] == "table"
-    assert r["found"]["value"] == "Rs 323"
+    assert r["found"]["value"] == "Rs 319"
     r = prices_mod.resolve_price("gold", "gold",
                                  "aaj sone ka price kya hai?", "ur-Latn")
     assert r["source"] == "table"
@@ -127,9 +128,9 @@ def test_prices_from_table_when_off():
 def test_price_answers_live_via_pipeline():
     out = _run("aaj petrol ka price kya hai?")
     assert "Rs 311" in out["answer"]
-    assert "15 December 2026" in out["answer"]
+    assert "16 December 2026" in out["answer"]
     out = _run("aaj diesel ka rate kya hai?")
-    assert "Rs 323" in out["answer"]
+    assert "Rs 319" in out["answer"]
     out = _run("aaj sone ka price kya hai?")
     assert "$3,694" in out["answer"]
 

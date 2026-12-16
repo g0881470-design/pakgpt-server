@@ -276,7 +276,9 @@ def test_dual_lookup_short_planet():
 
 def test_dual_lookup_national_language():
     d = _ask("Pakistan ki national language kya hai?")
-    assert d["answer"] == "Pakistan ki national language Urdu hai."
+    # Deploy G G1: factual KB answers gain the ask-back.
+    assert d["answer"] == ("Pakistan ki national language Urdu hai. "
+                            "Aur kuch poochna hai?")
 
 
 def test_dual_lookup_months_minutes():
@@ -388,7 +390,10 @@ def test_fu08_seven_days_not_24_hours():
 def test_fu10_tareekh_is_date_not_history():
     d = _ask("Aur tareekh kya hai?",
              [{"role": "user", "text": "abhi waqt kya hai?"}])
-    assert "15 December 2026" in d["answer"]
+    # Today's date, computed — never hardcoded (the hardcoded
+    # 15 December 2026 went stale the next day, 2026-12-16).
+    from datetime import date as _date
+    assert _date.today().strftime("%d %B %Y").lstrip("0") in d["answer"]
     assert "History" not in d["answer"]
 
 

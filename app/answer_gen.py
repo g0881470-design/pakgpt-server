@@ -122,6 +122,111 @@ _REPEAT_PREFIX = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Deploy G — G1: unified full-answer composer (answer shapes).
+#
+# Two shapes land here (Batch 2 step 2, first half):
+#   * `answer` — a factual KB/research answer ends with ONE short
+#     question back (friend-and-teacher voice; the conversation
+#     keeps going). Only en / ur-Latn / ur; never on prices,
+#     medicines, doctor, identity, maths, code, or an answer that
+#     already ends in a question. One question per reply, never an
+#     echo suffix (FC-051–058 discipline: the ask-back is a real
+#     question, not a repeated fragment).
+#   * `guide` — the honest limitation becomes a guided reply:
+#     honest + a question back. Never a dead end, never
+#     "ask again" (owner order 2026-12-16 ~08:33), and never a
+#     word about HOW the engine learns (owner order 2026-12-16
+#     ~09:27: learning is completely invisible — no "researching",
+#     no "learning", no "seekh raha hoon" in any reply). The
+#     second consecutive unknown gets the "again" variant so the
+#     no-repeat rule's variation survives. Other languages keep
+#     the bare limitation for now (G3 extends the guide).
+# ---------------------------------------------------------------------------
+
+_ASK_BACK = {
+    "en": "Want to know more about it?",
+    # NOTE: the Roman Urdu ask-back must contain ZERO English
+    # function words — "Is ke baare mein..." starts with "Is",
+    # which english_strength counts, and KB answers that already
+    # carry one stray English word (a quoted motto) tip over the
+    # < 2 purity bar. "Aur kuch poochna hai?" is pure Roman Urdu.
+    "ur-Latn": "Aur kuch poochna hai?",
+    "ur": "اس کے بارے میں اور کچھ پوچھنا ہے؟",
+}
+
+_GUIDE_FIRST = {
+    # Owner order 2026-12-16 ~09:27 (Whisper-verified): the guide
+    # NEVER names the mechanism — no "researching", no "learning",
+    # no "seekh raha hoon". The user must never feel the model is
+    # learning right now; the answer must feel like it comes from
+    # the model's own long-held memory. The question IS still
+    # queued invisibly for background learning (pipeline step 12)
+    # — the user is simply never told about it.
+    "en": ("I don't have a verified answer for that yet. Is there "
+           "something else you'd like to know in the meantime?"),
+    "ur-Latn": ("Is ka jawab mere paas abhi nahi hai. Tab tak koi "
+                "aur sawal poochna chahein to bata dein?"),
+    "ur": ("اس کا جواب میرے پاس ابھی نہیں ہے۔ اس دوران کوئی اور "
+           "سوال ہو تو بتائیں؟"),
+}
+
+_GUIDE_AGAIN = {
+    "en": ("I still don't have a verified answer for that one. Is "
+           "there something else I can help with?"),
+    "ur-Latn": ("Is ka jawab bhi mere paas abhi nahi hai. Koi aur "
+                "cheez poochna chahein to bata dein?"),
+    "ur": ("اس کا جواب بھی میرے پاس ابھی نہیں ہے۔ کوئی اور سوال ہو "
+           "تو بتائیں؟"),
+}
+
+_PRICE_RE = re.compile(r"Rs\s*\d|OGRA|/\s*oz|\$\s*[\d,]+")
+
+
+def _is_price_answer(text: str) -> bool:
+    """A price answer (OGRA table, gold/silver) never gets an
+    ask-back — the figure + date is the whole answer."""
+    return bool(_PRICE_RE.search(text or ""))
+
+
+def with_ask_back(text: str, lang: str, gap: bool) -> str:
+    """Append the G1 ask-back to a rendered factual answer, or
+    return the text unchanged when the shape does not apply:
+    non-English-gap answers stay untouched (an English fact for a
+    non-English request must not gain a Roman Urdu question), and
+    an answer that already ends in a question never gains a
+    second one."""
+    if gap or not text or lang not in _ASK_BACK:
+        return text
+    stripped = text.rstrip()
+    if not stripped or stripped[-1] in ("?", "؟"):
+        return text
+    if _is_price_answer(stripped):
+        return text
+    return stripped + " " + _ASK_BACK[lang]
+
+
+def guide_shape(text: str, lang: str) -> str:
+    """The G1 guide shape for an honest limitation. `text` is the
+    limitation the pipeline produced (dont_know or dont_know_again
+    for this language); the returned text is the guided reply.
+    Anything else (or any other language) passes through
+    unchanged."""
+    if lang not in _GUIDE_FIRST:
+        return text
+    stripped = (text or "").strip()
+    if not stripped:
+        return text
+    # The second consecutive unknown rides dont_know_again — the
+    # guide varies with it so two unknowns never read identically.
+    from . import phrases as _phrases
+    if stripped == _phrases.dont_know_again(lang).strip():
+        return _GUIDE_AGAIN[lang]
+    if stripped == _phrases.dont_know(lang).strip():
+        return _GUIDE_FIRST[lang]
+    return text
+
+
 def _research_answer_text(hit: dict) -> str:
     """The quotable answer text from a web_search hit, sanitized
     (fetched text is untrusted data — strip HTML, drop instruction-
@@ -210,8 +315,10 @@ def compose(material: Material, lang: str):
         # language. Without this, a correct Roman Urdu answer was
         # flagged language_gap because render_kb_answer only matches
         # English templates (FL-01, 2026-12-14).
+        # Deploy G — G1: the ask-back applies here too (this is the
+        # common path for in-language KB answers).
         if language.detect_language(text) == lang:
-            return text, False, None
+            return with_ask_back(text, lang, False), False, None
         rendered = translator.render_kb_answer(text, lang)
         if rendered is not None:
             text = rendered
@@ -377,6 +484,12 @@ def compose(material: Material, lang: str):
         else:
             text = _research_answer_text(hit) or phrases.dont_know(lang)
             gap = True
+    # Deploy G — G1 `answer` shape: a factual KB / research answer
+    # ends with one short question back (friend-and-teacher voice).
+    # Computed renders (math, leader, medicine, doctor, prices...)
+    # never reach this branch — kind is kb/research only here.
+    if material.kind in ("kb", "research"):
+        text = with_ask_back(text, lang, gap)
     if material.repeat and _REPEAT_PREFIX.get(lang):
         text = _REPEAT_PREFIX[lang] + text
     return text, gap, None

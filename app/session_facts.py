@@ -100,7 +100,22 @@ _PREF_GREET_RE = re.compile(
     r"|\b['\"]?(assalamualaikum)['\"]? (?:keh kar|se) jawab shuru karo\b"
     r"|\bstart every reply with ['\"]?(hello)['\"]?\b")
 _PREF_CALL_RE = re.compile(
-    r"\bmujhe ([A-Z][a-z]+) keh kar bulao\b")
+    r"\bmujhe ([a-z]+) keh kar bulao\b", re.IGNORECASE)
+# Deploy G (2026-12-16 ~10:12 PKT): "what PakGPT calls you" — the
+# user sets their own title (Boss / Sir / Brother / Bhai Jan) so
+# they feel like the boss with a loyal servant in front of them.
+# A title is NOT the user's name: it goes to prefs["address_as"]
+# only, never to facts["name"] (so "Mujhe Boss bulao" can never
+# corrupt the name recall — "Mera naam kya hai?" must still answer
+# the real name). Matched case-insensitively on the lowercased
+# text, so "mujhe boss bulao" works too.
+_PREF_TITLE_RE = re.compile(
+    r"\bmujhe (boss|sir|brother|bhai jan|bhai) (?:keh kar )?bulao\b",
+    re.IGNORECASE)
+_PREF_TITLE_EN_RE = re.compile(
+    r"\bcall me (boss|sir|brother)\b", re.IGNORECASE)
+_TITLE_CANON = {"boss": "Boss", "sir": "Sir", "brother": "Brother",
+                "bhai jan": "Bhai Jan", "bhai": "Bhai"}
 _PREF_BHAI_RE = re.compile(r"\bmujhe ['\"]?bhai['\"]? keh kar bulao\b")
 _PREF_SCRIPT_RE = re.compile(
     r"\bhamesha urdu script mein jawab do\b"
@@ -239,10 +254,13 @@ def extract_facts(history):
             g = next((x for x in m.groups() if x), None)
             prefs["greeting"] = ("Hello" if g and g.lower() == "hello"
                                  else "Assalamualaikum")
-        m = _PREF_CALL_RE.search(raw)
+        m = _PREF_TITLE_RE.search(t) or _PREF_TITLE_EN_RE.search(t)
         if m:
-            prefs["name"] = m.group(1)
-            facts.setdefault("name", m.group(1))
+            prefs["address_as"] = _TITLE_CANON[m.group(1).lower()]
+        m = _PREF_CALL_RE.search(raw)
+        if m and m.group(1).lower() not in _TITLE_CANON:
+            prefs["name"] = m.group(1).capitalize()
+            facts.setdefault("name", m.group(1).capitalize())
         if _PREF_BHAI_RE.search(t):
             prefs["address"] = "bhai"
         m = _PREF_SCRIPT_RE.search(t)
@@ -702,8 +720,15 @@ def apply_preferences(text, facts, lang="ur-Latn"):
     elif prefs.get("short"):
         out = _first_sentences(out, 2)
     greeting = prefs.get("greeting")
-    name = prefs.get("name") or facts.get("name")
+    # Deploy G (2026-12-16 ~10:12 PKT): the user's chosen title
+    # (Boss/Sir/Brother/...) addresses them BEFORE their name —
+    # the boss feeling. The greeting pools address the user as
+    # "Bhai Jan"; the chosen title replaces it everywhere.
+    address_as = prefs.get("address_as")
+    name = address_as or prefs.get("name") or facts.get("name")
     address = prefs.get("address")
+    if address_as and "Bhai Jan" in out and address_as != "Bhai Jan":
+        out = out.replace("Bhai Jan", address_as)
     prefix = ""
     if greeting == "Hello":
         prefix = "Hello! "
@@ -716,10 +741,43 @@ def apply_preferences(text, facts, lang="ur-Latn"):
             prefix = "Assalamualaikum! "
     elif name and name not in out:
         prefix = f"{name}, "
-    if address == "bhai" and "bhai" not in out.lower():
+    if address == "bhai" and not address_as and "bhai" not in out.lower():
         prefix = prefix + "Bhai, " if prefix else "Bhai, "
     if prefix and not out.startswith(prefix.strip()):
         out = prefix + out
+    return out
+
+
+def address_greeting(text: str, address: str) -> str:
+    """Rewrite a greeting reply so it addresses the user by their
+    chosen title: "Hello! ..." -> "Hello Boss! ...", "Hi there! ..."
+    -> "Hi Boss! ...", "Walaikum Assalam! ..." -> "Walaikum Assalam
+    Boss! ...". "Bhai Jan" in the pools becomes the title. When the
+    title already appears at the start, the text is left alone —
+    never doubled. No-op without a title."""
+    if not text or not address:
+        return text
+    out = text.replace("Bhai Jan", address)
+    if address in out[:24]:
+        return out
+    for word in ("Walaikum Assalam", "Assalamualaikum", "Hello", "Hi"):
+        if out.startswith(word):
+            rest = out[len(word):]
+            if rest.startswith(" there!"):
+                return word + " " + address + "!" + rest[len(" there!"):]
+            if rest.startswith("!"):
+                return word + " " + address + "!" + rest[1:]
+            if rest.startswith(" "):
+                return word + " " + address + rest
+            return out
+    for word in ("وعلیکم السلام", "السلام علیکم"):
+        if out.startswith(word):
+            rest = out[len(word):]
+            if rest.startswith("!"):
+                return word + " " + address + "!" + rest[1:]
+            if rest.startswith(" "):
+                return word + " " + address + rest
+            return out
     return out
 
 

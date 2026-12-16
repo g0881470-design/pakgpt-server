@@ -1,44 +1,46 @@
 {
-  "as_of_pkt": "2026-12-15 ~10:30 PKT",
+  "as_of_pkt": "2026-12-16 ~09:42 PKT",
   "fuels": {
     "diesel": {
-      "announced": "2026-12-14 evening",
+      "announced": "2026-12-15 evening",
       "authority": "OGRA",
-      "change_vs_previous": -5,
+      "change_vs_previous": -4,
       "commodity": "diesel",
-      "display": "Rs 323",
-      "effective_date": "2026-12-15",
+      "display": "Rs 319",
+      "effective_date": "2026-12-16",
       "known_wrong_values_never_serve": [
         353,
         332,
         328,
         14,
-        337
+        337,
+        323
       ],
-      "known_wrong_values_note": "353 = first wrong live value; 332 = Dec 10 rate served stale on Dec 15; 328 = Dec 12-14 rate, correct only until 14 Dec; 14 = Round 10 regression value; 337 = wrong live value served 15 Dec after the research gate (parent-verified ~13:54 PKT)",
+      "known_wrong_values_note": "353 = first wrong live value; 332 = Dec 10 rate served stale on Dec 15; 328 = Dec 12-14 rate, correct only until 14 Dec; 14 = Round 10 regression value; 337 = wrong live value served 15 Dec after the research gate (parent-verified ~13:54 PKT); 323 = Dec 15 rate, correct only until 15 Dec — OGRA cut diesel to Rs 319 effective 16 Dec 2026",
       "name_roman_urdu": "high-speed diesel",
-      "previous_effective": "2026-12-12 to 2026-12-14",
-      "previous_value_pkr_per_litre": 328,
+      "previous_effective": "2026-12-15",
+      "previous_value_pkr_per_litre": 323,
       "sources": [
         "Dawn",
         "Geo News",
         "Samaa",
-        "Express Tribune"
+        "Express Tribune",
+        "Business Recorder"
       ],
       "unit": "per litre",
-      "value_pkr_per_litre": 323,
-      "verified_by": "parent-verified via Dawn/Geo/Samaa/Tribune (2026-12-15 ~00:05 PKT)"
+      "value_pkr_per_litre": 319,
+      "verified_by": "parent-verified via Dawn/Geo/Business Recorder/Tribune/Samaa (2026-12-16 ~09:42 PKT, 14 sources agree)"
     },
     "petrol": {
-      "announced": "2026-12-14 evening",
+      "announced": "2026-12-15 evening",
       "authority": "OGRA",
-      "change_vs_previous": -2,
+      "change_vs_previous": 0,
       "commodity": "petrol",
       "display": "Rs 311",
-      "effective_date": "2026-12-15",
+      "effective_date": "2026-12-16",
       "name_roman_urdu": "petrol",
-      "previous_effective": "2026-12-12 to 2026-12-14",
-      "previous_value_pkr_per_litre": 313,
+      "previous_effective": "2026-12-15",
+      "previous_value_pkr_per_litre": 311,
       "sources": [
         "Dawn",
         "Geo News",
@@ -47,7 +49,7 @@
       ],
       "unit": "per litre",
       "value_pkr_per_litre": 311,
-      "verified_by": "parent-verified via Dawn/Geo/Samaa/Tribune (2026-12-15 ~00:05 PKT)"
+      "verified_by": "parent-verified via Dawn/Geo/Business Recorder/Tribune/Samaa (2026-12-16 ~09:42 PKT, 14 sources agree): UNCHANGED at Rs 311 in the 16 Dec OGRA notification - diesel cut, petrol held"
     }
   },
   "metals": {
@@ -155,9 +157,10 @@
   },
   "prepared_by": "Team C — Deploy C staging lead (prices, 15-16 Dec 2026)",
   "stale_rule": {
-    "fuels": "OGRA revises fuel prices every ~15 days (announced the evening before the effective date; the next announcement is expected ~29 Dec 2026, effective ~30 Dec — the engine must NOT hard-code that date, it is a planning hint only). A fuel row is STALE the moment a newer OGRA notification is announced. When the table is stale, the engine must NEVER serve the old number as current. Fallback order: (1) fetch the new OGRA notification via the news-first path and serve it with its new effective date; (2) if the fetch fails, give a DATED answer — 'last verified rate: Rs X per litre (effective <date>), new rates not confirmed yet — please check again' — in the user's language; (3) never a bare 'try later', never a guessed number, never yesterday's price as today's.",
+    "fuels": "OGRA is on DAILY pricing (announced the evening before the effective date; next review Thursday 17 Dec 2026 — the engine must NOT hard-code that date, it is a planning hint only). The 15-day window in the code is only an outer bound: the table MUST be refreshed on every OGRA announcement. A fuel row is STALE the moment a newer OGRA notification is announced. When the table is stale, the engine must NEVER serve the old number as current. Fallback order: (1) fetch the new OGRA notification via the news-first path and serve it with its new effective date; (2) if the fetch fails, give a DATED answer — 'last verified rate: Rs X per litre (effective <date>), new rates not confirmed yet — please check again' — in the user's language; (3) never a bare 'try later', never a guessed number, never yesterday's price as today's.",
     "general": "A price without an as-of date is a bug, not an answer. Every price reply carries its date (and time for metals). Any value older than its validity window, presented as current, FAILS the battery even if the number was once right.",
-    "metals": "Gold/silver spot moves every minute. A metal row is STALE 24 hours after its as-of time. When stale, the engine must re-verify from live market pages (Kitco / GoldPrice / BullionVault / exchange-rates.org) at answer time; if the live fetch fails, give the last verified quote LABELLED with its as-of time ('last verified $X per ounce, <date + time>') and say a live quote is not available right now — never serve the stale quote as today's."
+    "metals": "Gold/silver spot moves every minute. A metal row is STALE 24 hours after its as-of time. When stale, the engine must re-verify from live market pages (Kitco / GoldPrice / BullionVault / exchange-rates.org) at answer time; if the live fetch fails, give the last verified quote LABELLED with its as-of time ('last verified $X per ounce, <date + time>') and say a live quote is not available right now — never serve the stale quote as today's.",
+    "currencies": "FX moves intraday. The interbank figure is the latest SBP close (the previous working day's close until the new close is published after market close); the open-market figures are the latest dealer buying/selling quotes. A currency row is current ONLY on its as-of day; on a later day the engine serves the dated fallback (last verified interbank + open market WITH their dates), never the old numbers as today's. A dollar answer ALWAYS carries BOTH the interbank rate and the open-market buying/selling rates with the effective date + authority — one bare number is a bug (live 2026-12-16: a single research source served Rs 275.82 with no market named)."
   },
   "status": "STAGING ONLY — ready-to-merge data package for the merge writer (agent 4062fc26). This table is the PINNED source of truth the price path must consult FIRST. It is NOT a KB entry and must NOT be frozen into the KB as a fact — it is a dated, expiring table with an explicit stale rule (see 'stale_rule').",
   "table": "PakGPT curated price truth table — Deploy C",
@@ -168,6 +171,33 @@
     "never": "The owner (Muzamil) is NEVER asked to update prices himself, and no price is ever pasted into the KB as a frozen fact. If no parent/merge-writer update happens, the stale rule — not a stale number — is what the user sees.",
     "owner": "The parent agent (orchestrator) owns this table. The merge writer implements the code that READS it; the writer does NOT decide the numbers."
   },
-  "version": "2026-12-15-v1",
-  "as_of": "2026-12-15 ~14:55 PKT"
+  "version": "2026-12-16-v2",
+  "as_of": "2026-12-16 ~09:42 PKT",
+  "currencies": {
+    "dollar": {
+      "authority": "SBP + open market",
+      "as_of": "2026-12-16 ~09:35 PKT",
+      "commodity": "dollar",
+      "display": "Rs 276.22",
+      "effective_date": "2026-12-15",
+      "interbank_note": "SBP interbank closing rate, 15 December 2026 — the latest official close on the morning of 16 December 2026 (a new close is published after market close)",
+      "interbank_pkr": 276.22,
+      "known_wrong_values_never_serve": [
+        275.82
+      ],
+      "known_wrong_values_note": "275.82 = single-source research value served 16 Dec ~09:35 PKT (1 source, partial confidence) — about 40 paisa below the SBP interbank close, and given without saying which market it was",
+      "live_spot_note": "Live FX spot about Rs 276.43 at 16 Dec ~09:35 PKT — intraday context only, never the answer's interbank figure",
+      "live_spot_pkr": 276.43,
+      "name_roman_urdu": "dollar",
+      "open_market_buying_pkr": 277.25,
+      "open_market_note": "Open-market (forex dealers) buying/selling, 15 December 2026",
+      "open_market_selling_pkr": 278.17,
+      "sources": [
+        "State Bank of Pakistan (SBP)",
+        "open market (forex dealers)"
+      ],
+      "unit": "per US dollar",
+      "verified_by": "parent-verified live 2026-12-16 ~09:35 PKT (SBP interbank close 276.22; open market 277.25/278.17)"
+    }
+  }
 }

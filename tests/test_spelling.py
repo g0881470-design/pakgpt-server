@@ -1,4 +1,4 @@
-"""PakGPT server — spelling tolerance battery (50+ cases).
+"""Pak Nexus AI server — spelling tolerance battery (50+ cases).
 
 Owner's order (voice 2026-12-13 ~20:58 PKT): "Spelling mistake
 bhi ho raha hai — chahe hum GHALAT spelling batayein, but ye
@@ -57,14 +57,14 @@ CASES = [
     ("Allhamdulliah", "ur-Latn", ("Alhamdulillah", "Assalamualaikum")),
     ("Gud morning", "en", ("Alright", "Okay", "Got it", "Good morning")),
     # --- Identity, misspelled. ---
-    ("Tumhra nam kya hai?", "ur-Latn", "Mera naam PakGPT hai"),
-    ("Tumhara nam kya ha?", "ur-Latn", "Mera naam PakGPT hai"),
-    ("What is yor name?", "en", "My name is PakGPT"),
-    ("What is yur name?", "en", "My name is PakGPT"),
-    ("Wat is your name?", "en", "My name is PakGPT"),
-    ("Tuhada na ki hai?", "pa-Latn", "Mera naa PakGPT hai"),
-    ("Tuhinjo nalo cha ahe?", "sd-Latn", "Munhjo nalo PakGPT ahe"),
-    ("Apnar nam ki?", "bn-Latn", "Amar naam PakGPT"),
+    ("Tumhra nam kya hai?", "ur-Latn", "Mera naam Pak Nexus AI hai"),
+    ("Tumhara nam kya ha?", "ur-Latn", "Mera naam Pak Nexus AI hai"),
+    ("What is yor name?", "en", "My name is Pak Nexus AI"),
+    ("What is yur name?", "en", "My name is Pak Nexus AI"),
+    ("Wat is your name?", "en", "My name is Pak Nexus AI"),
+    ("Tuhada na ki hai?", "pa-Latn", "Mera naa Pak Nexus AI hai"),
+    ("Tuhinjo nalo cha ahe?", "sd-Latn", "Munhjo nalo Pak Nexus AI ahe"),
+    ("Apnar nam ki?", "bn-Latn", "Amar naam Pak Nexus AI"),
     # --- Casual / one-word, misspelled. ---
     ("thk hai", "ur-Latn", ("Theek", "theek", "samajh gaya")),
     ("theek ha", "ur-Latn", ("Theek", "theek", "samajh gaya")),
@@ -109,8 +109,8 @@ CASES = [
     ("Main thak gya hoon", "ur-Latn", ("thakawat", "aram", "Aram", "Koi baat nahi")),
     ("Kya hal hai?", "ur-Latn", ("Alhamdulillah", "Assalamualaikum")),
     ("Aap kaisay hain?", "ur-Latn", ("Assalamualaikum", "Alhamdulillah")),
-    ("Sta num tsa dy?", "ps-Latn", "Zma num PakGPT de"),
-    ("Tuhinjo nalo chha ahe?", "sd-Latn", "Munhjo nalo PakGPT ahe"),
+    ("Sta num tsa dy?", "ps-Latn", "Zma num Pak Nexus AI de"),
+    ("Tuhinjo nalo chha ahe?", "sd-Latn", "Munhjo nalo Pak Nexus AI ahe"),
 ]
 
 

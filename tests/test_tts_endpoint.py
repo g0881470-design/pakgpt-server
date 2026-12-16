@@ -81,7 +81,7 @@ def test_tts_roman_urdu_speaks(client):
     # transliterator) — the Urdu voice fed raw Roman text renders
     # nothing useful (Stage 0 T3 finding).
     r = client.post("/v1/tts", json={
-        "message": "Salam, main PakGPT hoon.",
+        "message": "Salam, main Pak Nexus AI hoon.",
         "install_id": INSTALL, "voice": "fasih", "language": "ur-Latn"},
         headers=AUTH)
     assert r.status_code == 200, r.text[:300]
@@ -170,9 +170,11 @@ def test_tts_limiter_unit():
 def test_tts_model_missing_503(client, monkeypatch):
     # Point the model dir at an empty temp dir: the endpoint must
     # answer honestly (503 JSON), never a silent empty file.
+    # (Voice cache names are the registry's _VOICES_LOADED /
+    # _VOICE_ERRORS — cleared so the missing model is re-checked.)
     monkeypatch.setenv("TTS_MODEL_DIR", "/tmp/tts-no-such-model-dir")
-    monkeypatch.setattr(tts_mod, "_VOICE", None)
-    monkeypatch.setattr(tts_mod, "_VOICE_ERROR", None)
+    monkeypatch.setattr(tts_mod, "_VOICES_LOADED", {})
+    monkeypatch.setattr(tts_mod, "_VOICE_ERRORS", {})
     r = client.post("/v1/tts", json={
         "message": "Salam.", "install_id": INSTALL}, headers=AUTH)
     assert r.status_code == 503
@@ -199,3 +201,143 @@ def test_tts_prepare_text():
     assert "بھائی" in out
     # Urdu script passes through untouched.
     assert tts_mod.prepare_text("سلام", "ur") == "سلام"
+
+# ---------------------------------------------------------------------------
+# Voice registry tests (owner order 2026-12-16 ~10:48 PKT — the
+# voice-switch bug: the app hardcoded "voice":"fasih" and the server
+# had no registry, so the picker changed nothing). GET /v1/tts/voices
+# lists all 9 voices with honest availability; POST /v1/tts speaks
+# in the requested voice (X-PakGPT-Voice header proves which one);
+# unknown voice -> 400; Heer/Gul/Mahnoor languages (pa/ps/bal +
+# Roman variants) are accepted. Synthesis tests run the REAL models
+# (assembled by scripts/assemble_voice_models.sh) and skip when a
+# model is not assembled.
+# ---------------------------------------------------------------------------
+
+
+def test_voices_list_all_nine(client):
+    r = client.get("/v1/tts/voices", headers=AUTH)
+    assert r.status_code == 200, r.text[:300]
+    body = r.json()
+    assert body["default"] == "fasih"
+    ids = [v["id"] for v in body["voices"]]
+    assert ids == ["fasih", "ayesha", "zainab", "ali", "marvi",
+                   "latif", "heer", "gul", "mahnoor"], ids
+    by_id = {v["id"]: v for v in body["voices"]}
+    # Honest speaker notes: one female voice in several styles.
+    assert by_id["zainab"]["shares_speaker_with"] == "ayesha"
+    assert by_id["heer"]["shares_speaker_with"] == "ayesha"
+    assert by_id["marvi"]["language"] == "sd"
+    assert by_id["latif"]["language"] == "sd"
+    assert by_id["heer"]["language"] == "pa"
+    assert by_id["gul"]["language"] == "ps"
+    assert by_id["mahnoor"]["language"] == "bal"
+    assert by_id["ali"]["gender"] == "male"
+
+
+def test_voices_availability_matches_files():
+    for voice_id in tts_mod.VOICES:
+        voices = {v["id"]: v for v in tts_mod.list_voices()}
+        assert voices[voice_id]["available"] is \
+            tts_mod.model_files_present(voice_id), voice_id
+
+
+def test_voices_endpoint_requires_auth(client):
+    r = client.get("/v1/tts/voices")
+    assert r.status_code == 401
+
+
+def test_tts_unknown_voice_400(client):
+    r = client.post("/v1/tts", json={
+        "message": "Salam.", "install_id": INSTALL,
+        "voice": "mustafa", "language": "ur-Latn"}, headers=AUTH)
+    assert r.status_code == 400, r.text[:300]
+    detail = r.json()["detail"]
+    assert detail["error"] == "unknown voice"
+    assert "fasih" in detail["available"]
+
+
+def test_tts_supported_languages_include_regional():
+    for lang in ("pa", "pa-Latn", "ps", "ps-Latn", "bal", "bal-Latn"):
+        assert lang in tts_mod.SUPPORTED_LANGUAGES, lang
+
+
+def test_tts_prepare_text_per_voice():
+    # Ayesha (Devanagari Urdu): Roman Urdu becomes Devanagari.
+    out = tts_mod.prepare_text("Salam Bhai Jan, main theek hoon.",
+                               "ur-Latn", "ayesha")
+    assert out.strip(), out
+    assert "سلام" not in out
+    # Marvi (Devanagari Sindhi): Roman Sindhi becomes Devanagari.
+    out = tts_mod.prepare_text("Salam, tawhan kiyan aahiyo?",
+                               "sd-Latn", "marvi")
+    assert out.strip(), out
+    # Heer (Devanagari Punjabi): Roman Punjabi becomes Devanagari.
+    out = tts_mod.prepare_text("Sat Sri Akal, tusi kiven ho?",
+                               "pa-Latn", "heer")
+    assert out.strip(), out
+    # Fasih keeps Urdu script as-is.
+    assert tts_mod.prepare_text("سلام", "ur", "fasih") == "سلام"
+    # Unknown voice falls back to the Fasih entry for preparation.
+    assert tts_mod.prepare_text("سلام", "ur", "nope") == "سلام"
+
+
+def test_voice_dir_respects_tts_model_dir(monkeypatch):
+    # The Fasih TTS_MODEL_DIR fix (2026-12-16): presence check and
+    # load must look in the SAME dir, or a check can pass while the
+    # load looks elsewhere.
+    monkeypatch.setenv("TTS_MODEL_DIR", "/tmp/tts-custom-dir")
+    assert tts_mod.model_dir() == "/tmp/tts-custom-dir"
+    assert tts_mod.voice_dir("fasih") == "/tmp/tts-custom-dir"
+    assert tts_mod.model_files_present("fasih") is False
+    # Other voices are unaffected by the Fasih override.
+    assert "priyamvada" in tts_mod.voice_dir("ayesha")
+
+
+@requires_model
+@pytest.mark.parametrize("voice_id,language,text", [
+    ("ayesha", "ur-Latn", "Salam Bhai Jan, main theek hoon."),
+    ("ali", "ur-Latn", "Salam, main Ali hoon."),
+    ("marvi", "sd-Latn", "Salam, tawhan kiyan aahiyo?"),
+    ("latif", "sd-Latn", "Salam, maan theek aahiyan."),
+])
+def test_tts_each_voice_speaks(client, voice_id, language, text):
+    if not tts_mod.model_files_present(voice_id):
+        pytest.skip(f"{voice_id} model not assembled locally")
+    r = client.post("/v1/tts", json={
+        "message": text, "install_id": INSTALL,
+        "voice": voice_id, "language": language}, headers=AUTH)
+    assert r.status_code == 200, r.text[:300]
+    assert r.headers["X-PakGPT-Voice"] == voice_id
+    info = _wav_info(r.content)
+    assert info["channels"] == 1
+    assert info["frames"] > 0, info
+    assert info["rate"] in (22050, 16000, 24000), info
+
+
+@requires_model
+def test_tts_heer_punjabi_speaks(client):
+    if not tts_mod.model_files_present("heer"):
+        pytest.skip("heer model not assembled locally")
+    r = client.post("/v1/tts", json={
+        "message": "Sat Sri Akal, tusi kiven ho?",
+        "install_id": INSTALL, "voice": "heer",
+        "language": "pa-Latn"}, headers=AUTH)
+    assert r.status_code == 200, r.text[:300]
+    assert r.headers["X-PakGPT-Voice"] == "heer"
+    assert _wav_info(r.content)["frames"] > 0
+
+
+@requires_model
+def test_tts_gul_pashto_and_mahnoor_balochi_speak(client):
+    for voice_id, language, text in (
+            ("gul", "ps-Latn", "Salam, ta sanga ye?"),
+            ("mahnoor", "bal-Latn", "Salam, shoma chon ant?")):
+        if not tts_mod.model_files_present(voice_id):
+            pytest.skip(f"{voice_id} model not assembled locally")
+        r = client.post("/v1/tts", json={
+            "message": text, "install_id": INSTALL,
+            "voice": voice_id, "language": language}, headers=AUTH)
+        assert r.status_code == 200, r.text[:300]
+        assert r.headers["X-PakGPT-Voice"] == voice_id
+        assert _wav_info(r.content)["frames"] > 0

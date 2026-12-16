@@ -1,4 +1,4 @@
-"""Chat composer — PakGPT's conversational reply engine (Deploy B).
+"""Chat composer — Pak Nexus AI's conversational reply engine (Deploy B).
 
 When the router says the message is CHAT (not a fact), the reply is
 COMPOSED here — fresh, in the user's language, answering THIS turn,
@@ -1096,11 +1096,11 @@ _IMAGE = {
 }
 
 _LINK = {
-    "ur-Latn": "Link main yahan nahi de sakta — aap PakGPT ki website par ja kar dekh sakte hain. Batao, kis cheez ka link chahiye tha?",
-    "ur": "لنک میں یہاں نہیں دے سکتا — آپ PakGPT کی ویب سائٹ پر جا کر دیکھ سکتے ہیں۔ بتاؤ، کس چیز کا لنک چاہیے تھا؟",
-    "en": "I can't share a link here — you can check the PakGPT website for it. What were you looking for?",
-    "pa": "لنک میں ایتھے نہیں دے سکدا — تساں PakGPT دی ویب سائٹ تے جا کے دیکھ سکدے او۔ دسو، کس چیز دا لنک چاہیدا سی؟",
-    "pa-Latn": "Link main ethe nahi de sakda — tusi PakGPT di website te ja ke dekh sakde ho. Dasso, kis cheez da link chahida si?",
+    "ur-Latn": "Link main yahan nahi de sakta — aap Pak Nexus AI ki website par ja kar dekh sakte hain. Batao, kis cheez ka link chahiye tha?",
+    "ur": "لنک میں یہاں نہیں دے سکتا — آپ Pak Nexus AI کی ویب سائٹ پر جا کر دیکھ سکتے ہیں۔ بتاؤ، کس چیز کا لنک چاہیے تھا؟",
+    "en": "I can't share a link here — you can check the Pak Nexus AI website for it. What were you looking for?",
+    "pa": "لنک میں ایتھے نہیں دے سکدا — تساں Pak Nexus AI دی ویب سائٹ تے جا کے دیکھ سکدے او۔ دسو، کس چیز دا لنک چاہیدا سی؟",
+    "pa-Latn": "Link main ethe nahi de sakda — tusi Pak Nexus AI di website te ja ke dekh sakde ho. Dasso, kis cheez da link chahida si?",
 }
 
 _PAYMENT = {

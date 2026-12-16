@@ -1,9 +1,9 @@
-"""PakGPT's OWN features — the single source of truth (FC-106,
+"""Pak Nexus AI's OWN features — the single source of truth (FC-106,
 2026-12-15).
 
-A question about PakGPT's OWN features ("What are your core
+A question about Pak Nexus AI's OWN features ("What are your core
 features?", "tum kya kya kar sakte ho?") must NEVER go to
-Tavily/Serper/Wikipedia — the web does not know what PakGPT can do,
+Tavily/Serper/Wikipedia — the web does not know what Pak Nexus AI can do,
 and it answered with an irrelevant "CORE FEATURES" definition dump
 about ZYTE calls and geo-location (live bug, owner screenshot
 2026-12-15 ~10:16 PKT). The answer comes from this curated list
@@ -16,13 +16,13 @@ Rules for this list (owner's standing rules):
     (owner order 2026-12-15 ~07:49 PKT): our own engine is being
     built, no third-party image model — it is listed as coming,
     never as live.
-  - No "yaad rakhenge" anywhere. No paid version — PakGPT is FREE.
+  - No "yaad rakhenge" anywhere. No paid version — Pak Nexus AI is FREE.
   - Update this file (and the app's About text) whenever a feature
     ships or pauses; never let the list drift from reality.
 """
 import re
 
-# Self-reference words (the assistant itself, or PakGPT by name).
+# Self-reference words (the assistant itself, or Pak Nexus AI by name).
 # Mirrors identity._SELF_REF_WORDS (import would be circular).
 _SELF_REF_WORDS = frozenset({
     "you", "your", "yours", "tum", "tumhe", "tumhain", "tumhara",
@@ -60,7 +60,7 @@ _NEGATIONS = frozenset({
 })
 
 # Third-party objects — "What are your phone's features?" is about
-# the phone, not PakGPT. (PakGPT IS the app, so "app" is NOT in
+# the phone, not Pak Nexus AI. (Pak Nexus AI IS the app, so "app" is NOT in
 # this list: "What are your app's features?" is a self question.)
 _THIRD_PARTY_OBJECTS = frozenset({
     "phone", "mobile", "laptop", "computer", "iphone", "samsung",
@@ -68,8 +68,8 @@ _THIRD_PARTY_OBJECTS = frozenset({
     "watch", "camera", "headphone", "earphone",
 })
 
-# "Made" family — "PakGPT ko kyun banaya gaya hai? Koi khaas wajah?"
-# is the MISSION (identity: why PakGPT was made), never a features
+# "Made" family — "Pak Nexus AI ko kyun banaya gaya hai? Koi khaas wajah?"
+# is the MISSION (identity: why Pak Nexus AI was made), never a features
 # question. "khaas" alone must not steal it (FC-106 guard,
 # 2026-12-15 — the mission test failed until this guard landed).
 # No legitimate features question uses a made-family word.
@@ -80,7 +80,8 @@ _MADE_WORDS = frozenset({
 # Urdu-script self-reference + feature words (the Latin detector
 # cannot see script text — norm strips it).
 _SCRIPT_SELF_REF = ("تم", "تمہاری", "تمہارے", "تمہارا", "آپ",
-                    "آپ کی", "آپکی", "آپ کا", "پاک جی پی ٹی")
+                    "آپ کی", "آپکی", "آپ کا", "پاک جی پی ٹی",
+                    "پاک نیکسس")
 _SCRIPT_FEATURES = ("خصوصیات", "خاصیت", "صلاحیت", "صلاحیتیں",
                     "کیا کر سکتے", "کیا کر سکتی")
 
@@ -90,7 +91,7 @@ def _contains(norm: str, words) -> bool:
 
 
 def detect_self_features(message: str) -> bool:
-    """True when `message` asks about PakGPT's OWN features.
+    """True when `message` asks about Pak Nexus AI's OWN features.
 
     Requires BOTH a self-reference AND a feature word (FC-103's
     design: the class, not the input), PLUS a question/ask shape,
@@ -118,7 +119,12 @@ def detect_self_features(message: str) -> bool:
         return False
     norm = " " + re.sub(r"[^a-z0-9 ]", " ", low) + " "
     words = set(re.findall(r"[a-z]+", low))
-    if not (words & _SELF_REF_WORDS):
+    # Rename (owner order 2026-12-16 ~12:27 PKT): "Pak Nexus AI" is
+    # two words — the PAIR together is a self-reference, like the
+    # old single word "pakgpt". A lone "nexus" (a Nexus phone) is
+    # NOT one.
+    if not (words & _SELF_REF_WORDS) \
+            and not ("pak" in words and "nexus" in words):
         return False
     if not _contains(norm, _FEATURE_WORDS):
         return False
@@ -142,7 +148,7 @@ def detect_self_features(message: str) -> bool:
 
 _FEATURES = {
     "en": (
-        "Here is what PakGPT can do:\n"
+        "Here is what Pak Nexus AI can do:\n"
         "• Chat with you in Roman Urdu, English, Urdu, Punjabi, Sindhi, "
         "Pashto, Balochi, Saraiki and more — in your own language.\n"
         "• Voice chat — talk to me and hear my reply.\n"
@@ -160,7 +166,7 @@ _FEATURES = {
         "And it is all free — there is no paid version."
     ),
     "ur-Latn": (
-        "PakGPT ye sab kar sakta hai:\n"
+        "Pak Nexus AI ye sab kar sakta hai:\n"
         "• Roman Urdu, English, Urdu, Punjabi, Sindhi, Pashto, Balochi, "
         "Saraiki aur mazeed zabanon mein baat — aap ki apni zaban mein.\n"
         "• Voice chat — bol kar poochein, jawab sunain.\n"
@@ -178,7 +184,7 @@ _FEATURES = {
         "Aur ye sab free hai — koi paid version nahi."
     ),
     "ur": (
-        "PakGPT یہ سب کر سکتا ہے:\n"
+        "Pak Nexus AI یہ سب کر سکتا ہے:\n"
         "• رومن اردو، انگلش، اردو، پنجابی، سندھی، پشتو، بلوچی، سرائیکی اور مزید زبانوں میں بات — آپ کی اپنی زبان میں۔\n"
         "• وائس چیٹ — بول کر پوچھیں، جواب سنیں۔\n"
         "• گانا بنانا — 5 طرز (غزل، پاپ، فوک، لو فائی، سینیمیٹک)، 30 سیکنڈ کے انسٹرومینٹل ٹریک۔\n"

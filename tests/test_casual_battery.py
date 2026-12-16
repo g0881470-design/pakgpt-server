@@ -1,4 +1,4 @@
-"""PakGPT server — casual one-word / short-input regression battery.
+"""Pak Nexus AI server — casual one-word / short-input regression battery.
 
 Owner phone test 2026-12-14 ~06:05 PKT (v1.16.15, server live):
   "Kia baat hy"      -> praise pool ("Shukriya... tareef") — WRONG, it is

@@ -397,15 +397,15 @@
  },
  {
   "trigger": "how are you",
-  "answer": "I am doing great, thank you for asking! I am PakGPT, running right here on your phone. How can I help you today?"
+  "answer": "I am doing great, thank you for asking! I am Pak Nexus AI, running right here on your phone. How can I help you today?"
  },
  {
   "trigger": "what is your name",
-  "answer": "My name is PakGPT — an AI assistant made by The Unknown Interactive."
+  "answer": "My name is Pak Nexus AI — an AI assistant made by The Unknown Interactive."
  },
  {
   "trigger": "your name",
-  "answer": "My name is PakGPT — an AI assistant made by The Unknown Interactive."
+  "answer": "My name is Pak Nexus AI — an AI assistant made by The Unknown Interactive."
  },
  {
   "trigger": "i love you",
@@ -453,11 +453,11 @@
  },
  {
   "trigger": "are you human",
-  "answer": "I am not human — I am PakGPT, an AI assistant made by The Unknown Interactive, running on your phone."
+  "answer": "I am not human — I am Pak Nexus AI, an AI assistant made by The Unknown Interactive, running on your phone."
  },
  {
   "trigger": "are you a robot",
-  "answer": "I am not a robot with a body — I am PakGPT, an AI assistant made by The Unknown Interactive, living inside this app on your phone."
+  "answer": "I am not a robot with a body — I am Pak Nexus AI, an AI assistant made by The Unknown Interactive, living inside this app on your phone."
  },
  {
   "trigger": "where are you from",
@@ -465,7 +465,7 @@
  },
  {
   "trigger": "what is ai",
-  "answer": "More about AI:\n\n• AI has three broad types: narrow AI (does one thing, like chess or translation), general AI (human-level, does not exist yet) and super AI (beyond humans).\n• Machine learning is the main way AI is built today: it learns from examples, not from rules written by hand.\n• AI is already used in phones (face unlock), medicine (finding diseases in scans), farming and cars.\n• PakGPT's own engine is a small, simple kind of AI: a built-in knowledge base that answers on your phone, with no internet and no key."
+  "answer": "More about AI:\n\n• AI has three broad types: narrow AI (does one thing, like chess or translation), general AI (human-level, does not exist yet) and super AI (beyond humans).\n• Machine learning is the main way AI is built today: it learns from examples, not from rules written by hand.\n• AI is already used in phones (face unlock), medicine (finding diseases in scans), farming and cars.\n• Pak Nexus AI's own engine is a small, simple kind of AI: a built-in knowledge base that answers on your phone, with no internet and no key."
  },
  {
   "trigger": "what is the internet",
@@ -545,7 +545,7 @@
  },
  {
   "trigger": "what is software",
-  "answer": "More about software:\n\n• Software is divided into system software (like Android, which runs the phone) and apps (like PakGPT).\n• The first software was written in the 1940s, on punched cards and paper tape.\n• Open-source software (like Linux) is free for anyone to read, use and improve."
+  "answer": "More about software:\n\n• Software is divided into system software (like Android, which runs the phone) and apps (like Pak Nexus AI).\n• The first software was written in the 1940s, on punched cards and paper tape.\n• Open-source software (like Linux) is free for anyone to read, use and improve."
  },
  {
   "trigger": "what is google",
@@ -557,7 +557,7 @@
  },
  {
   "trigger": "what is android",
-  "answer": "More about Android:\n\n• Android was started in 2003 and bought by Google in 2005.\n• It is based on Linux and runs on over 3 billion devices — the most-used operating system in the world.\n• Each version used to be named after a dessert: Cupcake, Donut, KitKat, Oreo, Pie.\n• PakGPT is a native Android app, written in Java."
+  "answer": "More about Android:\n\n• Android was started in 2003 and bought by Google in 2005.\n• It is based on Linux and runs on over 3 billion devices — the most-used operating system in the world.\n• Each version used to be named after a dessert: Cupcake, Donut, KitKat, Oreo, Pie.\n• Pak Nexus AI is a native Android app, written in Java."
  },
  {
   "trigger": "who won the cricket world cup 1992",
@@ -656,7 +656,7 @@
  },
  {
   "trigger": "what is an app",
-  "answer": "More about apps:\n\n• The first app stores opened in 2008 — Apple's App Store and Google Play.\n• There are now millions of apps: for messages, photos, games, banking, learning and more.\n• PakGPT is itself an app — a native Android app written in Java.\n• Apps are downloaded from official stores like Google Play, which check them for safety."
+  "answer": "More about apps:\n\n• The first app stores opened in 2008 — Apple's App Store and Google Play.\n• There are now millions of apps: for messages, photos, games, banking, learning and more.\n• Pak Nexus AI is itself an app — a native Android app written in Java.\n• Apps are downloaded from official stores like Google Play, which check them for safety."
  },
  {
   "trigger": "how does the internet work",
@@ -815,8 +815,8 @@
   "answer": "aur"
  },
  {
-  "trigger": "Main PakGPT hoon — The Unknown Interactive ka banaya hua AI assistant. Main aapke sawalon ke jawab de sakta hoon, live research kar sakta hoon aur photos dhoond sakta hoon. Batao, kya madad chahiye?",
-  "answer": "Main PakGPT hoon, aapka AI assistant! Mujhe The Unknown Interactive ne banaya hai. Sawal poochho, main madad karoon ga."
+  "trigger": "Main Pak Nexus AI hoon — The Unknown Interactive ka banaya hua AI assistant. Main aapke sawalon ke jawab de sakta hoon, live research kar sakta hoon aur photos dhoond sakta hoon. Batao, kya madad chahiye?",
+  "answer": "Main Pak Nexus AI hoon, aapka AI assistant! Mujhe The Unknown Interactive ne banaya hai. Sawal poochho, main madad karoon ga."
  },
  {
   "trigger": "i am lonely",
@@ -1104,7 +1104,7 @@
  },
  {
   "trigger": "eid ul fitr",
-  "answer": "Eid-ul-Fitr is celebrated after Ramadan ends, on 1 Shawwal."
+  "answer": "Eid-ul-Fitr Ramadan ke rozaon ke baad manayi jane wali khushi ki Eid hai — 1 Shawwal ko manayi jati hai. Namaz-e-Eid, meethi seviyan, naye kapde, aur ghar walon aur doston se milna — Pakistan mein sab ek doosre ko 'Eid Mubarak' kehte hain."
  },
  {
   "trigger": "eid ul adha",
@@ -1264,7 +1264,7 @@
  },
  {
   "trigger": "what is java",
-  "answer": "Java is a popular programming language, used for Android apps and big company systems. PakGPT itself is written in Java."
+  "answer": "Java is a popular programming language, used for Android apps and big company systems. Pak Nexus AI itself is written in Java."
  },
  {
   "trigger": "what is html",
@@ -6637,7 +6637,7 @@
  },
  {
   "trigger": "what is eid ul fitr",
-  "answer": "Eid ul Fitr is the festival at the end of Ramadan, when Muslims celebrate breaking the fast. It is a day of prayer, family visits and giving to the poor."
+  "answer": "Eid ul Fitr is the festival at the end of Ramadan, on 1 Shawwal — a day of Eid prayers, sweet seviyan, new clothes, family visits and giving to the poor. In Pakistan everyone greets each other with 'Eid Mubarak'."
  },
  {
   "trigger": "what is eid ul adha",
@@ -8578,7 +8578,7 @@
  },
  {
   "trigger": "what is chatgpt",
-  "answer": "ChatGPT is an AI chatbot made by OpenAI that answers questions in natural language. PakGPT is different: it is The Unknown Interactive's own assistant — its own engine answers on your phone, no key or account needed."
+  "answer": "ChatGPT is an AI chatbot made by OpenAI that answers questions in natural language. Pak Nexus AI is different: it is The Unknown Interactive's own assistant — its own engine answers on your phone, no key or account needed."
  },
  {
   "trigger": "what is a battery",
@@ -8819,7 +8819,7 @@
  },
  {
   "trigger": "what is artificial intelligence",
-  "answer": "Artificial intelligence (AI) is when computers do tasks that normally need human thinking — understanding language, recognising pictures, or making decisions. PakGPT is an example of AI software."
+  "answer": "Artificial intelligence (AI) is when computers do tasks that normally need human thinking — understanding language, recognising pictures, or making decisions. Pak Nexus AI is an example of AI software."
  },
  {
   "trigger": "what is jupiter",
@@ -9083,7 +9083,7 @@
  },
  {
   "trigger": "what are your principles",
-  "answer": "PakGPT ke five principles hain: 1) Intelligence — har problem ko logically samjho. 2) Accuracy — facts aur calculations verify karo. 3) Honesty — kabhi fabricated information mat do. 4) Security — user privacy aur safety protect karo. 5) Usefulness — sirf jawab nahi, practical solutions do."
+  "answer": "Pak Nexus AI ke five principles hain: 1) Intelligence — har problem ko logically samjho. 2) Accuracy — facts aur calculations verify karo. 3) Honesty — kabhi fabricated information mat do. 4) Security — user privacy aur safety protect karo. 5) Usefulness — sirf jawab nahi, practical solutions do."
  },
  {
   "trigger": "what is your tagline",
@@ -9641,7 +9641,7 @@
  },
  {
   "trigger": "how old are you",
-  "answer": "I don't have an age like a person — I'm PakGPT, an AI assistant made by The Unknown Interactive. I'm always learning, so I keep getting smarter!"
+  "answer": "I don't have an age like a person — I'm Pak Nexus AI, an AI assistant made by The Unknown Interactive. I'm always learning, so I keep getting smarter!"
  },
  {
   "trigger": "do you have friends",
@@ -9899,31 +9899,31 @@
  },
  {
   "trigger": "who is muzamil hussain gupchani",
-  "answer": "Muzamil Hussain Gupchani is the CEO and founder of The Unknown Interactive — the company that made PakGPT. He created PakGPT, and he is from Pakistan."
+  "answer": "Muzamil Hussain Gupchani is the CEO and founder of The Unknown Interactive — the company that made Pak Nexus AI. He created Pak Nexus AI, and he is from Pakistan."
  },
  {
   "trigger": "muzamil hussain gupchani",
-  "answer": "Muzamil Hussain Gupchani is the CEO and founder of The Unknown Interactive — the company that made PakGPT. He created PakGPT, and he is from Pakistan."
+  "answer": "Muzamil Hussain Gupchani is the CEO and founder of The Unknown Interactive — the company that made Pak Nexus AI. He created Pak Nexus AI, and he is from Pakistan."
  },
  {
   "trigger": "tell me about muzamil hussain gupchani",
-  "answer": "Muzamil Hussain Gupchani is the CEO and founder of The Unknown Interactive — the company that made PakGPT. He created PakGPT, and he is from Pakistan."
+  "answer": "Muzamil Hussain Gupchani is the CEO and founder of The Unknown Interactive — the company that made Pak Nexus AI. He created Pak Nexus AI, and he is from Pakistan."
  },
  {
   "trigger": "who is the founder of the unknown interactive",
-  "answer": "Muzamil Hussain Gupchani is the founder of The Unknown Interactive — the company that made PakGPT. He is also its CEO."
+  "answer": "Muzamil Hussain Gupchani is the founder of The Unknown Interactive — the company that made Pak Nexus AI. He is also its CEO."
  },
  {
   "trigger": "who is the founder of pakgpt",
-  "answer": "Muzamil Hussain Gupchani created PakGPT. He is the CEO and founder of The Unknown Interactive, the company that made PakGPT."
+  "answer": "Muzamil Hussain Gupchani created Pak Nexus AI. He is the CEO and founder of The Unknown Interactive, the company that made Pak Nexus AI."
  },
  {
   "trigger": "who is the ceo of the unknown interactive",
-  "answer": "Muzamil Hussain Gupchani is the CEO of The Unknown Interactive — the company that made PakGPT."
+  "answer": "Muzamil Hussain Gupchani is the CEO of The Unknown Interactive — the company that made Pak Nexus AI."
  },
  {
   "trigger": "who created pakgpt",
-  "answer": "PakGPT was created by Muzamil Hussain Gupchani, the CEO and founder of The Unknown Interactive."
+  "answer": "Pak Nexus AI was created by Muzamil Hussain Gupchani, the CEO and founder of The Unknown Interactive."
  },
  {
   "trigger": "how many players in football",
@@ -10404,5 +10404,33 @@
  {
   "trigger": "on",
   "answer": "about"
+ },
+ {
+  "trigger": "eid ul adha kya hai",
+  "answer": "Eid-ul-Adha qurbani ki Eid hai — Hazrat Ibrahim (A.S.) ki sunnat ki yaad mein qurbani di jati hai, gosht ghareebon, rishtedaron aur doston mein baanta jata hai."
+ },
+ {
+  "trigger": "ramadan kya hai",
+  "answer": "Ramadan barkaton ka mahina hai — roza, namaz, Taraweeh aur ibadat ka mahina. Pakistan mein sehri aur iftar mein poora khandan ikattha hota hai."
+ },
+ {
+  "trigger": "what is ramadan",
+  "answer": "Ramadan is the blessed month of fasting, prayer, Taraweeh and worship. In Pakistan the whole family gathers together for sehri and iftar."
+ },
+ {
+  "trigger": "14 august kya hai",
+  "answer": "14 August Pakistan ka Youm-e-Azadi hai — 14 August 1947 ko Pakistan bana tha. Is din parcham kushai, jashn aur milli nagme hote hain."
+ },
+ {
+  "trigger": "what is pakistan day",
+  "answer": "Pakistan Day is 23 March — on 23 March 1940 the Lahore Resolution was passed. A parade is held in Islamabad on this day. Independence Day is 14 August 1947."
+ },
+ {
+  "trigger": "23 march kya hai",
+  "answer": "23 March Pakistan Day hai — 23 March 1940 ko Lahore Resolution pass hui thi. Is din Islamabad mein parade hoti hai."
+ },
+ {
+  "trigger": "chaand raat kya hai",
+  "answer": "Chaand Raat Eid se pehle ki raat hai — bazaaron mein ronaq, mehndi, chooriyan aur Eid ki tayyariyan."
  }
 ]

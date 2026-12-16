@@ -221,27 +221,27 @@ def test_merge_facts_history_wins():
 def test_sindhi_self_script():
     assert identity_mod.is_self_question("توهان ڪير آهيو؟")
     out = pipeline.run("توهان ڪير آهيو؟", "sd", [])
-    assert "PakGPT" in out["answer"], out["answer"]
+    assert "Pak Nexus AI" in out["answer"], out["answer"]
     assert "مون کي خبر ناهي" not in out["answer"], out["answer"]
 
 
 def test_sindhi_self_script_variant():
     assert identity_mod.is_self_question("تون ڪير آهين؟")
     out = pipeline.run("تون ڪير آهين؟", "sd", [])
-    assert "PakGPT" in out["answer"], out["answer"]
+    assert "Pak Nexus AI" in out["answer"], out["answer"]
 
 
 def test_sindhi_name_double_a():
     assert fuzzy_mod.canonicalize("Tuhinjo naalo chha aahe?") == \
         "tuhinjo nalo chha ahe?"
     out = pipeline.run("Tuhinjo naalo chha aahe?", "sd-Latn", [])
-    assert "PakGPT" in out["answer"], out["answer"]
+    assert "Pak Nexus AI" in out["answer"], out["answer"]
     assert "nalo" in out["answer"].lower(), out["answer"]
 
 
 def test_sindhi_name_single_a_still_passes():
     out = pipeline.run("Tuhinjo nalo chha ahe?", "sd-Latn", [])
-    assert "PakGPT" in out["answer"], out["answer"]
+    assert "Pak Nexus AI" in out["answer"], out["answer"]
 
 
 def test_sindhi_self_roman_bare():

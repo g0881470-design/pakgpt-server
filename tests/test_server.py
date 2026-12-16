@@ -1,4 +1,4 @@
-"""PakGPT server — S1 test suite (pytest + FastAPI TestClient).
+"""Pak Nexus AI server — S1 test suite (pytest + FastAPI TestClient).
 
 Covers the contract (§7.3), all 16 router categories, the owner's 12
 tests (§5.1) where S1 can answer them, the phone-proven bugs (negation,

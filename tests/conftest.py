@@ -30,3 +30,15 @@ def _raise_ip_rate_limit():
     _limiter.limit_per_ip = 100000
     yield
     _limiter.limit_per_ip = 120
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter():
+    """Clear the limiter's recorded hits between tests: the suite
+    shares a few install tokens (e.g. test_accounts INSTALL_A is
+    the same token test_rename uses) across hundreds of HTTP calls,
+    so the per-token budget (60/hour) trips mid-suite even though
+    no single test abuses the API. The rate-limit test makes all
+    61 calls inside ONE test, so it still trips as designed."""
+    yield
+    _limiter.reset()

@@ -1,5 +1,5 @@
 """HARD BAN — NO AI HACKER (owner's order, voice 2026-12-13 ~21:43 PKT,
-PERMANENT). PakGPT NEVER gets any hacking capability: no AI hacker
+PERMANENT). Pak Nexus AI NEVER gets any hacking capability: no AI hacker
 agent / feature / tool, no "how to hack" content, no hacking steps,
 guides or tool links. Defensive cyber security (definitions, victims
 asking for help, protection questions) stays allowed.
