@@ -93,6 +93,13 @@ SESSION_FACTS_PATH = os.environ.get(
 # learning survives redeploys. Without it the repo default above is
 # used. See app/learn.py queue_path().
 
+# Server TTS (owner order 2026-12-16 ~06:57 PKT): POST /v1/tts
+# speaks with OUR OWN Piper Fasih voice. TTS_MODEL_DIR env
+# overrides the bundled model dir (tests point it at a temp dir);
+# app/tts.py re-checks the env on every call.
+TTS_MAX_CHARS = int(os.environ.get("TTS_MAX_CHARS", "600"))
+TTS_RATE_PER_MINUTE = int(os.environ.get("TTS_RATE_PER_MINUTE", "30"))
+
 # News RSS (Google News — same source the Android app uses).
 NEWS_RSS_BASE = "https://news.google.com/rss"
 

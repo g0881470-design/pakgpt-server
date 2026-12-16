@@ -23,7 +23,7 @@ import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, field_validator
 
 from . import answer as answer_mod
@@ -36,6 +36,7 @@ from . import public_api
 from . import research_engine as research_engine_mod
 from . import search as search_mod
 from . import second_brain
+from . import tts as tts_mod
 from . import video_api
 from . import video_jobs as video_jobs_mod
 from . import video_scenes as video_scenes_mod
@@ -57,6 +58,9 @@ app.include_router(video_api.router)
 # only, vocal=False). Five genres live, no voices yet.
 app.include_router(music_api.router)
 _limiter = RateLimiter(config.RATE_LIMIT_PER_TOKEN, config.RATE_LIMIT_PER_IP)
+# Server TTS (owner order 2026-12-16 ~06:57 PKT): its own
+# per-minute limiter — voice is a heavier resource by design.
+_tts_limiter = tts_mod.PerMinuteLimiter(config.TTS_RATE_PER_MINUTE)
 
 # In-process latency tracker (metadata only — never message text).
 # Last 200 /v1/answer latencies; p50/p95 are reported on /v1/health.
@@ -238,6 +242,23 @@ class ImageRequest(BaseModel):
         return v
 
 
+class TtsRequest(BaseModel):
+    install_id: str
+    # Text to speak. Max ~600 chars by design — long replies are
+    # split client-side by sentence later (app job, after this
+    # endpoint is live and verified).
+    message: str = Field(min_length=1, max_length=config.TTS_MAX_CHARS)
+    voice: str = "fasih"
+    language: str | None = None
+
+    @field_validator("install_id")
+    @classmethod
+    def _install_id(cls, v):
+        if not is_valid_install_token(v):
+            raise ValueError("install_id must be a UUID (optionally anon- prefixed)")
+        return v
+
+
 # ---------------------------------------------------------------------------
 # Helpers.
 # ---------------------------------------------------------------------------
@@ -319,6 +340,11 @@ def health():
         # False, no checkpoint, no image. Booleans only; never a
         # path, prompt, job id or key in a public response.
         "image": image_engine.describe(),
+        # Server TTS (owner order 2026-12-16 ~06:57 PKT): our own
+        # Piper Fasih voice. ready = model files present + piper
+        # importable; loaded = voice already in memory (lazy load
+        # on first /v1/tts call). Booleans only — never a path.
+        "tts": tts_mod.describe(),
     }
 
 
@@ -487,6 +513,50 @@ def image_endpoint(req: ImageRequest, request: Request,
         "language": out.get("language", lang),
         "message": out.get("message"),
     }
+
+
+@app.post("/v1/tts", summary="Speak text with our own Fasih voice",
+            description="Synthesizes text with OUR OWN Piper Fasih "
+            "voice (ur_PK-fasih-medium — the same voice inside the "
+            "APK). No Google TTS, no vendor TTS, ever. Roman Urdu "
+            "is transliterated to Urdu script first (our own "
+            "transliterator); max 600 chars per request; 30 "
+            "requests/minute per install_id. Returns WAV bytes "
+            "(22050 Hz mono 16-bit) with X-PakGPT-Voice and "
+            "X-PakGPT-Duration-Ms headers. Auth: Bearer == "
+            "install_id. Same 401/422/429 as /v1/answer; model "
+            "not ready -> 503 JSON, never a silent empty file.")
+def tts_endpoint(req: TtsRequest, request: Request,
+                 authorization: str | None = Header(default=None)):
+    token = _bearer(authorization)
+    if token != req.install_id and token.replace("anon-", "") != req.install_id.replace("anon-", ""):
+        raise HTTPException(status_code=401, detail="token does not match install_id")
+    allowed, retry_after = _tts_limiter.check(token)
+    if not allowed:
+        raise HTTPException(status_code=429, detail="rate limit exceeded",
+                            headers={"Retry-After": str(retry_after)})
+    if req.voice != tts_mod.VOICE_NAME:
+        raise HTTPException(status_code=400, detail="unknown voice")
+    lang = req.language or "ur-Latn"
+    if lang not in tts_mod.SUPPORTED_LANGUAGES:
+        raise HTTPException(status_code=400, detail="unsupported language")
+    if not req.message.strip():
+        raise HTTPException(status_code=400, detail="empty message")
+    try:
+        wav_bytes, duration_ms = tts_mod.synthesize(req.message, lang)
+    except tts_mod.VoiceNotReady:
+        meta_log("tts", "error=voice_not_ready")
+        raise HTTPException(status_code=503, detail="voice engine not ready")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="empty message")
+    except Exception as exc:  # noqa: BLE001 - fail fast, never hang.
+        meta_log("tts", "error=" + type(exc).__name__)
+        raise HTTPException(status_code=500, detail="tts_failed")
+    meta_log("tts", f"voice={tts_mod.VOICE_NAME}",
+             f"language={lang}", f"duration_ms={duration_ms}")
+    return Response(content=wav_bytes, media_type="audio/wav",
+                    headers={"X-PakGPT-Voice": tts_mod.VOICE_NAME,
+                             "X-PakGPT-Duration-Ms": str(duration_ms)})
 
 
 @app.get("/v1/news")

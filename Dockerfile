@@ -21,6 +21,15 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
 
 COPY app/ ./app/
 COPY data/ ./data/
+COPY scripts/assemble_fasih_model.sh ./scripts/assemble_fasih_model.sh
+
+# Server TTS (owner order 2026-12-16 ~06:57 PKT): the Fasih ONNX
+# model ships split into 8 MB chunks (the GitHub API refuses a
+# single 63 MB blob) — reassemble it here and verify the SHA256
+# of the APK's exact model file. A mismatch fails the build.
+# piper-tts bundles its own espeak-ng data + bridge .so, so no
+# system espeak-ng package is needed.
+RUN sh scripts/assemble_fasih_model.sh && rm -f app/voice_models/fasih/ur_PK-fasih-medium.onnx.part-*
 
 # Round 2 cold-start cheap win (measured 2026-12-13): importing
 # app.main costs ~0.92s with cold bytecode, ~0.43s with it (the

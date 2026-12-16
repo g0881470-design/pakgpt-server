@@ -2,6 +2,14 @@ fastapi==0.115.6
 uvicorn[standard]==0.34.0
 httpx==0.28.1
 beautifulsoup4==4.12.3
+# Server TTS (owner order 2026-12-16 ~06:57 PKT): POST /v1/tts
+# speaks with OUR OWN Piper Fasih voice (ur_PK-fasih-medium).
+# piper-tts bundles its own espeak-ng data + bridge .so — no
+# system espeak-ng package is needed in the Dockerfile.
+# onnxruntime 1.32 needs numpy>=1.21.6, so the pinned
+# numpy==1.26.4 below stays compatible.
+piper-tts==1.9.1
+onnxruntime==1.32.0
 # Vision + image generation (Round 2): Pillow decodes/resizes photos
 # and generated images; pytesseract drives the Tesseract OCR binary
 # (installed in the Dockerfile — tesseract-ocr + tesseract-ocr-urd).
