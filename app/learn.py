@@ -405,6 +405,36 @@ def _distinct_domains(sources: list) -> set:
 distinct_domains = _distinct_domains
 
 
+def _direct_author_lead(picked: list, question: str, claim: str):
+    """COMBINE (owner order 2026-12-16 ~08:42): research grounds it,
+    the engine generates it in its own words.
+
+    For a "who wrote / author" question, the lead sentence is
+    GENERATED from the verified facts (work title + author name),
+    not quoted from the research text: "The Shadow of the Wind was
+    written by Carlos Ruiz Zafón." The supporting sentences stay as
+    the grounded evidence. Returns the lead, or None when the author
+    cannot be extracted confidently — then the ranked sentences
+    stand unchanged (never guess a name)."""
+    if not picked or not claim:
+        return None
+    if not re.search(r"who wrote|author|kis ne likha|ka author|ne likha",
+                     question, re.IGNORECASE):
+        return None
+    title = claim.strip()
+    first = picked[0]
+    _name = r"[A-Z][\w\-'áéíóúñ]+(?: [A-Z][\w\-'áéíóúñ]+)+"
+    m = (re.search(r"by (?:the [A-Za-z]+ (?:writer|author|novelist) )?("
+                   + _name + r")", first)
+         or re.search(r"(" + _name + r") is the author of", first))
+    if not m:
+        return None
+    author = m.group(1).strip()
+    if author.lower() == title.lower():
+        return None
+    return f"{title} was written by {author}."
+
+
 def compose_teacher_answer(result: dict, question: str, lang: str):
     """The ANALYZE + COMPOSE step of the Deep Research flow
     (owner order 2026-12-16 ~08:16: research -> analyze -> compose,
@@ -450,6 +480,12 @@ def compose_teacher_answer(result: dict, question: str, lang: str):
     # short and clear — an explanation in the engine's own words,
     # never a pasted research paragraph.
     picked = _rank_sentences(sentences, question, claim)
+    # COMBINE (owner order 2026-12-16 ~08:42): the lead is the
+    # engine's own generated sentence from the verified facts; the
+    # rest is the grounded supporting evidence.
+    lead = _direct_author_lead(picked, question, claim)
+    if lead:
+        picked = [lead] + picked[1:]
     # Join sentence by sentence, never cutting mid-sentence: the
     # answer ends on a full stop, not "..." in the middle of a fact.
     # (A single over-long first sentence is the only case still cut
