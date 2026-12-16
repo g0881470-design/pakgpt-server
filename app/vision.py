@@ -213,11 +213,86 @@ def answer_vision(image_b64: str, message: str, lang: str) -> dict:
         # Groq failed (quota / http error): fall through to the
         # honest limitation — never a fake description.
 
-    # 3. No text and no vision model: say so honestly.
-    return {"answer": _lang_text(_LIMITATION, lang),
+    # 3. No text and no vision model: our OWN pixel description
+    #    (Deploy G, 2026-12-16 — owner order ~22:55 PKT, photo
+    #    samajhna): size, orientation, brightness and the dominant
+    #    colours, computed locally from the pixels — no key, no
+    #    other company's engine. This is NOT "seeing" the photo:
+    #    the reply says plainly that objects / people / scenes
+    #    cannot be recognised yet, and a free Groq key from the
+    #    owner (or our own model/GPU) is what would unlock that.
+    basic = _basic_description(image, lang)
+    return {"answer": _lang_text(_LIMITATION, lang) + "\n\n" + basic,
             "category": "VISION", "confidence": "honest_limitation",
             "fallback": False, "ocr_chars": 0,
             "groq_used": False, "error": None}
+
+
+# --- Own pixel description (no key, no external engine) ---
+
+_NAMED_COLOURS = (
+    ("laal", (200, 30, 30)), ("sabz", (30, 160, 60)),
+    ("neela", (30, 80, 200)), ("peela", (230, 200, 30)),
+    ("narangi", (240, 130, 20)), ("gulabi", (230, 130, 180)),
+    ("jamni", (130, 60, 170)), ("kala", (30, 30, 30)),
+    ("safed", (235, 235, 235)), ("bhura", (140, 95, 50)),
+    ("saleti", (140, 140, 140)),
+)
+
+
+def _nearest_colour(rgb):
+    best, best_d = "saleti", 1e18
+    for name, ref in _NAMED_COLOURS:
+        d = sum((a - b) ** 2 for a, b in zip(rgb, ref))
+        if d < best_d:
+            best, best_d = name, d
+    return best
+
+
+def _basic_description(image, lang: str) -> str:
+    """Size / orientation / brightness / dominant colours from the
+    pixels themselves. Honest framing: this is what the pixels
+    look like, NOT what the photo shows."""
+    from PIL import Image
+    small = image.convert("RGB")
+    small.thumbnail((64, 64), Image.LANCZOS)
+    px = list(small.getdata())
+    n = len(px)
+    brightness = sum(sum(p) for p in px) / (n * 3 * 255.0)
+    counts = {}
+    for p in px:
+        c = _nearest_colour(p)
+        counts[c] = counts.get(c, 0) + 1
+    top = sorted(counts.items(), key=lambda kv: -kv[1])[:3]
+    w, h = image.size
+    if w > h * 1.2:
+        orient = {"en": "wide (landscape)", "ur-Latn": "chaudi (landscape)",
+                  "ur": "چوڑی (لینڈ اسکیپ)"}.get(lang, "chaudi (landscape)")
+    elif h > w * 1.2:
+        orient = {"en": "tall (portrait)", "ur-Latn": "lambi (portrait)",
+                  "ur": "لمبی (پورٹریٹ)"}.get(lang, "lambi (portrait)")
+    else:
+        orient = {"en": "roughly square", "ur-Latn": "takreeban square",
+                  "ur": "تقریباً مربع"}.get(lang, "takreeban square")
+    bright = ({"en": "bright", "ur-Latn": "roshan",
+               "ur": "روشن"}.get(lang, "roshan") if brightness > 0.6
+              else {"en": "dark", "ur-Latn": "andheri",
+                    "ur": "اندھیری"}.get(lang, "andheri")
+              if brightness < 0.35
+              else {"en": "medium brightness",
+                    "ur-Latn": "darmiyani roshni",
+                    "ur": "درمیانی روشنی"}.get(lang, "darmiyani roshni"))
+    colours = ", ".join(name for name, _ in top)
+    if lang == "en":
+        return (f"What I can see from the pixels: a {w}×{h} photo, "
+                f"{orient}, {bright}. Main colours: {colours}. "
+                f"I cannot yet tell what objects or people are in it.")
+    if lang == "ur":
+        return (f"پکسلز سے جو دیکھ سکتا ہوں: {w}×{h} تصویر، {orient}، {bright}۔ "
+                f"اہم رنگ: {colours}۔ میں ابھی نہیں بتا سکتا کہ اس میں کون سی چیزیں یا لوگ ہیں۔")
+    return (f"Pixels se jo dekh sakta hoon: {w}×{h} photo, {orient}, "
+            f"{bright}. Main rang: {colours}. Main abhi nahi bata "
+            f"sakta ke is mein kya cheezein ya log hain.")
 
 
 def _is_generic_photo_question(message: str) -> bool:

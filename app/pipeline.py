@@ -57,6 +57,11 @@ from . import session_store as session_store_mod
 from . import sindhi as sindhi_mod
 from . import namaz as namaz_mod
 from . import coding as coding_mod
+from . import documents as documents_mod
+from . import business as business_mod
+from . import study as study_mod
+from . import translate_api as translate_mod
+from . import dictionary as dictionary_mod
 from .router import _transliterate_ur, route, strip_language_switch
 
 # ---------------------------------------------------------------------------
@@ -2416,6 +2421,92 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
         return Retrieval(text=_code, confidence="verified",
                          origin="conversational", render="raw",
                          conversational=True)
+
+    # 0g-vi. DOCUMENT Q&A (Deploy G, 2026-12-16 — FILE PARHNA,
+    # owner order ~22:55 PKT): a question about a PDF / kitab the
+    # user uploaded (POST /v1/document) is answered from THAT
+    # document's own text — never the KB, never research. Runs
+    # after memory so a "meri kitab" fact question is not
+    # swallowed, and before the KB/research so a document question
+    # never becomes a research dump. No documents stored -> None.
+    _doc_kind = documents_mod.detect_document_question(message)
+    if _doc_kind is not None:
+        _doc_ans = documents_mod.answer_question(
+            message, lang, install_id, kind=_doc_kind)
+        if _doc_ans is not None:
+            return Retrieval(text=_doc_ans, confidence="verified",
+                             origin="conversational", render="raw",
+                             conversational=True)
+        # The message names a document but none is stored: say so
+        # plainly instead of letting the KB guess.
+        if install_id:
+            return Retrieval(
+                text=documents_mod.no_doc_reply(lang),
+                confidence="verified", origin="conversational",
+                render="raw", conversational=True)
+
+    # 0g-vii. KAROBAR HELPER (Deploy G, 2026-12-16 — CORE, owner
+    # order ~22:55 PKT): dukaan / business hisaab — munafa,
+    # nuksaan, daam, discount, aik kilo ka daam, customer ko
+    # jawab. Computed from the user's own numbers, never guessed.
+    # Runs before the maths step (step 7) so "100 mein khareeda,
+    # 150 mein becha" is a profit answer, not an echo. A message
+    # that is not a business calculation returns None.
+    _biz = business_mod.detect_business(message)
+    if _biz is not None:
+        return Retrieval(text=business_mod.render(_biz[0], _biz[1], lang),
+                         confidence="verified", origin="conversational",
+                         render="raw", conversational=True)
+
+    # 0g-viii. PARHAI HELPER (Deploy G, 2026-12-16, owner order
+    # ~22:55 PKT): school / college teacher answers — seedha,
+    # saaf, step-by-step, misaal ke saath, user ki apni zuban
+    # mein. Only fires for a banked topic; anything else falls
+    # through to the KB / research unchanged.
+    _study = study_mod.detect_study(message, lang)
+    if _study is not None:
+        return Retrieval(text=_study, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
+    # 0g-ix. TRANSLATE (Deploy G, 2026-12-16, owner order ~22:55
+    # PKT): "'I love Pakistan' ka Urdu mein tarjuma karo" — a
+    # whole-sentence translation, NOT the dictionary (single
+    # words are 0g-x / step 11). Target defaults to the reply
+    # language when none is named. Untranslatable -> the honest
+    # limitation, never an invented translation.
+    _tr = translate_mod.detect_translate_request(message)
+    if _tr is not None:
+        _tr_text, _tr_target = _tr
+        _tr_target = _tr_target or lang
+        _tr_out, _tr_method = translate_mod.translate(
+            _tr_text, "auto", _tr_target)
+        if _tr_out:
+            if lang == "en":
+                _tr_reply = f"Translation ({_tr_target}): {_tr_out}"
+            elif lang == "ur":
+                _tr_reply = f"ترجمہ: {_tr_out}"
+            else:
+                _tr_reply = f"Tarjuma: {_tr_out}"
+            return Retrieval(text=_tr_reply, confidence="verified",
+                             origin="conversational", render="raw",
+                             conversational=True)
+        return Retrieval(text=translate_mod.limitation_text(lang),
+                         confidence="verified", origin="conversational",
+                         render="raw", conversational=True)
+
+    # 0g-x. APNI DICTIONARY (Deploy G, 2026-12-16 — owner order
+    # ~23:03 PKT): "'love' ka matlab kya hai" — the meaning in
+    # every language, from our own 250-word bank. Only fires when
+    # the word IS in the bank; anything else falls through to the
+    # old KB dictionary (step 11), which keeps its 40 pairs.
+    _dw = dictionary_mod.detect_meaning_question(message)
+    if _dw is not None:
+        _d_ans = dictionary_mod.answer(_dw, lang)
+        if _d_ans is not None:
+            return Retrieval(text=_d_ans, confidence="verified",
+                             origin="conversational", render="raw",
+                             conversational=True)
 
     # 0h. INTENT DISPATCH (Critical Intelligence Repair Batch 1,
     # 2026-12-15). Capability / diagram / coding / clarification

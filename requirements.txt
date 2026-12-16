@@ -33,3 +33,7 @@ bcrypt==5.1.0
 # dev venv but MISSING from this file — Railway would not install it
 # and the Google endpoint would fail. Pinned now.
 google-auth==2.63.5
+# FILE PARHNA (owner order 2026-12-16 ~22:55 PKT): pypdf extracts
+# text from uploaded PDFs server-side. Lazy import in
+# app/documents.py; without it, PDF uploads answer 422 unreadable.
+pypdf==5.1.0

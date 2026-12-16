@@ -50,6 +50,8 @@ from . import video_api
 from . import video_jobs as video_jobs_mod
 from . import video_scenes as video_scenes_mod
 from . import vision as vision_mod
+from . import dictionary as dictionary_mod
+from . import study as study_mod
 from .language import detect_language, reply_language
 from .security import RateLimiter, is_valid_install_token, meta_log
 
@@ -333,6 +335,39 @@ class VisionRequest(BaseModel):
         return v
 
 
+class DocumentRequest(BaseModel):
+    """POST /v1/document — FILE PARHNA (owner order 2026-12-16
+    ~22:55 PKT): the app sends a PDF / kitab (or .txt) as base64;
+    the server reads it and keeps it per-install for Q&A."""
+    install_id: str
+    filename: str = Field(min_length=1, max_length=200)
+    file_base64: str = Field(min_length=1, max_length=2_800_000)
+    language: str | None = None
+
+    @field_validator("install_id")
+    @classmethod
+    def _install_id(cls, v):
+        if not is_valid_install_token(v):
+            raise ValueError("install_id must be a UUID (optionally anon- prefixed)")
+        return v
+
+
+class TranslateRequest(BaseModel):
+    """POST /v1/translate — a sentence between languages."""
+    text: str = Field(min_length=1, max_length=2000)
+    source: str = Field(default="auto", max_length=20)
+    target: str = Field(default="ur-Latn", max_length=20)
+    offline_only: bool = False
+    install_id: str | None = None
+
+    @field_validator("install_id")
+    @classmethod
+    def _install_id(cls, v):
+        if not is_valid_install_token(v):
+            raise ValueError("install_id must be a UUID (optionally anon- prefixed)")
+        return v
+
+
 class ImageRequest(BaseModel):
     install_id: str
     prompt: str = Field(min_length=1, max_length=500)
@@ -395,6 +430,11 @@ def health():
         "version": config.VERSION,
         "kb_docs": len(kb.load_kb()),
         "dict_pairs": len(kb.load_dict()),
+        # Deploy G new features (owner order 2026-12-16 ~22:55 /
+        # ~23:03 / ~23:09 PKT): own dictionary size + study bank
+        # size, so the app can show coverage honestly.
+        "dictionary_words": len(dictionary_mod.WORDS),
+        "study_topics": len(study_mod.BANK),
         "firestore": "connected" if firestore_client.available() else "disabled",
         # Admin Panel Users view (owner order 2026-12-16 ~16:15 PKT):
         # honest user count (a count only — never a Gmail or name
@@ -1318,6 +1358,125 @@ def tts_endpoint(req: TtsRequest, request: Request,
     return Response(content=wav_bytes, media_type="audio/wav",
                     headers={"X-PakGPT-Voice": voice_id,
                              "X-PakGPT-Duration-Ms": str(duration_ms)})
+
+
+@app.post("/v1/document", summary="Upload a PDF / kitab to read",
+            description="FILE PARHNA (owner order 2026-12-16 ~22:55 PKT): "
+            "the app sends a PDF or .txt as base64; the server extracts "
+            "its text and keeps it per-install (max 3 docs, disk-only "
+            "until Firestore is connected) so /v1/answer can answer "
+            "questions about it. Auth: Bearer <install_id>.")
+def document_upload_endpoint(req: DocumentRequest, request: Request,
+                             authorization: str | None = Header(default=None)):
+    token = _bearer(authorization)
+    if token != req.install_id and token.replace("anon-", "") != req.install_id.replace("anon-", ""):
+        raise HTTPException(status_code=401, detail="token does not match install_id")
+    _rate_limit(token, request)
+    from . import documents as documents_mod
+    doc, err = documents_mod.save_document(req.install_id, req.filename,
+                                           req.file_base64)
+    if err is not None:
+        detail = {"not_base64": "invalid file", "too_large": "file too large",
+                  "unsupported_type": "only PDF and .txt files",
+                  "empty": "no readable text in the file",
+                  "unreadable": "could not read the file",
+                  "bad_install": "invalid install"}.get(err, "could not save")
+        raise HTTPException(status_code=422, detail=detail)
+    lang = reply_language(detect_language(""), req.language, "") \
+        if req.language else "ur-Latn"
+    if lang == "en":
+        msg = (f"Got it — '{doc['title']}' is saved. Ask me anything "
+               f"about it.")
+    elif lang == "ur":
+        msg = (f"مل گئی — '{doc['title']}' محفوظ کر لی۔ اس کے بارے میں کچھ بھی پوچھیں۔")
+    else:
+        msg = (f"Mil gayi — '{doc['title']}' save kar li. Is ke baare "
+               f"mein kuch bhi poochhein.")
+    meta_log("document", f"saved title_chars={doc['chars']}")
+    return {"ok": True, "doc": doc, "message": msg}
+
+
+@app.get("/v1/document", summary="List my uploaded documents")
+def document_list_endpoint(request: Request,
+                           authorization: str | None = Header(default=None),
+                           install_id: str = ""):
+    token = _bearer(authorization)
+    if not token or (install_id and token != install_id
+                     and token.replace("anon-", "") != install_id.replace("anon-", "")):
+        raise HTTPException(status_code=401, detail="token does not match install_id")
+    _rate_limit(token, request)
+    from . import documents as documents_mod
+    return {"docs": documents_mod.list_documents(install_id or token)}
+
+
+@app.delete("/v1/document/{doc_id}", summary="Delete one uploaded document")
+def document_delete_endpoint(doc_id: str, request: Request,
+                             authorization: str | None = Header(default=None),
+                             install_id: str = ""):
+    token = _bearer(authorization)
+    if not token or (install_id and token != install_id
+                     and token.replace("anon-", "") != install_id.replace("anon-", "")):
+        raise HTTPException(status_code=401, detail="token does not match install_id")
+    _rate_limit(token, request)
+    from . import documents as documents_mod
+    ok = documents_mod.delete_document(install_id or token, doc_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="document not found")
+    return {"ok": True}
+
+
+@app.post("/v1/translate", summary="Translate a sentence",
+            description="TRANSLATE (owner order 2026-12-16 ~22:55 PKT): "
+            "a whole sentence between languages — own phrase bank "
+            "first, then the free public MyMemory service "
+            "(opportunistic, never claimed as ours). Single words "
+            "belong to the dictionary. No auth needed beyond the "
+            "rate limit.")
+def translate_endpoint(req: TranslateRequest, request: Request,
+                       authorization: str | None = Header(default=None)):
+    token = _bearer(authorization) if authorization else None
+    _rate_limit(token or "anon-translate", request)
+    from . import translate_api as translate_mod
+    src = (req.source or "auto").strip()
+    tgt = (req.target or "ur-Latn").strip()
+    if tgt not in ("en", "ur", "ur-Latn", "sd", "pa", "ps", "bal",
+                  "skr", "bn", "ar", "hi"):
+        raise HTTPException(status_code=422, detail="unsupported target language")
+    if src != "auto" and src not in ("en", "ur", "ur-Latn", "sd", "pa",
+                                     "ps", "bal", "skr", "bn", "ar", "hi"):
+        raise HTTPException(status_code=422, detail="unsupported source language")
+    out, method = translate_mod.translate(req.text, src, tgt,
+                                          offline_only=req.offline_only)
+    if out is None:
+        return {"found": False,
+                "message": translate_mod.limitation_text(tgt)}
+    return {"found": True, "translation": out, "source": src,
+            "target": tgt, "method": method}
+
+
+@app.get("/v1/dictionary", summary="Look up a word in our dictionary",
+            description="APNI DICTIONARY (owner order 2026-12-16 ~23:03 "
+            "PKT): the meaning of a word in every language we cover — "
+            "own curated data, 250 core words. A word that is not in "
+            "the bank returns found:false, never an invented meaning.")
+def dictionary_endpoint(request: Request, word: str = "",
+                        lang: str = "ur-Latn"):
+    _rate_limit("anon-dictionary", request)
+    from . import dictionary as dictionary_mod
+    if not word or len(word) > 60:
+        raise HTTPException(status_code=422, detail="word required")
+    entry = dictionary_mod.lookup(word)
+    if entry is None:
+        return {"found": False, "word": word,
+                "coverage": dictionary_mod.coverage()}
+    return {"found": True, "word": entry[0],
+            "meanings": {code: entry[dictionary_mod._IDX[code]]
+                         for code in ("ur", "ur-Latn", "sd", "pa", "ps",
+                                      "bal", "skr", "bn")
+                         if entry[dictionary_mod._IDX[code]]},
+            "gloss": entry[1],
+            "rendered": dictionary_mod.render(entry, lang, word),
+            "coverage": dictionary_mod.coverage()}
 
 
 @app.get("/v1/news")
