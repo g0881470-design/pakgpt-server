@@ -2337,6 +2337,29 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                          origin="conversational", render="raw",
                          conversational=True)
 
+    # 0g-iib. PAST-CHAT RECALL (Deploy G, 2026-12-16): "meri
+    # purani chats mein kya tha?" — the account's durable
+    # per-chat summaries (app/accounts.py, newest 50) answer what
+    # past chats were about — titles + topics + turn counts, not
+    # just the name. Per-account: never another user's
+    # summaries; a forgotten chat leaves no trace (summaries are
+    # rebuilt from the remaining chats on save). Runs after the
+    # session-fact recall so a fact question is never answered
+    # with a chat list, and before the KB/research so a past-chat
+    # question never becomes a research dump. Best-effort — the
+    # accounts read must never break an answer.
+    try:
+        from . import accounts as _accounts_mod
+        _past = _accounts_mod.past_chat_summaries_for_install(
+            install_id) if install_id else []
+    except Exception:
+        _past = []
+    _past_ans = memory_mod.recall_past_chats(message, lang, _past)
+    if _past_ans is not None:
+        return Retrieval(text=_past_ans, confidence="verified",
+                         origin="conversational", render="raw",
+                         conversational=True)
+
     # 0g-iia. STATEMENT ACK (Deploy E follow-up): a plain statement
     # that states a NEW fact ("Mera naam Muzamil hai, main Sindh se
     # hoon.") is acknowledged warmly, repeating the fact — it must

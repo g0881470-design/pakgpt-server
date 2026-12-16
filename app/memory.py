@@ -824,6 +824,142 @@ def recall_name(message: str, history: list,
     return "Aap ne apna naam abhi bataya nahi hai."
 
 
+# Past-chat recall (Deploy G, 2026-12-16): the account's durable
+# per-chat summaries (app/accounts.py) answer what PAST chats
+# were about — topics + key points, not just the name. Detection
+# is deliberately narrow: the message must name a past chat
+# ("purani chat", "pehli chat", "kal kya poochha tha", "what did
+# I ask") — a bare "kal kya hoga?" is the relative-day recall
+# (0f), and "mere baare mein kya yaad hai?" is the personal-
+# memory facts summary, not a chat list. Never raises.
+_PAST_CHAT_RE = re.compile(
+    r"purani\s+chats?\b|purana\s+chat\b|pehli\s+chat\b|"
+    r"pichli\s+chat\b|pichhli\s+chat\b|purani\s+guftagu\b|"
+    r"wali\s+chat\b|wala\s+chat\b|"
+    r"kal\s+(kya\s+)?poochha\b|kal\s+(kya\s+)?pucha\b|"
+    r"pehle\s+(kya\s+)?poochha\b|pehle\s+(kya\s+)?pucha\b|"
+    r"maine.*poochha\s+tha\b|maine.*pucha\s+tha\b|"
+    r"what\s+did\s+i\s+ask\b|what\s+did\s+we\s+talk\s+about\b|"
+    r"\bold\s+chats?\b|\bprevious\s+chats?\b|\bpast\s+chats?\b|"
+    r"\blast\s+chat\b|\bearlier\s+chats?\b|"
+    r"پرانی\s+چیٹ|پرانی\s+بات|پہلی\s+چیٹ|پچھلی\s+چیٹ|"
+    r"کل\s+کیا\s+پوچھا|پہلے\s+کیا\s+پوچھا",
+    re.IGNORECASE)
+# "purani baat" alone is a statement ("ye purani baat hai"), not
+# a recall question — it only counts with a question word.
+_PAST_CHAT_BAAT_RE = re.compile(
+    r"purani\s+baat.*\b(kya|batao|yaad|what|tell)\b|"
+    r"\b(kya|batao|yaad)\b.*purani\s+baat|"
+    r"پرانی\s+بات.*\b(کیا|بتاؤ|یاد)\b",
+    re.IGNORECASE)
+_PAST_CHAT_STOP = {
+    "purani", "purana", "pehli", "pichli", "pichhli", "chat",
+    "chats", "baat", "baatein", "guftagu", "kal", "pehle",
+    "kya", "kia", "batao", "bata", "yaad", "hai", "hain", "tha",
+    "thi", "the", "mein", "main", "maine", "mujhe", "kis",
+    "ka", "ki", "ke", "ko", "se", "aur", "yeh", "ye", "wo",
+    "wali", "wala", "me", "my", "what", "did", "we", "talk",
+    "about", "ask", "asked", "old", "previous", "past", "last",
+    "earlier", "i", "a", "an", "the", "is", "in", "tell",
+}
+_PAST_CHAT_MAX_LIST = 6
+
+
+def _past_chat_line(summary: dict, lang: str) -> str:
+    """One chat as one line: title + about snippet + turn count."""
+    title = (summary.get("title") or "Chat").strip()
+    about = (summary.get("about") or "").strip()
+    turns = summary.get("turns") or 0
+    if lang == "ur":
+        line = f"“{title}”"
+        if about:
+            line += f" — {about}"
+        if turns:
+            line += f" ({turns} turns)"
+        return line
+    line = f"'{title}'"
+    if about:
+        line += f" — {about}"
+    if turns:
+        line += f" ({turns} turns)"
+    return line
+
+
+def recall_past_chats(message: str, lang: str = "ur-Latn",
+                      summaries: list | None = None) -> str | None:
+    """\"Meri purani chats mein kya tha?\" — answer from the
+    account's durable per-chat summaries (title + first-question
+    snippet + topics + turn count). `summaries` comes from
+    accounts.past_chat_summaries_for_install: this install's
+    account only, never another user's. Returns the recall reply,
+    or None when the message is not a past-chat question.
+
+    Three shapes: (a) a topic word names one chat ("cricket wali
+    chat mein kya tha?") — that chat's detail; (b) "pehli chat"
+    — the OLDEST chats, oldest first; (c) anything else — the
+    NEWEST chats, newest first, at most 6. No summaries at all
+    answers honestly instead of inventing a chat."""
+    if not _PAST_CHAT_RE.search(message or "") \
+            and not _PAST_CHAT_BAAT_RE.search(message or ""):
+        return None
+    summaries = [s for s in (summaries or []) if isinstance(s, dict)]
+    if lang == "ur":
+        _none = ("بھائی جان، ابھی آپ کی کوئی پرانی چیٹ محفوظ نہیں ہے — "
+                 "لاگ ان کر کے چیٹ کریں گے تو پرانی چیٹس یاد رہیں گی۔")
+        _head = "آپ کی پرانی چیٹس یہ ہیں:"
+        _one_head = "آپ کی اس چیٹ کی تفصیل یہ ہے:"
+    elif lang == "en":
+        _none = ("I don't have any past chats saved for you yet — "
+                 "once you chat while logged in, I'll remember them.")
+        _head = "Here are your past chats:"
+        _one_head = "Here's that chat:"
+    else:
+        _none = ("Bhai Jan, abhi aap ki koi purani chat save nahi "
+                 "hai — login kar ke chat karein ge to purani chats "
+                 "yaad rahein gi.")
+        _head = "Aap ki purani chats ye hain:"
+        _one_head = "Us chat ki tafseel ye hai:"
+    if not summaries:
+        return _none
+    # (a) Topic-specific: a content word of the question names
+    # one chat's title/topics/about — answer that chat alone.
+    _words = set(re.findall(r"[a-z0-9\u0600-\u06ff]+",
+                            (message or "").lower()))
+    _words = {w for w in _words if w not in _PAST_CHAT_STOP
+              and len(w) > 2}
+    _best = None
+    _best_score = 0
+    for s in summaries:
+        _hay = " ".join([
+            str(s.get("title") or ""),
+            str(s.get("about") or ""),
+            " ".join(str(t) for t in (s.get("topics") or [])),
+        ]).lower()
+        _hay_words = set(re.findall(r"[a-z0-9\u0600-\u06ff]+",
+                                     _hay))
+        _score = len(_words & _hay_words)
+        if _score > _best_score:
+            _best_score = _score
+            _best = s
+    if _best is not None and _best_score >= 1:
+        return _one_head + " " + _past_chat_line(_best, lang)
+    # (b) "pehli / first" — oldest first; (c) otherwise newest.
+    if re.search(r"\bpehli\b|\bfirst\b|پہلی", message or "",
+                 re.IGNORECASE):
+        _ordered = summaries[:_PAST_CHAT_MAX_LIST]
+    else:
+        _ordered = list(reversed(summaries))[:_PAST_CHAT_MAX_LIST]
+    _lines = [_past_chat_line(s, lang) for s in _ordered]
+    if lang == "ur":
+        return _head + "\n" + "\n".join(
+            f"{i + 1}. {line}" for i, line in enumerate(_lines))
+    if lang == "en":
+        return _head + "\n" + "\n".join(
+            f"{i + 1}. {line}" for i, line in enumerate(_lines))
+    return _head + "\n" + "\n".join(
+        f"{i + 1}. {line}" for i, line in enumerate(_lines))
+
+
 _WEEKDAYS_EN = ["monday", "tuesday", "wednesday", "thursday",
                 "friday", "saturday", "sunday"]
 _WEEKDAYS_UR = {"monday": "Peer", "tuesday": "Mangal",

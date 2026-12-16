@@ -29,7 +29,15 @@ from . import config, fuzzy
 # learner guards (e.g. a harvested repo additions file re-adding
 # them at load time), and learn.purge_poison_denylist() removes
 # them everywhere at startup.
-POISON_DENYLIST = ("acha q nahii hy", "main bhii theek hoon")
+POISON_DENYLIST = ("acha q nahii hy", "main bhii theek hoon",
+                    # 2026-12-16 ~17:00 PKT: "mera favourite khana kya
+                    # hai?" — a memory-recall question the learner
+                    # queued and "verified" as a verbatim YouTube
+                    # dump (Hindi food-essay titles). A recall
+                    # question has no fact to learn; the dump must
+                    # never be served or re-learned. Startup purge
+                    # (learn.purge_poison_denylist) removes it.
+                    "mera favourite khana kya hai?")
 
 
 _STOPWORDS = {
