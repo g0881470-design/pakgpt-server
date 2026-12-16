@@ -127,6 +127,44 @@ def load_dict() -> dict:
     return _DICT or {}
 
 
+def add_learned_entry(entry: dict) -> bool:
+    """Append one VERIFIED learned entry to the LIVE in-memory KB so
+    a re-asked question is answered at once — no restart, no redeploy
+    wait (owner order 2026-12-16 ~08:02 PKT: dobara poochhoon to
+    answer milna chahiye). The entry must already be verified by the
+    auto-learner (multi-source + evidence-grounded); this function
+    does no verification of its own. Returns False when the trigger
+    is empty or an entry with the same trigger is already live.
+    The durable copy lives in Firestore `kb` (firestore_client) or
+    the repo additions file (harvest) — this is only the live cache."""
+    global _KB, _VOCAB_INDEX
+    load_kb()
+    trigger = (entry.get("trigger") or "").strip()
+    if not trigger or not (entry.get("answer") or "").strip():
+        return False
+    key = trigger.lower()
+    for existing in _KB:
+        if (existing.get("trigger") or "").lower() == key:
+            return False
+    new_entry = dict(entry)
+    new_entry["_tokens"] = _tokens(new_entry["trigger"])
+    _KB.append(new_entry)
+    if _VOCAB_INDEX is not None:
+        for tok in new_entry["_tokens"]:
+            _VOCAB_INDEX.setdefault((tok[0], len(tok)), set()).add(tok)
+    return True
+
+
+def reload_kb() -> None:
+    """Drop the in-memory KB cache so the next load_kb() re-reads
+    the bundled KB + server additions + Firestore `kb`. Used by
+    tests and by the learner after a bulk promotion."""
+    global _KB, _DICT, _VOCAB_INDEX
+    _KB = None
+    _DICT = None
+    _VOCAB_INDEX = None
+
+
 def _tokens(text: str) -> set:
     words = re.findall(r"[a-z0-9]+", text.lower())
     return {w for w in words if w not in _STOPWORDS and len(w) > 1}

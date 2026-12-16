@@ -71,7 +71,15 @@ def fetch_kb_entries(limit: int = 500):
         trigger = (data.get("trigger") or data.get("question") or "").strip()
         answer = (data.get("answer") or "").strip()
         if trigger and answer:
-            out.append({"trigger": trigger, "answer": answer})
+            entry = {"trigger": trigger, "answer": answer}
+            # Learned entries (auto-learner) and Admin Panel entries
+            # may carry per-language variants — keep them, so a
+            # Roman Urdu / Urdu-script question gets its own answer
+            # instead of the English fallback.
+            for variant in ("answer_ur_latn", "answer_ur"):
+                if (data.get(variant) or "").strip():
+                    entry[variant] = data[variant]
+            out.append(entry)
     return out
 
 
@@ -81,3 +89,75 @@ def fetch_announcement():
         return {}
     doc = _client.collection("config").document("app").get()
     return doc.to_dict() or {} if doc.exists else {}
+
+
+# ---------------------------------------------------------------------------
+# Auto-learner durable store (owner order 2026-12-16 ~08:02 PKT: a
+# noted question MUST be answered on re-ask — the disk learn queue
+# is wiped on every Railway redeploy, so the queue and the learned
+# answers live here once Firestore is connected. Disabled until
+# FIRESTORE_ENABLED=1 + credentials (see init()); every helper
+# below returns a safe empty value when Firestore is off, and the
+# caller (app/learn.py) falls back to the disk queue.)
+# ---------------------------------------------------------------------------
+_LEARN_QUEUE_COLLECTION = "auto_learn_queue"
+
+
+def _learn_doc_id(question_norm: str) -> str:
+    """Stable doc id for a queued question: sha1 of the redacted,
+    normalised question (no PII in the id itself)."""
+    import hashlib
+    return hashlib.sha1(question_norm.encode("utf-8")).hexdigest()
+
+
+def fetch_learn_queue() -> list:
+    """All auto-learn queue records from Firestore, oldest first."""
+    if not available():
+        return []
+    try:
+        docs = _client.collection(_LEARN_QUEUE_COLLECTION).stream()
+        out = [doc.to_dict() or {} for doc in docs]
+        out.sort(key=lambda r: str(r.get("queued_at") or ""))
+        return out
+    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+        return []
+
+
+def upsert_learn_record(record: dict) -> bool:
+    """Insert/update one queue record in Firestore. Returns False
+    when Firestore is off or the write fails (caller falls back)."""
+    if not available():
+        return False
+    try:
+        norm = (record.get("question_norm") or "").strip()
+        if not norm:
+            norm = " ".join(str(record.get("question") or "")
+                            .split()).lower()
+        if not norm:
+            return False
+        _client.collection(_LEARN_QUEUE_COLLECTION).document(
+            _learn_doc_id(norm)).set(dict(record), merge=True)
+        return True
+    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+        return False
+
+
+def write_kb_entry(entry: dict) -> bool:
+    """Write one learned KB entry to the Firestore `kb` collection
+    (the same collection the Admin Panel writes and kb.load_kb()
+    reads). Doc id is the sha1 of the trigger, so re-promoting the
+    same question overwrites instead of duplicating. Returns False
+    when Firestore is off or the write fails."""
+    if not available():
+        return False
+    try:
+        import hashlib
+        trigger = (entry.get("trigger") or "").strip().lower()
+        if not trigger or not (entry.get("answer") or "").strip():
+            return False
+        doc_id = hashlib.sha1(trigger.encode("utf-8")).hexdigest()
+        _client.collection("kb").document(doc_id).set(
+            dict(entry), merge=True)
+        return True
+    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+        return False

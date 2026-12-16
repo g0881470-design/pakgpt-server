@@ -1109,6 +1109,11 @@ _SCRIPT_WORDS = {
     "کھانا": "khana", "موسم": "mausam", "وہاں": "wahan",
     "سب": "sab", "بڑا": "bara", "بڑی": "bari", "پارک": "park",
     "مری": "murree", "سکردو": "skardu", "چترال": "chitral",
+    # Samurai KB (2026-12-16): "سمورائی" fell through to character
+    # transliteration ("smwray") and no KB trigger could match it —
+    # Urdu-script samurai questions dead-ended.
+    "سمورائی": "samurai", "میاموتو": "miyamoto", "موساشی": "musashi",
+    "بوشیدو": "bushido", "کٹانا": "katana", "رونن": "ronin",
 }
 
 _SCRIPT_CHARS = {
