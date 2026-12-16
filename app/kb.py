@@ -20,6 +20,18 @@ import re
 from . import config, fuzzy
 
 
+# POISON DENYLIST (owner order 2026-12-16 ~14:42 PKT): normalised
+# questions whose learned answers were TikTok/song dumps served
+# live as verified facts — "Acha q nahii hy" -> "Nahii on TikTok |
+# 87M Likes." and "Main bhii theek hoon" -> "Theek Hoon Main meri
+# life par based hai." They can never be learned again:
+# add_learned_entry refuses them even if a future caller skips the
+# learner guards (e.g. a harvested repo additions file re-adding
+# them at load time), and learn.purge_poison_denylist() removes
+# them everywhere at startup.
+POISON_DENYLIST = ("acha q nahii hy", "main bhii theek hoon")
+
+
 _STOPWORDS = {
     "what", "who", "which", "when", "where", "how", "why", "is", "are",
     "was", "were", "the", "a", "an", "of", "in", "on", "to", "for",
@@ -187,6 +199,12 @@ def add_learned_entry(entry: dict) -> bool:
     if not trigger or not (entry.get("answer") or "").strip():
         return False
     key = trigger.lower()
+    # POISON DENYLIST (owner order 2026-12-16 ~14:42 PKT): a
+    # denylisted trigger can never be learned, whatever the
+    # caller. The learner guards refuse these questions too;
+    # this is the store-level enforcement point.
+    if " ".join(key.split()) in POISON_DENYLIST:
+        return False
     for existing in _KB:
         if (existing.get("trigger") or "").lower() == key:
             return False

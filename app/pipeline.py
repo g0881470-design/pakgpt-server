@@ -2642,6 +2642,13 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
             text = _pool_text(f"feelings_{kind}", lang, history) \
                 or _pool_text("feelings", lang, history) \
                 or phrases.dont_know(lang)
+        elif intent == "wellbeing":
+            # "Main bhii theek hoon" — warm well-being reply, never
+            # a song dump (owner order 2026-12-16 ~14:42 PKT). NOT
+            # the feelings branch: _feeling_kind defaults to
+            # "tired", and "I'm fine" must never get a tiredness
+            # reply.
+            text = _pool_text("wellbeing", lang, history) or phrases.dont_know(lang)
         elif intent == "dont_bore":
             # "Mujhe bore mat karo" — a request, never the LeMat
             # revolver article (100-question battery #92).
@@ -3595,6 +3602,12 @@ def _promote_live_researched(effective: str, lang: str, category: str,
     if category in ("CURRENT_AFFAIRS", "BREAKING_NEWS"):
         return
     if learn._is_time_sensitive(effective):
+        return
+    # CASUAL — NEVER LEARNED (owner order 2026-12-16 ~14:42 PKT):
+    # small talk researched into TikTok/song dumps was promoted
+    # here as verified facts. record_learned refuses it too; this
+    # is the explicit pipeline-level refusal.
+    if learn._is_casual_chat(effective):
         return
     data = ret.render_data or {}
     if not data.get("composed"):

@@ -253,6 +253,19 @@ def _is_acknowledgement_only(message: str) -> bool:
     return all(w in _ACK_ONLY_WORDS for w in words)
 
 
+def _is_casual_small_talk(text: str) -> bool:
+    """True when the message is small talk with no fact to research
+    — the learner's canonical detector (learn._is_casual_chat) is
+    the single definition. Never raises (this module's docstring
+    promises decide_research never raises); a failed import means
+    "not casual", so a genuine question is never blocked."""
+    try:
+        from . import learn as _learn_mod
+        return bool(_learn_mod._is_casual_chat(text))
+    except Exception:
+        return False
+
+
 def decide_research(*, intent: str, category: str, message: str,
                     effective: str, kb_missed: bool,
                     history_resolved: bool = False) -> ResearchDecision:
@@ -300,6 +313,18 @@ def decide_research(*, intent: str, category: str, message: str,
                                 intent=intent)
     if (is_assistant_chat(message) or is_assistant_chat(effective)):
         return ResearchDecision(False, "denied_assistant_chat",
+                                intent=intent)
+    # CASUAL SMALL TALK — NEVER RESEARCH (owner order 2026-12-16
+    # ~14:42 PKT): "Acha q nahii hy" and "Main bhii theek hoon"
+    # were researched into TikTok/song dumps and LEARNED as
+    # verified facts. The web does not know how the user is doing,
+    # and a same-sounding song/creator is not an answer. Checked on
+    # BOTH the original and the resolved message. The learner's
+    # canonical detector (learn._is_casual_chat) is the single
+    # definition; imported lazily so this module stays import-safe.
+    if (_is_casual_small_talk(message)
+            or _is_casual_small_talk(effective)):
+        return ResearchDecision(False, "denied_casual_small_talk",
                                 intent=intent)
     # Check 1 — explicit request for research / current information.
     low = (message or "").lower()

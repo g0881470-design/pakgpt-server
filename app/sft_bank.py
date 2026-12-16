@@ -148,6 +148,48 @@ def propose(question: str, language: str, answer: str):
         return None
 
 
+def remove(question: str) -> bool:
+    """Remove one banked training row, by question.
+
+    POISON REMOVAL (owner order 2026-12-16 ~14:42 PKT): the two
+    TikTok/song poison learns were proposed to the bank — a row
+    here would flow into the 1B model training data even after
+    the KB entry is gone. learn.remove_learned() calls this so a
+    poisoned learn is removed everywhere at once. Deletes the
+    Firestore doc when connected AND rewrites the disk JSONL
+    without the row (tmp + os.replace, so a crash cannot corrupt
+    the bank). Returns True when a row was removed. Never raises.
+    """
+    try:
+        row_id = _row_id(question)
+        removed = False
+        if firestore_client.available():
+            try:
+                if firestore_client.doc_get(_COLLECTION, row_id):
+                    firestore_client.doc_delete(_COLLECTION, row_id)
+                    removed = True
+            except Exception:
+                pass
+        try:
+            path = bank_path()
+            if os.path.exists(path):
+                rows = _disk_rows()
+                kept = [r for r in rows if r.get("id") != row_id]
+                if len(kept) != len(rows):
+                    tmp = path + ".tmp"
+                    with open(tmp, "w", encoding="utf-8") as fh:
+                        for r in kept:
+                            fh.write(json.dumps(r, ensure_ascii=False)
+                                     + "\n")
+                    os.replace(tmp, path)
+                    removed = True
+        except Exception:
+            pass
+        return removed
+    except Exception:
+        return False
+
+
 def count() -> int:
     """Total banked training rows (Firestore when connected)."""
     try:

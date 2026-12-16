@@ -525,6 +525,18 @@ _TOPIC_STARTERS = {
                 ("quiz", "Chhota quiz: duniya ka sab se bara samandar kaunsa hai? Andaza lagao, main bataunga sahi hai ya nahi!")],
 }
 
+# Well-being replies (2026-12-16 ~14:42 PKT): "Main bhii theek
+# hoon" gets a warm "MashaAllah" back, never a song dump. The
+# ur-Latn replies carry "Bhai Jan" (the Roman Urdu marker the
+# casual battery requires).
+_WELLBEING = {
+    "en": ["Alhamdulillah, glad to hear you're doing fine! Tell me, what's on your mind today?",
+           "Wonderful to hear that! So, what shall we talk about?"],
+    "ur-Latn": ["MashaAllah Bhai Jan, achha laga sun kar ke aap theek hain! Batao, kya baat hai?",
+                "Alhamdulillah Bhai Jan! Aap theek hain to sab theek hai — sunao, kya kar rahe ho aaj?"],
+    "ur": ["ماشاءاللہ بھائی جان، اچھا لگا سن کر کہ آپ ٹھیک ہیں! بتائیں، کیا بات ہے؟"],
+}
+
 _POOLS = {
     "greeting": _GREETING,
     # FC-119: mirrored greeting pools — the pipeline picks the pool
@@ -541,6 +553,7 @@ _POOLS = {
     "interjection": _INTERJECTION,
     "anger": _ANGER,
     "feelings": _FEELINGS,
+    "wellbeing": _WELLBEING,
     "feelings_sad": _FEELINGS_SAD,
     "feelings_sleepy": _FEELINGS_SLEEPY,
     "feelings_worried": _FEELINGS_WORRIED,
@@ -574,6 +587,7 @@ def pool(kind: str, lang: str):
                    "praise": "THANKS", "acknowledge": "HOW_ARE_YOU",
                    "interjection": "HOW_ARE_YOU",
                    "anger": "DONT_KNOW", "feelings": "HOW_ARE_YOU",
+                   "wellbeing": "HOW_ARE_YOU",
                    "feelings_hungry": "HOW_ARE_YOU",
                    "dont_bore": "HOW_ARE_YOU",
                    "honest_limitation": "DONT_KNOW",

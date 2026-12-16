@@ -165,6 +165,16 @@ def _stop_auto_learn() -> None:
 async def lifespan(_app: FastAPI):
     fs = firestore_client.init()
     kb.load_kb()  # AFTER Firestore init, so live KB entries merge in.
+    # POISON PURGE (owner order 2026-12-16 ~14:42 PKT): two
+    # casual-chat learns were TikTok/song dumps served live as
+    # verified facts. Purge them at every startup — before the
+    # auto-learner worker starts (below) — so a redeploy
+    # deterministically removes poison even if the disk store
+    # survives it.
+    _purged = learn.purge_poison_denylist()
+    meta_log("poison_purge", "queue=" + str(_purged.get("queue", 0)),
+             "kb=" + str(_purged.get("kb", False)),
+             "sft=" + str(_purged.get("sft", 0)))
     meta_log("startup", "version=" + config.VERSION,
              "kb_docs=" + str(len(kb.load_kb())),
              "firestore=" + ("connected" if fs else "disabled"),

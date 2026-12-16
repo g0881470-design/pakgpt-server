@@ -493,6 +493,23 @@ _DONT_KNOW = ["pata nahi", "nahi pata", "nahi maloom", "maloom nahi",
               "mujhe tu pata nahi", "mujhe nahi maloom",
               "i don't know", "i dont know", "dont know", "don't know",
               "do not know", "not know"]
+# Well-being statements (whole message only) — "Main theek hoon"
+# is conversation, never a fact question (live 2026-12-16 ~14:42
+# PKT: "Main bhii theek hoon" was researched into a Fotty Seven
+# song dump and LEARNED as a verified fact). Canonical forms
+# (fuzzy.canonicalize maps "bhii" -> "bhi", "hy" -> "hai").
+_WELLBEING = ["main bhi theek hoon", "main theek hoon",
+             "mein theek hoon", "main theek hun", "main theek hon",
+             "main bhi theek", "main theek", "i am fine", "i'm fine",
+             "i am ok", "i'm ok", "i am good", "i'm good",
+             "sab theek hai", "sab theek ha", "all good", "all fine"]
+# "Acha q nahii hy" — "Okay, why not?" as a standalone message is
+# a conversational response, never a fact question (live 2026-12-16
+# ~14:42 PKT: it was researched into a TikTok creator dump and
+# LEARNED as a verified fact). Canonical form: "acha kya nahi hai".
+_OKAY_WHY_NOT = ["acha kya nahi hai", "acha kya nahi",
+                 "acha kyun nahi", "acha kyun nahi hai",
+                 "ok why not", "why not"]
 # Farewell — "bye" / "Allah Hafiz" is a goodbye, never a dead end.
 # (Casual battery 2026-12-14: both fell to AMBIGUOUS clarify.)
 _FAREWELL = ["bye", "allah hafiz", "khuda hafiz", "goodbye", "good bye",
@@ -1445,6 +1462,36 @@ def route(message: str, language: str, history: list) -> RouteDecision:
                  "then what happened", "and then what",
                  "what happened then"):
         return RouteDecision("CASUAL_CONVERSATION", "whats_up", 0.95,
+                             language=language)
+
+    # 1a5d. Well-being statements — "Main bhii theek hoon" is a
+    # conversational "I'm fine too", never a fact question (live
+    # 2026-12-16 ~14:42 PKT: it was researched into a Fotty Seven
+    # song dump and LEARNED as a verified fact). Whole message only
+    # (optional "bhai" / "bhai jan" tail), so a longer sentence
+    # keeps its own meaning. Replies come from the wellbeing pool.
+    _wb = norm.strip().rstrip("?").strip()
+    for _t in (" bhai jan", " bhai"):
+        if _wb.endswith(_t):
+            _wb = _wb[:-len(_t)].strip()
+            break
+    if _wb in _WELLBEING:
+        return RouteDecision("CASUAL_CONVERSATION", "wellbeing", 0.95,
+                             language=language)
+
+    # 1a5e. "Acha q nahii hy" — "Okay, why not?" as a standalone
+    # message is a conversational response, never a fact question
+    # (live 2026-12-16 ~14:42 PKT: it was researched into a TikTok
+    # creator dump and LEARNED as a verified fact). Whole message
+    # only (optional "bhai" / "bhai jan" tail). Replies come from
+    # the acknowledge pool.
+    _okn = norm.strip().rstrip("?").strip()
+    for _t in (" bhai jan", " bhai"):
+        if _okn.endswith(_t):
+            _okn = _okn[:-len(_t)].strip()
+            break
+    if _okn in _OKAY_WHY_NOT:
+        return RouteDecision("CASUAL_CONVERSATION", "acknowledge", 0.9,
                              language=language)
 
     # 1a6. Farewell — "bye" / "Allah Hafiz" is a goodbye, never a

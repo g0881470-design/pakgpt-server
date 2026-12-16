@@ -867,14 +867,16 @@ def test_remove_learned_removes_kb_and_queue(tmp_queue, clean_kb):
     assert kb_mod.lookup(q) is not None
     docs_before = len(kb_mod.load_kb())
     res = learn_mod.remove_learned(q)
-    assert res == {"removed_queue": 1, "removed_kb": True}, res
+    assert res == {"removed_queue": 1, "removed_kb": True,
+                   "removed_sft": True}, res
     assert learn_mod.learned_count() == 0
     assert learn_mod.queue_count() == 0
     assert kb_mod.lookup(q) is None
     assert len(kb_mod.load_kb()) == docs_before - 1
     # Removing again is a harmless no-op.
     assert learn_mod.remove_learned(q) == {"removed_queue": 0,
-                                           "removed_kb": False}
+                                           "removed_kb": False,
+                                           "removed_sft": False}
 
 
 def test_learn_remove_endpoint_requires_admin(tmp_queue, clean_kb, client):
@@ -888,3 +890,214 @@ def test_learn_remove_endpoint_requires_admin(tmp_queue, clean_kb, client):
     resp = client.post("/v1/learn/remove", json={"question": q})
     assert resp.status_code == 401
     assert learn_mod.learned_count() == 1
+
+
+# ---------------------------------------------------------------------------
+# POISON FIX — casual small talk must NEVER be learned (owner order
+# 2026-12-16 ~14:42 PKT). "Acha q nahii hy" and "Main bhii theek
+# hoon" were researched into TikTok/song dumps and LEARNED as
+# verified facts; both were served live. The fix refuses casual
+# chat at every layer: queue intake, worker, verification,
+# promotion, research gate — and purges the two poisoned learns
+# everywhere (queue + KB + SFT bank) at startup.
+# ---------------------------------------------------------------------------
+
+POISON_CASUAL_Q1 = "Acha q nahii hy"
+POISON_CASUAL_Q2 = "Main bhii theek hoon"
+_POISON_A1 = "Nahii on TikTok | 87M Likes."
+_POISON_A2 = "Theek Hoon Main meri life par based hai."
+_NOBEL_Q = "Who won the 2026 Nobel Prize in Literature?"
+_NOBEL_A = ("The 2026 Nobel Prize in Literature has been awarded "
+            "to Canadian poet Anne Carson.")
+_NOBEL_SOURCES = [
+    {"url": "https://www.nobelprize.org/x",
+     "title": "Anne Carson Awarded the 2026 Nobel Prize in Literature"},
+    {"url": "https://en.wikipedia.org/y",
+     "title": "Nobel Prize in Literature 2026"},
+]
+
+
+def _tiktok_sources():
+    return [
+        {"url": "https://www.tiktok.com/@nahii",
+         "title": "Nahii on TikTok | 87M Likes."},
+        {"url": "https://www.instagram.com/nahii",
+         "title": "Nahii (@nahii) • Instagram"},
+    ]
+
+
+def test_casual_chat_never_queued(tmp_queue, clean_kb):
+    """Both poisoned casual questions are refused at the queue —
+    status refused_casual, queue count unchanged."""
+    for q in (POISON_CASUAL_Q1, POISON_CASUAL_Q2):
+        rec = learn_mod.queue_question(INSTALL, q, "ur-Latn")
+        assert rec.get("status") == "refused_casual", rec
+    assert learn_mod.queue_count() == 0
+
+
+def test_casual_chat_never_learned(tmp_queue, clean_kb):
+    """record_learned returns None for casual chat, even with two
+    plausible sources — no KB entry, no SFT row."""
+    sources = [{"url": "https://a.example/x",
+                "title": "Nahii on TikTok | 87M Likes."},
+               {"url": "https://b.example/y",
+                "title": "Theek Hoon Main | Official Music Video"}]
+    for q, a in ((POISON_CASUAL_Q1, _POISON_A1),
+                 (POISON_CASUAL_Q2, _POISON_A2)):
+        assert learn_mod.record_learned(q, "ur-Latn", a, sources) is None
+    assert learn_mod.learned_count() == 0
+    assert kb_mod.lookup(POISON_CASUAL_Q1) is None
+    assert kb_mod.lookup(POISON_CASUAL_Q2) is None
+
+
+def test_verify_and_promote_rejects_casual(tmp_queue):
+    """The worker's verification raises on a casual question — it
+    can never be marked approved/verified."""
+    rec = {"install_id": INSTALL, "question": POISON_CASUAL_Q2,
+           "language": "ur-Latn", "status": "pending_review",
+           "verified": False, "answer": None, "source": None}
+    sources = [{"url": "https://a.example/x", "title": "A"},
+               {"url": "https://b.example/y", "title": "B"}]
+    with pytest.raises(ValueError, match="casual_chat_never_learned"):
+        learn_mod.verify_and_promote(
+            rec, _POISON_A2, sources,
+            evidence="Theek Hoon Main is a song.")
+
+
+def test_title_dump_rejected_but_nobel_answer_passes(
+        tmp_queue, clean_kb):
+    """TITLE RULE: a learned answer that IS a source title is a
+    dump ("Nahii on TikTok | 87M Likes." == the TikTok profile
+    title) and is rejected; a real Nobel-style answer that merely
+    contains the title's words is NOT flagged."""
+    assert learn_mod._answer_is_verbatim_dump(
+        _POISON_A1, _tiktok_sources()) is True
+    assert learn_mod.record_learned(
+        POISON_CASUAL_Q1, "ur-Latn", _POISON_A1,
+        _tiktok_sources()) is None
+    # The correct Nobel learn: a single sentence that holds all of
+    # a title's words plus a dozen more must NOT be flagged.
+    assert learn_mod._answer_is_verbatim_dump(
+        _NOBEL_A, _NOBEL_SOURCES) is False
+    rec = learn_mod.record_learned(
+        _NOBEL_Q, "en", _NOBEL_A, _NOBEL_SOURCES)
+    assert rec is not None
+    assert learn_mod.learned_count() == 1
+
+
+def test_research_guard_denies_casual_small_talk(tmp_queue, clean_kb):
+    """The research gate denies both poisoned inputs — no Serper
+    call, no dump — while genuine questions are not casual."""
+    from app import research_guard as guard_mod
+    for q in (POISON_CASUAL_Q1, POISON_CASUAL_Q2):
+        d = guard_mod.decide_research(
+            intent="question", category="GENERAL_KNOWLEDGE",
+            message=q, effective=q, kb_missed=True)
+        assert d.allowed is False, d
+        assert d.reason == "denied_casual_small_talk", d
+    # Genuine questions are NOT casual.
+    for q in ("Aaj diesel ka price kya hai?",
+              "Lahore ki population kitni hai?",
+              "Who wrote The Name of the Rose?"):
+        assert learn_mod._is_casual_chat(q) is False, q
+
+
+def test_worker_skips_casual_question(tmp_queue, clean_kb, monkeypatch):
+    """A casual record already queued (the live state at 14:18
+    PKT) is skipped by the worker — never researched."""
+    learn_mod._append_record({
+        "install_id": INSTALL, "question": POISON_CASUAL_Q1,
+        "language": "ur-Latn",
+        "queued_at": "2026-12-16T09:18:38Z",
+        "status": "pending_review", "verified": False, "answer": None,
+        "source": None, "redacted": False,
+        "question_norm": " ".join(POISON_CASUAL_Q1.split()).lower(),
+        "learn_error": None, "attempts": 0, "learned_at": None,
+    })
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("worker must not research casual chat")
+    monkeypatch.setattr("app.research_engine.research_question", _boom)
+    stats = learn_mod.process_pending(3)
+    assert stats["processed"] == 1
+    assert stats["skipped"] == 1
+    assert stats["learned"] == 0
+    recs = learn_mod.read_queue()
+    assert recs[0]["status"] == "skipped_casual"
+    assert recs[0]["learn_error"] == "casual"
+
+
+def test_live_promotion_skips_casual(tmp_queue, clean_kb):
+    """A live researched casual answer is never promoted into the
+    KB — even if the research gate was bypassed."""
+    from app.pipeline import Retrieval
+    ret = Retrieval(
+        text="", confidence="partial", sources=_tiktok_sources(),
+        origin="research_serper", evidence="Nahii is a creator.",
+        claim="Nahii", render="research",
+        render_data={"hit": {"answer": _POISON_A1},
+                     "subject": "Nahii", "composed": True})
+    pipeline._promote_live_researched(
+        POISON_CASUAL_Q1, "ur-Latn", "GENERAL_KNOWLEDGE", ret)
+    assert learn_mod.learned_count() == 0
+    assert learn_mod.queue_count() == 0
+
+
+def test_kb_refuses_poison_denylist(clean_kb):
+    """The store itself refuses a denylisted trigger — a harvested
+    repo additions file can never re-serve the poison."""
+    for q in (POISON_CASUAL_Q1, POISON_CASUAL_Q2):
+        assert kb_mod.add_learned_entry(
+            {"trigger": q, "answer": "x"}) is False
+        assert kb_mod.lookup(q) is None
+
+
+def test_purge_poison_denylist_removes_everywhere(
+        tmp_queue, clean_kb, monkeypatch):
+    """purge_poison_denylist() removes the two poisoned learns
+    from the queue, the live KB and the SFT bank (the live 14:42
+    PKT state) — and leaves a correct Nobel learn untouched."""
+    from app import sft_bank as sft_mod
+    kb_mod.load_kb()  # _KB is None until first load.
+    # Point the SFT bank at the temp dir: bank_path() reads
+    # SFT_BANK_DIR at call time, so the test never touches the
+    # real local bank file.
+    monkeypatch.setenv("SFT_BANK_DIR", str(tmp_queue))
+    # Seed the live poisoned state: learned queue records, live
+    # KB entries and SFT bank rows.
+    for q, a in ((POISON_CASUAL_Q1, _POISON_A1),
+                 (POISON_CASUAL_Q2, _POISON_A2)):
+        learn_mod._append_record({
+            "install_id": "server", "question": q,
+            "language": "ur-Latn",
+            "queued_at": "2026-12-16T09:18:38Z",
+            "status": "learned", "verified": True, "answer": a,
+            "source": [], "redacted": False,
+            "question_norm": " ".join(q.split()).lower(),
+            "learn_error": None, "attempts": 0,
+            "learned_at": "2026-12-16T09:18:38Z",
+            "learned_from": "worker",
+        })
+        kb_mod._KB.append({
+            "trigger": q, "answer": a,
+            "learned_at": "2026-12-16T09:18:38Z",
+            "learned_from": "worker",
+            "_tokens": kb_mod._tokens(q),
+        })
+        sft_mod.propose(q, "ur-Latn", a)
+    # A correct learn stays.
+    rec = learn_mod.record_learned(
+        _NOBEL_Q, "en", _NOBEL_A, _NOBEL_SOURCES)
+    assert rec is not None
+    assert learn_mod.learned_count() == 3
+    assert sft_mod.count() == 3
+    purged = learn_mod.purge_poison_denylist()
+    assert purged == {"queue": 2, "kb": True, "sft": 2}, purged
+    assert learn_mod.learned_count() == 1
+    assert sft_mod.count() == 1
+    assert kb_mod.lookup(_NOBEL_Q) is not None
+    assert kb_mod.lookup(POISON_CASUAL_Q1) is None
+    assert kb_mod.lookup(POISON_CASUAL_Q2) is None
+    # A second purge is a harmless no-op.
+    assert learn_mod.purge_poison_denylist() == {
+        "queue": 0, "kb": False, "sft": 0}

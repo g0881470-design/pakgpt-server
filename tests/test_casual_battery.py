@@ -77,6 +77,12 @@ CASES = [
     ("kya baat hy", "CASUAL_CONVERSATION", "whats_up", True),
     ("kuch bhi nahi hai", "CASUAL_CONVERSATION", "nothing", True),
     ("khuda hafiz", "CASUAL_CONVERSATION", "farewell", True),
+    # POISON FIX (owner order 2026-12-16 ~14:42 PKT): both were
+    # researched into TikTok/song dumps and LEARNED as verified
+    # facts. They must route as warm casual replies, never as
+    # knowledge questions.
+    ("Main bhii theek hoon", "CASUAL_CONVERSATION", "wellbeing", True),
+    ("Acha q nahii hy", "CASUAL_CONVERSATION", "acknowledge", True),
 ]
 
 

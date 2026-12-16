@@ -148,8 +148,12 @@ def test_rejected_dump_count(tmp_bank, monkeypatch):
     monkeypatch.setenv("LEARN_QUEUE_DIR", str(tmp_bank))
     monkeypatch.setattr(learn_mod.firestore_client, "available",
                         lambda: False)
-    assert learn_mod.rejected_dump_count() == 0
+    # Baseline-relative: the fast-path dump counter is process
+    # lifetime (a dump refused by record_learned in an earlier
+    # test in this session still counts), so assert the delta
+    # from the queue-scan record, not an absolute 0.
+    before = learn_mod.rejected_dump_count()
     rec = learn_mod.queue_question(INSTALL, PROOF_Q, "en")
     learn_mod._fail(rec, "verbatim_dump")
     learn_mod.write_queue([rec])
-    assert learn_mod.rejected_dump_count() == 1
+    assert learn_mod.rejected_dump_count() == before + 1

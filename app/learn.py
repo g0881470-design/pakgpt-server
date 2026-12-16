@@ -184,7 +184,117 @@ def _is_identity_question(question: str) -> bool:
         return False
 
 
-def _answer_is_verbatim_dump(answer: str, evidence_texts) -> bool:
+# ---------------------------------------------------------------------------
+# CASUAL CHAT — NEVER LEARNED (owner order 2026-12-16 ~14:42 PKT).
+# Two casual small-talk turns were researched into TikTok/song dumps
+# and LEARNED as verified facts: "Acha q nahii hy" -> "Nahii on
+# TikTok | 87M Likes." and "Main bhii theek hoon" -> "Theek Hoon
+# Main meri life par based hai." Small talk has no fact to learn:
+# the web does not know how the user is doing, and a search result
+# about a same-sounding song or creator is not an answer. A casual
+# message is NEVER queued, NEVER learned, NEVER promoted and NEVER
+# proposed to the SFT bank — it is answered from the warm
+# conversational pools instead (router CASUAL_CONVERSATION).
+# ---------------------------------------------------------------------------
+
+# Whole-message small talk, in canonical form (fuzzy.canonicalize
+# maps "q" -> "kya", "hy" -> "hai" and collapses doubled letters, so
+# the raw "Acha q nahii hy" and the canonical "acha kya nahi hai"
+# both hit).
+_CASUAL_WHOLE = {
+    # Well-being statements — "Main bhii theek hoon".
+    "main bhi theek hoon", "main theek hoon", "mein theek hoon",
+    "main theek hun", "main theek hon", "main bhi theek",
+    "main theek", "i am fine", "i'm fine", "i am ok", "i'm ok",
+    "i am good", "i'm good", "sab theek hai", "sab theek ha",
+    "all good", "all fine",
+    # "Okay, why not?" — a conversational response, never a fact.
+    "acha kya nahi hai", "acha kya nahi", "acha kyun nahi",
+    "acha kyun nahi hai", "ok why not", "why not",
+    # Acknowledgements / closings / greetings.
+    "acha", "acha ji", "ok", "okay", "theek hai", "theek ha",
+    "shukriya", "thanks", "thank you", "kuch nahi",
+    "kuch bhi nahi", "kuch nahi hai", "kuch bhi nahi hai",
+    "bye", "allah hafiz", "khuda hafiz",
+    "salam", "assalamualaikum", "assalam", "walaikum assalam",
+    "hi", "hello", "hey",
+}
+
+# Short-message small-talk patterns (only applied to messages of
+# <= 8 words, so a greeting opener on a real question — "Salam,
+# diesel ka price kya hai?" — still reaches the fact).
+_CASUAL_RE = re.compile(
+    r"\b(kya haal hai|kaise ho|kaise hain|kaisa hai|kaisi ho|"
+    r"how are you|how r u)\b"
+    r"|\b(kya kar rahe ho|kya kar rahi ho|what are you doing)\b"
+    r"|\b(theek hoon|theek hun|theek hon)\b"
+    r"|\b(aur sunao|sunao)\b"
+    r"|\b(mujhe nahi pata|mujhe nahi maloom|nahi pata|pata nahi)\b"
+    r"|\b(acha kya nahi|acha kyun nahi|acha q nahi)\b",
+    re.IGNORECASE)
+
+
+def _is_casual_chat(text: str) -> bool:
+    """True when the message is small talk with no fact to learn.
+
+    Canonicalized first (spelling tolerance), an optional "bhai
+    jan" / "bhai" tail stripped, then a whole-message match or a
+    short-message pattern match. A genuine question never matches:
+    "Aaj diesel ka price kya hai?" and "Who wrote The Name of the
+    Rose?" both return False."""
+    try:
+        from . import fuzzy as _fuzzy
+        canon = _fuzzy.canonicalize(text or "").lower()
+    except Exception:
+        canon = (text or "").lower()
+    canon = " ".join(canon.split()).strip(" ?!.").strip()
+    for tail in (" bhai jan", " bhai"):
+        if canon.endswith(tail):
+            canon = canon[:-len(tail)].strip()
+            break
+    if canon in _CASUAL_WHOLE:
+        return True
+    if len(canon.split()) <= 8 and _CASUAL_RE.search(canon):
+        return True
+    return False
+
+
+# POISONED LEARNS (owner order 2026-12-16 ~14:42 PKT): the two
+# casual-chat learns above were TikTok/song dumps served live as
+# verified facts. They are denylisted by normalised question (the
+# form stored in question_norm): they can never be learned again
+# (kb.add_learned_entry refuses them) and purge_poison_denylist()
+# removes them everywhere at startup. The canonical denylist lives
+# in app/kb.py (POISON_DENYLIST) — the store is the enforcement
+# point, so a harvested repo additions file can never re-serve them.
+def purge_poison_denylist() -> dict:
+    """Remove every denylisted poisoned learn everywhere (learn
+    queue + live KB + SFT bank). Called at server startup so a
+    redeploy deterministically purges poison even if the disk
+    store survives it. Returns {"queue", "kb", "sft"} counts.
+    Never raises."""
+    removed = {"queue": 0, "kb": False, "sft": 0}
+    try:
+        from . import kb as _kb
+        denylist = getattr(_kb, "POISON_DENYLIST", ())
+        for q in denylist:
+            res = remove_learned(q)
+            removed["queue"] += int(res.get("removed_queue", 0) or 0)
+            removed["kb"] = bool(removed["kb"]
+                                 or res.get("removed_kb", False))
+            removed["sft"] += int(res.get("removed_sft", 0) or 0)
+    except Exception:
+        pass
+    return removed
+
+
+# Fast-path dump rejections (record_learned returns None and writes
+# no record, so the queue scan in rejected_dump_count() cannot see
+# them — this counter is the visible proof the guard fired).
+_FAST_DUMP_REJECTS = 0
+
+
+def _answer_is_verbatim_dump(answer: str, evidence_texts, sources=None) -> bool:
     """True when the answer is a verbatim DUMP of the evidence.
 
     This mirrors the live composer's rule (compose_teacher_answer):
@@ -197,12 +307,26 @@ def _answer_is_verbatim_dump(answer: str, evidence_texts) -> bool:
     poisoned first learn was exactly that — several YouTube
     description sentences pasted verbatim. `evidence_texts` is a
     string, a list of strings, or a list of source dicts
-    (snippet/content/title)."""
+    (snippet/content/title). `sources` is the research sources list
+    (same dicts) — its titles feed the TITLE rule below.
+
+    TITLE RULE (owner order 2026-12-16 ~14:42 PKT): a learned answer
+    that IS a source title is a dump, not an answer — "Nahii on
+    TikTok | 87M Likes." is a TikTok profile header, not a reply.
+    The old hole: a SINGLE-sentence answer returned False before
+    any check ran, so a one-sentence title sailed through as
+    "verified" (learn_rejected_dump stayed 0). Similarity is
+    Jaccard-style (|A∩B| / max(|A|,|B|)) so a long definition that
+    merely CONTAINS a title's words (the Nobel case: the answer
+    holds all 6 words of "Anne Carson Awarded the 2026 Nobel Prize
+    in Literature" plus a dozen more) is NOT flagged — only an
+    answer that IS essentially the title itself."""
     try:
         a = (answer or "").strip()
         if not a:
             return False
         texts = []
+        titles = []
         if isinstance(evidence_texts, str):
             texts = [evidence_texts]
         elif isinstance(evidence_texts, (list, tuple)):
@@ -215,8 +339,29 @@ def _answer_is_verbatim_dump(answer: str, evidence_texts) -> bool:
                         val = item.get(key)
                         if isinstance(val, str) and val.strip():
                             texts.append(val)
+                    t = item.get("title")
+                    if isinstance(t, str) and t.strip():
+                        titles.append(t)
+        if sources:
+            for src in sources:
+                if isinstance(src, dict):
+                    t = src.get("title")
+                    if (isinstance(t, str) and t.strip()
+                            and t not in titles):
+                        titles.append(t)
         if not texts:
             return False
+        # TITLE RULE — runs before the multi-sentence rule, so a
+        # one-sentence title cannot slip through as "verified".
+        a_words = _content_words(a)
+        for title in titles:
+            t_words = _content_words(title)
+            if len(t_words) < 2 or len(a_words) < 2:
+                continue
+            sim = (len(a_words & t_words)
+                   / max(len(a_words), len(t_words)))
+            if sim >= 0.9:
+                return True
         evidence_sents = []
         for text in texts:
             evidence_sents.extend(_clean_sentences(text))
@@ -296,6 +441,16 @@ def queue_question(install_id: str, question: str, language: str) -> dict:
                 "language": language, "status": "refused_identity",
                 "verified": False, "answer": None, "source": None,
                 "redacted": was_redacted, "question_norm": norm}
+    # CASUAL — NEVER QUEUED (owner order 2026-12-16 ~14:42 PKT):
+    # "Acha q nahii hy" and "Main bhii theek hoon" were queued,
+    # researched into TikTok/song dumps and LEARNED as verified
+    # facts. Small talk has no fact to learn — the queue is for
+    # questions with answers, never for how the user is doing.
+    if _is_casual_chat(redacted):
+        return {"install_id": install_id, "question": redacted,
+                "language": language, "status": "refused_casual",
+                "verified": False, "answer": None, "source": None,
+                "redacted": was_redacted, "question_norm": norm}
     # Dedup: the same REDACTED question (case/space-insensitive)
     # is already queued — return the existing record instead of
     # appending a second copy. Two questions differing ONLY in the
@@ -354,8 +509,13 @@ def verify_and_promote(record: dict, verified_answer: str,
         raise ValueError("promotion needs >= 2 independent sources")
     if _is_identity_question(record.get("question") or ""):
         raise ValueError("identity_question_never_learned")
+    # CASUAL — NEVER PROMOTED (owner order 2026-12-16 ~14:42 PKT):
+    # small talk researched into a TikTok/song dump must fail
+    # verification here, never reach "approved".
+    if _is_casual_chat(record.get("question") or ""):
+        raise ValueError("casual_chat_never_learned")
     if evidence is not None and _answer_is_verbatim_dump(
-            verified_answer, evidence):
+            verified_answer, evidence, sources):
         raise ValueError("verbatim_dump")
     record = dict(record)
     record["status"] = "approved"
@@ -395,13 +555,24 @@ def record_learned(question: str, language: str, answer: str,
         # construction.
         if _is_identity_question(q):
             return None
+        # CASUAL — NEVER LEARNED (owner order 2026-12-16 ~14:42
+        # PKT): "Acha q nahii hy" / "Main bhii theek hoon" were
+        # promoted here as verified TikTok/song dumps. Small talk
+        # has no fact to learn — refuse before any KB or SFT write.
+        if _is_casual_chat(q):
+            return None
         # VERBATIM GUARD — same threshold as the live composer:
         # when the sources carry snippet/content text, an answer
         # that copies a source sentence verbatim is a dump, never
         # "verified", and is dropped here. (When no snippet text
         # is present the check cannot run — the composed-answer
-        # path already guarded it upstream.)
+        # path already guarded it upstream.) A refused dump is
+        # COUNTED (see _FAST_DUMP_REJECTS): the old code returned
+        # None silently, so learn_rejected_dump stayed 0 while
+        # dumps sailed through as "verified".
         if _answer_is_verbatim_dump(a, sources):
+            global _FAST_DUMP_REJECTS
+            _FAST_DUMP_REJECTS += 1
             return None
         norm = " ".join(q.split()).lower()
         records = read_queue()
@@ -520,17 +691,23 @@ def remove_learned(question: str) -> dict:
     identity answer. Removes: (1) every queue record with the
     same normalised question (any status), (2) the learned entry
     from the live in-memory KB, (3) the Firestore `kb` doc and
-    queue doc when Firestore is connected. A redeploy alone
+    queue doc when Firestore is connected, (4) the SFT bank row
+    — a learned row proposed to the training bank would otherwise
+    poison the 1B model training data even after the KB entry is
+    gone (owner order 2026-12-16 ~14:42 PKT: the two TikTok/song
+    poison learns were in the bank). A redeploy alone
     would also wipe the disk copies, but this is the explicit,
     verifiable removal — and the only way to remove a Firestore
-    copy. Never raises; returns {"removed_queue", "removed_kb"}.
+    copy. Never raises; returns {"removed_queue", "removed_kb",
+    "removed_sft"}.
     """
     q = (question or "").strip()
     norm = " ".join(q.split()).lower()
     removed_queue = 0
     removed_kb = False
     if not norm:
-        return {"removed_queue": 0, "removed_kb": False}
+        return {"removed_queue": 0, "removed_kb": False,
+                "removed_sft": False}
     try:
         records = read_queue()
         matching = []
@@ -568,7 +745,14 @@ def remove_learned(question: str) -> dict:
         firestore_client.delete_kb_entry(q)
     except Exception:
         pass
-    return {"removed_queue": removed_queue, "removed_kb": removed_kb}
+    removed_sft = False
+    try:
+        from . import sft_bank as _sft_bank
+        removed_sft = bool(_sft_bank.remove(q))
+    except Exception:
+        pass
+    return {"removed_queue": removed_queue, "removed_kb": removed_kb,
+            "removed_sft": removed_sft}
 
 
 # ---------------------------------------------------------------------------
@@ -977,6 +1161,17 @@ def promote_to_kb(record: dict, composed: dict, sources: list):
             return None
         if _is_identity_question(question):
             return None
+        # CASUAL — NEVER PROMOTED (owner order 2026-12-16 ~14:42
+        # PKT): "Acha q nahii hy" / "Main bhii theek hoon" were
+        # promoted here as verified TikTok/song dumps. Small talk
+        # has no fact to learn — refuse before any KB or SFT write.
+        # The denylist is the last defense for a harvested repo
+        # additions file re-adding a poisoned trigger at load time.
+        if _is_casual_chat(question):
+            return None
+        if (" ".join(question.strip().lower().split())
+                in _kb.POISON_DENYLIST):
+            return None
         urls = []
         for src in sources or []:
             url = (src.get("url") or "").strip()
@@ -1021,12 +1216,16 @@ def promote_to_kb(record: dict, composed: dict, sources: list):
 def rejected_dump_count() -> int:
     """Queue records whose verification FAILED on the verbatim-dump
     guard — the visible proof the guard is working (owner order
-    2026-12-16 ~11:49: never learn wrong things again)."""
+    2026-12-16 ~11:49: never learn wrong things again). Includes
+    the fast-path counter: record_learned() returns None and writes
+    no record when it refuses a dump, so the queue scan alone
+    cannot see those refusals."""
     try:
-        return sum(1 for r in read_queue()
-                   if r.get("learn_error") == "verbatim_dump")
+        queued = sum(1 for r in read_queue()
+                     if r.get("learn_error") == "verbatim_dump")
     except Exception:
-        return 0
+        queued = 0
+    return queued + int(_FAST_DUMP_REJECTS)
 
 
 def _fail(rec: dict, reason: str) -> None:
@@ -1096,6 +1295,18 @@ def process_pending(limit: int = 3) -> dict:
         if _is_identity_question(question):
             rec["status"] = "skipped_identity"
             rec["learn_error"] = "identity"
+            skipped += 1
+            changed = True
+            continue
+        # CASUAL — NEVER RESEARCHED OR LEARNED (owner order
+        # 2026-12-16 ~14:42 PKT): a queued small-talk turn is
+        # skipped, never researched — there is no fact in it.
+        # ("Acha q nahii hy" / "Main bhii theek hoon" were queued
+        # before this guard existed and were researched into
+        # TikTok/song dumps that were LEARNED as verified facts.)
+        if _is_casual_chat(question):
+            rec["status"] = "skipped_casual"
+            rec["learn_error"] = "casual"
             skipped += 1
             changed = True
             continue
