@@ -1101,3 +1101,183 @@ def test_purge_poison_denylist_removes_everywhere(
     # A second purge is a harmless no-op.
     assert learn_mod.purge_poison_denylist() == {
         "queue": 0, "kb": False, "sft": 0}
+
+
+# ---------------------------------------------------------------------------
+# WRONG LEARNS (2026-12-17 ~10:07 PKT). The worker DID run — it
+# processed two queued records within a minute of them arriving —
+# but it learned WRONG answers, served live as "verified":
+#   1. "Who wrote the novel Midnight's Children?" ->
+#      "Midnight's Children was written by Jonathan Cape."
+#      (Jonathan Cape is the PUBLISHER; Salman Rushdie wrote it.
+#      The author extractor took "by <Name>" from a publication
+#      sentence.)
+#   2. "mother ka Urdu matlab kya hai?" ->
+#      "Urdu is an Indo-Aryan language of the Indo-European
+#      language family spoken primarily in South Asia."
+#      (An article about the LANGUAGE, not the word — the old
+#      relevance check passed on the single shared token "urdu";
+#      and the dictionary never saw the question, because
+#      "X ka Urdu matlab" matched no meaning pattern.)
+# Fix: the author extractor skips publisher-context "by <Name>"
+# matches (and handles the Wikipedia "by <Nationality> author
+# <Name>" shape); the learner refuses any composed answer that
+# is not ABOUT the question (>= 2 shared content words); the
+# dictionary catches "X ka <language> matlab".
+# ---------------------------------------------------------------------------
+
+_MIDNIGHT_Q = "Who wrote the novel Midnight's Children?"
+_MIDNIGHT_EVIDENCE = (
+    "Midnight's Children is a 1981 novel by Indian author "
+    "Salman Rushdie. It was first published by Jonathan Cape "
+    "in London in 1981."
+)
+_MOTHER_Q = "mother ka Urdu matlab kya hai?"
+_MOTHER_EVIDENCE = (
+    "Urdu is an Indo-Aryan language of the Indo-European "
+    "language family spoken primarily in South Asia."
+)
+
+
+def _midnight_engine_result():
+    sources = [
+        {"url": "https://en.wikipedia.org/wiki/Midnight%27s_Children",
+         "title": "Midnight's Children", "published": "17 Dec 2026"},
+        {"url": "https://thebookerprizes.com/the-booker-library/"
+                "books/midnights-children",
+         "title": "Midnight's Children", "published": "17 Dec 2026"},
+    ]
+    return {
+        "status": "ok", "reason": None,
+        "claim": "Midnight's Children", "agreement": "single",
+        "sources": sources, "evidence": _MIDNIGHT_EVIDENCE,
+        "hit": {"title": "Midnight's Children",
+                "evidence": _MIDNIGHT_EVIDENCE, "origin": "wikipedia",
+                "sources": sources},
+    }
+
+
+def _mother_engine_result():
+    sources = [
+        {"url": "https://en.wikipedia.org/wiki/Urdu",
+         "title": "Urdu", "published": "17 Dec 2026"},
+        {"url": "https://www.wikidata.org/wiki/Q1617",
+         "title": "Wikidata: Urdu", "published": "17 Dec 2026"},
+    ]
+    return {
+        "status": "ok", "reason": None, "claim": "Urdu",
+        "agreement": "single", "sources": sources,
+        "evidence": _MOTHER_EVIDENCE,
+        "hit": {"title": "Urdu", "evidence": _MOTHER_EVIDENCE,
+                "origin": "wikipedia", "sources": sources},
+    }
+
+
+def test_author_lead_skips_publisher_name():
+    """The live bug: "published by Jonathan Cape" produced the
+    lead "Midnight's Children was written by Jonathan Cape."
+    A publisher-context 'by <Name>' must never be the author."""
+    pub = ["Midnight's Children was first published by "
+           "Jonathan Cape in 1981."]
+    assert learn_mod._direct_author_lead(
+        pub, _MIDNIGHT_Q, "Midnight's Children") is None
+    # The Wikipedia shape "by Indian author <Name>" still works.
+    lead = learn_mod._direct_author_lead(
+        ["Midnight's Children is a 1981 novel by Indian author "
+         "Salman Rushdie."],
+        _MIDNIGHT_Q, "Midnight's Children")
+    assert lead == ("Midnight's Children was written by "
+                    "Salman Rushdie."), lead
+    # The older shapes are untouched.
+    assert learn_mod._direct_author_lead(
+        ["The Shadow of the Wind is a 2001 novel by the Spanish "
+         "writer Carlos Ruiz Zafón."],
+        PROOF_Q, "The Shadow of the Wind") == (
+        "The Shadow of the Wind was written by Carlos Ruiz Zafón.")
+
+
+def test_answer_matches_question_gate():
+    """The relevance gate: the Urdu-language article is not an
+    answer to 'mother ka Urdu matlab kya hai?' (one shared
+    token); the Rushdie and Eco answers are."""
+    assert learn_mod._answer_matches_question(
+        _MOTHER_EVIDENCE, _MOTHER_Q) is False
+    assert learn_mod._answer_matches_question(
+        "Midnight's Children was written by Salman Rushdie.",
+        _MIDNIGHT_Q) is True
+    assert learn_mod._answer_matches_question(
+        "The Name of the Rose was written by Umberto Eco.",
+        "Who wrote The Name of the Rose?") is True
+    # One content word is enough when the question has only one.
+    assert learn_mod._answer_matches_question(
+        "Gravity is a force that attracts masses.",
+        "What is gravity?") is True
+    assert learn_mod._answer_matches_question(
+        "The Amber Citadel was written by Elena Marsh.",
+        "Who wrote the novel 'The Amber Citadel'?") is True
+
+
+def test_worker_rejects_answer_not_about_question(
+        tmp_queue, clean_kb, monkeypatch):
+    """The mother record must FAIL verification with a visible
+    reason — never learned, never served."""
+    learn_mod.queue_question(INSTALL, _MOTHER_Q, "ur-Latn")
+    monkeypatch.setattr(
+        "app.research_engine.research_question",
+        lambda q, **kw: _mother_engine_result())
+    stats = learn_mod.process_pending(3)
+    assert stats == {"processed": 1, "approved": 0, "learned": 0,
+                     "failed": 1, "skipped": 0}, stats
+    assert learn_mod.last_error() == "answer_not_about_question"
+    assert learn_mod.learned_count() == 0
+    recs = learn_mod.read_queue()
+    assert recs[0]["status"] == "pending_review"
+    assert recs[0]["attempts"] == 1
+
+
+def test_record_learned_rejects_irrelevant_answer(
+        tmp_queue, clean_kb):
+    """The fast path refuses the same irrelevant answer — the
+    live-research promotion cannot learn it either."""
+    sources = _mother_engine_result()["sources"]
+    assert learn_mod.record_learned(
+        _MOTHER_Q, "ur-Latn", _MOTHER_EVIDENCE, sources) is None
+    assert learn_mod.learned_count() == 0
+
+
+def test_worker_learns_midnight_correctly_after_fix(
+        tmp_queue, clean_kb, monkeypatch):
+    """The re-learn: the worker now learns Rushdie (not Cape),
+    and the re-ask answers from the KB."""
+    learn_mod.queue_question(INSTALL, _MIDNIGHT_Q, "en")
+    monkeypatch.setattr(
+        "app.research_engine.research_question",
+        lambda q, **kw: _midnight_engine_result())
+    stats = learn_mod.process_pending(3)
+    assert stats == {"processed": 1, "approved": 1, "learned": 1,
+                     "failed": 0, "skipped": 0}, stats
+    assert learn_mod.learned_count() == 1
+    out = pipeline.run(_MIDNIGHT_Q, "en", [])
+    assert out.get("quality_check") == "passed", out
+    assert "Salman Rushdie" in out["answer"], out["answer"]
+    assert "Jonathan Cape" not in out["answer"], out["answer"]
+
+
+def test_dictionary_catches_urdu_matlab_form():
+    """"mother ka Urdu matlab kya hai?" must reach the
+    dictionary — it dead-ended before because no meaning
+    pattern matched 'X ka <language> matlab'."""
+    from app import dictionary as dictionary_mod
+    assert dictionary_mod.detect_meaning_question(
+        "mother ka Urdu matlab kya hai?") == "mother"
+    assert dictionary_mod.detect_meaning_question(
+        "love ka English matlab kya hai?") == "love"
+    # The old forms still work.
+    assert dictionary_mod.detect_meaning_question(
+        "mother ka matlab kya hai?") == "mother"
+    assert dictionary_mod.detect_meaning_question(
+        "meaning of love") == "love"
+    # And the dictionary answers mother from its own bank.
+    ans = dictionary_mod.answer("mother", "ur-Latn")
+    assert ans is not None
+    assert "maa" in ans or "Ammi" in ans, ans

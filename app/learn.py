@@ -574,6 +574,14 @@ def record_learned(question: str, language: str, answer: str,
             global _FAST_DUMP_REJECTS
             _FAST_DUMP_REJECTS += 1
             return None
+        # RELEVANCE (2026-12-17): same gate as the worker — a live
+        # researched answer that is not ABOUT the question
+        # ("mother ka Urdu matlab" -> an Urdu-language article)
+        # must never be learned, even when it passed the other
+        # guards. The live answer is unaffected (served through
+        # the answer path's own gates); only the LEARN is refused.
+        if not _answer_matches_question(a, q):
+            return None
         norm = " ".join(q.split()).lower()
         records = read_queue()
         for existing in records:
@@ -989,15 +997,73 @@ def _direct_author_lead(picked: list, question: str, claim: str):
     title = claim.strip()
     first = picked[0]
     _name = r"[A-Z][\w\-'áéíóúñ]+(?: [A-Z][\w\-'áéíóúñ]+)+"
-    m = (re.search(r"by (?:the [A-Za-z]+ (?:writer|author|novelist) )?("
-                   + _name + r")", first)
-         or re.search(r"(" + _name + r") is the author of", first))
+    # PUBLISHER GUARD (2026-12-17): "published by <Name>" names the
+    # PUBLISHER, not the author — "Midnight's Children was written
+    # by Jonathan Cape" was learned live and served as verified
+    # (Jonathan Cape PUBLISHED it; Salman Rushdie WROTE it). Scan
+    # every "by <Name>" match and take the first one NOT in a
+    # publishing context; a publisher-only sentence yields no lead
+    # (the ranked sentences stand, and the relevance gate below
+    # refuses a publication sentence as the answer to "who wrote").
+    for m in re.finditer(
+            r"by (?:(?:the )?[A-Za-z]+ (?:writer|author|novelist) )?("
+            + _name + r")", first):
+        before = first[max(0, m.start() - 30):m.start()].lower()
+        if "publish" in before:
+            continue
+        author = m.group(1).strip()
+        if author.lower() == title.lower():
+            continue
+        return f"{title} was written by {author}."
+    m = re.search(r"(" + _name + r") is the author of", first)
     if not m:
         return None
     author = m.group(1).strip()
     if author.lower() == title.lower():
         return None
     return f"{title} was written by {author}."
+
+
+# Question words that are never the SUBJECT of a learned fact —
+# they ask how/who/what, they do not name the thing asked about.
+_RELEVANCE_Q_WORDS = frozenset({
+    "what", "when", "where", "which", "why", "how", "is", "are",
+    "was", "were", "do", "does", "did", "can", "could", "would",
+    "should", "tell", "about", "please", "mean", "means",
+    "kya", "hai", "hain", "ka", "ki", "ke", "kis", "ko", "se",
+    "aur", "yeh", "ye", "wo", "kaun", "kahan", "kaise", "kitna",
+    "kitne", "kitni", "batao", "bata", "zara", "mujhe", "mujh",
+})
+
+
+def _answer_matches_question(answer: str, question: str) -> bool:
+    """Learner-side RELEVANCE gate (2026-12-17, the two wrong
+    learns): a composed answer may only be LEARNED when it is
+    ABOUT the question. "mother ka Urdu matlab kya hai?" was
+    learned as "Urdu is an Indo-Aryan language..." — an article
+    about the LANGUAGE, not the word — because the old check
+    passed on a single shared token ("urdu"). The answer must
+    share at least TWO content words with the question (one
+    suffices when the question has only one content word);
+    anything less is not an answer to it, however well sourced.
+    Applies to the LEARNER only (worker + fast path) — the live
+    answer path still serves researched answers through its own
+    quality gates, so a borderline question is never learned but
+    can still be answered live. Never raises."""
+    try:
+        q_tokens = {t for t in re.findall(r"[a-z]{4,}",
+                                           (question or "").lower())
+                    if t not in _RELEVANCE_Q_WORDS}
+        if not q_tokens:
+            return True
+        a_words = set(re.findall(r"[a-z]{4,}",
+                                 (answer or "").lower()))
+        matched = q_tokens & a_words
+        if len(q_tokens) == 1:
+            return bool(matched)
+        return len(matched) >= 2
+    except Exception:
+        return True
 
 
 def compose_teacher_answer(result: dict, question: str, lang: str):
@@ -1354,6 +1420,18 @@ def process_pending(limit: int = 3) -> dict:
                 result, question, rec.get("language") or "en")
             if not composed:
                 _fail(rec, "no_answer_in_evidence")
+                failed += 1
+                changed = True
+                continue
+            # RELEVANCE (2026-12-17): the composed answer must be
+            # ABOUT the question — "mother ka Urdu matlab kya hai?"
+            # was learned as "Urdu is an Indo-Aryan language..."
+            # (an article about the language, not the word). A
+            # composed answer that shares fewer than two content
+            # words with the question is not an answer to it.
+            if not _answer_matches_question(composed["answer"],
+                                            question):
+                _fail(rec, "answer_not_about_question")
                 failed += 1
                 changed = True
                 continue

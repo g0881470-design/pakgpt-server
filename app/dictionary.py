@@ -563,6 +563,16 @@ def detect_meaning_question(message: str):
         r"([a-z\u0600-\u06ff]+)\s+(?:ka|ki|ko)\s+matlab\b", low)
     if m:
         return m.group(1)
+    # "mother ka Urdu matlab kya hai" — word + ka + language +
+    # matlab (2026-12-17: this form dead-ended, queued, and was
+    # learned as an Urdu-language article instead of the word's
+    # meaning, because no pattern here caught it).
+    m = re.search(
+        r"([a-z\u0600-\u06ff]+)\s+(?:ka|ki|ko)\s+(?:urdu|sindhi|"
+        r"punjabi|pashto|balochi|saraiki|bengali|english)"
+        r"\s+matlab\b", low)
+    if m:
+        return m.group(1)
     m = re.search(
         r"([a-z\u0600-\u06ff]+)\s+(?:ko|ka)\s+(?:urdu|sindhi|punjabi|"
         r"pashto|balochi|saraiki|bengali|english)\s+mein\s+kya\s+"
