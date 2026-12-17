@@ -997,19 +997,33 @@ def _direct_author_lead(picked: list, question: str, claim: str):
     title = claim.strip()
     first = picked[0]
     _name = r"[A-Z][\w\-'áéíóúñ]+(?: [A-Z][\w\-'áéíóúñ]+)+"
-    # PUBLISHER GUARD (2026-12-17): "published by <Name>" names the
-    # PUBLISHER, not the author — "Midnight's Children was written
-    # by Jonathan Cape" was learned live and served as verified
-    # (Jonathan Cape PUBLISHED it; Salman Rushdie WROTE it). Scan
-    # every "by <Name>" match and take the first one NOT in a
-    # publishing context; a publisher-only sentence yields no lead
-    # (the ranked sentences stand, and the relevance gate below
-    # refuses a publication sentence as the answer to "who wrote").
+    # AUTHOR-ROLE ONLY (2026-12-17, fix v2): a bare "by <Name>"
+    # names ANYONE attached to the book — the publisher
+    # ("published by Jonathan Cape", fixed v1), the COVER ARTIST
+    # ("cover design by Bill Botten" was learned live 10:36 and
+    # served as "Midnight's Children was written by Bill
+    # Botten"), a translator, a reviewer, a foreword writer.
+    # Only an explicit author role counts: "by <Nationality>
+    # author|writer|novelist <Name>" (the nationality may be
+    # hyphenated — "Indian-British writer" broke the old
+    # [A-Za-z]+ token, so the Rushdie match never fired and the
+    # scan fell through to the cover artist). A bare "by <Name>"
+    # yields NO lead: the ranked sentence stands (it already
+    # names the person correctly, e.g. "Midnight's Children by
+    # Salman Rushdie"). Non-author contexts — publish, cover,
+    # design, illustration, translation, foreword, preface,
+    # introduction, review, adaptation, editor, narrator — are
+    # skipped even when a role word is present ("translated by
+    # the writer X", "foreword by the writer Y").
+    _adj = r"[A-Za-z]+(?:-[A-Za-z]+)*"
+    _non_author = ("publish", "cover", "design", "illustrat",
+                   "translat", "foreword", "preface", "introduction",
+                   "review", "adapt", "editor", "narrat")
     for m in re.finditer(
-            r"by (?:(?:the )?[A-Za-z]+ (?:writer|author|novelist) )?("
-            + _name + r")", first):
+            r"by (?:the )?" + _adj +
+            r" (?:writer|author|novelist) (" + _name + r")", first):
         before = first[max(0, m.start() - 30):m.start()].lower()
-        if "publish" in before:
+        if any(w in before for w in _non_author):
             continue
         author = m.group(1).strip()
         if author.lower() == title.lower():

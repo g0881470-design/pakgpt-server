@@ -1127,10 +1127,16 @@ def test_purge_poison_denylist_removes_everywhere(
 # ---------------------------------------------------------------------------
 
 _MIDNIGHT_Q = "Who wrote the novel Midnight's Children?"
+# The REAL Wikipedia lead (2026-12-17 live run): it names the
+# author, the publisher AND the cover artist in one sentence —
+# the v1 fix caught the publisher but fell through to the cover
+# artist ("written by Bill Botten") because "Indian-British"
+# broke the nationality token.
 _MIDNIGHT_EVIDENCE = (
-    "Midnight's Children is a 1981 novel by Indian author "
-    "Salman Rushdie. It was first published by Jonathan Cape "
-    "in London in 1981."
+    "Midnight's Children is the second novel by Indian-British "
+    "writer Salman Rushdie, published in 1981 by Jonathan Cape "
+    "with cover design by Bill Botten, about India's transition "
+    "from British colonial rule to independence and partition."
 )
 _MOTHER_Q = "mother ka Urdu matlab kya hai?"
 _MOTHER_EVIDENCE = (
@@ -1194,6 +1200,45 @@ def test_author_lead_skips_publisher_name():
          "writer Carlos Ruiz Zafón."],
         PROOF_Q, "The Shadow of the Wind") == (
         "The Shadow of the Wind was written by Carlos Ruiz Zafón.")
+
+
+def test_author_lead_skips_cover_artist_and_needs_role():
+    """Fix v2 (live 2026-12-17 10:36): the real Wikipedia lead
+    names author, publisher AND cover artist in one sentence —
+    v1 caught the publisher but learned "written by Bill
+    Botten" (the cover artist), because "Indian-British"
+    broke the nationality token and a bare 'by <Name>' counted.
+    Only an explicit author role counts now."""
+    # The exact live sentence -> Rushdie, never Cape or Botten.
+    lead = learn_mod._direct_author_lead(
+        [_MIDNIGHT_EVIDENCE], _MIDNIGHT_Q, "Midnight's Children")
+    assert lead == ("Midnight's Children was written by "
+                    "Salman Rushdie."), lead
+    # A cover credit alone yields no lead at all.
+    assert learn_mod._direct_author_lead(
+        ["Midnight's Children was published with cover design "
+         "by Bill Botten."],
+        _MIDNIGHT_Q, "Midnight's Children") is None
+    # A bare "by <Name>" (Goodreads title shape) yields no lead
+    # — the ranked sentence stands instead of an invented one.
+    assert learn_mod._direct_author_lead(
+        ["Midnight's Children by Salman Rushdie"],
+        _MIDNIGHT_Q, "Midnight's Children") is None
+    # Non-author roles with a role word are still refused.
+    assert learn_mod._direct_author_lead(
+        ["The novel was translated into Urdu by the writer "
+         "Ahmed Raza."],
+        "Who wrote the novel?", "The Novel") is None
+    assert learn_mod._direct_author_lead(
+        ["With a foreword by the writer Margaret Atwood, the "
+         "novel was reissued in 1999."],
+        "Who wrote the novel?", "The Novel") is None
+    # Another author shape still works.
+    assert learn_mod._direct_author_lead(
+        ["Dune is a 1965 science fiction novel by American "
+         "author Frank Herbert."],
+        "Who wrote the book 'Dune'?", "Dune") == (
+        "Dune was written by Frank Herbert.")
 
 
 def test_answer_matches_question_gate():
@@ -1261,6 +1306,7 @@ def test_worker_learns_midnight_correctly_after_fix(
     assert out.get("quality_check") == "passed", out
     assert "Salman Rushdie" in out["answer"], out["answer"]
     assert "Jonathan Cape" not in out["answer"], out["answer"]
+    assert "Bill Botten" not in out["answer"], out["answer"]
 
 
 def test_dictionary_catches_urdu_matlab_form():
