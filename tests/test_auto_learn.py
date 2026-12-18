@@ -1327,3 +1327,67 @@ def test_dictionary_catches_urdu_matlab_form():
     ans = dictionary_mod.answer("mother", "ur-Latn")
     assert ans is not None
     assert "maa" in ans or "Ammi" in ans, ans
+
+
+# ---------------------------------------------------------------------------
+# Promotion gate (learner feed 2026-12-18): the answer must actually
+# answer THIS question before it may enter the KB.
+# ---------------------------------------------------------------------------
+
+_FLUE_GAS_Q = "What gas do plants absorb from the air?"
+_FLUE_GAS_A = ("Flue-gas desulfurization is a set of technologies used "
+               "to remove sulfur dioxide from exhaust flue gases of "
+               "fossil-fuel power plants.")
+_PILLAY_Q = "Who wrote the novel War and Peace?"
+_PILLAY_A = ("Navanethem \"Navi\" Pillay, the South African jurist and "
+             "former UN High Commissioner for Human Rights, won the "
+             "2026 Nobel Peace Prize.")
+_OLYMPICS_Q = "In which year was the first modern Olympic Games held?"
+_OLYMPICS_A = ("The modern Olympic Games, also known as the Olympics, "
+               "are a series of international multi-sport events.")
+_TWO_SOURCES = [{"url": "https://en.wikipedia.org/wiki/X", "title": "X"},
+                {"url": "https://www.wikidata.org/wiki/X", "title": "X"}]
+
+
+def test_promotion_gate_rejects_wrong_sense_answer(tmp_queue):
+    """Live feed 2026-12-18: a flue-gas answer was LEARNED for 'what
+    gas do plants absorb' — 'gas' matched inside 'Flue-gas' and
+    'plants' inside 'power plants'. The first sentence carries only
+    one subject token ('plants'); the gas itself is never named."""
+    rec = learn_mod.queue_question(INSTALL, _FLUE_GAS_Q, "en")
+    with pytest.raises(ValueError, match="answer_not_about_question"):
+        learn_mod.verify_and_promote(rec, _FLUE_GAS_A, _TWO_SOURCES)
+    assert learn_mod.record_learned(_FLUE_GAS_Q, "en", _FLUE_GAS_A,
+                                    _TWO_SOURCES) is None
+
+
+def test_promotion_gate_rejects_irrelevant_answer(tmp_queue):
+    """Live feed 2026-12-18: a Nobel-Prize answer was composed for
+    'who wrote War and Peace' — only 'peace' overlaps the question;
+    the book is never named."""
+    rec = learn_mod.queue_question(INSTALL, _PILLAY_Q, "en")
+    with pytest.raises(ValueError, match="answer_not_about_question"):
+        learn_mod.verify_and_promote(rec, _PILLAY_A, _TWO_SOURCES)
+    assert learn_mod.record_learned(_PILLAY_Q, "en", _PILLAY_A,
+                                    _TWO_SOURCES) is None
+
+
+def test_promotion_gate_rejects_dateless_answer(tmp_queue):
+    """Live feed 2026-12-18: an Olympics answer with NO year in it
+    was LEARNED for 'in which year...'. A date question must carry
+    a year in the answer."""
+    rec = learn_mod.queue_question(INSTALL, _OLYMPICS_Q, "en")
+    with pytest.raises(ValueError, match="no_date_in_answer"):
+        learn_mod.verify_and_promote(rec, _OLYMPICS_A, _TWO_SOURCES)
+    assert learn_mod.record_learned(_OLYMPICS_Q, "en", _OLYMPICS_A,
+                                    _TWO_SOURCES) is None
+
+
+def test_promotion_gate_allows_real_answer(tmp_queue, clean_kb):
+    """The gate must not block a genuine learn: the Shadow of the
+    Wind proof answer carries both subject tokens (shadow, wind)."""
+    rec = learn_mod.queue_question(INSTALL, PROOF_Q, "en")
+    promoted = learn_mod.verify_and_promote(
+        rec, "The Shadow of the Wind was written by Carlos Ruiz Zafón.",
+        _TWO_SOURCES)
+    assert promoted["status"] == "approved"

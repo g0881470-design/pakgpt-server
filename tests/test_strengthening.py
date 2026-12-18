@@ -629,3 +629,28 @@ def test_weather_no_city_asks_which():
     assert r.status_code == 200
     ans = r.json()["answer"]
     assert "sheher" in ans or "city" in ans.lower()
+
+
+def test_research_past_holder_not_current_leader():
+    """Learner feed 2026-12-18: 'Who was the FIRST Prime Minister of
+    Pakistan?' was answered with the CURRENT holder (Shehbaz Sharif)
+    although the KB holds Liaquat Ali Khan. A past-holder ask is not
+    a current-leader question — detect returns None so the pipeline
+    falls through to the KB. Current-leader asks still detect."""
+    for q in ("Who was the first Prime Minister of Pakistan?",
+              "Who was the former President of France?",
+              "Who was the previous Prime Minister of the UK?",
+              "Pakistan ke pehle wazir-e-azam kaun thay?",
+              "Who was the Prime Minister of Pakistan in 1950?"):
+        assert research.detect_leader_question(q) is None, q
+    assert research.detect_leader_question(
+        "Who is the current Prime Minister of Vietnam?") == (
+            "Prime Minister", "vietnam")
+    assert research.detect_leader_question(
+        "Who is the Prime Minister of Pakistan?") == (
+            "Prime Minister", "pakistan")
+    # 'current' + a year stays detected: the era check downstream
+    # handles the contradiction (test_research_unknown_country_...).
+    assert research.detect_leader_question(
+        "Who was the current Prime Minister of France in 1850?") == (
+            "Prime Minister", "france")

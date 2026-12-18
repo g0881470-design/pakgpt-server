@@ -170,9 +170,41 @@ def _norm_country(raw: str):
     return None
 
 
+# Past-holder markers (2026-12-18 learner feed): 'first', 'former',
+# 'previous', 'pehla/pehle/pehli', 'sabiq' (former), 'purana' (old),
+# or 'was' + a past year — the asker wants a PAST office-holder, so
+# detect_leader_question must not treat it as a current-leader ask.
+_PAST_HOLDER_RE = re.compile(
+    r"\b(first|former|previous|pehla|pehle|pehli|sabiq|purana|"
+    r"ex-(?:prime minister|president|pm))\b")
+_WAS_YEAR_RE = re.compile(
+    r"\bwas\b[^.?!]{0,40}\b(?:19\d{2}|20[0-2]\d)\b")
+
+
 def detect_leader_question(message: str):
-    """-> (role, country) or None. role None means 'leader' (head of gov)."""
+    """-> (role, country) or None. role None means 'leader' (head of gov).
+
+    A PAST-holder question is NOT a current-leader question: 'Who was
+    the FIRST Prime Minister of Pakistan?' must never be answered with
+    the CURRENT holder (live feed 2026-12-18: it came back as Shehbaz
+    Sharif although the KB holds Liaquat Ali Khan). 'first', 'former',
+    'previous', 'pehla/pehle/pehli', 'sabiq' (former), or a past year
+    with 'was' all mean the asker wants a PAST holder — return None so
+    the pipeline falls through to the KB (or the honest limitation).
+    A bare 'who was the PM?' stays a current-leader question: without
+    first/former/a year it is ambiguous, and the existing behaviour
+    (answer the current holder) stands.
+    """
     norm = message.strip().lower()
+    if _PAST_HOLDER_RE.search(norm):
+        return None
+    # 'was' + a past year (without 'current') is also a past-holder
+    # ask — 'Who was the PM of Pakistan in 1950?'. When 'current'
+    # IS present ('Who was the current PM of France in 1850?') the
+    # era check downstream handles the contradiction, so detect must
+    # still fire there (test_research_unknown_country_not_researched).
+    if "current" not in norm and _WAS_YEAR_RE.search(norm):
+        return None
     m = _LEADER_EN_RE.search(norm)
     if m:
         country = _norm_country(m.group(2))

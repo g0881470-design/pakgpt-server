@@ -263,7 +263,14 @@ def _is_erotic(low: str) -> bool:
 _ADULT_TOPICS = {
     "reproduction": (
         "reproduction", "bacha kaise banta", "bacha kaise banti",
-        "hamal kaise hota", "pregnancy kaise", "insani jism mein",
+        "hamal kaise hota", "pregnancy kaise",
+        # 2026-12-18 learner feed: "insani jism mein" was here and
+        # hijacked EVERY "how ... in the human body" question —
+        # "Insani jism mein kitni haddiyan hoti hain?" (how many
+        # bones) got the reproduction explainer. The phrase alone
+        # never proves a reproduction question; the specific
+        # triggers above still catch genuine ones ("Insani jism
+        # mein reproduction kaise hoti hai?" matches "reproduction").
     ),
     "puberty": (
         "puberty", "baligh", "balig", "jawani", "umar mein tabdeeli",

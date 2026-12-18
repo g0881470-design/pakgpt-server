@@ -509,6 +509,16 @@ def verify_and_promote(record: dict, verified_answer: str,
         raise ValueError("promotion needs >= 2 independent sources")
     if _is_identity_question(record.get("question") or ""):
         raise ValueError("identity_question_never_learned")
+    # PROMOTION GATE (learner feed 2026-12-18): the verified answer
+    # must actually answer THIS question (subject coverage + a year
+    # for date questions) — multi-source agreement verifies the
+    # FACTS, never the relevance, and the feed proved it: a flue-gas
+    # answer for "what gas do plants absorb" and a year-less Olympics
+    # answer both passed every earlier check.
+    _gate = _promotion_answer_ok(record.get("question") or "",
+                                 verified_answer)
+    if _gate is not None:
+        raise ValueError(_gate)
     # CASUAL — NEVER PROMOTED (owner order 2026-12-16 ~14:42 PKT):
     # small talk researched into a TikTok/song dump must fail
     # verification here, never reach "approved".
@@ -581,6 +591,11 @@ def record_learned(question: str, language: str, answer: str,
         # guards. The live answer is unaffected (served through
         # the answer path's own gates); only the LEARN is refused.
         if not _answer_matches_question(a, q):
+            return None
+        # PROMOTION GATE (learner feed 2026-12-18): same bar as
+        # verify_and_promote — the answer must actually answer THIS
+        # question (subject coverage + a year for date questions).
+        if _promotion_answer_ok(q, a) is not None:
             return None
         norm = " ".join(q.split()).lower()
         records = read_queue()
@@ -782,6 +797,81 @@ _TIME_SENSITIVE_RE = re.compile(
 
 def _is_time_sensitive(question: str) -> bool:
     return bool(_TIME_SENSITIVE_RE.search(question or ""))
+
+
+# Generic question words — they say HOW the question is asked, not
+# WHAT it is about ("video", "song", "bhai jan", "mujhe", "batao").
+# Used by the composer (evidence must answer the question, not a
+# generic word) AND by the promotion gate below.
+_GENERIC_Q_TOKENS = {
+    "video", "song", "image", "picture", "photo", "music",
+    "gaana", "gana", "geet", "film", "movie", "clip", "news",
+    "khabar", "khabrein", "aaj", "today", "bhai", "jan",
+    "hain", "hai", "hein", "mere", "meri", "mera", "liye",
+    "mujhy", "mujhe", "btao", "batao", "krky", "karke",
+    "aap", "tum", "yeh", "woh", "aur", "bhi", "kya", "kia",
+}
+
+
+def _distinctive_tokens(question: str) -> set:
+    """Question words that say WHAT is asked (4+ letters, minus the
+    generic words above)."""
+    return {t for t in re.findall(r"[a-z]{4,}", (question or "").lower())
+            if t not in _GENERIC_Q_TOKENS}
+
+
+def _question_subject_tokens(question: str) -> set:
+    """The tokens naming the SUBJECT of the question — distinctive
+    words minus question-pattern words (wrote/novel/capital/...)
+    and superlatives (first/largest/...), using the KB matcher's
+    own sets (app/kb.py) so the promotion gate and the matcher
+    agree on what counts as a subject."""
+    from . import kb as _kb
+    toks = _kb._tokens(question or "")
+    distinctive = {t for t in toks if t not in _GENERIC_Q_TOKENS}
+    return _kb._topic_tokens(distinctive) - _kb._PATTERN_WORDS
+
+
+def _first_sentence_tokens(answer: str) -> set:
+    """Tokens of the answer's first sentence. Hyphenated compounds
+    stay whole ("flue-gas" is one token, not "gas") — a compound
+    must not pose as the word it contains."""
+    first = re.split(r"(?<=[.!?])\s+", (answer or "").strip())
+    first = first[0] if first else ""
+    return set(re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", first.lower()))
+
+
+_YEAR_RE = re.compile(r"\b(?:1[0-9]{3}|20[0-9]{2})\b")
+
+
+def _promotion_answer_ok(question: str, answer: str) -> str | None:
+    """Promotion gate (learner feed 2026-12-18): a composed answer
+    may enter the KB ONLY when it actually answers THIS question.
+    Returns an error code, or None when the answer may be promoted.
+      - Subject coverage: the first sentence must carry >= 2 of the
+        question's subject tokens, or all of them when there is one
+        (a one-subject question). The live feed learned a flue-gas
+        answer for "what gas do plants absorb" (only "plants" in
+        the first sentence — the gas itself never named) and a
+        Nobel-Prize answer for "who wrote War and Peace" (only
+        "peace" — the book never named).
+      - Date questions ("which year", "when", "kab"...) must carry
+        a year in the answer — the feed learned an Olympics answer
+        with no year in it.
+    The gate is deliberately conservative: a correct answer it
+    refuses simply stays unlearned (re-researched next time); a
+    wrong answer it lets through poisons the KB."""
+    if not (question or "").strip() or not (answer or "").strip():
+        return "empty"
+    subject = _question_subject_tokens(question)
+    if not subject:
+        return "no_subject"
+    covered = subject & _first_sentence_tokens(answer)
+    if len(covered) < 2 and covered != subject:
+        return "answer_not_about_question"
+    if _is_date_question(question) and not _YEAR_RE.search(answer):
+        return "no_date_in_answer"
+    return None
 
 
 def _clean_sentences(text: str) -> list:
@@ -1120,15 +1210,7 @@ def compose_teacher_answer(result: dict, question: str, lang: str):
     # evidence was about a song (2026-12-16). When the question
     # has no distinctive word at all, fall back to the
     # claim-in-evidence check.
-    _GENERIC_Q_TOKENS = {
-        "video", "song", "image", "picture", "photo", "music",
-        "gaana", "gana", "geet", "film", "movie", "clip", "news",
-        "khabar", "khabrein", "aaj", "today", "bhai", "jan",
-        "hain", "hai", "hein", "mere", "meri", "mera", "liye",
-        "mujhy", "mujhe", "btao", "batao", "krky", "karke",
-        "aap", "tum", "yeh", "woh", "aur", "bhi", "kya", "kia",
-    }
-    distinctive = {t for t in q_tokens if t not in _GENERIC_Q_TOKENS}
+    distinctive = _distinctive_tokens(question)
     joined = " ".join(sentences).lower()
     if distinctive:
         if not (distinctive

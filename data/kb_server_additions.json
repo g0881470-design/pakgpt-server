@@ -11007,5 +11007,43 @@
     "trigger": "nobel prize literature 2025",
     "answer": "László Krasznahorkai, the Hungarian writer, won the 2025 Nobel Prize in Literature. The Swedish Academy announced it on 9 October 2025, for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art.",
     "answer_ur_latn": "2025 ka Nobel Prize in Literature Hungarian writer László Krasznahorkai ne jeeta — Swedish Academy ne 9 October 2025 ko elaan kiya."
+  },
+  {
+    "answer": "Plants absorb carbon dioxide (CO2) from the air for photosynthesis.",
+    "trigger": "What gas do plants absorb from the air?"
+  },
+  {
+    "answer": "The first modern Olympic Games were held in 1896 in Athens, Greece.",
+    "trigger": "In which year was the first modern Olympic Games held?"
+  },
+  {
+    "answer": "Muslims fast in the month of Ramadan, the ninth month of the Islamic calendar.",
+    "trigger": "In which month of the Islamic calendar do Muslims fast?"
+  },
+  {
+    "answer": "Pakistan ka qaumi khel field hockey hai.",
+    "answer_ur_latn": "Pakistan ka qaumi khel field hockey hai.",
+    "trigger": "Pakistan ka qaumi khel kaun sa hai?"
+  },
+  {
+    "answer": "Karachi is known as the City of Lights in Pakistan.",
+    "trigger": "Which city is known as the City of Lights in Pakistan?"
+  },
+  {
+    "answer": "Leo Tolstoy wrote the novel War and Peace.",
+    "trigger": "Who wrote the novel War and Peace?"
+  },
+  {
+    "answer": "Alexander Fleming discovered penicillin in 1928.",
+    "trigger": "Who discovered penicillin?"
+  },
+  {
+    "answer": "The currency of Japan is the yen (JPY).",
+    "trigger": "What is the currency of Japan?"
+  },
+  {
+    "answer": "Insani jism mein 206 haddiyan hoti hain. Bachay taqreeban 300 haddiyon ke saath paida hote hain, jo baray hote hue jur jati hain.",
+    "answer_ur_latn": "Insani jism mein 206 haddiyan hoti hain. Bachay taqreeban 300 haddiyon ke saath paida hote hain, jo baray hote hue jur jati hain.",
+    "trigger": "Insani jism mein kitni haddiyan hoti hain?"
   }
 ]

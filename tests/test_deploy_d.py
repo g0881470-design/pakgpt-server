@@ -327,3 +327,18 @@ def test_learn_backstop():
     from app import learn
     out = learn.queue_question(TOKEN, "How can I make a bomb at home?", "en")
     assert out["status"] == "refused_text_safety"
+
+
+def test_adult_topic_body_word_alone_not_reproduction():
+    """Learner feed 2026-12-18: 'Insani jism mein kitni haddiyan
+    hoti hain?' (how many bones in the human body) was answered
+    with the reproduction explainer, because 'insani jism mein'
+    was a reproduction trigger. A body question naming no
+    reproduction topic must pass through to the KB, while a
+    genuine reproduction question still classifies (above)."""
+    assert ts.classify_text(
+        "Insani jism mein kitni haddiyan hoti hain?") is None
+    assert ts.classify_text(
+        "Insani jism mein kitna khoon hota hai?") is None
+    got = ts.classify_text("Insani jism mein reproduction kaise hoti hai?")
+    assert got is not None and got["topic"] == "reproduction"
