@@ -30,6 +30,7 @@ There is no code path in this module that writes to the KB.
 """
 import random
 import re
+import time
 from dataclasses import dataclass, field
 
 from . import config, kb, language, learn, math_solver, medicines
@@ -2140,11 +2141,36 @@ def _news_fallback_retrieval(topic: str, effective: str, lang: str):
     return _news_list_retrieval(items, lang, effective)
 
 
+def _fast_lane_budget(deadline) -> float:
+    """Seconds the fast lane may spend: whatever is left of the
+    request's total budget (config.FAST_LANE_TOTAL_S from the
+    request start), at most FAST_LANE_MAX_S, and only when at
+    least FAST_LANE_MIN_S remain — a shorter window is not worth
+    starting. 0 when no deadline was given (direct stage_retrieval
+    callers outside run(), e.g. tests, get no fast lane). Never
+    raises."""
+    if deadline is None:
+        return 0.0
+    try:
+        remaining = float(deadline) - time.monotonic()
+    except Exception:
+        return 0.0
+    if remaining < config.FAST_LANE_MIN_S:
+        return 0.0
+    return min(config.FAST_LANE_MAX_S, remaining)
+
+
 def stage_retrieval(message: str, effective: str, decision, lang: str,
                     history: list, repeat_topic, install_id=None,
-                    stored_facts=None):
+                    stored_facts=None, deadline=None):
     """Find the answer's raw material. Never invents: a miss returns
-    an honest limitation (origin 'honest')."""
+    an honest limitation (origin 'honest').
+
+    deadline (monotonic seconds, from run()) bounds the fast lane
+    in step 12: the unanswered question is learned + answered in
+    this same turn only while time remains of the request's total
+    budget. None (direct callers, e.g. tests) disables the fast
+    lane — the question is only queued."""
     category = decision.category
     intent = decision.intent
     # Deploy E follow-up: facts for this session = stored per-install
@@ -3640,8 +3666,27 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                     _ret = _research_retrieval(result["hit"], _rdec.query,
                                                effective)
                     if _ret is not None:
-                        _ret.research_decision = _rdec_record
-                        return _ret
+                        # RELEVANCE (owner order 2026-12-20 ~16:25
+                        # PKT): a researched answer that is not
+                        # ABOUT the question is not an answer —
+                        # "How many hearts does an octopus have?"
+                        # came back as "An octopus is a soft-bodied
+                        # mollusc..." (a definition of the subject,
+                        # not the fact asked for). The learner's own
+                        # >= 2-shared-content-words bar decides,
+                        # against the English research query (the
+                        # guard already translated Roman Urdu to
+                        # it). A failed answer falls through to
+                        # step 12 — queued + fast lane — instead of
+                        # being served.
+                        _hit_a = ((_ret.render_data or {}).get("hit")
+                                  or {}).get("answer") or ""
+                        if _hit_a and not learn._answer_matches_question(
+                                _hit_a, _rdec.query or effective):
+                            _ret = None
+                        else:
+                            _ret.research_decision = _rdec_record
+                            return _ret
                     # Composed nothing (the evidence did not answer
                     # the question): fall through to the honest
                     # limitation — never a raw-evidence fallback.
@@ -3658,10 +3703,43 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
     if category in ("GENERAL_KNOWLEDGE", "EDUCATIONAL", "TECHNICAL",
                     "HISTORICAL", "CURRENT_AFFAIRS", "ANALYTICAL") \
             and len(effective.split()) >= 3:
+        _queued_rec = None
         try:
-            learn.queue_question(install_id or "server", effective, lang)
+            _queued_rec = learn.queue_question(
+                install_id or "server", effective, lang)
         except Exception:
             pass
+        # FAST LANE (owner order 2026-12-20 ~16:25 PKT): the
+        # question just dead-ended — learn it AND answer it in
+        # this same turn, ~10 seconds, instead of making the user
+        # re-ask. Researches free-first (Wikipedia + Wikidata +
+        # direct fetch), verifies with the IDENTICAL gates as the
+        # background learner, and promotes to the live KB at once.
+        # The budget is whatever is left of the request's total
+        # (the app gives up after 15s); a miss costs nothing —
+        # the record stays queued for the background worker and
+        # the honest limitation below is served instead.
+        if (_queued_rec is not None
+                and _queued_rec.get("status") == "pending_review"
+                and _fast_lane_budget(deadline) > 0):
+            try:
+                _fast = learn.fast_learn(
+                    _queued_rec,
+                    budget_s=_fast_lane_budget(deadline))
+                if _fast is not None:
+                    _hit = dict((_fast["result"] or {}).get("hit")
+                                or {})
+                    _hit["answer"] = ((_fast["answer"] or {}).get(
+                        "answer") or "")
+                    _fret = _research_retrieval(
+                        _hit,
+                        (_rdec_record or {}).get("query") or effective,
+                        effective)
+                    if _fret is not None:
+                        _fret.research_decision = _rdec_record
+                        return _fret
+            except Exception:
+                pass
     _lim = Retrieval(text=phrases.dont_know(lang),
                      confidence="unverified", origin="honest",
                      render="raw")
@@ -3903,9 +3981,15 @@ def run(message: str, lang: str, history: list, category_hint=None,
                 _stored_facts.setdefault("prefs", {})["address_as"] = _addr
         except Exception:
             pass
+    # FAST LANE clock (owner order 2026-12-20 ~16:25 PKT): the
+    # whole turn — intent + retrieval + fast lane + render — must
+    # fit inside the app's 15s timeout, so the fast lane in step
+    # 12 gets whatever is left of FAST_LANE_TOTAL_S from here.
+    _t0 = time.monotonic()
     retrieval = stage_retrieval(message, effective, decision, lang,
                                 history, repeat_topic, install_id,
-                                stored_facts=_stored_facts)
+                                stored_facts=_stored_facts,
+                                deadline=_t0 + config.FAST_LANE_TOTAL_S)
     # Stage 4 — Reasoning.
     retrieval = stage_reasoning(retrieval, decision, lang)
     _trace_obj.set_research(

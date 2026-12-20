@@ -539,6 +539,12 @@ def health():
         # question's text).
         "learn_learned": learn.learned_count(),
         "learn_last_error": learn.last_error(),
+        # FAST LANE (owner order 2026-12-20 ~16:25 PKT): a question
+        # the model could not answer, learned + answered in the
+        # SAME /v1/answer turn (~10s) — attempts / learned in this
+        # turn / missed (fell back to the background queue) / last
+        # attempt's wall time in ms. Counts + timings only.
+        "fast_lane": learn.fast_lane_stats(),
         # Owner order 2026-12-16 ~11:49: NEVER learn wrong things
         # again — learn_rejected_dump counts queue records whose
         # verification failed on the verbatim-dump guard (visible

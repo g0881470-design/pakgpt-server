@@ -61,6 +61,19 @@ from . import text_safety as text_safety_mod
 # reason is a code like "agreement_single", not the question).
 _LAST_ERROR = None
 
+# FAST LANE stats (owner order 2026-12-20 ~16:25 PKT): how often
+# the synchronous fast lane (learn.fast_learn) was attempted inside
+# a /v1/answer turn, how often it learned + answered in that turn,
+# and the last attempt's wall time in ms. Reported on /v1/health
+# as fast_lane so the ~10s target is observable, not claimed.
+_FAST_LANE_STATS = {"attempts": 0, "learned": 0, "missed": 0,
+                    "last_ms": None}
+
+
+def fast_lane_stats() -> dict:
+    """Fast-lane counters for /v1/health (counts + timings only)."""
+    return dict(_FAST_LANE_STATS)
+
 # A question the worker gives up on after this many failed attempts
 # (it stays visible in the queue for admin review; the worker stops
 # burning free search quota on it every 30 minutes).
@@ -739,6 +752,29 @@ def queue_question(install_id: str, question: str, language: str) -> dict:
                 "language": language, "status": "refused_casual",
                 "verified": False, "answer": None, "source": None,
                 "redacted": was_redacted, "question_norm": norm}
+    # CAPABILITY — NEVER QUEUED (fast lane 2026-12-20 ~16:25 PKT,
+    # the "tum video edit kar sakte ho" regression): a capability
+    # ask ("can you edit a video for me") is not a question with a
+    # researchable fact — the chat path answers it from capability
+    # knowledge. The research guard (research_guard.is_capability_ask)
+    # already denies it for research; the queue must refuse it too,
+    # or the fast lane would research it in the same turn and the
+    # background worker would burn cap on it. A bare definition
+    # ("video editing kya hai?") has no second-person opener, so
+    # the detector leaves it alone and it still queues. Placed
+    # BEFORE dedup, like the identity/casual refusals. A failed
+    # import means "not a capability ask" — a genuine question is
+    # never blocked.
+    try:
+        from . import research_guard as _guard_mod
+        if _guard_mod.is_capability_ask(redacted):
+            return {"install_id": install_id, "question": redacted,
+                    "language": language,
+                    "status": "refused_capability",
+                    "verified": False, "answer": None, "source": None,
+                    "redacted": was_redacted, "question_norm": norm}
+    except Exception:
+        pass
     # Dedup: the same REDACTED question (case/space-insensitive)
     # is already queued — return the existing record instead of
     # appending a second copy. Two questions differing ONLY in the
@@ -1880,7 +1916,8 @@ def _fail(rec: dict, reason: str) -> None:
         rec["status"] = "failed_gave_up"
 
 
-def _research_and_compose(rec: dict, engine) -> dict:
+def _research_and_compose(rec: dict, engine, free_only=None,
+                          deadline=None) -> dict:
     """Phase 1 of process_pending (parallel-safe): research one
     pending record + compose its answer. PURE — no mutation, no
     Firestore, no KB writes — so worker threads can run it
@@ -1888,23 +1925,34 @@ def _research_and_compose(rec: dict, engine) -> dict:
     "composed": ...} or {"outcome": <fail reason>}. The fail
     reasons match the old sequential codes exactly, so health's
     learn_last_error and the parked-after-3-attempts behaviour
-    are unchanged. Never raises."""
+    are unchanged. Never raises.
+
+    free_only=None keeps the old rule (self-learn records research
+    free-first; user questions keep the full mix); True forces the
+    free-first path (the fast lane: Wikipedia + Wikidata + direct
+    fetch, the fastest free path, no Serper/Tavily spend).
+    deadline (monotonic seconds) is forwarded to the engine so a
+    timed caller can bound the research instead of the engine's
+    own RESEARCH_DEADLINE_S."""
     question = (rec.get("question") or "").strip()
     if not question:
         return {"outcome": "empty_question"}
     # FREE-FIRST (selflearn4): self-learn records (install_id
     # "server") research Wikipedia + Wikidata + direct fetch only
     # — no Serper/Tavily spend. User questions keep the full mix.
-    free_only = rec.get("install_id") == "server"
+    if free_only is None:
+        free_only = rec.get("install_id") == "server"
     try:
-        result = engine.research_question(question,
-                                          free_only=free_only)
+        result = engine.research_question(
+            question, free_only=free_only, deadline=deadline)
     except TypeError as te:
         # Compatibility: a patched 1-arg research_question (older
-        # tests / callers) rejects the free_only keyword. Retry
-        # without it — the real engine always accepts it, so this
-        # path only fires for a replacement that predates it.
-        if "free_only" not in str(te):
+        # tests / callers) rejects the free_only/deadline keywords.
+        # Retry without them — the real engine always accepts them,
+        # so this path only fires for a replacement that predates
+        # them.
+        if ("free_only" not in str(te)
+                and "deadline" not in str(te)):
             return {"outcome": "research_error"}
         try:
             result = engine.research_question(question)
@@ -1938,6 +1986,169 @@ def _research_and_compose(rec: dict, engine) -> dict:
     if not _answer_matches_question(composed["answer"], question):
         return {"outcome": "answer_not_about_question"}
     return {"outcome": "ok", "result": result, "composed": composed}
+
+
+def fast_learn(rec: dict, budget_s: float = 8.0) -> dict | None:
+    """FAST LANE (owner order 2026-12-20 ~16:25 PKT): learn ONE
+    just-dead-ended user question SYNCHRONOUSLY, inside the
+    /v1/answer turn, so the user gets the answer in ~10 seconds
+    instead of on the next ask.
+
+    Researches free-first (Wikipedia + Wikidata + direct fetch —
+    the fastest free path, no Serper/Tavily spend), composes, then
+    runs the IDENTICAL phase-2 gates as process_pending
+    (verify_and_promote + promote_to_kb + durable write_records)
+    — no gate is weakened or skipped. On success the record is
+    "learned" (live KB at once + Firestore `kb` durable, so the
+    re-ask answers instantly and the learn survives restarts and
+    redeploys — FOREVER, umar bhar ke liye) and the composed
+    answer is returned for the pipeline to serve in this same
+    turn: {"answer": composed, "result": engine result,
+    "record": the learned record}.
+
+    On ANY failure — or when the budget runs out — returns None
+    and leaves the record EXACTLY as it was (pending_review,
+    attempts untouched): the background worker retries it on its
+    normal tick, so a fast-lane miss costs nothing and never
+    parks a question after 3 fast tries. Never raises; never
+    blocks longer than budget_s (plus a small join margin)."""
+    _t0 = time.monotonic()
+    try:
+        from . import research_engine as _engine
+    except Exception:
+        return None
+    question = (rec.get("question") or "").strip()
+    if not question or rec.get("status") != "pending_review":
+        return None
+    # The research kill-switch covers the fast lane too: it IS live
+    # research (Wikipedia + Wikidata + direct fetch). When research
+    # is OFF — the test session (conftest forces RESEARCH_ENABLED=0
+    # so the suite stays offline and deterministic), or an operator
+    # kill-switch — the fast lane must not do live research; the
+    # question stays queued for the worker. The production default
+    # is ON, so live users are unaffected.
+    if not config.RESEARCH_ENABLED:
+        return None
+    # Time-sensitive questions are never learned (a stale current
+    # fact is worse than no answer) and capital questions stay
+    # KB-only — the France hazard: Wikipedia search ranks
+    # "Capital punishment in France" above "France" for "capital
+    # france", so a fast-lane capital learn could poison the KB
+    # (the proper fix is a Wikidata P36 capital lookup, not done
+    # here). Both stay queued for the background worker instead.
+    if _is_time_sensitive(question):
+        return None
+    try:
+        from . import research_guard as _rg
+        if _rg.is_capital_question(question):
+            return None
+    except Exception:
+        pass
+    # CAPABILITY / ASSISTANT CHAT — never researched (research
+    # guard backstops, 2026-12-16): a capability ask ("can you edit
+    # a video") or chat about the assistant's own speech ("kia bak
+    # rahe ho") has no researchable fact. The queue refuses
+    # capability asks, but a record queued before this deploy (or by
+    # another path) must not be fast-learned either. A failed import
+    # means "not one of these" — a genuine question is never
+    # blocked.
+    try:
+        from . import research_guard as _guard_mod
+        if (_guard_mod.is_capability_ask(question)
+                or _guard_mod.is_assistant_chat(question)):
+            return None
+    except Exception:
+        pass
+    try:
+        budget = max(0.0, float(budget_s or 0))
+    except Exception:
+        return None
+    if budget <= 0:
+        return None
+    deadline = time.monotonic() + budget
+    # Phase 1 (pure work) in a worker thread so the budget is a
+    # hard wall: research + compose never mutate anything, so an
+    # abandoned thread is harmless (it finishes its HTTP calls
+    # and dies; the engine's own deadline bounds it too).
+    from concurrent.futures import ThreadPoolExecutor
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        fut = pool.submit(_research_and_compose, rec, _engine,
+                          True, deadline)
+        try:
+            pre = fut.result(timeout=budget)
+        except Exception:
+            _FAST_LANE_STATS["attempts"] += 1
+            _FAST_LANE_STATS["missed"] += 1
+            _FAST_LANE_STATS["last_ms"] = int(
+                (time.monotonic() - _t0) * 1000)
+            return None
+    finally:
+        try:
+            pool.shutdown(wait=False, cancel_futures=True)
+        except Exception:
+            pass
+    if not isinstance(pre, dict) or pre.get("outcome") != "ok":
+        _FAST_LANE_STATS["attempts"] += 1
+        _FAST_LANE_STATS["missed"] += 1
+        _FAST_LANE_STATS["last_ms"] = int(
+            (time.monotonic() - _t0) * 1000)
+        return None
+    result = pre["result"]
+    composed = pre["composed"]
+    sources = result.get("sources") or []
+    # Phase 2 — the IDENTICAL gates as process_pending.
+    try:
+        promoted = verify_and_promote(
+            rec, composed["answer"], sources,
+            evidence=result.get("evidence"))
+    except ValueError:
+        _FAST_LANE_STATS["attempts"] += 1
+        _FAST_LANE_STATS["missed"] += 1
+        _FAST_LANE_STATS["last_ms"] = int(
+            (time.monotonic() - _t0) * 1000)
+        return None
+    try:
+        rec.update(promoted)
+        if composed.get("answer_ur_latn"):
+            rec["answer_ur_latn"] = composed["answer_ur_latn"]
+        if composed.get("answer_ur"):
+            rec["answer_ur"] = composed["answer_ur"]
+        entry = promote_to_kb(rec, composed, sources)
+        if entry is None:
+            _FAST_LANE_STATS["attempts"] += 1
+            _FAST_LANE_STATS["missed"] += 1
+            _FAST_LANE_STATS["last_ms"] = int(
+                (time.monotonic() - _t0) * 1000)
+            return None
+        rec["status"] = "learned"
+        rec["learned_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                                          time.gmtime())
+        rec["learn_error"] = None
+        failed = write_records([rec])
+        if failed:
+            # Durable write failed: the answer is live in this
+            # container (promote_to_kb already wrote the KB), but
+            # the record keeps its old pending_review state in
+            # the cache (see write_records), so the next worker
+            # tick re-researches + re-promotes it idempotently
+            # instead of the learn vanishing on restart. The
+            # caller still serves the composed answer this turn
+            # — the user got the answer; durability is the
+            # worker's retry.
+            rec["status"] = "pending_review"
+            rec["learned_at"] = None
+        _FAST_LANE_STATS["attempts"] += 1
+        _FAST_LANE_STATS["learned"] += 1
+        _FAST_LANE_STATS["last_ms"] = int(
+            (time.monotonic() - _t0) * 1000)
+        return {"answer": composed, "result": result, "record": rec}
+    except Exception:
+        _FAST_LANE_STATS["attempts"] += 1
+        _FAST_LANE_STATS["missed"] += 1
+        _FAST_LANE_STATS["last_ms"] = int(
+            (time.monotonic() - _t0) * 1000)
+        return None
 
 
 def process_pending(limit: int = 3) -> dict:
@@ -1984,6 +2195,13 @@ def process_pending(limit: int = 3) -> dict:
     if not pending:
         return {"processed": 0, "approved": 0, "learned": 0,
                 "failed": 0, "skipped": 0}
+    # FAST LANE PRIORITY (owner order 2026-12-20 ~16:25 PKT): a
+    # user's own question jumps ahead of the seed curriculum — the
+    # user asked it, so it is learned first. Stable sort, so the
+    # order within each group (user / seed) is unchanged.
+    pending = sorted(
+        pending,
+        key=lambda r: 0 if r.get("install_id") != "server" else 1)
     batch = pending[:max(1, limit)]
     # DAILY CAP (selflearn4): admit at most the remaining room
     # for self-learn records this call; user records always pass.
