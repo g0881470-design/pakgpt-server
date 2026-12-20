@@ -675,11 +675,29 @@ def test_live_promotion_skips_uncomposed_fallback(tmp_queue, clean_kb):
 def test_worker_tick_heartbeat(tmp_queue, monkeypatch):
     """The worker loop records a heartbeat on EVERY tick, even with
     an empty queue — /v1/health last_run must move, so a live loop
-    can never again look identical to a dead one."""
+    can never again look identical to a dead one.
+
+    SELF-LEARN (owner order 2026-12-20 ~07:43 PKT): an empty USER
+    queue no longer means an idle tick — the tick fills the batch
+    with the learner's OWN curriculum questions, so processed is
+    the full batch even when no user ever asked anything. The
+    research stub below makes the run deterministic (no network):
+    every self-learn question fails verification and stays
+    pending, but the tick still processed them and the heartbeat
+    still moved.
+    """
+    from app import self_learn as self_learn_mod
+    self_learn_mod.reset_state()
+    self_learn_mod.ensure_seeded()
+    monkeypatch.setattr(
+        "app.research_engine.research_question",
+        lambda q: {"status": "unverifiable", "reason": "no_evidence",
+                   "claim": None, "sources": [], "evidence": "",
+                   "hit": {}})
     before_ticks = main_mod._LEARN_STATS.get("ticks", 0)
     before_run = main_mod._LEARN_STATS.get("last_run")
     stats = main_mod._auto_learn_tick()
-    assert stats["processed"] == 0
+    assert stats["processed"] == 5
     assert main_mod._LEARN_STATS.get("ticks", 0) == before_ticks + 1
     assert main_mod._LEARN_STATS.get("last_run") is not None
     assert main_mod._LEARN_STATS["last_run"] != before_run
@@ -1391,3 +1409,49 @@ def test_promotion_gate_allows_real_answer(tmp_queue, clean_kb):
         rec, "The Shadow of the Wind was written by Carlos Ruiz Zafón.",
         _TWO_SOURCES)
     assert promoted["status"] == "approved"
+
+
+# ---------------------------------------------------------------------------
+# READ-QUOTA CACHE (owner order 2026-12-20 ~07:52 PKT, real-time sync).
+# Root cause found live 20 Dec 2026 ~08:05 PKT: Firestore reads 429-ed
+# (50k/day free quota burned by streaming whole collections on every
+# tick + health check), so the worker went blind although the writes
+# had succeeded. The queue now loads ONCE per process and every write
+# goes through the cache (write-through).
+# ---------------------------------------------------------------------------
+
+def test_queue_cache_survives_store_outage(tmp_queue):
+    """Queue a question, then destroy the durable store — as if
+    Firestore reads 429. read_queue() must still return the record
+    from the cache, so the worker keeps verifying + promoting."""
+    learn_mod.queue_question(INSTALL, PROOF_Q, "en")
+    assert learn_mod.queue_count() == 1
+    os.unlink(os.path.join(str(tmp_queue), "learn_queue.jsonl"))
+    assert learn_mod.queue_count() == 1
+    assert learn_mod.read_queue()[0]["question"] == PROOF_Q
+    # A cold cache reloads from the (now empty) store.
+    learn_mod.reset_queue_cache()
+    assert learn_mod.queue_count() == 0
+
+
+def test_queue_cache_write_through(tmp_queue):
+    """Status changes persisted via write_queue are visible at once,
+    and the durable file agrees (write-through really persisted)."""
+    learn_mod.queue_question(INSTALL, PROOF_Q, "en")
+    recs = learn_mod.read_queue()
+    recs[0]["status"] = "learned"
+    learn_mod.write_queue(recs)
+    assert learn_mod.learned_count() == 1
+    assert learn_mod.read_queue()[0]["status"] == "learned"
+    learn_mod.reset_queue_cache()
+    assert learn_mod.read_queue()[0]["status"] == "learned"
+
+
+def test_queue_cache_dedup_without_store_read(tmp_queue):
+    """Queueing the same question twice returns the existing record
+    even when the store file is gone — dedup reads the cache."""
+    learn_mod.queue_question(INSTALL, PROOF_Q, "en")
+    os.unlink(os.path.join(str(tmp_queue), "learn_queue.jsonl"))
+    again = learn_mod.queue_question(INSTALL, PROOF_Q, "en")
+    assert again["status"] == "pending_review"
+    assert learn_mod.queue_count() == 1
