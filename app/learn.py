@@ -308,6 +308,23 @@ def _is_casual_chat(text: str) -> bool:
         return True
     if len(canon.split()) <= 8 and _CASUAL_RE.search(canon):
         return True
+    # fix/casual-chat-router (2026-12-20, owner order ~07:49 PKT):
+    # the canonical casual definition is app/casual.py — a
+    # meta-correction ("gaana nahi poocha"), teasing ("pagal hai
+    # na tu") and a short casual fragment ("acha kitni baat") are
+    # chat too, never a learnable fact and never a research
+    # subject. Checked here so the research guard's
+    # _is_casual_small_talk backstop and the learn queue both use
+    # the SAME definition as the router (the 2026-12-20 failure was
+    # exactly this detector missing all three while the router
+    # missed them too). `canon` is already canonicalized, which is
+    # what the classifier takes.
+    try:
+        from . import casual as _casual_mod
+        if _casual_mod.is_casual_social(canon):
+            return True
+    except Exception:
+        pass
     return False
 
 

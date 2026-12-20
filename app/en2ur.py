@@ -159,6 +159,10 @@ WORDS = {
     "history": ("tareekh", "تاریخ"), "science": ("science", "سائنس"),
     "music": ("mausiqi", "موسیقی"), "song": ("gaana", "گانا"),
     "film": ("film", "فلم"), "game": ("khel", "کھیل"),
+    # Loanword adjectives, used as-is in Roman Urdu (a "romantic
+    # musical film" stays one language, not half-translated).
+    "romantic": ("romantic", "رومانٹک"),
+    "musical": ("musical", "میوزیکل"),
     "sport": ("khel", "کھیل"), "match": ("match", "میچ"),
     "team": ("team", "ٹیم"), "player": ("khiladi", "کھلاڑی"),
     "question": ("sawal", "سوال"), "answer": ("jawab", "جواب"),
@@ -303,6 +307,18 @@ _PAST = {
     "decreased": ("kam ho gaya", "کم ہو گیا"),
     "played": ("khela gaya", "کھیلا گیا"),
     "written": ("likha gaya", "لکھا گیا"),
+    # fix/casual-chat-router (2026-12-20): film/song credit verbs.
+    # The phone failure's mangled sentence ("likha gaya hai,
+    # directed, aur produced Yash Chopra se") was a stitched
+    # fragment: "written" translated but "directed"/"produced"
+    # passed through in English. A composed research answer must
+    # come back as full sentences in ONE language — no English
+    # verbs left mid-sentence. Same passive register as "written".
+    "directed": ("direct kiya gaya", "ڈائریکٹ کیا گیا"),
+    "produced": ("produce kiya gaya", "پروڈیوس کیا گیا"),
+    "composed": ("compose kiya gaya", "کمپوز کیا گیا"),
+    "sung": ("gaya", "گایا"),
+    "released": ("release hui", "ریلیز ہوئی"),
     "made": ("banaya gaya", "بنایا گیا"),
     "built": ("banaya gaya", "بنایا گیا"),
     "announced": ("elaan kiya gaya", "اعلان کیا گیا"),

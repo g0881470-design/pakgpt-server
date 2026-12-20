@@ -34,6 +34,12 @@ _DENY_INTENTS = {
     "video_request", "playback", "link_request", "payment_request",
     "opinion", "complaint", "source_question", "repeat_request",
     "negated_learn_request", "clarification_request",
+    # fix/casual-chat-router (2026-12-20): the router's new casual
+    # intents — a correction, teasing, or casual chat turn — must
+    # never reach research either (belt-and-braces: step 11b only
+    # calls the gate for factual categories / "question" intent,
+    # but a mis-routed casual turn must still be denied here).
+    "correction", "tease", "chat",
     # FC-106 (2026-12-15): a question about PakGPT's OWN features
     # must never be researched — the web does not know what PakGPT
     # can do (the intent engine + step 0h answer it from the

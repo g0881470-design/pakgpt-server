@@ -2792,6 +2792,22 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                 text = text.rstrip() + " " + composer_mod.ask_back(lang)
         elif intent == "anger":
             text = _pool_text("anger", lang, history) or phrases.dont_know(lang)
+        elif intent == "correction":
+            # fix/casual-chat-router (2026-12-20): the user corrects
+            # the app ("gaana nahi poocha", "ye ghalat hai") — a
+            # brief acknowledgement + ask what they actually wanted.
+            # Never a re-query on the correction's own keywords (the
+            # phone failure: the correction got MORE song lyrics).
+            # The pool covers en/ur-Latn/ur; other languages fall
+            # back to the generic chat composer.
+            text = _pool_text("correction", lang, history) \
+                or chat_mod.compose_chat(eff, lang, history, kind="chat")
+        elif intent == "tease":
+            # fix/casual-chat-router (2026-12-20): playful teasing /
+            # insult at the app ("pagal hai na tu") — play along
+            # warmly, never a film/song fact about the insult word.
+            text = _pool_text("tease", lang, history) \
+                or chat_mod.compose_chat(eff, lang, history, kind="chat")
         elif intent == "doing":
             # "Tum kya kar rahe ho?" — chat, never a fact lookup.
             text = _pool_text("doing", lang, history) or phrases.dont_know(lang)

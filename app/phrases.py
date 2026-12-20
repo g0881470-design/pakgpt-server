@@ -258,6 +258,34 @@ _ANGER = {
     "ur": "معاف کیجیے، میری غلطی ہے۔ میں بہتر کرنے کی کوشش کر رہا ہوں۔ بتاؤ، میں کیا ٹھیک کروں؟",
 }
 
+_CORRECTION = {
+    # fix/casual-chat-router (2026-12-20): the user corrects what
+    # the app just said/did ("gaana nahi poocha", "ye ghalat hai").
+    # Acknowledge briefly and ask what they actually wanted — never
+    # re-query the correction's own keywords (the phone failure was
+    # the correction itself getting MORE song lyrics).
+    "en": ["Got it — my mistake, sorry about that. Tell me, what did you actually want to ask?",
+           "Understood — that was wrong of me. What would you like instead?"],
+    "ur-Latn": ["Theek hai Bhai Jan, samajh gaya — meri ghalti hai. Batao, asal mein kya poochna tha?",
+                "Maaf kijiye Bhai Jan, samajh gaya — dobara aisa nahi hoga. Batao, kya baat hai?"],
+    "ur": ["ٹھیک ہے، سمجھ گیا — میری غلطی ہے۔ بتاؤ، اصل میں کیا پوچھنا تھا؟",
+           "معاف کیجیے، سمجھ گیا — دوبارہ ایسا نہیں ہوگا۔ بتاؤ، کیا بات ہے؟"],
+}
+
+_TEASE = {
+    # fix/casual-chat-router (2026-12-20): playful teasing / insult
+    # at the app ("pagal hai na tu", "tu bewakoof hai", "ullu ka
+    # pattha"). Play along warmly, like a person chatting — never a
+    # film/song fact, never a research dump about the insult word.
+    "en": ["Haha! Alright, I'm here — what's up? Tell me, what's on your mind?",
+           "Haha, fair enough! I'm all yours — what would you like to talk about?"],
+    "ur-Latn": ["Haha, Bhai Jan! Aap bhi na... chalo, kya baat hai, batao?",
+                "Arre Bhai Jan, main to aap ka dost hoon — sunao, kya chal raha hai?",
+                "Haha! Theek hai Bhai Jan, main yahin hoon. Batao, kya poochna hai?"],
+    "ur": ["ہاہا، بھائی جان! آپ بھی نا... چلو، کیا بات ہے، بتاؤ؟",
+           "ارے بھائی جان، میں تو آپ کا دوست ہوں — سناؤ، کیا چل رہا ہے؟"],
+}
+
 _NEGATED_LEARN = {
     "en": "Got it — no roadmap. What else would you like to talk about?",
     "ur-Latn": "Theek hai Bhai Jan, roadmap nahi dunga. Batao, aur kya baat karni hai?",
@@ -552,6 +580,8 @@ _POOLS = {
     "acknowledge": _ACKNOWLEDGE,
     "interjection": _INTERJECTION,
     "anger": _ANGER,
+    "correction": _CORRECTION,
+    "tease": _TEASE,
     "feelings": _FEELINGS,
     "wellbeing": _WELLBEING,
     "feelings_sad": _FEELINGS_SAD,

@@ -1600,6 +1600,35 @@ def route(message: str, language: str, history: list) -> RouteDecision:
         return RouteDecision("CASUAL_CONVERSATION", "acknowledge", 0.9,
                              language=language)
 
+    # 1d2. CASUAL-SOCIAL (fix/casual-chat-router, owner order
+    # 2026-12-20 ~07:49 PKT — phone failure: "Pagal hai na tu"
+    # got film facts, "Acha kitni baat" got song facts, and the
+    # correction "Mainy Gaana NAHI hy poocha" got MORE song lyrics).
+    # All three fell through every casual rule to the scored
+    # GENERAL_KNOWLEDGE fallback (conf 0.5) and the research engine
+    # live-searched the song/film title words. The classifier is
+    # app/casual.py — ONE definition of "this is chat, not a fact",
+    # shared with the research guard (via learn._is_casual_chat) and
+    # the learner. Three shape-based classes, never a per-question
+    # list: meta-correction, tease, casual fragment. Placed AFTER
+    # the interjection (1c) and acknowledgement (1d) rules on
+    # purpose, so existing passing behaviour keeps its reply
+    # ("Aby chutiye" stays an interjection, "acha" stays an
+    # acknowledgement) — this rule only catches what nothing above
+    # caught. Guards live in the classifier: a definition ("Pagal
+    # ka matlab kya hai?"), a follow-up reference ("Kis ka?") and
+    # a request ("Mujhe aik gaana sunao") never fire it.
+    from . import casual as _casual
+    if _casual.is_meta_correction(norm):
+        return RouteDecision("CASUAL_CONVERSATION", "correction", 0.9,
+                             language=language)
+    if _casual.is_tease(norm):
+        return RouteDecision("CASUAL_CONVERSATION", "tease", 0.9,
+                             language=language)
+    if _casual.is_casual_fragment(norm):
+        return RouteDecision("CASUAL_CONVERSATION", "chat", 0.9,
+                             language=language)
+
     # 1e. Language switch — "Speak Urdu" / "Urdu mein baat karo" /
     # "Mujhe Sindhi mein jawab do". A command, never a translation
     # question: it must be caught BEFORE the MULTILINGUAL scoring,
