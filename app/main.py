@@ -35,7 +35,7 @@ from . import admin_users as admin_users_mod
 from . import whatsapp as whatsapp_mod
 from . import answer as answer_mod
 from . import cache as cache_mod
-from . import config, firestore_client, google_auth as google_auth_mod, image_engine, imagegen, kb, learn, news as news_mod
+from . import config, firestore_client, google_auth as google_auth_mod, image_engine, imagegen, kb, learn, news as news_mod, self_learn as self_learn_mod
 from . import music_api
 from . import music_genres as music_genres_mod
 from . import music_jobs as music_jobs_mod
@@ -115,11 +115,35 @@ def _auto_learn_tick() -> dict:
     was indistinguishable from a dead one, and the owner was
     right to call it a feature in name only). ticks counts every
     loop pass so /v1/health proves the loop is alive even when
-    the queue is empty. Never raises."""
+    the queue is empty. Never raises.
+
+    SELF-LEARN (owner order 2026-12-20 ~07:43 PKT): the learner
+    must learn UNLIMITED things per day, 24/7, never stop — and
+    everything it learns must go LIVE via the server. With 0 users
+    the queue was always empty, so the tick did nothing. Now the
+    tick FIRST fills the batch with the learner's OWN topic
+    questions (self_learn.queue_next_questions — only the room the
+    user queue leaves, so user questions always get priority),
+    then process_pending verifies + promotes them through the SAME
+    guards as user questions, then advance() moves each topic past
+    its question. A tick that learns nothing because the queue is
+    empty is a tick wasted — the curriculum is the backlog now.
+    """
     stats = {"processed": 0, "approved": 0, "learned": 0,
              "failed": 0, "skipped": 0}
     try:
+        try:
+            queued = self_learn_mod.queue_next_questions(
+                config.AUTO_LEARN_BATCH)
+        except Exception:
+            queued = []
         stats = learn.process_pending(config.AUTO_LEARN_BATCH)
+        try:
+            self_stats = self_learn_mod.advance(queued)
+        except Exception:
+            self_stats = {"advanced": 0, "learned": 0}
+        stats["self_learned"] = self_stats.get("learned", 0)
+        stats["self_advanced"] = self_stats.get("advanced", 0)
     except Exception:
         pass
     _LEARN_STATS["processed"] += stats.get("processed", 0)
@@ -198,6 +222,17 @@ async def lifespan(_app: FastAPI):
              "worker=" + ("started" if mstarted else "off"),
              "genres_live=" + str(len(music_genres_mod.live_genre_ids())),
              "voices_live=" + str(len(music_genres_mod.live_voice_ids())))
+    # Self-learner curriculum (owner order 2026-12-20 ~07:43 PKT):
+    # seed the learner's OWN topics before the worker starts — it
+    # must never idle for lack of user questions. Seeding only
+    # adds NEW topics, never resets progress. Never blocks boot.
+    try:
+        _seeded = self_learn_mod.ensure_seeded()
+        meta_log("self_learn_startup",
+                 "topics=" + str(_seeded.get("total", 0)),
+                 "added=" + str(_seeded.get("added", 0)))
+    except Exception:
+        pass
     # Auto-learner (owner order 2026-12-15 ~22:14 PKT): verify the
     # pending learn queue in the background, every AUTO_LEARN_INTERVAL_S.
     lstarted = _start_auto_learn()
@@ -452,6 +487,15 @@ def health():
         "second_brain": second_brain.available(),
         "learn_queued": learn.queue_count(),
         "learn_approved": learn.approved_count(),
+        # Self-learner (owner order 2026-12-20 ~07:43 PKT): the
+        # learner's OWN curriculum — topics total/done/pending and
+        # LIFETIME learns (durable in Firestore, so a restart no
+        # longer resets the count to 0 and hides a wipe).
+        "self_learn": self_learn_mod.stats(),
+        # Durable-write failures (owner order 2026-12-20 ~07:43
+        # PKT): verified learns whose Firestore `kb` write failed
+        # after one retry — the 19->20 Dec wipe, made visible.
+        "learn_kb_write_failures": learn.kb_write_failures(),
         # Owner order 2026-12-16 ~08:02 PKT: a noted question must
         # be answered on re-ask. learn_learned counts records whose
         # verified answer is LIVE in the KB; learn_last_error says
@@ -650,6 +694,49 @@ def learn_process_endpoint(req: LearnProcessRequest, request: Request,
     return {**stats,
             "learn_queued": learn.queue_count(),
             "learn_learned": learn.learned_count()}
+
+
+class LearnTopicRequest(BaseModel):
+    topic: str
+    category: str | None = None
+    questions: list[str] | None = None
+
+
+@app.post("/v1/learn/topic",
+          summary="Add a self-learner topic (manual training)",
+          description="Owner order 2026-12-20 ~07:43 PKT: manual "
+          "training by us + self-training both. Add one topic to "
+          "the learner's OWN curriculum — its first question is "
+          "queued at once for the next worker tick, where the SAME "
+          "verification + promotion guards apply as for user "
+          "questions. Same auth + rate limit as /v1/learn.")
+def learn_topic_endpoint(req: LearnTopicRequest, request: Request,
+                         authorization: str | None = Header(default=None)):
+    token = _bearer(authorization)
+    _rate_limit(token, request)
+    res = self_learn_mod.add_topic(req.topic, req.category,
+                                   req.questions)
+    if not res.get("ok"):
+        raise HTTPException(status_code=422,
+                            detail=res.get("reason") or "invalid topic")
+    meta_log("learn_topic", "topic=" + str(res.get("topic"))[:60],
+             "queued=" + str(res.get("queued")))
+    return res
+
+
+@app.get("/v1/learn/topics",
+         summary="List self-learner topics + progress",
+         description="Owner order 2026-12-20 ~07:43 PKT: Muse keeps "
+         "a DEEP watch on the learner — this lists every curriculum "
+         "topic with its status (pending/active/done) and the "
+         "lifetime learn counts, so progress is visible without "
+         "guessing. Same auth + rate limit as /v1/learn.")
+def learn_topics_endpoint(request: Request,
+                          authorization: str | None = Header(default=None)):
+    token = _bearer(authorization)
+    _rate_limit(token, request)
+    return {"topics": self_learn_mod.topics_state(),
+            "stats": self_learn_mod.stats()}
 
 
 @app.get("/v1/learn/export",
