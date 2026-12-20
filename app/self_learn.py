@@ -36,10 +36,13 @@ approval flow; casual chat NEVER queued/learned; identity questions
 NEVER researched; no verbatim dumps; time-sensitive questions
 skipped. Self-learn questions are CURATED seed topics, never user
 chat — the topic file (data/self_learn_topics.json) and the manual
-POST /v1/learn/topic endpoint are the only sources. A topic whose
-question fails verification 3 times parks as failed_gave_up (the
-worker stops burning free search quota on it) and the topic moves
-on — never a retry loop.
+POST /v1/learn/topic endpoint are the sources, plus (selflearn3)
+self-driven expansion: after each verified learn, definitional
+entities in the research evidence become new topics of their own
+(expand_from_evidence), through the same guards and verification.
+A topic whose question fails verification 3 times parks as
+failed_gave_up (the worker stops burning free search quota on it)
+and the topic moves on — never a retry loop.
 
 STORAGE: Firestore collection `self_learn_topics` (doc id = sha1 of
 the topic, lowercased) when connected; in-memory round-robin
@@ -79,6 +82,7 @@ Never raises: every helper fails closed to an empty result.
 import hashlib
 import json
 import os
+import re
 import time
 
 from . import config
@@ -111,12 +115,14 @@ def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
-def _blank_topic(topic: str, category: str, questions: list) -> dict:
+def _blank_topic(topic: str, category: str, questions: list,
+                 generated: bool = False) -> dict:
     return {"topic_id": _topic_doc_id(topic), "topic": topic.strip(),
             "category": (category or "general").strip() or "general",
             "questions": list(questions), "status": "pending",
             "next_idx": 0, "learned": 0, "skipped": 0,
-            "last_learned_at": None, "created_at": _now()}
+            "last_learned_at": None, "created_at": _now(),
+            "generated": bool(generated)}
 
 
 def load_seed_topics() -> list:
@@ -197,7 +203,7 @@ def _read_topics() -> dict:
             merged.update({k: v for k, v in doc.items()
                            if k in ("status", "next_idx", "learned",
                                     "skipped", "last_learned_at",
-                                    "created_at")})
+                                    "created_at", "generated")})
             merged["topic_id"] = tid
             out[tid] = merged
         _TOPICS_CACHE = out
@@ -464,10 +470,14 @@ def advance(queued: list) -> dict:
         return out
 
 
-def add_topic(topic: str, category=None, questions=None) -> dict:
+def add_topic(topic: str, category=None, questions=None,
+              generated: bool = False) -> dict:
     """Manual training path: add one topic now. Validates, upserts,
-    and queues its first question for the next tick. Returns
-    {"ok", "topic", "queued", "reason"}. Never raises."""
+    and queues its first question for the next tick. `generated`
+    marks a topic the learner derived itself (see
+    expand_from_evidence) — same guards, same verification, only
+    the origin differs. Returns {"ok", "topic", "queued", "reason"}.
+    Never raises."""
     try:
         topic = (topic or "").strip()
         if len(topic) < 2:
@@ -490,7 +500,8 @@ def add_topic(topic: str, category=None, questions=None) -> dict:
             return {"ok": False, "topic": topic, "queued": False,
                     "reason": "already_exists",
                     "status": existing.get("status")}
-        doc = _blank_topic(topic, category, cleaned)
+        doc = _blank_topic(topic, category, cleaned,
+                           generated=generated)
         if not _write_topic(doc):
             return {"ok": False, "topic": topic, "queued": False,
                     "reason": "store_unavailable"}
@@ -508,6 +519,158 @@ def add_topic(topic: str, category=None, questions=None) -> dict:
                 "reason": "error"}
 
 
+# TOPIC EXPANSION (selflearn3, owner order 2026-12-20 ~08:15 PKT:
+# "auto-learner ko aur advanced banao"): the 76-topic curriculum is
+# finite — at the live pace it empties in days, and the learner must
+# never stop. After each verified learn, the learner grows its own
+# frontier from the research evidence: definitional sentences name
+# related entities ("Oliver Twist is a novel by Charles Dickens"),
+# and each new entity becomes a topic of its own. Generated topics
+# go through the SAME queue guards and verification as curated ones
+# (identity/casual/time-sensitive refusals, >= 2 domains, relevance
+# + verbatim gates) — a junk entity fails verification and parks,
+# it never reaches the KB. Caps keep the frontier bounded: at most
+# 2 new topics per learn, at most 200 generated topics pending.
+_EXPAND_PER_LEARN = 2
+_GENERATED_MAX_PENDING = 200
+_PERSON_ROLES = (
+    "writer", "author", "novelist", "poet", "king", "queen",
+    "president", "scientist", "artist", "composer", "leader",
+    "founder", "philosopher", "emperor", "general", "singer",
+    "actor", "politician", "inventor", "scholar", "painter",
+    "physicist", "mathematician", "playwright", "historian",
+)
+_DEFINITIONAL_RE = re.compile(
+    r"^\s*([A-Z][\w'’\-]+(?: [A-Z][\w'’\-]+){0,2})"
+    r"\s+(?:is|was|are|were)\s+(.*)$")
+_SENTENCE_START_STOP = frozenset({
+    "the", "this", "that", "it", "he", "she", "they", "we", "you",
+    "in", "on", "at", "for", "with", "and", "but", "when", "where",
+    "there", "here", "his", "her", "their", "its", "an", "a",
+    "one", "two", "also", "after", "before", "during", "between",
+})
+
+
+def _extract_entities(evidence: str) -> list:
+    """Entities named as the subject of a definitional sentence in
+    the evidence — [(entity, sentence)] in first-seen order.
+    Evidence is debris-stripped first, so a video title never
+    becomes a topic. Only sentence-leading Capitalized names count
+    (Wikipedia-lead style: "Oliver Twist is a novel by ..."), and
+    sentence-start stopwords ("The", "This", "It", "He") are
+    dropped — they are positions, not names."""
+    out = []
+    seen = set()
+    try:
+        clean = learn_mod.strip_video_debris(evidence or "")
+        for sent in re.split(r"(?<=[.!?])\s+", clean):
+            sent = sent.strip()
+            if len(sent) < 12:
+                continue
+            m = _DEFINITIONAL_RE.match(sent)
+            if not m:
+                continue
+            entity = " ".join(m.group(1).split())
+            if len(entity) < 2 or len(entity) > 60:
+                continue
+            first = entity.split()[0].lower()
+            if first in _SENTENCE_START_STOP:
+                continue
+            if entity.lower() in seen:
+                continue
+            seen.add(entity.lower())
+            out.append((entity, sent))
+    except Exception:
+        return out
+    return out
+
+
+def _question_for_entity(entity: str, sentence: str) -> str:
+    """The definitional question for a new entity: "Who was X?"
+    when the sentence names a person role, else "What is X?"."""
+    low = (sentence or "").lower()
+    if any(role in low for role in _PERSON_ROLES):
+        return "Who was %s?" % entity
+    return "What is %s?" % entity
+
+
+def _generated_pending_count() -> int:
+    try:
+        return sum(1 for d in topics_state()
+                   if d.get("generated") and d.get("status") != "done")
+    except Exception:
+        return 0
+
+
+def _is_known_entity(entity: str, question: str) -> bool:
+    """True when the entity is already covered: an existing topic,
+    an already-queued/learned question, or a KB trigger (the fact
+    is already answerable — learning it again adds nothing)."""
+    try:
+        name = (entity or "").strip().lower()
+        qnorm = " ".join((question or "").split()).lower()
+        for doc in _read_topics().values():
+            if (doc.get("topic") or "").strip().lower() == name:
+                return True
+        for rec in learn_mod.read_queue():
+            norm = (rec.get("question_norm") or "").strip().lower()
+            if norm and norm == qnorm:
+                return True
+        try:
+            from . import kb as _kb
+            triggers = {(e.get("trigger") or "").strip().lower()
+                        for e in _kb.load_kb()}
+            if name in triggers or qnorm in triggers:
+                return True
+        except Exception:
+            pass
+    except Exception:
+        pass
+    return False
+
+
+def expand_from_evidence(evidence: str, question: str) -> dict:
+    """Grow the learner's frontier from one verified learn's
+    research evidence: definitional sentences name related
+    entities, each becomes a new (generated) topic in the source
+    topic's category, queued through the same guards as curated
+    topics. Returns {"added": n, "skipped": n}. Never raises."""
+    out = {"added": 0, "skipped": 0}
+    try:
+        if not (evidence or "").strip() or not (question or "").strip():
+            return out
+        if _generated_pending_count() >= _GENERATED_MAX_PENDING:
+            out["reason"] = "frontier_full"
+            return out
+        qnorm = " ".join(question.split()).lower()
+        category = "general"
+        source_topic = ""
+        for doc in _read_topics().values():
+            if any(" ".join(q.split()).lower() == qnorm
+                   for q in doc.get("questions") or []):
+                category = doc.get("category") or "general"
+                source_topic = (doc.get("topic") or "").strip()
+                break
+        for entity, sentence in _extract_entities(evidence):
+            if out["added"] >= _EXPAND_PER_LEARN:
+                break
+            if entity.lower() == source_topic.lower():
+                out["skipped"] += 1
+                continue
+            q = _question_for_entity(entity, sentence)
+            if _is_known_entity(entity, q):
+                out["skipped"] += 1
+                continue
+            res = add_topic(entity, category, [q], generated=True)
+            if res.get("ok"):
+                out["added"] += 1
+            else:
+                out["skipped"] += 1
+        return out
+    except Exception:
+        return out
+
+
 def stats() -> dict:
     """Health-visible progress: curriculum size, done/pending,
     lifetime learns (durable across restarts). Never raises."""
@@ -516,6 +679,10 @@ def stats() -> dict:
         total = len(docs)
         done = sum(1 for d in docs if d.get("status") == "done")
         lifetime = _read_stats()
+        generated_total = sum(1 for d in docs if d.get("generated"))
+        generated_pending = sum(
+            1 for d in docs
+            if d.get("generated") and d.get("status") != "done")
         return {"enabled": True, "topics_total": total,
                 "topics_pending": total - done, "topics_done": done,
                 "questions_learned":
@@ -524,13 +691,16 @@ def stats() -> dict:
                     int(lifetime.get("topics_done") or 0),
                 "last_topic": lifetime.get("last_topic"),
                 "last_learned_at": lifetime.get("last_learned_at"),
+                "generated_total": generated_total,
+                "generated_pending": generated_pending,
                 "seed_version": 1,
                 "store": "firestore" if _use_firestore() else "memory"}
     except Exception:
         return {"enabled": True, "topics_total": 0, "topics_pending": 0,
                 "topics_done": 0, "questions_learned": 0,
                 "topics_done_total": 0, "last_topic": None,
-                "last_learned_at": None, "seed_version": 1}
+                "last_learned_at": None, "generated_total": 0,
+                "generated_pending": 0, "seed_version": 1}
 
 
 def reset_state() -> None:

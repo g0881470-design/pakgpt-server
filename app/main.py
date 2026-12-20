@@ -496,6 +496,10 @@ def health():
         # PKT): verified learns whose Firestore `kb` write failed
         # after one retry — the 19->20 Dec wipe, made visible.
         "learn_kb_write_failures": learn.kb_write_failures(),
+        # Queue-write failures (selflearn3): learn records whose
+        # durable queue write failed after retry — the 08:14
+        # Rushdie wipe, made visible (see learn.write_records).
+        "learn_queue_write_failures": learn.queue_write_failures(),
         # Owner order 2026-12-16 ~08:02 PKT: a noted question must
         # be answered on re-ask. learn_learned counts records whose
         # verified answer is LIVE in the KB; learn_last_error says

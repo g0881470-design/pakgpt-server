@@ -198,28 +198,110 @@ def write_queue(records: list[dict]) -> None:
     _QUEUE_CACHE = [dict(r) for r in records]
 
 
-def _append_record(record: dict) -> None:
+def _cache_put(record: dict) -> None:
+    """Merge one record into the in-process queue cache (see
+    read_queue) — replace by question_norm, else append. Never
+    raises."""
+    global _QUEUE_CACHE
+    try:
+        if _QUEUE_CACHE is None:
+            read_queue()
+        norm = (record.get("question_norm") or "").strip()
+        for i, existing in enumerate(_QUEUE_CACHE):
+            if norm and (existing.get("question_norm") or "") == norm:
+                _QUEUE_CACHE[i] = dict(record)
+                return
+        _QUEUE_CACHE.append(dict(record))
+    except Exception:
+        pass
+
+
+def write_records(records: list[dict]) -> list:
+    """Persist ONLY the given records and return the ones whose
+    durable write FAILED (after one retry each). Never raises.
+
+    (selflearn3, 2026-12-20 ~08:20 PKT): write_queue() rewrote the
+    WHOLE queue on every tick — O(queue) Firestore writes per tick,
+    ~24k/day at batch 5, over the free 20k/day write quota — and
+    swallowed every failure, so a learn that failed its record
+    write vanished on the next restart with no trace (the 08:14
+    Rushdie wipe). Per-record writes + a visible failure counter
+    close both holes. A failed record is deliberately NOT put in
+    the cache with its new state: the cache keeps the old
+    (pending_review) state, so the next tick re-researches +
+    re-promotes it (idempotent) instead of the loss going silent.
+    Disk mode has no partial write — it rewrites the whole file
+    (rare path; the counter covers a failure there too)."""
+    global _QUEUE_WRITE_FAILURES
+    failed = []
+    if not records:
+        return failed
+    if _use_firestore():
+        for rec in records:
+            ok = False
+            for attempt in range(2):
+                try:
+                    if firestore_client.upsert_learn_record(rec):
+                        ok = True
+                        break
+                except Exception:
+                    ok = False
+                if attempt == 0:
+                    time.sleep(1)
+            if ok:
+                _cache_put(rec)
+            else:
+                failed.append(rec)
+    else:
+        try:
+            for rec in records:
+                _cache_put(rec)
+            write_queue(_QUEUE_CACHE)
+        except Exception:
+            failed = list(records)
+    if failed:
+        _QUEUE_WRITE_FAILURES += len(failed)
+    return failed
+
+
+def _append_record(record: dict) -> bool:
     """Persist one new record (Firestore upsert, else disk append).
     Also adds it to the in-process queue cache (see read_queue) —
     the cache is loaded first when cold, so an append never orphans
-    records the durable store already holds."""
-    global _QUEUE_CACHE
+    records the durable store already holds. Returns True when the
+    durable write succeeded. Never raises: a failed append is
+    counted in queue_write_failures() so the loss is visible in
+    /v1/health instead of killing the caller — the old raise made
+    record_learned() return None AFTER the KB entry was already
+    live in-process, so the fact was live until a restart, the
+    record gone, and nothing said so. The record still enters the
+    live cache on failure, so the worker gets its chance to learn
+    it in this container's lifetime."""
+    ok = False
     if _use_firestore():
-        firestore_client.upsert_learn_record(record)
+        for attempt in range(2):
+            try:
+                if firestore_client.upsert_learn_record(record):
+                    ok = True
+                    break
+            except Exception:
+                ok = False
+            if attempt == 0:
+                time.sleep(1)
     else:
-        path = queue_path()
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-    if _QUEUE_CACHE is None:
-        read_queue()
-    norm = (record.get("question_norm") or "").strip()
-    for i, existing in enumerate(_QUEUE_CACHE):
-        if norm and (existing.get("question_norm") or "") == norm:
-            _QUEUE_CACHE[i] = dict(record)
-            break
-    else:
-        _QUEUE_CACHE.append(dict(record))
+        try:
+            path = queue_path()
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            ok = True
+        except Exception:
+            ok = False
+    if not ok:
+        global _QUEUE_WRITE_FAILURES
+        _QUEUE_WRITE_FAILURES += 1
+    _cache_put(record)
+    return ok
 
 
 def _is_identity_question(question: str) -> bool:
@@ -376,6 +458,21 @@ def kb_write_failures() -> int:
     """Verified learns whose durable Firestore `kb` write failed
     after one retry (live KB still has them this container)."""
     return int(_KB_WRITE_FAILURES)
+
+
+# Queue-write failures (selflearn3, 2026-12-20 ~08:20 PKT): a learn
+# record whose durable queue write failed after retry. The 08:14
+# Rushdie wipe was exactly this — the record was "learned" in the
+# old container, its queue upsert failed silently (write_queue
+# swallowed every per-record failure), and the restart had no
+# record of it at all. A failure that survives the retry lands
+# here, visible on /v1/health as learn_queue_write_failures.
+_QUEUE_WRITE_FAILURES = 0
+
+
+def queue_write_failures() -> int:
+    """Learn records whose durable queue write failed after retry."""
+    return int(_QUEUE_WRITE_FAILURES)
 
 
 def _answer_is_verbatim_dump(answer: str, evidence_texts, sources=None) -> bool:
@@ -958,6 +1055,72 @@ def _promotion_answer_ok(question: str, answer: str) -> str | None:
     return None
 
 
+# VIDEO-TITLE DEBRIS (owner order 2026-12-20 ~08:15 PKT, the
+# "Midnight's Children" wart): research evidence from Tavily/Serper
+# carries YouTube result snippets — the video TITLE, the channel
+# name, "Auto-dubbed" — and those fragments got stitched into the
+# composed answer ("| Summary of Midnight's Children Way To
+# Knowledge Auto-dubbed…"). A title fragment is not a fact: it
+# scores high in _rank_sentences (it contains the question's words)
+# and, when it lands as picked[0], the verbatim guard never touches
+# it (the lead is exempt) — so the debris became the whole answer.
+# Strip it from the evidence BEFORE composing, and drop any debris
+# sentence that still slips through in _clean_sentences.
+_VIDEO_DEBRIS_MARKERS = (
+    "auto-dubbed", "auto-generated", "provided to youtube",
+)
+
+
+def _is_video_debris_sentence(sent: str) -> bool:
+    """True when a sentence IS video-title/channel debris, not a
+    fact: it carries a dub/platform marker, or it is a pipe-led
+    title fragment ("| Summary of X Way To Knowledge")."""
+    low = (sent or "").lower()
+    if any(m in low for m in _VIDEO_DEBRIS_MARKERS):
+        return True
+    if (sent or "").strip().startswith("|"):
+        return True
+    return False
+
+
+def strip_video_debris(text: str) -> str:
+    """Remove video-title / channel-name / auto-dubbed debris from
+    research evidence, before composing. Four cuts, all
+    conservative — plain prose never contains these markers:
+      1. A title segment ending in a pipe + platform marker
+         ("Summary of X | Channel Auto-dubbed ...") up to the next
+         sentence boundary, title text included.
+      2. A "provided to YouTube by <Channel>" clause.
+      3. A bare "(Auto-dubbed)" / "(Auto-generated)" parenthetical.
+      4. A "| <Channel>" tail at the end of a sentence.
+    Returns cleaned text; never raises."""
+    if not text:
+        return text
+    try:
+        out = text
+        # 1. Title segment + pipe + platform marker, to sentence end.
+        out = re.sub(
+            r"[^\n.!?]{0,160}?\|[^\n.!?]{0,200}?"
+            r"(?:auto-dubbed|auto-generated|youtube)[^\n.!?]*",
+            "", out, flags=re.IGNORECASE)
+        # 2. "provided to YouTube by <Channel>" clause.
+        out = re.sub(
+            r",?\s*provided to youtube by [^\n.!?,;]{1,80}",
+            "", out, flags=re.IGNORECASE)
+        # 3. Bare dub parentheticals.
+        out = re.sub(
+            r"\([^)]*(?:auto-dubbed|auto-generated)[^)]*\)", "",
+            out, flags=re.IGNORECASE)
+        # 4. "| <Channel>" tail at the end of a sentence.
+        out = re.sub(
+            r"\s*\|\s*[A-Z][\w&'’\- ]{1,60}(?=[.!?]|$)", "",
+            out)
+        out = re.sub(r"\s+", " ", out).strip()
+        return out
+    except Exception:
+        return text
+
+
 def _clean_sentences(text: str) -> list:
     """Split evidence into clean sentences, dropping citation
     markers, URLs, attribution junk and fragments. NOTHING that
@@ -981,7 +1144,8 @@ def _clean_sentences(text: str) -> list:
                 or low.startswith("redirect")
                 or "wikipedia" in low
                 or "according to" in low
-                or low.startswith("source:")):
+                or low.startswith("source:")
+                or _is_video_debris_sentence(sent)):
             continue
         out.append(sent)
     return out
@@ -1277,6 +1441,12 @@ def compose_teacher_answer(result: dict, question: str, lang: str):
     pasted research paragraph, never links, never a source line."""
     hit = result.get("hit") or {}
     evidence = (hit.get("evidence") or result.get("evidence") or "")
+    # VIDEO-TITLE DEBRIS (owner order 2026-12-20 ~08:15 PKT): strip
+    # YouTube title / channel / auto-dubbed fragments from the
+    # evidence BEFORE any sentence is ranked — a debris sentence
+    # that becomes picked[0] is exempt from the verbatim guard and
+    # would otherwise be served as the answer.
+    evidence = strip_video_debris(evidence)
     sentences = _clean_sentences(evidence)
     if not sentences:
         return None
@@ -1666,6 +1836,19 @@ def process_pending(limit: int = 3) -> dict:
                     "%Y-%m-%dT%H:%M:%SZ", time.gmtime())
                 rec["learn_error"] = None
                 learned += 1
+                # SELF-DRIVEN EXPANSION (selflearn3, owner order
+                # 2026-12-20 ~08:15 PKT): grow the frontier from
+                # this learn's evidence — new entities become new
+                # topics through the same guards. Local import: the
+                # module-level direction is self_learn -> learn.
+                # Never raises; a failure here must never lose the
+                # learn itself.
+                try:
+                    from . import self_learn as _self_learn
+                    _self_learn.expand_from_evidence(
+                        result.get("evidence") or "", question)
+                except Exception:
+                    pass
             approved += 1
             changed = True
         except Exception:
@@ -1674,9 +1857,23 @@ def process_pending(limit: int = 3) -> dict:
             changed = True
             continue
     if changed:
-        try:
-            write_queue(records)
-        except Exception:
-            pass
+        # DURABLE PER-RECORD WRITES (selflearn3): only the records
+        # this tick processed are upserted — O(processed), not
+        # O(queue) — so the free Firestore write quota survives a
+        # 24/7 learner. A record whose write still fails after
+        # retry keeps its old (pending_review) state in the cache,
+        # so the next tick re-researches + re-promotes it
+        # (idempotent) instead of the learn vanishing on restart.
+        # The returned learned count stays honest: failed records
+        # do not count as learned.
+        write_failed = write_records(pending[:max(1, limit)])
+        if write_failed:
+            failed_norms = {(r.get("question_norm") or "").strip()
+                            for r in write_failed}
+            learned -= sum(
+                1 for r in pending[:max(1, limit)]
+                if r.get("status") == "learned"
+                and (r.get("question_norm") or "").strip()
+                in failed_norms)
     return {"processed": processed, "approved": approved,
             "learned": learned, "failed": failed, "skipped": skipped}
