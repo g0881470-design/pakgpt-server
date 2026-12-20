@@ -101,6 +101,27 @@ _MEM_STATS = {"questions_learned": 0, "topics_done": 0,
               "last_topic": None, "last_learned_at": None}
 _SEEDED = False
 
+# SEED-FILE FALLBACK (SPEEDUP #3, owner order 2026-12-20 ~17:53 PKT,
+# "the learner must never stop"). A Firestore READ outage (free tier
+# 50k reads/day spent — ResourceExhausted since 16:45 PKT 20 Dec,
+# quota resets ~13:00 PKT) must not stall the learner: the old
+# container kept learning on warm in-process caches, but ANY restart
+# during the outage starts cold (empty queue, empty topics, bundled
+# KB only) and ensure_seeded() deliberately refuses to re-seed while
+# the load fails (a re-seed would overwrite real progress — the
+# 08:39 20 Dec restart reset 35 done topics to 0). The seed file IS
+# in the repo, so while the Firestore topics load fails, the worker
+# serves questions straight from the file with in-memory progress.
+# Research + verify + promote + every durable WRITE is unchanged
+# (Firestore WRITES still work — only reads are spent), so learns go
+# LIVE at once. When reads recover, _read_topics() reloads the real
+# docs; the learn-queue cache dedups by question_norm, so a question
+# learned during the outage is never researched twice. Fallback
+# progress is in-memory only and is NEVER written to Firestore topic
+# docs (a stale write could regress a real doc's next_idx).
+_FILE_TOPICS = None
+_FILE_NEXT = {}
+
 
 def _seed_path() -> str:
     return os.path.join(config.BASE_DIR, "data", _SEED_FILENAME)
@@ -146,6 +167,82 @@ def load_seed_topics() -> list:
         return out
     except Exception:
         return []
+
+
+def _file_topics() -> list:
+    """Seed topics straight from the repo file, as topic docs
+    (same shape as _read_topics() entries, sorted by topic name).
+    Loaded once per process. The fallback's curriculum when the
+    Firestore topics load has failed — see _FILE_TOPICS above."""
+    global _FILE_TOPICS
+    if _FILE_TOPICS is None:
+        out = []
+        for item in load_seed_topics():
+            tid = _topic_doc_id(item["topic"])
+            out.append({"topic_id": tid, "topic": item["topic"],
+                        "category": item.get("category") or "general",
+                        "questions": list(item.get("questions") or []),
+                        "next_idx": 0, "status": "pending"})
+        out.sort(key=lambda d: (d.get("topic") or "").lower())
+        _FILE_TOPICS = out
+    return list(_FILE_TOPICS)
+
+
+def _in_file_fallback() -> bool:
+    """True while the Firestore topics load has failed: the worker
+    must serve the seed file instead of stalling on an empty
+    curriculum. Deactivates on its own the moment a load succeeds
+    (_read_topics clears _TOPICS_LOAD_FAILED)."""
+    try:
+        if not _TOPICS_LOAD_FAILED:
+            return False
+        return True
+    except Exception:
+        return False
+
+
+def _advance_file_topic(topic_id: str, status) -> None:
+    """Advance the in-memory seed-file fallback progress for one
+    queued question (see _FILE_TOPICS). Learned / skipped / failed
+    questions move past; anything still pending_review stays so the
+    next tick re-queues it. Lifetime stats are bumped exactly like
+    _advance_topic does. Never writes a Firestore topic doc and
+    never raises."""
+    try:
+        if not topic_id:
+            return
+        item = None
+        for cand in _file_topics():
+            if cand.get("topic_id") == topic_id:
+                item = cand
+                break
+        if item is None:
+            return
+        if status not in ("learned", "skipped_identity",
+                          "skipped_casual", "skipped_time_sensitive",
+                          "failed_gave_up", None):
+            return
+        idx = int(_FILE_NEXT.get(topic_id) or 0) + 1
+        _FILE_NEXT[topic_id] = idx
+        done_now = idx >= len(item.get("questions") or [])
+        if status == "learned":
+            stats = _read_stats()
+            patch = {
+                "questions_learned":
+                    int(stats.get("questions_learned") or 0) + 1,
+                "last_topic": item.get("topic"),
+                "last_learned_at": _now(),
+            }
+            if done_now:
+                patch["topics_done"] = \
+                    int(stats.get("topics_done") or 0) + 1
+            _write_stats(patch)
+        elif done_now:
+            stats = _read_stats()
+            _write_stats({"topics_done":
+                          int(stats.get("topics_done") or 0) + 1})
+    except Exception:
+        pass
 
 
 def _use_firestore() -> bool:
@@ -401,6 +498,33 @@ def next_question(skip_norms=None) -> tuple:
             if norm in skip:
                 continue
             return doc, question
+        # SEED-FILE FALLBACK (see _FILE_TOPICS): the Firestore
+        # topics load failed, so the real curriculum is empty — serve
+        # the repo seed file with in-memory progress instead of
+        # returning nothing and stalling the worker for the whole
+        # outage. Topics already present in the real docs are never
+        # served from the file (their progress lives in Firestore).
+        if _in_file_fallback():
+            real_ids = {d.get("topic_id") for d in topics_state()}
+            for item in _file_topics():
+                tid = item.get("topic_id") or ""
+                if tid in real_ids:
+                    continue
+                questions = item.get("questions") or []
+                idx = int(_FILE_NEXT.get(tid) or 0)
+                if idx >= len(questions):
+                    continue
+                question = (questions[idx] or "").strip()
+                if not question:
+                    continue
+                norm = " ".join(question.split()).lower()
+                if norm in skip:
+                    continue
+                doc = {"topic_id": tid, "topic": item.get("topic"),
+                       "category": item.get("category") or "general",
+                       "questions": list(questions), "next_idx": idx,
+                       "status": "pending"}
+                return doc, question
         return None, None
     except Exception:
         return None, None
@@ -509,10 +633,26 @@ def advance(queued: list) -> dict:
             by_norm = {}
         docs = _read_topics()
         for item in queued:
+            status = by_norm.get(item.get("norm") or "")
             doc = docs.get(item.get("topic_id") or "")
             if not doc:
+                # SEED-FILE FALLBACK (see _FILE_TOPICS): no real
+                # topic doc while the Firestore load fails — advance
+                # the in-memory file progress instead of dropping
+                # the outcome (dropping it would re-queue the same
+                # question on every tick for the whole outage).
+                if _in_file_fallback():
+                    _advance_file_topic(item.get("topic_id") or "",
+                                      status)
+                    if status == "learned":
+                        out["advanced"] += 1
+                        out["learned"] += 1
+                    elif status in ("skipped_identity",
+                                    "skipped_casual",
+                                    "skipped_time_sensitive",
+                                    "failed_gave_up", None):
+                        out["advanced"] += 1
                 continue
-            status = by_norm.get(item.get("norm") or "")
             if status == "learned":
                 _advance_topic(doc, learned=True)
                 out["advanced"] += 1
@@ -744,6 +884,22 @@ def stats() -> dict:
         docs = topics_state()
         total = len(docs)
         done = sum(1 for d in docs if d.get("status") == "done")
+        # SEED-FILE FALLBACK (see _FILE_TOPICS): while the Firestore
+        # load fails, the file curriculum counts here too, so health
+        # shows the work the fallback is actually doing instead of
+        # an empty curriculum.
+        file_fallback = False
+        if _TOPICS_LOAD_FAILED:
+            file_fallback = True
+            real_ids = {d.get("topic_id") for d in docs}
+            for item in _file_topics():
+                tid = item.get("topic_id") or ""
+                if tid in real_ids:
+                    continue
+                total += 1
+                if int(_FILE_NEXT.get(tid) or 0) >= len(
+                        item.get("questions") or []):
+                    done += 1
         lifetime = _read_stats()
         generated_total = sum(1 for d in docs if d.get("generated"))
         generated_pending = sum(
@@ -761,6 +917,7 @@ def stats() -> dict:
                 "generated_pending": generated_pending,
                 "load_failed": bool(
                     _TOPICS_LOAD_FAILED or _STATS_LOAD_FAILED),
+                "file_fallback": bool(file_fallback),
                 "seed_version": 1,
                 "store": "firestore" if _use_firestore() else "memory"}
     except Exception:
@@ -769,6 +926,7 @@ def stats() -> dict:
                 "topics_done_total": 0, "last_topic": None,
                 "last_learned_at": None, "generated_total": 0,
                 "generated_pending": 0, "load_failed": False,
+                "file_fallback": False,
                 "seed_version": 1}
 
 
@@ -778,6 +936,9 @@ def reset_state() -> None:
     global _TOPICS_CACHE_COMPLETE, _STATS_CACHE_COMPLETE
     global _TOPICS_LOAD_FAILED, _TOPICS_LOAD_LAST_TRY
     global _STATS_LOAD_FAILED, _STATS_LOAD_LAST_TRY
+    global _FILE_TOPICS, _FILE_NEXT
+    _FILE_TOPICS = None
+    _FILE_NEXT = {}
     _MEM_TOPICS = None
     _MEM_STATS = {"questions_learned": 0, "topics_done": 0,
                   "last_topic": None, "last_learned_at": None}

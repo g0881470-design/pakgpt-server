@@ -357,3 +357,105 @@ def test_tick_learns_during_read_outage(
     found = kb_mod.search("Who was Albert Einstein?")
     assert found is not None
     assert "Einstein" in str(found)
+
+
+# ---------------------------------------------------------------------------
+# SEED-FILE FALLBACK (SPEEDUP #3, owner order 2026-12-20 ~17:53 PKT).
+# The outage tests above simulate reads returning EMPTY — then the
+# worker seeds the cache by writing. The live failure that actually
+# stalled the learner on 20 Dec ~18:06 PKT is worse: reads FAIL
+# (ResourceExhausted), so ensure_seeded() deliberately refuses to
+# re-seed (it would overwrite real progress) and a restarted
+# container sits with an empty curriculum, an empty queue and the
+# bundled KB only — processed 0 forever, until the quota resets
+# (~13:00 PKT). The seed file IS in the repo, so the worker must
+# serve questions straight from it (in-memory progress) while the
+# Firestore load fails. Writes still work, so learns go live at
+# once; when reads recover, the queue cache dedups by question_norm.
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def firestore_reads_fail(monkeypatch):
+    """Simulate the live cold-restart failure exactly: Firestore
+    reads FAIL (ResourceExhausted — the helpers record the error
+    and return []/None), writes still succeed."""
+    import time as _time
+
+    def _fail_read(*a, **k):
+        self_mod.firestore_client._LAST_READ_ERROR = \
+            "ResourceExhausted"
+        return []
+
+    def _fail_doc(*a, **k):
+        self_mod.firestore_client._LAST_READ_ERROR = \
+            "ResourceExhausted"
+        return None
+
+    monkeypatch.setattr(self_mod.firestore_client, "available",
+                        lambda: True)
+    monkeypatch.setattr(self_mod.firestore_client, "collection_docs",
+                        _fail_read)
+    monkeypatch.setattr(self_mod.firestore_client, "doc_get",
+                        _fail_doc)
+    monkeypatch.setattr(self_mod.firestore_client, "fetch_learn_queue",
+                        _fail_read)
+    monkeypatch.setattr(self_mod.firestore_client, "doc_set",
+                        lambda *a, **k: True)
+    monkeypatch.setattr(self_mod.firestore_client, "upsert_learn_record",
+                        lambda *a, **k: True)
+    monkeypatch.setattr(learn_mod.firestore_client, "available",
+                        lambda: True)
+    monkeypatch.setattr(learn_mod.firestore_client, "fetch_learn_queue",
+                        _fail_read)
+    monkeypatch.setattr(learn_mod.firestore_client, "upsert_learn_record",
+                        lambda *a, **k: True)
+    self_mod.reset_state()
+    learn_mod.reset_queue_cache()
+    # Force the failed-load state without waiting for a retry tick.
+    self_mod._TOPICS_LOAD_FAILED = True
+    self_mod._TOPICS_LOAD_LAST_TRY = _time.monotonic()
+
+
+def test_seed_file_fallback_serves_and_advances(firestore_reads_fail):
+    """Cold restart during a read outage: seeding refuses (load
+    failed — it must not overwrite progress), yet the worker still
+    serves seed questions from the file, and advancing moves past
+    them. Health shows the fallback instead of an empty
+    curriculum."""
+    seeded = self_mod.ensure_seeded()
+    assert seeded["added"] == 0
+    assert seeded.get("reason") == "load_failed"
+    stats = self_mod.stats()
+    assert stats["file_fallback"] is True
+    assert stats["topics_total"] >= 50
+    assert stats["topics_pending"] >= 50
+    doc, q1 = self_mod.next_question()
+    assert doc is not None and q1
+    queued = [{"topic_id": doc["topic_id"], "question": q1,
+               "norm": " ".join(q1.split()).lower()}]
+    out = self_mod.advance(queued)
+    assert out["advanced"] == 1
+    _doc2, q2 = self_mod.next_question()
+    assert q2 and q2 != q1
+
+
+def test_tick_learns_from_seed_file_during_read_outage(
+        firestore_reads_fail, clean_kb, monkeypatch):
+    """End to end under the cold-restart outage: the tick queues
+    seed-file questions (batch 12), verifies them (stubbed
+    research), promotes them live into the KB — without one
+    successful Firestore read."""
+    self_mod.ensure_seeded()
+    monkeypatch.setattr(
+        "app.research_engine.research_question",
+        _generic_fake)
+    stats = main_mod._auto_learn_tick()
+    assert stats.get("processed", 0) == 12
+    assert stats.get("learned", 0) >= 5
+    assert learn_mod.learned_count() >= 5
+    assert self_mod.stats()["file_fallback"] is True
+    learned = [r for r in learn_mod.read_queue()
+               if r.get("status") == "learned"]
+    assert learned, "no learned record to re-ask"
+    found = kb_mod.search(learned[0]["question"])
+    assert found is not None
