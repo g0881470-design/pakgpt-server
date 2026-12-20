@@ -49,6 +49,22 @@ doc `config/self_learn_stats` so /v1/health shows lifetime numbers
 even after a restart (the old in-memory-only counters reset to 0 on
 every redeploy and hid the wipe).
 
+READ-QUOTA CACHE (owner order 2026-12-20 ~07:52 PKT, real-time
+sync; root cause found live 20 Dec 2026 ~08:05 PKT): Firestore's
+free tier allows 50k reads/day, and every topics/queue read used to
+stream a whole collection — ticks + health checks burned the quota,
+then EVERY Firestore read 429-ed (RESOURCE_EXHAUSTED, verified live
+via the REST API, even a single-doc GET) and the learner went blind
+although the writes had succeeded (server log: "self_learn_startup
+topics=76 added=76", yet health showed topics_total 0). So topics,
+stats AND the learn queue (app/learn.py) now load ONCE per process
+into in-process write-through caches: steady-state Firestore reads
+drop to ~zero, the quota lasts, and a read outage no longer blinds
+the worker — what it wrote itself stays visible and keeps being
+verified + promoted on schedule. A restart reloads from the durable
+store. The data was never wiped — it was unreadable; the cache is
+the fix, and the quota resets daily (~13:00 PKT).
+
 MANUAL TRAINING PATH (owner + Muse feed it topics):
   1. Edit data/self_learn_topics.json (add {"topic", "category",
      "questions": [...]}) and deploy — startup seeds only the NEW
@@ -133,8 +149,35 @@ def _use_firestore() -> bool:
         return False
 
 
+# In-process topic cache — see _read_topics(). None = not loaded
+# yet; {} = loaded, empty. Populated once per process, kept correct
+# by write-through in _write_topic().
+_TOPICS_CACHE = None
+# In-process lifetime-stats cache — see _read_stats(). Same pattern.
+_STATS_CACHE = None
+
+
 def _read_topics() -> dict:
-    """All topic docs as {topic_id: doc}. Firestore or memory."""
+    """All topic docs as {topic_id: doc}. Firestore or memory.
+
+    READ-QUOTA CACHE (owner order 2026-12-20 ~07:52 PKT, real-time
+    sync; root cause found live 20 Dec 2026 ~08:05 PKT): every call
+    used to stream the whole `self_learn_topics` collection, so the
+    worker tick (up to 5 next_question calls) + every /v1/health
+    check burned the 50k/day free Firestore read quota — then every
+    read 429-ed and the curriculum read as empty even though the
+    startup seed had written all 76 topics successfully (server log:
+    "self_learn_startup topics=76 added=76"). The topics now load
+    ONCE per process into this cache; _write_topic keeps it correct
+    (write-through). Steady-state Firestore reads drop to ~zero, so
+    the quota lasts and a read outage no longer blinds the learner.
+    A restart reloads from the durable store and ensure_seeded()
+    reconciles the seed (idempotent upserts). Single process, single
+    writer path (_write_topic) — the cache cannot go stale.
+    """
+    global _TOPICS_CACHE
+    if _TOPICS_CACHE is not None:
+        return dict(_TOPICS_CACHE)
     if _use_firestore():
         try:
             docs = firestore_client.collection_docs(_TOPICS_COLLECTION)
@@ -157,29 +200,39 @@ def _read_topics() -> dict:
                                     "created_at")})
             merged["topic_id"] = tid
             out[tid] = merged
-        return out
+        _TOPICS_CACHE = out
+        return dict(out)
     global _MEM_TOPICS
     if _MEM_TOPICS is None:
         # Unseeded: return empty, never auto-seed here — seeding
         # is ensure_seeded()'s job (startup + tests call it
         # explicitly), so its "added" count stays honest.
-        return {}
-    return dict(_MEM_TOPICS)
+        _MEM_TOPICS = {}
+    _TOPICS_CACHE = dict(_MEM_TOPICS)
+    return dict(_TOPICS_CACHE)
 
 
 def _write_topic(doc: dict) -> bool:
-    """Upsert one topic doc. Never raises."""
+    """Upsert one topic doc. Never raises. On a successful store
+    write, also updates the in-process cache (see _read_topics)."""
+    global _TOPICS_CACHE
     try:
         if _use_firestore():
-            return bool(firestore_client.doc_set(
+            ok = bool(firestore_client.doc_set(
                 _TOPICS_COLLECTION, doc["topic_id"], dict(doc)))
-        global _MEM_TOPICS
-        if _MEM_TOPICS is None:
-            _MEM_TOPICS = {}
-        _MEM_TOPICS[doc["topic_id"]] = dict(doc)
-        return True
+        else:
+            global _MEM_TOPICS
+            if _MEM_TOPICS is None:
+                _MEM_TOPICS = {}
+            _MEM_TOPICS[doc["topic_id"]] = dict(doc)
+            ok = True
     except Exception:
-        return False
+        ok = False
+    if ok:
+        if _TOPICS_CACHE is None:
+            _TOPICS_CACHE = {}
+        _TOPICS_CACHE[doc["topic_id"]] = dict(doc)
+    return ok
 
 
 def ensure_seeded() -> dict:
@@ -215,7 +268,13 @@ def topics_state() -> list:
 
 
 def _read_stats() -> dict:
-    """Lifetime counters (durable). Firestore doc, else memory."""
+    """Lifetime counters (durable). Firestore doc, else memory.
+    Cached in-process (see _read_topics): the health endpoint reads
+    these on every check, and a Firestore read outage must not zero
+    them — the counters this container wrote stay visible."""
+    global _STATS_CACHE
+    if _STATS_CACHE is not None:
+        return dict(_STATS_CACHE)
     base = {"questions_learned": 0, "topics_done": 0,
             "last_topic": None, "last_learned_at": None}
     try:
@@ -225,22 +284,31 @@ def _read_stats() -> dict:
                 for key in base:
                     if doc.get(key) is not None:
                         base[key] = doc[key]
-            return base
-        return dict(_MEM_STATS)
+        else:
+            base = dict(_MEM_STATS)
     except Exception:
-        return base
+        pass
+    _STATS_CACHE = base
+    return dict(base)
 
 
 def _write_stats(patch: dict) -> None:
-    """Merge lifetime counters. Never raises."""
+    """Merge lifetime counters. Never raises. Updates the
+    in-process cache as well as the durable store, so the counters
+    stay visible even while Firestore reads are down."""
+    global _STATS_CACHE
     try:
         if _use_firestore():
             firestore_client.doc_set(_STATS_COLLECTION, _STATS_DOC,
                                      dict(patch))
-            return
-        _MEM_STATS.update(patch)
+        else:
+            _MEM_STATS.update(patch)
     except Exception:
         pass
+    if _STATS_CACHE is None:
+        _STATS_CACHE = {"questions_learned": 0, "topics_done": 0,
+                        "last_topic": None, "last_learned_at": None}
+    _STATS_CACHE.update(patch)
 
 
 def next_question(skip_norms=None) -> tuple:
@@ -456,7 +524,8 @@ def stats() -> dict:
                     int(lifetime.get("topics_done") or 0),
                 "last_topic": lifetime.get("last_topic"),
                 "last_learned_at": lifetime.get("last_learned_at"),
-                "seed_version": 1}
+                "seed_version": 1,
+                "store": "firestore" if _use_firestore() else "memory"}
     except Exception:
         return {"enabled": True, "topics_total": 0, "topics_pending": 0,
                 "topics_done": 0, "questions_learned": 0,
@@ -465,9 +534,11 @@ def stats() -> dict:
 
 
 def reset_state() -> None:
-    """Test-only: drop the in-memory fallback state."""
-    global _MEM_TOPICS, _MEM_STATS, _SEEDED
+    """Test-only: drop the in-memory fallback state + both caches."""
+    global _MEM_TOPICS, _MEM_STATS, _SEEDED, _TOPICS_CACHE, _STATS_CACHE
     _MEM_TOPICS = None
     _MEM_STATS = {"questions_learned": 0, "topics_done": 0,
                   "last_topic": None, "last_learned_at": None}
     _SEEDED = False
+    _TOPICS_CACHE = None
+    _STATS_CACHE = None
