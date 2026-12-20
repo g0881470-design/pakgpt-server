@@ -293,6 +293,21 @@ def purge_poison_denylist() -> dict:
 # them — this counter is the visible proof the guard fired).
 _FAST_DUMP_REJECTS = 0
 
+# Durable-write failures (owner order 2026-12-20 ~07:43 PKT): a
+# verified learn whose Firestore `kb` write failed. The live KB
+# still has it, but a restart would lose it — the 19->20 Dec wipe
+# (kb_docs 5,216 -> 5,213, learned 5 -> 0) was exactly a silent
+# write failure. promote_to_kb retries once; a failure that
+# survives the retry lands here, visible on /v1/health as
+# learn_kb_write_failures instead of vanishing silently.
+_KB_WRITE_FAILURES = 0
+
+
+def kb_write_failures() -> int:
+    """Verified learns whose durable Firestore `kb` write failed
+    after one retry (live KB still has them this container)."""
+    return int(_KB_WRITE_FAILURES)
+
 
 def _answer_is_verbatim_dump(answer: str, evidence_texts, sources=None) -> bool:
     """True when the answer is a verbatim DUMP of the evidence.
@@ -1351,11 +1366,33 @@ def promote_to_kb(record: dict, composed: dict, sources: list):
             entry["answer_ur_latn"] = composed["answer_ur_latn"]
         if composed.get("answer_ur"):
             entry["answer_ur"] = composed["answer_ur"]
-        try:
-            firestore_client.write_kb_entry(entry)
-        except Exception:
-            pass
+        # REAL-TIME SYNC (owner order 2026-12-20 ~07:52 PKT): what
+        # the learner learns must go LIVE in the app the SAME
+        # MOMENT it is learned — no batching, no delay. So the
+        # live in-process KB add happens FIRST, before the durable
+        # Firestore write: the next /v1/answer in this container
+        # finds the fact within milliseconds of verification, even
+        # if the Firestore round-trip is slow. The durable write
+        # still runs in the same tick (retry + failure counter
+        # below); if it fails, the fact is live until a restart
+        # and the failure is visible in /v1/health as
+        # learn_kb_write_failures — never silently wiped again.
         _kb.add_learned_entry(entry)
+        try:
+            ok = firestore_client.write_kb_entry(entry)
+        except Exception:
+            ok = False
+        if not ok and firestore_client.available():
+            # 20 Dec wipe: a failed Firestore write used to vanish
+            # silently and the learn died on restart. Retry once.
+            try:
+                time.sleep(1)
+                ok = firestore_client.write_kb_entry(entry)
+            except Exception:
+                ok = False
+        if not ok and firestore_client.available():
+            global _KB_WRITE_FAILURES
+            _KB_WRITE_FAILURES += 1
         # Self-training feed: the same verified answer becomes one
         # SFT row for the next fine-tune (never identity — refused
         # above; never a dump — the upstream verifier already
