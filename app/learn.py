@@ -116,58 +116,110 @@ def queue_mode() -> str:
     return "firestore" if _use_firestore() else "disk"
 
 
+# In-process queue cache — see read_queue(). None = not loaded yet.
+_QUEUE_CACHE = None
+
+
 def read_queue() -> list[dict]:
     """All queued records (bad lines skipped). Firestore when
-    available, else the disk JSONL file."""
+    available, else the disk JSONL file.
+
+    READ-QUOTA CACHE (owner order 2026-12-20 ~07:52 PKT, real-time
+    sync; root cause found live 20 Dec 2026 ~08:05 PKT): every
+    read_queue() used to stream the whole Firestore collection, so
+    the worker tick + every /v1/health check burned the 50k/day
+    free read quota — then EVERY Firestore read started 429-ing
+    (RESOURCE_EXHAUSTED, verified live via the REST API, even a
+    single-doc GET), the worker went blind and the queue read as
+    empty even though the writes had succeeded. The queue now loads
+    ONCE per process into this cache, and every write goes through
+    it (write-through): steady-state Firestore reads drop to ~zero,
+    the quota lasts, and a read outage no longer blinds the worker
+    — records it wrote itself stay visible in-process and keep being
+    verified + promoted on schedule. Durability is unchanged: every
+    write still goes to Firestore (or the disk file) first. A
+    restart reloads from the durable store. Single process, single
+    writer paths (_append_record / write_queue) — the cache cannot
+    go stale. Callers get copies, so mutating a returned record
+    never corrupts the cache.
+    """
+    global _QUEUE_CACHE
+    if _QUEUE_CACHE is not None:
+        return [dict(r) for r in _QUEUE_CACHE]
     if _use_firestore():
-        return firestore_client.fetch_learn_queue()
-    path = queue_path()
-    records: list[dict] = []
-    try:
-        with open(path, encoding="utf-8") as fh:
-            for line in fh:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    records.append(json.loads(line))
-                except json.JSONDecodeError:
-                    continue
-    except FileNotFoundError:
-        pass
-    return records
+        records = firestore_client.fetch_learn_queue()
+    else:
+        path = queue_path()
+        records = []
+        try:
+            with open(path, encoding="utf-8") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        records.append(json.loads(line))
+                    except json.JSONDecodeError:
+                        continue
+        except FileNotFoundError:
+            pass
+    _QUEUE_CACHE = [dict(r) for r in records]
+    return [dict(r) for r in _QUEUE_CACHE]
+
+
+def reset_queue_cache() -> None:
+    """Test-only: drop the in-process queue cache so the next
+    read_queue() reloads from the durable store."""
+    global _QUEUE_CACHE
+    _QUEUE_CACHE = None
 
 
 def write_queue(records: list[dict]) -> None:
     """Rewrite the queue with the given records. Firestore: upsert
     each record (doc id = sha1 of the normalised question). Disk:
     temp file + rename so a crash mid-write never corrupts the
-    queue. Used by the auto-learner to persist approvals."""
+    queue. Used by the auto-learner to persist approvals. Also
+    refreshes the in-process queue cache (see read_queue)."""
+    global _QUEUE_CACHE
     if _use_firestore():
         for rec in records:
             try:
                 firestore_client.upsert_learn_record(rec)
             except Exception:
                 pass
-        return
-    path = queue_path()
-    tmp = path + ".tmp"
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(tmp, "w", encoding="utf-8") as fh:
-        for rec in records:
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    os.replace(tmp, path)
+    else:
+        path = queue_path()
+        tmp = path + ".tmp"
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as fh:
+            for rec in records:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        os.replace(tmp, path)
+    _QUEUE_CACHE = [dict(r) for r in records]
 
 
 def _append_record(record: dict) -> None:
-    """Persist one new record (Firestore upsert, else disk append)."""
+    """Persist one new record (Firestore upsert, else disk append).
+    Also adds it to the in-process queue cache (see read_queue) —
+    the cache is loaded first when cold, so an append never orphans
+    records the durable store already holds."""
+    global _QUEUE_CACHE
     if _use_firestore():
         firestore_client.upsert_learn_record(record)
-        return
-    path = queue_path()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    else:
+        path = queue_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    if _QUEUE_CACHE is None:
+        read_queue()
+    norm = (record.get("question_norm") or "").strip()
+    for i, existing in enumerate(_QUEUE_CACHE):
+        if norm and (existing.get("question_norm") or "") == norm:
+            _QUEUE_CACHE[i] = dict(record)
+            break
+    else:
+        _QUEUE_CACHE.append(dict(record))
 
 
 def _is_identity_question(question: str) -> bool:
