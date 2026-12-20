@@ -183,36 +183,38 @@ def test_expand_from_evidence_grows_frontier(tmp_queue):
     _seed_dickens(tmp_queue)
     out = self_mod.expand_from_evidence(
         DICKENS_EVIDENCE, "Who was Charles Dickens?")
-    # Cap is 2 per learn; the source topic itself never re-adds.
-    assert out["added"] == 2, out
+    # Cap is 3 per learn (selflearn4: was 2); the source topic
+    # itself never re-adds.
+    assert out["added"] == 3, out
     assert out["skipped"] >= 1, out  # Charles Dickens himself
     docs = {d["topic"]: d for d in self_mod.topics_state()}
     generated = [d for d in docs.values() if d.get("generated")]
-    assert len(generated) == 2
+    assert len(generated) == 3
     assert all(d["status"] == "pending" for d in generated)
     # First-seen order in the evidence: Oliver Twist, Bleak House
     # (topics_state() sorts alphabetically, so check by name).
     assert set(d["topic"] for d in generated) == {
-        "Oliver Twist", "Bleak House"}
+        "Oliver Twist", "Bleak House", "Great Expectations"}
     assert docs["Oliver Twist"]["questions"] == [
         "What is Oliver Twist?"]
     assert docs["Oliver Twist"]["category"] == "literature"
     # Health shows the frontier.
     stats = self_mod.stats()
-    assert stats["generated_total"] == 2
-    assert stats["generated_pending"] == 2
+    assert stats["generated_total"] == 3
+    assert stats["generated_pending"] == 3
 
 
 def test_expand_from_evidence_dedups(tmp_queue):
     _seed_dickens(tmp_queue)
     first = self_mod.expand_from_evidence(
         DICKENS_EVIDENCE, "Who was Charles Dickens?")
-    assert first["added"] == 2
-    # The cap (2 per learn) left Great Expectations for the next
-    # expansion — the frontier keeps growing, one learn at a time.
+    assert first["added"] == 3
+    # The cap (3 per learn, selflearn4: was 2) now takes all three
+    # extractable names in one expansion — the second call finds
+    # nothing new left.
     second = self_mod.expand_from_evidence(
         DICKENS_EVIDENCE, "Who was Charles Dickens?")
-    assert second["added"] == 1, second
+    assert second["added"] == 0, second
     third = self_mod.expand_from_evidence(
         DICKENS_EVIDENCE, "Who was Charles Dickens?")
     assert third["added"] == 0, third

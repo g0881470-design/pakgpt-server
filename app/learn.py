@@ -501,6 +501,51 @@ def purge_poison_denylist() -> dict:
     return removed
 
 
+def purge_debris_entries() -> dict:
+    """Remove every live KB entry whose answer (any variant) carries
+    video-title debris, and re-queue its question for a clean
+    re-learn (selflearn4, 2026-12-20). The Rushdie learn of 20 Dec
+    08:59 PKT put "Summary of Midnight's Children Way To Knowledge
+    Auto-dubbed ..." into the live KB as the Roman Urdu variant,
+    and the entry persisted because nothing ever re-checked a
+    LEARNED answer. Called at server startup (next to
+    purge_poison_denylist) so a redeploy deterministically purges
+    debris even if the disk store survives it. The re-queued
+    question goes through the SAME guards + the hardened debris
+    strip, so it re-learns clean — a debris answer can never be
+    re-promoted (verify_and_promote/promote_to_kb refuse it).
+    Returns {"purged", "requeued"} counts. Never raises."""
+    out = {"purged": 0, "requeued": 0}
+    try:
+        from . import kb as _kb
+        entries = list(_kb.load_kb())
+        for entry in entries:
+            trigger = (entry.get("trigger") or "").strip()
+            if not trigger:
+                continue
+            variants = [entry.get("answer") or "",
+                        entry.get("answer_ur_latn") or "",
+                        entry.get("answer_ur") or ""]
+            if not any(_has_video_debris(v) for v in variants):
+                continue
+            lang = "ur-Latn" if (entry.get("answer_ur_latn")
+                                 ) else "en"
+            res = remove_learned(trigger)
+            if not (res.get("removed_kb") or res.get("removed_queue")):
+                continue
+            out["purged"] += 1
+            try:
+                rec = queue_question("server", trigger, lang)
+                if rec.get("status") in ("pending_review", "learned",
+                                         "approved"):
+                    out["requeued"] += 1
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return out
+
+
 # Fast-path dump rejections (record_learned returns None and writes
 # no record, so the queue scan in rejected_dump_count() cannot see
 # them — this counter is the visible proof the guard fired).
@@ -750,6 +795,12 @@ def verify_and_promote(record: dict, verified_answer: str,
         raise ValueError("promotion needs a verified answer")
     if not sources or len(sources) < 2:
         raise ValueError("promotion needs >= 2 independent sources")
+    # VIDEO DEBRIS (selflearn4, 2026-12-20): the Rushdie learn
+    # carried a YouTube-title fragment into the live KB as its
+    # Roman Urdu variant. A verified answer carrying debris is
+    # not verified — it fails here, never reaches the KB.
+    if _has_video_debris(verified_answer):
+        raise ValueError("video_debris")
     if _is_identity_question(record.get("question") or ""):
         raise ValueError("identity_question_never_learned")
     # PROMOTION GATE (learner feed 2026-12-18): the verified answer
@@ -826,6 +877,12 @@ def record_learned(question: str, language: str, answer: str,
         if _answer_is_verbatim_dump(a, sources):
             global _FAST_DUMP_REJECTS
             _FAST_DUMP_REJECTS += 1
+            return None
+        # VIDEO DEBRIS (selflearn4): a live researched answer
+        # carrying a YouTube-title fragment must never be learned
+        # — the Rushdie debris entered exactly here (20 Dec 08:59
+        # PKT), via the live fast path, as the Roman Urdu variant.
+        if _has_video_debris(a):
             return None
         # RELEVANCE (2026-12-17): same gate as the worker — a live
         # researched answer that is not ABOUT the question
@@ -930,6 +987,30 @@ def learned_count() -> int:
     """Records whose verified answer is LIVE in the KB (status
     "learned") — a re-asked question now gets the real answer."""
     return sum(1 for r in read_queue() if r.get("status") == "learned")
+
+
+def learns_cap() -> int:
+    """Daily SELF-learn cap (selflearn4) — the free-tier Firestore
+    write guard (20k writes/day; ~5 writes per learn). User
+    questions are never capped. Env LEARNER_MAX_LEARNS_PER_DAY."""
+    try:
+        from . import config as _config
+        return max(0, int(_config.LEARNER_MAX_LEARNS_PER_DAY))
+    except Exception:
+        return 2000
+
+
+def learns_today() -> int:
+    """Self-learn records promoted to the KB today (UTC), counted
+    from the in-process queue cache — no Firestore read. The
+    count is the cap's meter (see learns_cap)."""
+    try:
+        today = time.strftime("%Y-%m-%d", time.gmtime())
+        return sum(1 for r in read_queue()
+                   if r.get("status") == "learned"
+                   and str(r.get("learned_at") or "").startswith(today))
+    except Exception:
+        return 0
 
 
 def export_records() -> dict:
@@ -1145,6 +1226,27 @@ def _is_video_debris_sentence(sent: str) -> bool:
     return False
 
 
+# Video-debris markers (selflearn4, 2026-12-20): the Rushdie
+# learn of 20 Dec 08:59 PKT carried "Summary of Midnight's
+# Children Way To Knowledge Auto-dubbed ..." into the LIVE KB as
+# the Roman Urdu variant — the pipe-cut (cut #1 below) missed it
+# because the variant was composed from a Serper snippet whose
+# pipe sat in a different sentence than the marker. These markers
+# never occur in legitimate prose: any sentence carrying one is
+# video debris, pipe or not.
+_VIDEO_DEBRIS_MARKERS = ("auto-dubbed", "auto-generated",
+                         "provided to youtube by")
+
+
+def _has_video_debris(text: str) -> bool:
+    """True when the text carries video-title debris. Never raises."""
+    try:
+        low = (text or "").lower()
+        return any(m in low for m in _VIDEO_DEBRIS_MARKERS)
+    except Exception:
+        return False
+
+
 def strip_video_debris(text: str) -> str:
     """Remove video-title / channel-name / auto-dubbed debris from
     research evidence, before composing. Four cuts, all
@@ -1155,6 +1257,9 @@ def strip_video_debris(text: str) -> str:
       2. A "provided to YouTube by <Channel>" clause.
       3. A bare "(Auto-dubbed)" / "(Auto-generated)" parenthetical.
       4. A "| <Channel>" tail at the end of a sentence.
+      5. (selflearn4) Any SENTENCE containing a debris marker is
+         dropped whole — the Rushdie debris survived cut #1 because
+         its pipe and its marker sat in different sentences.
     Returns cleaned text; never raises."""
     if not text:
         return text
@@ -1177,6 +1282,13 @@ def strip_video_debris(text: str) -> str:
         out = re.sub(
             r"\s*\|\s*[A-Z][\w&'’\- ]{1,60}(?=[.!?]|$)", "",
             out)
+        # 5. (selflearn4) Drop any sentence carrying a debris
+        # marker whole — a marker in a sentence proves the
+        # sentence is video-title/channel text, not prose.
+        parts = re.split(r"(?<=[.!?])\s+", out)
+        kept = [s for s in parts
+                if not _has_video_debris(s)]
+        out = " ".join(kept)
         out = re.sub(r"\s+", " ", out).strip()
         return out
     except Exception:
@@ -1473,6 +1585,17 @@ def _answer_matches_question(answer: str, question: str) -> bool:
         a_words = set(re.findall(r"[a-z]{4,}",
                                  (answer or "").lower()))
         matched = q_tokens & a_words
+        # VERB FORM (selflearn4, 2026-12-20): "Who wrote X?" is
+        # answered by leads that say "X is a novel by Y" or "X
+        # was written by Y" — "written" is the same verb as
+        # "wrote". Counting the participle as the same word fixes
+        # a false negative (a CORRECT answer rejected: "Don
+        # Quixote is a novel by Miguel de Cervantes" failed on
+        # "wrote"); the >= 2 bar is unchanged, so this cannot
+        # admit an answer that shares fewer content words.
+        for _a, _b in (("wrote", "written"), ("written", "wrote")):
+            if _a in q_tokens and _b in a_words:
+                matched = matched | {_a}
         if len(q_tokens) == 1:
             return bool(matched)
         return len(matched) >= 2
@@ -1639,6 +1762,20 @@ def promote_to_kb(record: dict, composed: dict, sources: list):
             return None
         if _is_identity_question(question):
             return None
+        # VIDEO DEBRIS (selflearn4): a main answer carrying debris
+        # is refused outright; a debris-carrying VARIANT is dropped
+        # while the clean main answer still promotes (variants are
+        # optional — the English answer is the fact).
+        if _has_video_debris(answer_en):
+            return None
+        if composed.get("answer_ur_latn") and _has_video_debris(
+                composed["answer_ur_latn"]):
+            composed = dict(composed)
+            composed["answer_ur_latn"] = None
+        if composed.get("answer_ur") and _has_video_debris(
+                composed["answer_ur"]):
+            composed = dict(composed)
+            composed["answer_ur"] = None
         # CASUAL — NEVER PROMOTED (owner order 2026-12-16 ~14:42
         # PKT): "Acha q nahii hy" / "Main bhii theek hoon" were
         # promoted here as verified TikTok/song dumps. Small talk
@@ -1743,6 +1880,66 @@ def _fail(rec: dict, reason: str) -> None:
         rec["status"] = "failed_gave_up"
 
 
+def _research_and_compose(rec: dict, engine) -> dict:
+    """Phase 1 of process_pending (parallel-safe): research one
+    pending record + compose its answer. PURE — no mutation, no
+    Firestore, no KB writes — so worker threads can run it
+    concurrently. Returns {"outcome": "ok", "result": ...,
+    "composed": ...} or {"outcome": <fail reason>}. The fail
+    reasons match the old sequential codes exactly, so health's
+    learn_last_error and the parked-after-3-attempts behaviour
+    are unchanged. Never raises."""
+    question = (rec.get("question") or "").strip()
+    if not question:
+        return {"outcome": "empty_question"}
+    # FREE-FIRST (selflearn4): self-learn records (install_id
+    # "server") research Wikipedia + Wikidata + direct fetch only
+    # — no Serper/Tavily spend. User questions keep the full mix.
+    free_only = rec.get("install_id") == "server"
+    try:
+        result = engine.research_question(question,
+                                          free_only=free_only)
+    except TypeError as te:
+        # Compatibility: a patched 1-arg research_question (older
+        # tests / callers) rejects the free_only keyword. Retry
+        # without it — the real engine always accepts it, so this
+        # path only fires for a replacement that predates it.
+        if "free_only" not in str(te):
+            return {"outcome": "research_error"}
+        try:
+            result = engine.research_question(question)
+        except Exception:
+            return {"outcome": "research_error"}
+    except Exception:
+        return {"outcome": "research_error"}
+    if result.get("status") != "ok":
+        return {"outcome": "research_" + str(
+            result.get("reason") or "unverifiable")}
+    claim = result.get("claim") or ""
+    if not claim:
+        return {"outcome": "no_verifiable_claim"}
+    sources = result.get("sources") or []
+    distinct = {s.get("url") or s.get("title")
+                for s in sources if s.get("url") or s.get("title")}
+    if len(distinct) < 2:
+        return {"outcome": "fewer_than_2_sources"}
+    if len(_distinct_domains(sources)) < 2:
+        return {"outcome": "agreement_single"}
+    composed = compose_teacher_answer(
+        result, question, rec.get("language") or "en")
+    if not composed:
+        return {"outcome": "no_answer_in_evidence"}
+    # RELEVANCE (2026-12-17): the composed answer must be ABOUT
+    # the question — "mother ka Urdu matlab kya hai?" was learned
+    # as "Urdu is an Indo-Aryan language..." (an article about
+    # the language, not the word). A composed answer that shares
+    # fewer than two content words with the question is not an
+    # answer to it.
+    if not _answer_matches_question(composed["answer"], question):
+        return {"outcome": "answer_not_about_question"}
+    return {"outcome": "ok", "result": result, "composed": composed}
+
+
 def process_pending(limit: int = 3) -> dict:
     """Background AUTO-LEARNER (owner order 2026-12-15 ~22:14 PKT,
     completed 2026-12-16 ~08:02 PKT): verify pending learn-queue
@@ -1765,7 +1962,17 @@ def process_pending(limit: int = 3) -> dict:
     The research engine is used here, in the worker, never in the
     answer path — the owner's research-off order covers answering,
     not learning. Never raises; returns {"processed", "approved",
-    "learned", "failed", "skipped"}."""
+    "learned", "failed", "skipped"}.
+
+    (selflearn4, 2026-12-20): three phases. Phase 0 — cheap
+    skips, sequential. Phase 1 — research + compose in parallel
+    (LEARNER_WORKERS threads; pure work only, all mutation stays
+    in phase 2). Phase 2 — gates + verify + promote + expand,
+    sequential, in queue order, with the IDENTICAL gates. Plus a
+    daily SELF-learn cap (learns_cap): self-learn records stop for
+    today once learns_today() hits it; user questions are never
+    capped, and capped-out records stay pending_review for
+    tomorrow instead of counting as processed/failed."""
     try:
         from . import research_engine as _engine
     except Exception:
@@ -1777,15 +1984,28 @@ def process_pending(limit: int = 3) -> dict:
     if not pending:
         return {"processed": 0, "approved": 0, "learned": 0,
                 "failed": 0, "skipped": 0}
+    batch = pending[:max(1, limit)]
+    # DAILY CAP (selflearn4): admit at most the remaining room
+    # for self-learn records this call; user records always pass.
+    cap_room = max(0, learns_cap() - learns_today())
+    todo = []
+    for rec in batch:
+        if rec.get("install_id") == "server":
+            if cap_room <= 0:
+                continue
+            cap_room -= 1
+        todo.append(rec)
     processed = approved = learned = failed = skipped = 0
-    changed = False
-    for rec in pending[:max(1, limit)]:
+    changed_records = []
+    # Phase 0 — cheap skips, sequential, in queue order.
+    needs_research = []
+    for rec in todo:
         processed += 1
         question = (rec.get("question") or "").strip()
         if not question:
             _fail(rec, "empty_question")
             failed += 1
-            changed = True
+            changed_records.append(rec)
             continue
         # IDENTITY — NEVER RESEARCHED OR LEARNED (POISONED FIRST
         # LEARN, owner order 2026-12-16 ~10:59 PKT): a queued
@@ -1796,7 +2016,7 @@ def process_pending(limit: int = 3) -> dict:
             rec["status"] = "skipped_identity"
             rec["learn_error"] = "identity"
             skipped += 1
-            changed = True
+            changed_records.append(rec)
             continue
         # CASUAL — NEVER RESEARCHED OR LEARNED (owner order
         # 2026-12-16 ~14:42 PKT): a queued small-talk turn is
@@ -1808,81 +2028,59 @@ def process_pending(limit: int = 3) -> dict:
             rec["status"] = "skipped_casual"
             rec["learn_error"] = "casual"
             skipped += 1
-            changed = True
+            changed_records.append(rec)
             continue
         if _is_time_sensitive(question):
             rec["status"] = "skipped_time_sensitive"
             rec["learn_error"] = "time_sensitive"
             skipped += 1
-            changed = True
+            changed_records.append(rec)
             continue
-        try:
-            result = _engine.research_question(question)
-        except Exception:
-            _fail(rec, "research_error")
+        needs_research.append(rec)
+    # Phase 1 — research + compose, in parallel. Pure work only.
+    try:
+        from . import config as _config
+        workers = max(1, int(getattr(_config, "LEARNER_WORKERS", 3)))
+    except Exception:
+        workers = 3
+    pres = []
+    if needs_research:
+        if len(needs_research) > 1 and workers > 1:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                pres = list(pool.map(
+                    lambda r: _research_and_compose(r, _engine),
+                    needs_research))
+        else:
+            pres = [_research_and_compose(r, _engine)
+                    for r in needs_research]
+    # Phase 2 — gates + verify + promote + expand, sequential, in
+    # queue order. Single-threaded mutations, identical gates.
+    for rec, pre in zip(needs_research, pres):
+        question = (rec.get("question") or "").strip()
+        if pre.get("outcome") != "ok":
+            _fail(rec, pre["outcome"])
             failed += 1
-            changed = True
+            changed_records.append(rec)
+            continue
+        result = pre["result"]
+        composed = pre["composed"]
+        sources = result.get("sources") or []
+        # The learner's verification applies the SAME
+        # verbatim-overlap guard as the live composer: the
+        # research evidence is passed so a verbatim dump
+        # raises ValueError("verbatim_dump") and the record
+        # fails with that reason instead of being promoted.
+        try:
+            promoted = verify_and_promote(
+                rec, composed["answer"], sources,
+                evidence=result.get("evidence"))
+        except ValueError as ve:
+            _fail(rec, str(ve) or "verify_failed")
+            failed += 1
+            changed_records.append(rec)
             continue
         try:
-            if result.get("status") != "ok":
-                _fail(rec, "research_" + str(
-                    result.get("reason") or "unverifiable"))
-                failed += 1
-                changed = True
-                continue
-            claim = result.get("claim") or ""
-            if not claim:
-                _fail(rec, "no_verifiable_claim")
-                failed += 1
-                changed = True
-                continue
-            sources = result.get("sources") or []
-            distinct = {s.get("url") or s.get("title")
-                        for s in sources if s.get("url")
-                        or s.get("title")}
-            if len(distinct) < 2:
-                _fail(rec, "fewer_than_2_sources")
-                failed += 1
-                changed = True
-                continue
-            if len(_distinct_domains(sources)) < 2:
-                _fail(rec, "agreement_single")
-                failed += 1
-                changed = True
-                continue
-            composed = compose_teacher_answer(
-                result, question, rec.get("language") or "en")
-            if not composed:
-                _fail(rec, "no_answer_in_evidence")
-                failed += 1
-                changed = True
-                continue
-            # RELEVANCE (2026-12-17): the composed answer must be
-            # ABOUT the question — "mother ka Urdu matlab kya hai?"
-            # was learned as "Urdu is an Indo-Aryan language..."
-            # (an article about the language, not the word). A
-            # composed answer that shares fewer than two content
-            # words with the question is not an answer to it.
-            if not _answer_matches_question(composed["answer"],
-                                            question):
-                _fail(rec, "answer_not_about_question")
-                failed += 1
-                changed = True
-                continue
-            # The learner's verification applies the SAME
-            # verbatim-overlap guard as the live composer: the
-            # research evidence is passed so a verbatim dump
-            # raises ValueError("verbatim_dump") and the record
-            # fails with that reason instead of being promoted.
-            try:
-                promoted = verify_and_promote(
-                    rec, composed["answer"], sources,
-                    evidence=result.get("evidence"))
-            except ValueError as ve:
-                _fail(rec, str(ve) or "verify_failed")
-                failed += 1
-                changed = True
-                continue
             rec.update(promoted)
             # Keep the per-language variants on the record too, so
             # the harvester (GET /v1/learn/export) can commit them
@@ -1901,39 +2099,43 @@ def process_pending(limit: int = 3) -> dict:
                 # SELF-DRIVEN EXPANSION (selflearn3, owner order
                 # 2026-12-20 ~08:15 PKT): grow the frontier from
                 # this learn's evidence — new entities become new
-                # topics through the same guards. Local import: the
-                # module-level direction is self_learn -> learn.
-                # Never raises; a failure here must never lose the
-                # learn itself.
+                # topics through the same guards. (selflearn4: the
+                # FULL extract is used now, not the 400-char slice
+                # — expansion yielded ~0 topics from it.) Local
+                # import: the module-level direction is self_learn
+                # -> learn. Never raises; a failure here must never
+                # lose the learn itself.
                 try:
                     from . import self_learn as _self_learn
                     _self_learn.expand_from_evidence(
-                        result.get("evidence") or "", question)
+                        result.get("evidence_full")
+                        or result.get("evidence") or "", question)
                 except Exception:
                     pass
             approved += 1
-            changed = True
+            changed_records.append(rec)
         except Exception:
             _fail(rec, "promote_error")
             failed += 1
-            changed = True
+            changed_records.append(rec)
             continue
-    if changed:
+    if changed_records:
         # DURABLE PER-RECORD WRITES (selflearn3): only the records
         # this tick processed are upserted — O(processed), not
         # O(queue) — so the free Firestore write quota survives a
-        # 24/7 learner. A record whose write still fails after
-        # retry keeps its old (pending_review) state in the cache,
-        # so the next tick re-researches + re-promotes it
-        # (idempotent) instead of the learn vanishing on restart.
-        # The returned learned count stays honest: failed records
-        # do not count as learned.
-        write_failed = write_records(pending[:max(1, limit)])
+        # 24/7 learner. (selflearn4: only CHANGED records are
+        # written, not the whole batch slice.) A record whose write
+        # still fails after retry keeps its old (pending_review)
+        # state in the cache, so the next tick re-researches +
+        # re-promotes it (idempotent) instead of the learn
+        # vanishing on restart. The returned learned count stays
+        # honest: failed records do not count as learned.
+        write_failed = write_records(changed_records)
         if write_failed:
             failed_norms = {(r.get("question_norm") or "").strip()
                             for r in write_failed}
             learned -= sum(
-                1 for r in pending[:max(1, limit)]
+                1 for r in changed_records
                 if r.get("status") == "learned"
                 and (r.get("question_norm") or "").strip()
                 in failed_norms)

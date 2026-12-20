@@ -184,7 +184,8 @@ def _medicine_classes(hit: dict) -> list:
 
 def research_question(subject: str, *, client=None,
                       deadline: float | None = None,
-                      current: bool = False) -> dict:
+                      current: bool = False,
+                      free_only: bool = False) -> dict:
     """Research one subject through the Live Research Engine.
 
     `subject` is the extracted research subject (e.g. 'ibuprofen',
@@ -235,7 +236,18 @@ def research_question(subject: str, *, client=None,
         return result
     if deadline is None:
         deadline = time.monotonic() + config.RESEARCH_DEADLINE_S
-    hits = search.collect_sources(subject, client=client, deadline=deadline)
+    try:
+        hits = search.collect_sources(subject, client=client,
+                                      deadline=deadline,
+                                      free_only=free_only)
+    except TypeError as te:
+        # Compatibility: a patched collect_sources (older tests /
+        # callers) that predates free_only. Retry without it — the
+        # real collect_sources always accepts it.
+        if "free_only" not in str(te):
+            raise
+        hits = search.collect_sources(subject, client=client,
+                                      deadline=deadline)
     if not hits:
         _COUNTERS["unverifiable"] += 1
         cache.RESEARCH_CACHE.set(cache_key, dict(empty),
@@ -363,10 +375,17 @@ def research_question(subject: str, *, client=None,
     # OK — the candidate hit, with EVERY agreeing source merged in
     # (deduped, dated), so the reply always shows where it came from
     # and when. The claim + evidence are the candidate's own.
+    # evidence_full (selflearn4): the first 2000 chars of the
+    # Wikipedia extract, carried for the learner's topic expansion
+    # ONLY — the 400-char evidence slice names almost no related
+    # entities, so expansion yielded ~0 topics (5 from 60 learns).
+    # Never used as answer text.
     hit = dict(best)
     hit["sources"] = sources
     result = {"status": "ok", "reason": None, "hit": hit,
-              "sources": sources, "evidence": evidence, "claim": claim,
+              "sources": sources, "evidence": evidence,
+              "evidence_full": best.get("evidence_full") or "",
+              "claim": claim,
               "agreement": agreement, "conflict": None,
               "freshness": {"newest": newest_str, "stale": False}}
     _COUNTERS["ok"] += 1

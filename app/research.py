@@ -997,8 +997,30 @@ def _subject_matches(subject: str, title: str, extract: str) -> bool:
     WORD-BOUNDARY match (Round 2): the old substring check let a
     Wikipedia search for 'Pakistan Sab Bara Shehar' return Sultan
     Rahi — 'pakistan' is a substring of 'Pakistani actor', so the
-    wrong article passed. A token must appear as a whole word."""
-    tokens = [t for t in subject.lower().split() if len(t) >= 3]
+    wrong article passed. A token must appear as a whole word.
+
+    TOKENISATION (selflearn4, 2026-12-20): the learner passes the
+    FULL question as the subject ("What is Lahore?"), so tokens
+    are cut with a letter regex (punctuation stripped) and question
+    words / stopwords are dropped. The old split() tokenisation
+    kept the trailing "?" on the last token ("lahore?"), and the
+    escaped regex then demanded a literal "lahore?" in the
+    article — so EVERY single-word "What is X?" question failed
+    this guard with no_sources (Lahore, photosynthesis, diabetes,
+    cricket, Mercury...). Dropping stopwords also makes the guard
+    STRICTER for clean subjects: the old tokens included "of" /
+    "the" / "in", which appear in almost any extract and let a
+    wrong article pass on a filler word alone. The bar is
+    unchanged — >= 1 real subject token as a whole word — it is
+    now measured on the subject, not the punctuation."""
+    stop = {"what", "when", "where", "which", "why", "how", "who",
+            "whom", "whose", "is", "are", "was", "were", "do", "does",
+            "did", "can", "could", "would", "should", "tell", "about",
+            "please", "mean", "means", "the", "a", "an", "of", "in",
+            "on", "to", "for", "and", "or", "by", "with", "from",
+            "at", "as", "it", "its", "this", "that", "there", "here"}
+    tokens = [t for t in re.findall(r"[a-z]{3,}", subject.lower())
+              if t not in stop]
     if not tokens:
         return True
     hay = (title + " " + extract[:300]).lower()
@@ -1033,8 +1055,10 @@ def research_general(subject: str, client=None):
         page = _wiki_summary(http, subject, deadline)
         if page and page.get("extract"):
             low = page["extract"].lower()
-            if "may refer to" not in low and _subject_matches(
-                    subject, page["title"], page["extract"]):
+            if ("may refer to" not in low
+                    and "most commonly refers to" not in low
+                    and _subject_matches(
+                        subject, page["title"], page["extract"])):
                 pass
             else:
                 page = None
@@ -1045,7 +1069,9 @@ def research_general(subject: str, client=None):
             page = _wiki_summary(http, title, deadline)
             if not page or not page.get("extract"):
                 return None
-            if "may refer to" in page["extract"].lower():
+            if ("may refer to" in page["extract"].lower()
+                    or "most commonly refers to"
+                    in page["extract"].lower()):
                 return None
             if not _subject_matches(subject, page["title"],
                                     page["extract"]):
@@ -1110,6 +1136,10 @@ def research_general(subject: str, client=None):
                 or " is an antibiotic" in summary.lower()),
             "sources": sources,
             "evidence": page["extract"][:400],
+            # evidence_full (selflearn4): the first 2000 chars of
+            # the extract, for the learner's topic expansion ONLY
+            # (see research_engine) — never answer text.
+            "evidence_full": page["extract"][:2000],
         }
     finally:
         if owned:

@@ -592,7 +592,7 @@ def add_topic(topic: str, category=None, questions=None,
 # + verbatim gates) — a junk entity fails verification and parks,
 # it never reaches the KB. Caps keep the frontier bounded: at most
 # 2 new topics per learn, at most 200 generated topics pending.
-_EXPAND_PER_LEARN = 2
+_EXPAND_PER_LEARN = 3
 _GENERATED_MAX_PENDING = 200
 _PERSON_ROLES = (
     "writer", "author", "novelist", "poet", "king", "queen",

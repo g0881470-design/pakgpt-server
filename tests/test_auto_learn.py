@@ -238,7 +238,10 @@ def test_auto_learn_runs_every_minute():
     server runs; the default cadence is 60 seconds."""
     from app import config as config_mod
     assert config_mod.AUTO_LEARN_ENABLED is True
-    assert config_mod.AUTO_LEARN_INTERVAL_S == 60
+    # 30s cadence (selflearn4, 2026-12-20: was 60s) — the owner
+    # order is 1,000-2,000 learns/day, so the tick runs twice as
+    # often with a bigger batch.
+    assert config_mod.AUTO_LEARN_INTERVAL_S == 30
 
 
 def test_single_domain_fails_and_stays_pending(
@@ -697,7 +700,8 @@ def test_worker_tick_heartbeat(tmp_queue, monkeypatch):
     before_ticks = main_mod._LEARN_STATS.get("ticks", 0)
     before_run = main_mod._LEARN_STATS.get("last_run")
     stats = main_mod._auto_learn_tick()
-    assert stats["processed"] == 5
+    # Batch is 6 (selflearn4, 2026-12-20: was 5).
+    assert stats["processed"] == 6
     assert main_mod._LEARN_STATS.get("ticks", 0) == before_ticks + 1
     assert main_mod._LEARN_STATS.get("last_run") is not None
     assert main_mod._LEARN_STATS["last_run"] != before_run

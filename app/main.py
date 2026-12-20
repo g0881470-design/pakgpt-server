@@ -209,6 +209,13 @@ async def lifespan(_app: FastAPI):
     meta_log("poison_purge", "queue=" + str(_purged.get("queue", 0)),
              "kb=" + str(_purged.get("kb", False)),
              "sft=" + str(_purged.get("sft", 0)))
+    # VIDEO-DEBRIS PURGE (selflearn4, 2026-12-20): a learned KB
+    # entry whose answer carries a YouTube-title fragment (the
+    # Rushdie learn, 20 Dec 08:59 PKT) is removed and its question
+    # re-queued for a clean re-learn under the hardened strip.
+    _debris = learn.purge_debris_entries()
+    meta_log("debris_purge", "purged=" + str(_debris.get("purged", 0)),
+             "requeued=" + str(_debris.get("requeued", 0)))
     meta_log("startup", "version=" + config.VERSION,
              "kb_docs=" + str(len(kb.load_kb())),
              "firestore=" + ("connected" if fs else "disabled"),
@@ -492,8 +499,14 @@ def health():
         # message. Proves live that old chats are being kept.
         "chat_archive": accounts_mod.chat_archive_stats(),
         "second_brain": second_brain.available(),
+        # Learn queue + live KB, with the daily self-learn cap
+        # meter (selflearn4): learns_today counts self-learn
+        # promotions to the KB today (UTC); learns_cap is the
+        # free-tier Firestore write guard (user questions exempt).
         "learn_queued": learn.queue_count(),
         "learn_approved": learn.approved_count(),
+        "learns_today": learn.learns_today(),
+        "learns_cap": learn.learns_cap(),
         # Self-learner (owner order 2026-12-20 ~07:43 PKT): the
         # learner's OWN curriculum — topics total/done/pending and
         # LIFETIME learns (durable in Firestore, so a restart no

@@ -1,1 +1,4924 @@
-{"note":"Self-learner curriculum (owner order 2026-12-20 ~07:43 PKT). The auto-learner researches these topics from the live internet ON ITS OWN, every tick, 24/7 — it never waits for a user question. Every topic is a STABLE fact (no prices, no current leaders, no news — time-sensitive questions are skipped by the learner's own guard). Questions are English definitional/author questions the research engine verifies with >= 2 source domains before anything is learned. To add topics: edit this file (a redeploy seeds the new ones) or POST /v1/learn/topic. Never put casual chat, identity questions, or time-sensitive questions here.","topics":[{"category":"pakistan","questions":["Who was Quaid-e-Azam Muhammad Ali Jinnah?","When was Quaid-e-Azam Muhammad Ali Jinnah born?"],"topic":"Quaid-e-Azam Muhammad Ali Jinnah"},{"category":"pakistan","questions":["Who was Allama Iqbal?"],"topic":"Allama Iqbal"},{"category":"pakistan","questions":["What is Minar-e-Pakistan?"],"topic":"Minar-e-Pakistan"},{"category":"pakistan","questions":["What is the Indus River?"],"topic":"Indus River"},{"category":"pakistan","questions":["What is K2?"],"topic":"K2"},{"category":"pakistan","questions":["What is Mohenjo-daro?"],"topic":"Mohenjo-daro"},{"category":"pakistan","questions":["What is the Lahore Fort?"],"topic":"Lahore Fort"},{"category":"pakistan","questions":["What is the Badshahi Mosque?"],"topic":"Badshahi Mosque"},{"category":"pakistan","questions":["What is the Faisal Mosque?"],"topic":"Faisal Mosque"},{"category":"pakistan","questions":["What is the national anthem of Pakistan?"],"topic":"Pakistan national anthem"},{"category":"pakistan","questions":["What is the Markhor?"],"topic":"Markhor"},{"category":"pakistan","questions":["What is the Thar Desert?"],"topic":"Thar Desert"},{"category":"pakistan","questions":["What is Karachi?"],"topic":"Karachi"},{"category":"pakistan","questions":["What is Harappa?"],"topic":"Harappa"},{"category":"pakistan","questions":["What is Taxila?"],"topic":"Taxila"},{"category":"science","questions":["What is photosynthesis?"],"topic":"Photosynthesis"},{"category":"science","questions":["What is gravity?"],"topic":"Gravity"},{"category":"science","questions":["What is the water cycle?"],"topic":"Water cycle"},{"category":"science","questions":["What is the solar system?"],"topic":"Solar system"},{"category":"science","questions":["What is the human heart?"],"topic":"Human heart"},{"category":"science","questions":["What is DNA?"],"topic":"DNA"},{"category":"science","questions":["What is evolution?"],"topic":"Evolution"},{"category":"science","questions":["What is the Moon?"],"topic":"The Moon"},{"category":"science","questions":["What is a volcano?"],"topic":"Volcanoes"},{"category":"science","questions":["What is a magnet?"],"topic":"Magnets"},{"category":"science","questions":["What is sound?"],"topic":"Sound"},{"category":"science","questions":["What is electricity?"],"topic":"Electricity"},{"category":"history","questions":["What was the Mughal Empire?"],"topic":"Mughal Empire"},{"category":"history","questions":["What was the Indus Valley Civilization?"],"topic":"Indus Valley Civilization"},{"category":"history","questions":["Who was Alexander the Great?"],"topic":"Alexander the Great"},{"category":"history","questions":["What was World War II?"],"topic":"World War II"},{"category":"history","questions":["What was the Ottoman Empire?"],"topic":"Ottoman Empire"},{"category":"history","questions":["What was Ancient Egypt?"],"topic":"Ancient Egypt"},{"category":"history","questions":["What was the Roman Empire?"],"topic":"Roman Empire"},{"category":"history","questions":["What was the Silk Road?"],"topic":"Silk Road"},{"category":"history","questions":["Who was Christopher Columbus?"],"topic":"Christopher Columbus"},{"category":"history","questions":["Who was Albert Einstein?"],"topic":"Albert Einstein"},{"category":"islam","questions":["What is Ramadan?"],"topic":"Ramadan"},{"category":"islam","questions":["What is Hajj?"],"topic":"Hajj"},{"category":"islam","questions":["What is the Quran?"],"topic":"The Quran"},{"category":"islam","questions":["What is Eid al-Fitr?"],"topic":"Eid al-Fitr"},{"category":"islam","questions":["What is Mecca?"],"topic":"Mecca"},{"category":"islam","questions":["What is Medina?"],"topic":"Medina"},{"category":"islam","questions":["What is Zakat?"],"topic":"Zakat"},{"category":"islam","questions":["What are the Five Pillars of Islam?"],"topic":"Five Pillars of Islam"},{"category":"geography","questions":["What is Mount Everest?"],"topic":"Mount Everest"},{"category":"geography","questions":["What is the Sahara Desert?"],"topic":"Sahara Desert"},{"category":"geography","questions":["What is the Amazon River?"],"topic":"Amazon River"},{"category":"geography","questions":["What is the Pacific Ocean?"],"topic":"Pacific Ocean"},{"category":"geography","questions":["What is the Nile River?"],"topic":"Nile River"},{"category":"geography","questions":["What is Antarctica?"],"topic":"Antarctica"},{"category":"geography","questions":["What is the Great Wall of China?"],"topic":"Great Wall of China"},{"category":"geography","questions":["What is the Eiffel Tower?"],"topic":"Eiffel Tower"},{"category":"geography","questions":["What are the Himalayas?"],"topic":"Himalayas"},{"category":"geography","questions":["What is the Caspian Sea?"],"topic":"Caspian Sea"},{"category":"maths","questions":["What is the Pythagoras theorem?"],"topic":"Pythagoras theorem"},{"category":"maths","questions":["What is algebra?"],"topic":"Algebra"},{"category":"maths","questions":["What is pi in mathematics?"],"topic":"Pi"},{"category":"maths","questions":["What is a prime number?"],"topic":"Prime numbers"},{"category":"maths","questions":["What is geometry?"],"topic":"Geometry"},{"category":"technology","questions":["What is a computer?"],"topic":"Computer"},{"category":"technology","questions":["What is the internet?"],"topic":"Internet"},{"category":"technology","questions":["What is artificial intelligence?"],"topic":"Artificial intelligence"},{"category":"technology","questions":["What is a robot?"],"topic":"Robot"},{"category":"technology","questions":["What is a satellite?"],"topic":"Satellite"},{"category":"technology","questions":["What is a smartphone?"],"topic":"Smartphone"},{"category":"literature","questions":["Who was William Shakespeare?"],"topic":"William Shakespeare"},{"category":"literature","questions":["Who wrote Midnight's Children?","Midnight's Children kis ne likhi?"],"topic":"Midnight's Children"},{"category":"literature","questions":["Who wrote War and Peace?"],"topic":"War and Peace"},{"category":"literature","questions":["Who wrote Pride and Prejudice?"],"topic":"Pride and Prejudice"},{"category":"literature","questions":["Who wrote Hamlet?"],"topic":"Hamlet"},{"category":"literature","questions":["Who was Charles Dickens?"],"topic":"Charles Dickens"},{"category":"health","questions":["What is the human brain?"],"topic":"Human brain"},{"category":"health","questions":["What are vitamins?"],"topic":"Vitamins"},{"category":"health","questions":["What are the benefits of exercise?"],"topic":"Exercise"},{"category":"health","questions":["What is a healthy diet?"],"topic":"Healthy diet"}],"version":1}
+{
+  "note": "Self-learner curriculum (owner order 2026-12-20 ~07:43 PKT). The auto-learner researches these topics from the live internet ON ITS OWN, every tick, 24/7 — it never waits for a user question. Every topic is a STABLE fact (no prices, no current leaders, no news — time-sensitive questions are skipped by the learner's own guard). Questions are English definitional/author questions the research engine verifies with >= 2 source domains before anything is learned. To add topics: edit this file (a redeploy seeds the new ones) or POST /v1/learn/topic. Never put casual chat, identity questions, or time-sensitive questions here.",
+  "topics": [
+    {
+      "category": "pakistan",
+      "questions": [
+        "Who was Quaid-e-Azam Muhammad Ali Jinnah?",
+        "When was Quaid-e-Azam Muhammad Ali Jinnah born?"
+      ],
+      "topic": "Quaid-e-Azam Muhammad Ali Jinnah"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "Who was Allama Iqbal?"
+      ],
+      "topic": "Allama Iqbal"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Minar-e-Pakistan?"
+      ],
+      "topic": "Minar-e-Pakistan"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is the Indus River?"
+      ],
+      "topic": "Indus River"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is K2?"
+      ],
+      "topic": "K2"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Mohenjo-daro?"
+      ],
+      "topic": "Mohenjo-daro"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is the Lahore Fort?"
+      ],
+      "topic": "Lahore Fort"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is the Badshahi Mosque?"
+      ],
+      "topic": "Badshahi Mosque"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is the Faisal Mosque?"
+      ],
+      "topic": "Faisal Mosque"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is the national anthem of Pakistan?"
+      ],
+      "topic": "Pakistan national anthem"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is the Markhor?"
+      ],
+      "topic": "Markhor"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is the Thar Desert?"
+      ],
+      "topic": "Thar Desert"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Karachi?"
+      ],
+      "topic": "Karachi"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Harappa?"
+      ],
+      "topic": "Harappa"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Taxila?"
+      ],
+      "topic": "Taxila"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is photosynthesis?"
+      ],
+      "topic": "Photosynthesis"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is gravity?"
+      ],
+      "topic": "Gravity"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is the water cycle?"
+      ],
+      "topic": "Water cycle"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is the solar system?"
+      ],
+      "topic": "Solar system"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is the human heart?"
+      ],
+      "topic": "Human heart"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is DNA?"
+      ],
+      "topic": "DNA"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is evolution?"
+      ],
+      "topic": "Evolution"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is the Moon?"
+      ],
+      "topic": "The Moon"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is a volcano?"
+      ],
+      "topic": "Volcanoes"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is a magnet?"
+      ],
+      "topic": "Magnets"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is sound?"
+      ],
+      "topic": "Sound"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is electricity?"
+      ],
+      "topic": "Electricity"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was the Mughal Empire?"
+      ],
+      "topic": "Mughal Empire"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was the Indus Valley Civilization?"
+      ],
+      "topic": "Indus Valley Civilization"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Alexander the Great?"
+      ],
+      "topic": "Alexander the Great"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was World War II?"
+      ],
+      "topic": "World War II"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was the Ottoman Empire?"
+      ],
+      "topic": "Ottoman Empire"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Ancient Egypt?"
+      ],
+      "topic": "Ancient Egypt"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was the Roman Empire?"
+      ],
+      "topic": "Roman Empire"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was the Silk Road?"
+      ],
+      "topic": "Silk Road"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Christopher Columbus?"
+      ],
+      "topic": "Christopher Columbus"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Albert Einstein?"
+      ],
+      "topic": "Albert Einstein"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Ramadan?"
+      ],
+      "topic": "Ramadan"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Hajj?"
+      ],
+      "topic": "Hajj"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is the Quran?"
+      ],
+      "topic": "The Quran"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Eid al-Fitr?"
+      ],
+      "topic": "Eid al-Fitr"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Mecca?"
+      ],
+      "topic": "Mecca"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Medina?"
+      ],
+      "topic": "Medina"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Zakat?"
+      ],
+      "topic": "Zakat"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What are the Five Pillars of Islam?"
+      ],
+      "topic": "Five Pillars of Islam"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Mount Everest?"
+      ],
+      "topic": "Mount Everest"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is the Sahara Desert?"
+      ],
+      "topic": "Sahara Desert"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is the Amazon River?"
+      ],
+      "topic": "Amazon River"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is the Pacific Ocean?"
+      ],
+      "topic": "Pacific Ocean"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is the Nile River?"
+      ],
+      "topic": "Nile River"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Antarctica?"
+      ],
+      "topic": "Antarctica"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is the Great Wall of China?"
+      ],
+      "topic": "Great Wall of China"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is the Eiffel Tower?"
+      ],
+      "topic": "Eiffel Tower"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What are the Himalayas?"
+      ],
+      "topic": "Himalayas"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is the Caspian Sea?"
+      ],
+      "topic": "Caspian Sea"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is the Pythagoras theorem?"
+      ],
+      "topic": "Pythagoras theorem"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is algebra?"
+      ],
+      "topic": "Algebra"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is pi in mathematics?"
+      ],
+      "topic": "Pi"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is a prime number?"
+      ],
+      "topic": "Prime numbers"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is geometry?"
+      ],
+      "topic": "Geometry"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is a computer?"
+      ],
+      "topic": "Computer"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is the internet?"
+      ],
+      "topic": "Internet"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is artificial intelligence?"
+      ],
+      "topic": "Artificial intelligence"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is a robot?"
+      ],
+      "topic": "Robot"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is a satellite?"
+      ],
+      "topic": "Satellite"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is a smartphone?"
+      ],
+      "topic": "Smartphone"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was William Shakespeare?"
+      ],
+      "topic": "William Shakespeare"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who wrote Midnight's Children?",
+        "Midnight's Children kis ne likhi?"
+      ],
+      "topic": "Midnight's Children"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who wrote War and Peace?"
+      ],
+      "topic": "War and Peace"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who wrote Pride and Prejudice?"
+      ],
+      "topic": "Pride and Prejudice"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who wrote Hamlet?"
+      ],
+      "topic": "Hamlet"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Charles Dickens?"
+      ],
+      "topic": "Charles Dickens"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is the human brain?"
+      ],
+      "topic": "Human brain"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What are vitamins?"
+      ],
+      "topic": "Vitamins"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What are the benefits of exercise?"
+      ],
+      "topic": "Exercise"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is a healthy diet?"
+      ],
+      "topic": "Healthy diet"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Lahore?",
+        "Where is Lahore?"
+      ],
+      "topic": "Lahore"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Islamabad?",
+        "Where is Islamabad?"
+      ],
+      "topic": "Islamabad"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Rawalpindi?",
+        "Where is Rawalpindi?"
+      ],
+      "topic": "Rawalpindi"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Faisalabad?",
+        "Where is Faisalabad?"
+      ],
+      "topic": "Faisalabad"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Multan?",
+        "Where is Multan?"
+      ],
+      "topic": "Multan"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Peshawar?",
+        "Where is Peshawar?"
+      ],
+      "topic": "Peshawar"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Quetta?",
+        "Where is Quetta?"
+      ],
+      "topic": "Quetta"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Hyderabad?",
+        "Where is Hyderabad?"
+      ],
+      "topic": "Hyderabad"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Sialkot?",
+        "Where is Sialkot?"
+      ],
+      "topic": "Sialkot"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Ravi River?",
+        "Where is Ravi River?"
+      ],
+      "topic": "Ravi River"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Chenab River?",
+        "Where is Chenab River?"
+      ],
+      "topic": "Chenab River"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Jhelum River?",
+        "Where is Jhelum River?"
+      ],
+      "topic": "Jhelum River"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Beas River?",
+        "Where is Beas River?"
+      ],
+      "topic": "Beas River"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Sutlej River?",
+        "Where is Sutlej River?"
+      ],
+      "topic": "Sutlej River"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Nanga Parbat?",
+        "Where is Nanga Parbat?"
+      ],
+      "topic": "Nanga Parbat"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Swat Valley?",
+        "Where is Swat Valley?"
+      ],
+      "topic": "Swat Valley"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Hunza Valley?",
+        "Where is Hunza Valley?"
+      ],
+      "topic": "Hunza Valley"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Gilgit-Baltistan?",
+        "Where is Gilgit-Baltistan?"
+      ],
+      "topic": "Gilgit-Baltistan"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Balochistan?",
+        "Where is Balochistan?"
+      ],
+      "topic": "Balochistan"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Khyber Pakhtunkhwa?",
+        "Where is Khyber Pakhtunkhwa?"
+      ],
+      "topic": "Khyber Pakhtunkhwa"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Punjab?",
+        "Where is Punjab?"
+      ],
+      "topic": "Punjab"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Sindh?",
+        "Where is Sindh?"
+      ],
+      "topic": "Sindh"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Azad Kashmir?",
+        "Where is Azad Kashmir?"
+      ],
+      "topic": "Azad Kashmir"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Urdu language?",
+        "Where is Urdu language?"
+      ],
+      "topic": "Urdu language"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Punjabi language?",
+        "Where is Punjabi language?"
+      ],
+      "topic": "Punjabi language"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Sindhi language?",
+        "Where is Sindhi language?"
+      ],
+      "topic": "Sindhi language"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Pashto language?",
+        "Where is Pashto language?"
+      ],
+      "topic": "Pashto language"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Balochi language?",
+        "Where is Balochi language?"
+      ],
+      "topic": "Balochi language"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "What is Saraiki language?",
+        "Where is Saraiki language?"
+      ],
+      "topic": "Saraiki language"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "Who was Liaquat Ali Khan?",
+        "When was Liaquat Ali Khan born?"
+      ],
+      "topic": "Liaquat Ali Khan"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "Who was Zulfikar Ali Bhutto?",
+        "When was Zulfikar Ali Bhutto born?"
+      ],
+      "topic": "Zulfikar Ali Bhutto"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "Who was Benazir Bhutto?",
+        "When was Benazir Bhutto born?"
+      ],
+      "topic": "Benazir Bhutto"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "Who was Abdul Sattar Edhi?",
+        "When was Abdul Sattar Edhi born?"
+      ],
+      "topic": "Abdul Sattar Edhi"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "Who was Malala Yousafzai?",
+        "When was Malala Yousafzai born?"
+      ],
+      "topic": "Malala Yousafzai"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "Who was Wasim Akram?",
+        "When was Wasim Akram born?"
+      ],
+      "topic": "Wasim Akram"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "Who was Imran Khan?",
+        "When was Imran Khan born?"
+      ],
+      "topic": "Imran Khan"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "Who was Shahid Afridi?",
+        "When was Shahid Afridi born?"
+      ],
+      "topic": "Shahid Afridi"
+    },
+    {
+      "category": "pakistan",
+      "questions": [
+        "Who was Jahangir Khan?",
+        "When was Jahangir Khan born?"
+      ],
+      "topic": "Jahangir Khan"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Muhammad?",
+        "When was Muhammad born?"
+      ],
+      "topic": "Muhammad"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Abu Bakr?",
+        "When was Abu Bakr born?"
+      ],
+      "topic": "Abu Bakr"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Umar ibn al-Khattab?",
+        "When was Umar ibn al-Khattab born?"
+      ],
+      "topic": "Umar ibn al-Khattab"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Uthman ibn Affan?",
+        "When was Uthman ibn Affan born?"
+      ],
+      "topic": "Uthman ibn Affan"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Ali ibn Abi Talib?",
+        "When was Ali ibn Abi Talib born?"
+      ],
+      "topic": "Ali ibn Abi Talib"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Khadija bint Khuwaylid?",
+        "When was Khadija bint Khuwaylid born?"
+      ],
+      "topic": "Khadija bint Khuwaylid"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Aisha?",
+        "When was Aisha born?"
+      ],
+      "topic": "Aisha"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Bilal ibn Rabah?",
+        "When was Bilal ibn Rabah born?"
+      ],
+      "topic": "Bilal ibn Rabah"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Saladin?",
+        "When was Saladin born?"
+      ],
+      "topic": "Saladin"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Abraham?",
+        "Tell me about Abraham"
+      ],
+      "topic": "Abraham"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Moses?",
+        "Tell me about Moses"
+      ],
+      "topic": "Moses"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Jesus in Islam?",
+        "Tell me about Jesus in Islam"
+      ],
+      "topic": "Jesus in Islam"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "Who was Noah?",
+        "Tell me about Noah"
+      ],
+      "topic": "Noah"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Salah?",
+        "Tell me about Salah"
+      ],
+      "topic": "Salah"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Sawm?",
+        "Tell me about Sawm"
+      ],
+      "topic": "Sawm"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Shahada?",
+        "Tell me about Shahada"
+      ],
+      "topic": "Shahada"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Tawhid?",
+        "Tell me about Tawhid"
+      ],
+      "topic": "Tawhid"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Jihad?",
+        "Tell me about Jihad"
+      ],
+      "topic": "Jihad"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Sunnah?",
+        "Tell me about Sunnah"
+      ],
+      "topic": "Sunnah"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Hadith?",
+        "Tell me about Hadith"
+      ],
+      "topic": "Hadith"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Sharia?",
+        "Tell me about Sharia"
+      ],
+      "topic": "Sharia"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Halal?",
+        "Tell me about Halal"
+      ],
+      "topic": "Halal"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Ummah?",
+        "Tell me about Ummah"
+      ],
+      "topic": "Ummah"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Kaaba?",
+        "Where is Kaaba?"
+      ],
+      "topic": "Kaaba"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Al-Aqsa Mosque?",
+        "Where is Al-Aqsa Mosque?"
+      ],
+      "topic": "Al-Aqsa Mosque"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Prophet's Mosque?",
+        "Where is Prophet's Mosque?"
+      ],
+      "topic": "Prophet's Mosque"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Quba Mosque?",
+        "Where is Quba Mosque?"
+      ],
+      "topic": "Quba Mosque"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Laylat al-Qadr?",
+        "Tell me about Laylat al-Qadr"
+      ],
+      "topic": "Laylat al-Qadr"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Eid al-Adha?",
+        "Tell me about Eid al-Adha"
+      ],
+      "topic": "Eid al-Adha"
+    },
+    {
+      "category": "islam",
+      "questions": [
+        "What is Muharram?",
+        "Tell me about Muharram"
+      ],
+      "topic": "Muharram"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Atom?",
+        "Tell me about Atom"
+      ],
+      "topic": "Atom"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Molecule?",
+        "Tell me about Molecule"
+      ],
+      "topic": "Molecule"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Cell?",
+        "Tell me about Cell"
+      ],
+      "topic": "Cell"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Ecosystem?",
+        "Tell me about Ecosystem"
+      ],
+      "topic": "Ecosystem"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Food chain?",
+        "Tell me about Food chain"
+      ],
+      "topic": "Food chain"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Evaporation?",
+        "Tell me about Evaporation"
+      ],
+      "topic": "Evaporation"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Condensation?",
+        "Tell me about Condensation"
+      ],
+      "topic": "Condensation"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Friction?",
+        "Tell me about Friction"
+      ],
+      "topic": "Friction"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Magnetism?",
+        "Tell me about Magnetism"
+      ],
+      "topic": "Magnetism"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Reflection?",
+        "Tell me about Reflection"
+      ],
+      "topic": "Reflection"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Refraction?",
+        "Tell me about Refraction"
+      ],
+      "topic": "Refraction"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Force?",
+        "Tell me about Force"
+      ],
+      "topic": "Force"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Energy?",
+        "Tell me about Energy"
+      ],
+      "topic": "Energy"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Heat?",
+        "Tell me about Heat"
+      ],
+      "topic": "Heat"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Light?",
+        "Tell me about Light"
+      ],
+      "topic": "Light"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Oxygen?",
+        "Tell me about Oxygen"
+      ],
+      "topic": "Oxygen"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Carbon dioxide?",
+        "Tell me about Carbon dioxide"
+      ],
+      "topic": "Carbon dioxide"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Nitrogen?",
+        "Tell me about Nitrogen"
+      ],
+      "topic": "Nitrogen"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Hydrogen?",
+        "Tell me about Hydrogen"
+      ],
+      "topic": "Hydrogen"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Iron?",
+        "Tell me about Iron"
+      ],
+      "topic": "Iron"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Gold?",
+        "Tell me about Gold"
+      ],
+      "topic": "Gold"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Water?",
+        "Tell me about Water"
+      ],
+      "topic": "Water"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Air pressure?",
+        "Tell me about Air pressure"
+      ],
+      "topic": "Air pressure"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Climate change?",
+        "Tell me about Climate change"
+      ],
+      "topic": "Climate change"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Global warming?",
+        "Tell me about Global warming"
+      ],
+      "topic": "Global warming"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Plate tectonics?",
+        "Tell me about Plate tectonics"
+      ],
+      "topic": "Plate tectonics"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Earthquake?",
+        "Tell me about Earthquake"
+      ],
+      "topic": "Earthquake"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Tsunami?",
+        "Tell me about Tsunami"
+      ],
+      "topic": "Tsunami"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Rain?",
+        "Tell me about Rain"
+      ],
+      "topic": "Rain"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Snow?",
+        "Tell me about Snow"
+      ],
+      "topic": "Snow"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Seasons?",
+        "Tell me about Seasons"
+      ],
+      "topic": "Seasons"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Day and night?",
+        "Tell me about Day and night"
+      ],
+      "topic": "Day and night"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Solar eclipse?",
+        "Tell me about Solar eclipse"
+      ],
+      "topic": "Solar eclipse"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Lunar eclipse?",
+        "Tell me about Lunar eclipse"
+      ],
+      "topic": "Lunar eclipse"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Tides?",
+        "Tell me about Tides"
+      ],
+      "topic": "Tides"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "What is Rainbow?",
+        "Tell me about Rainbow"
+      ],
+      "topic": "Rainbow"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Isaac Newton?",
+        "When was Isaac Newton born?"
+      ],
+      "topic": "Isaac Newton"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Marie Curie?",
+        "When was Marie Curie born?"
+      ],
+      "topic": "Marie Curie"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Charles Darwin?",
+        "When was Charles Darwin born?"
+      ],
+      "topic": "Charles Darwin"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Galileo Galilei?",
+        "When was Galileo Galilei born?"
+      ],
+      "topic": "Galileo Galilei"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Thomas Edison?",
+        "When was Thomas Edison born?"
+      ],
+      "topic": "Thomas Edison"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Nikola Tesla?",
+        "When was Nikola Tesla born?"
+      ],
+      "topic": "Nikola Tesla"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Louis Pasteur?",
+        "When was Louis Pasteur born?"
+      ],
+      "topic": "Louis Pasteur"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Gregor Mendel?",
+        "When was Gregor Mendel born?"
+      ],
+      "topic": "Gregor Mendel"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Dmitri Mendeleev?",
+        "When was Dmitri Mendeleev born?"
+      ],
+      "topic": "Dmitri Mendeleev"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Stephen Hawking?",
+        "When was Stephen Hawking born?"
+      ],
+      "topic": "Stephen Hawking"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Carl Sagan?",
+        "When was Carl Sagan born?"
+      ],
+      "topic": "Carl Sagan"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Jane Goodall?",
+        "When was Jane Goodall born?"
+      ],
+      "topic": "Jane Goodall"
+    },
+    {
+      "category": "science",
+      "questions": [
+        "Who was Rosalind Franklin?",
+        "When was Rosalind Franklin born?"
+      ],
+      "topic": "Rosalind Franklin"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is France?",
+        "Tell me about France"
+      ],
+      "topic": "France"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Germany?",
+        "Tell me about Germany"
+      ],
+      "topic": "Germany"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Italy?",
+        "Tell me about Italy"
+      ],
+      "topic": "Italy"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Spain?",
+        "Tell me about Spain"
+      ],
+      "topic": "Spain"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is United Kingdom?",
+        "Tell me about United Kingdom"
+      ],
+      "topic": "United Kingdom"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Russia?",
+        "Tell me about Russia"
+      ],
+      "topic": "Russia"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is China?",
+        "Tell me about China"
+      ],
+      "topic": "China"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Japan?",
+        "Tell me about Japan"
+      ],
+      "topic": "Japan"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is India?",
+        "Tell me about India"
+      ],
+      "topic": "India"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Iran?",
+        "Tell me about Iran"
+      ],
+      "topic": "Iran"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Afghanistan?",
+        "Tell me about Afghanistan"
+      ],
+      "topic": "Afghanistan"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Bangladesh?",
+        "Tell me about Bangladesh"
+      ],
+      "topic": "Bangladesh"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Nepal?",
+        "Tell me about Nepal"
+      ],
+      "topic": "Nepal"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Sri Lanka?",
+        "Tell me about Sri Lanka"
+      ],
+      "topic": "Sri Lanka"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Thailand?",
+        "Tell me about Thailand"
+      ],
+      "topic": "Thailand"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Indonesia?",
+        "Tell me about Indonesia"
+      ],
+      "topic": "Indonesia"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Malaysia?",
+        "Tell me about Malaysia"
+      ],
+      "topic": "Malaysia"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Egypt?",
+        "Tell me about Egypt"
+      ],
+      "topic": "Egypt"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Nigeria?",
+        "Tell me about Nigeria"
+      ],
+      "topic": "Nigeria"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Kenya?",
+        "Tell me about Kenya"
+      ],
+      "topic": "Kenya"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is South Africa?",
+        "Tell me about South Africa"
+      ],
+      "topic": "South Africa"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Brazil?",
+        "Tell me about Brazil"
+      ],
+      "topic": "Brazil"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Argentina?",
+        "Tell me about Argentina"
+      ],
+      "topic": "Argentina"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Mexico?",
+        "Tell me about Mexico"
+      ],
+      "topic": "Mexico"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Canada?",
+        "Tell me about Canada"
+      ],
+      "topic": "Canada"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Australia?",
+        "Tell me about Australia"
+      ],
+      "topic": "Australia"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is New Zealand?",
+        "Tell me about New Zealand"
+      ],
+      "topic": "New Zealand"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Greece?",
+        "Tell me about Greece"
+      ],
+      "topic": "Greece"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Portugal?",
+        "Tell me about Portugal"
+      ],
+      "topic": "Portugal"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Netherlands?",
+        "Tell me about Netherlands"
+      ],
+      "topic": "Netherlands"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Switzerland?",
+        "Tell me about Switzerland"
+      ],
+      "topic": "Switzerland"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Sweden?",
+        "Tell me about Sweden"
+      ],
+      "topic": "Sweden"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Norway?",
+        "Tell me about Norway"
+      ],
+      "topic": "Norway"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Denmark?",
+        "Tell me about Denmark"
+      ],
+      "topic": "Denmark"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Poland?",
+        "Tell me about Poland"
+      ],
+      "topic": "Poland"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Iraq?",
+        "Tell me about Iraq"
+      ],
+      "topic": "Iraq"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Saudi Arabia?",
+        "Tell me about Saudi Arabia"
+      ],
+      "topic": "Saudi Arabia"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is United Arab Emirates?",
+        "Tell me about United Arab Emirates"
+      ],
+      "topic": "United Arab Emirates"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Qatar?",
+        "Tell me about Qatar"
+      ],
+      "topic": "Qatar"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Kuwait?",
+        "Tell me about Kuwait"
+      ],
+      "topic": "Kuwait"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Yemen?",
+        "Tell me about Yemen"
+      ],
+      "topic": "Yemen"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Atlantic Ocean?",
+        "Where is Atlantic Ocean?"
+      ],
+      "topic": "Atlantic Ocean"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Indian Ocean?",
+        "Where is Indian Ocean?"
+      ],
+      "topic": "Indian Ocean"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Arctic Ocean?",
+        "Where is Arctic Ocean?"
+      ],
+      "topic": "Arctic Ocean"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Southern Ocean?",
+        "Where is Southern Ocean?"
+      ],
+      "topic": "Southern Ocean"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Mediterranean Sea?",
+        "Where is Mediterranean Sea?"
+      ],
+      "topic": "Mediterranean Sea"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Red Sea?",
+        "Where is Red Sea?"
+      ],
+      "topic": "Red Sea"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Arabian Sea?",
+        "Where is Arabian Sea?"
+      ],
+      "topic": "Arabian Sea"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Bay of Bengal?",
+        "Where is Bay of Bengal?"
+      ],
+      "topic": "Bay of Bengal"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Danube?",
+        "Where is Danube?"
+      ],
+      "topic": "Danube"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Rhine?",
+        "Where is Rhine?"
+      ],
+      "topic": "Rhine"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Yangtze River?",
+        "Where is Yangtze River?"
+      ],
+      "topic": "Yangtze River"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Yellow River?",
+        "Where is Yellow River?"
+      ],
+      "topic": "Yellow River"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Mississippi River?",
+        "Where is Mississippi River?"
+      ],
+      "topic": "Mississippi River"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Ganges?",
+        "Where is Ganges?"
+      ],
+      "topic": "Ganges"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Mount Kilimanjaro?",
+        "Where is Mount Kilimanjaro?"
+      ],
+      "topic": "Mount Kilimanjaro"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Mount Fuji?",
+        "Where is Mount Fuji?"
+      ],
+      "topic": "Mount Fuji"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Mont Blanc?",
+        "Where is Mont Blanc?"
+      ],
+      "topic": "Mont Blanc"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Andes?",
+        "Where is Andes?"
+      ],
+      "topic": "Andes"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Rocky Mountains?",
+        "Where is Rocky Mountains?"
+      ],
+      "topic": "Rocky Mountains"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Alps?",
+        "Where is Alps?"
+      ],
+      "topic": "Alps"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Sahara?",
+        "Where is Sahara?"
+      ],
+      "topic": "Sahara"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Gobi Desert?",
+        "Where is Gobi Desert?"
+      ],
+      "topic": "Gobi Desert"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Kalahari Desert?",
+        "Where is Kalahari Desert?"
+      ],
+      "topic": "Kalahari Desert"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Atacama Desert?",
+        "Where is Atacama Desert?"
+      ],
+      "topic": "Atacama Desert"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Amazon rainforest?",
+        "Where is Amazon rainforest?"
+      ],
+      "topic": "Amazon rainforest"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Great Barrier Reef?",
+        "Where is Great Barrier Reef?"
+      ],
+      "topic": "Great Barrier Reef"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Grand Canyon?",
+        "Where is Grand Canyon?"
+      ],
+      "topic": "Grand Canyon"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Niagara Falls?",
+        "Where is Niagara Falls?"
+      ],
+      "topic": "Niagara Falls"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Victoria Falls?",
+        "Where is Victoria Falls?"
+      ],
+      "topic": "Victoria Falls"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Dead Sea?",
+        "Where is Dead Sea?"
+      ],
+      "topic": "Dead Sea"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Lake Baikal?",
+        "Where is Lake Baikal?"
+      ],
+      "topic": "Lake Baikal"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Great Lakes?",
+        "Where is Great Lakes?"
+      ],
+      "topic": "Great Lakes"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Greenland?",
+        "Where is Greenland?"
+      ],
+      "topic": "Greenland"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Iceland?",
+        "Where is Iceland?"
+      ],
+      "topic": "Iceland"
+    },
+    {
+      "category": "geography",
+      "questions": [
+        "What is Madagascar?",
+        "Where is Madagascar?"
+      ],
+      "topic": "Madagascar"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was World War I?",
+        "When was World War I?"
+      ],
+      "topic": "World War I"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Battle of Hastings?",
+        "When was Battle of Hastings?"
+      ],
+      "topic": "Battle of Hastings"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Battle of Waterloo?",
+        "When was Battle of Waterloo?"
+      ],
+      "topic": "Battle of Waterloo"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was French Revolution?",
+        "When was French Revolution?"
+      ],
+      "topic": "French Revolution"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was American Revolution?",
+        "When was American Revolution?"
+      ],
+      "topic": "American Revolution"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Russian Revolution?",
+        "When was Russian Revolution?"
+      ],
+      "topic": "Russian Revolution"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Industrial Revolution?",
+        "When was Industrial Revolution?"
+      ],
+      "topic": "Industrial Revolution"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Renaissance?",
+        "When was Renaissance?"
+      ],
+      "topic": "Renaissance"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Cold War?",
+        "When was Cold War?"
+      ],
+      "topic": "Cold War"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Fall of the Berlin Wall?",
+        "When was Fall of the Berlin Wall?"
+      ],
+      "topic": "Fall of the Berlin Wall"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Battle of Badr?",
+        "When was Battle of Badr?"
+      ],
+      "topic": "Battle of Badr"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Battle of Uhud?",
+        "When was Battle of Uhud?"
+      ],
+      "topic": "Battle of Uhud"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Conquest of Constantinople?",
+        "When was Conquest of Constantinople?"
+      ],
+      "topic": "Conquest of Constantinople"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Crusades?",
+        "When was Crusades?"
+      ],
+      "topic": "Crusades"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Mongol Empire?",
+        "When was Mongol Empire?"
+      ],
+      "topic": "Mongol Empire"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Persian Empire?",
+        "When was Persian Empire?"
+      ],
+      "topic": "Persian Empire"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Byzantine Empire?",
+        "When was Byzantine Empire?"
+      ],
+      "topic": "Byzantine Empire"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Ancient Greece?",
+        "When was Ancient Greece?"
+      ],
+      "topic": "Ancient Greece"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Ancient Rome?",
+        "When was Ancient Rome?"
+      ],
+      "topic": "Ancient Rome"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Mauryan Empire?",
+        "When was Mauryan Empire?"
+      ],
+      "topic": "Mauryan Empire"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Gupta Empire?",
+        "When was Gupta Empire?"
+      ],
+      "topic": "Gupta Empire"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Vijayanagara Empire?",
+        "When was Vijayanagara Empire?"
+      ],
+      "topic": "Vijayanagara Empire"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Delhi Sultanate?",
+        "When was Delhi Sultanate?"
+      ],
+      "topic": "Delhi Sultanate"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was British Raj?",
+        "When was British Raj?"
+      ],
+      "topic": "British Raj"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Partition of India?",
+        "When was Partition of India?"
+      ],
+      "topic": "Partition of India"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Korean War?",
+        "When was Korean War?"
+      ],
+      "topic": "Korean War"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Vietnam War?",
+        "When was Vietnam War?"
+      ],
+      "topic": "Vietnam War"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "What was Gulf War?",
+        "When was Gulf War?"
+      ],
+      "topic": "Gulf War"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Julius Caesar?",
+        "When was Julius Caesar born?"
+      ],
+      "topic": "Julius Caesar"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Napoleon Bonaparte?",
+        "When was Napoleon Bonaparte born?"
+      ],
+      "topic": "Napoleon Bonaparte"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Genghis Khan?",
+        "When was Genghis Khan born?"
+      ],
+      "topic": "Genghis Khan"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Cleopatra?",
+        "When was Cleopatra born?"
+      ],
+      "topic": "Cleopatra"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Joan of Arc?",
+        "When was Joan of Arc born?"
+      ],
+      "topic": "Joan of Arc"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Mahatma Gandhi?",
+        "When was Mahatma Gandhi born?"
+      ],
+      "topic": "Mahatma Gandhi"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Nelson Mandela?",
+        "When was Nelson Mandela born?"
+      ],
+      "topic": "Nelson Mandela"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Martin Luther King Jr.?",
+        "When was Martin Luther King Jr. born?"
+      ],
+      "topic": "Martin Luther King Jr."
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Abraham Lincoln?",
+        "When was Abraham Lincoln born?"
+      ],
+      "topic": "Abraham Lincoln"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was George Washington?",
+        "When was George Washington born?"
+      ],
+      "topic": "George Washington"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Winston Churchill?",
+        "When was Winston Churchill born?"
+      ],
+      "topic": "Winston Churchill"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Akbar the Great?",
+        "When was Akbar the Great born?"
+      ],
+      "topic": "Akbar the Great"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Shah Jahan?",
+        "When was Shah Jahan born?"
+      ],
+      "topic": "Shah Jahan"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Babur?",
+        "When was Babur born?"
+      ],
+      "topic": "Babur"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Tipu Sultan?",
+        "When was Tipu Sultan born?"
+      ],
+      "topic": "Tipu Sultan"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Rani Lakshmibai?",
+        "When was Rani Lakshmibai born?"
+      ],
+      "topic": "Rani Lakshmibai"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Socrates?",
+        "Tell me about Socrates"
+      ],
+      "topic": "Socrates"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Plato?",
+        "Tell me about Plato"
+      ],
+      "topic": "Plato"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Aristotle?",
+        "Tell me about Aristotle"
+      ],
+      "topic": "Aristotle"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Homer?",
+        "Tell me about Homer"
+      ],
+      "topic": "Homer"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Confucius?",
+        "Tell me about Confucius"
+      ],
+      "topic": "Confucius"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Buddha?",
+        "Tell me about Buddha"
+      ],
+      "topic": "Buddha"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Leonardo da Vinci?",
+        "When was Leonardo da Vinci born?"
+      ],
+      "topic": "Leonardo da Vinci"
+    },
+    {
+      "category": "history",
+      "questions": [
+        "Who was Michelangelo?",
+        "When was Michelangelo born?"
+      ],
+      "topic": "Michelangelo"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Jane Austen?",
+        "When was Jane Austen born?"
+      ],
+      "topic": "Jane Austen"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Mark Twain?",
+        "When was Mark Twain born?"
+      ],
+      "topic": "Mark Twain"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Leo Tolstoy?",
+        "When was Leo Tolstoy born?"
+      ],
+      "topic": "Leo Tolstoy"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Fyodor Dostoevsky?",
+        "When was Fyodor Dostoevsky born?"
+      ],
+      "topic": "Fyodor Dostoevsky"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Victor Hugo?",
+        "When was Victor Hugo born?"
+      ],
+      "topic": "Victor Hugo"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Charlotte Bronte?",
+        "When was Charlotte Bronte born?"
+      ],
+      "topic": "Charlotte Bronte"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Emily Bronte?",
+        "When was Emily Bronte born?"
+      ],
+      "topic": "Emily Bronte"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Oscar Wilde?",
+        "When was Oscar Wilde born?"
+      ],
+      "topic": "Oscar Wilde"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Edgar Allan Poe?",
+        "When was Edgar Allan Poe born?"
+      ],
+      "topic": "Edgar Allan Poe"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Anton Chekhov?",
+        "When was Anton Chekhov born?"
+      ],
+      "topic": "Anton Chekhov"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Rabindranath Tagore?",
+        "When was Rabindranath Tagore born?"
+      ],
+      "topic": "Rabindranath Tagore"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Rumi?",
+        "When was Rumi born?"
+      ],
+      "topic": "Rumi"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Dante Alighieri?",
+        "When was Dante Alighieri born?"
+      ],
+      "topic": "Dante Alighieri"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Miguel de Cervantes?",
+        "When was Miguel de Cervantes born?"
+      ],
+      "topic": "Miguel de Cervantes"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Agatha Christie?",
+        "When was Agatha Christie born?"
+      ],
+      "topic": "Agatha Christie"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was J. R. R. Tolkien?",
+        "When was J. R. R. Tolkien born?"
+      ],
+      "topic": "J. R. R. Tolkien"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was J. K. Rowling?",
+        "When was J. K. Rowling born?"
+      ],
+      "topic": "J. K. Rowling"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was George Orwell?",
+        "When was George Orwell born?"
+      ],
+      "topic": "George Orwell"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Ernest Hemingway?",
+        "When was Ernest Hemingway born?"
+      ],
+      "topic": "Ernest Hemingway"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was John Steinbeck?",
+        "When was John Steinbeck born?"
+      ],
+      "topic": "John Steinbeck"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Gabriel Garcia Marquez?",
+        "When was Gabriel Garcia Marquez born?"
+      ],
+      "topic": "Gabriel Garcia Marquez"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Chinua Achebe?",
+        "When was Chinua Achebe born?"
+      ],
+      "topic": "Chinua Achebe"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Virginia Woolf?",
+        "When was Virginia Woolf born?"
+      ],
+      "topic": "Virginia Woolf"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was James Joyce?",
+        "When was James Joyce born?"
+      ],
+      "topic": "James Joyce"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Franz Kafka?",
+        "When was Franz Kafka born?"
+      ],
+      "topic": "Franz Kafka"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Herman Melville?",
+        "When was Herman Melville born?"
+      ],
+      "topic": "Herman Melville"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "Who was Nathaniel Hawthorne?",
+        "When was Nathaniel Hawthorne born?"
+      ],
+      "topic": "Nathaniel Hawthorne"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is Don Quixote?",
+        "Who wrote Don Quixote?"
+      ],
+      "topic": "Don Quixote"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is The Odyssey?",
+        "Who wrote The Odyssey?"
+      ],
+      "topic": "The Odyssey"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is The Iliad?",
+        "Who wrote The Iliad?"
+      ],
+      "topic": "The Iliad"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is The Divine Comedy?",
+        "Who wrote The Divine Comedy?"
+      ],
+      "topic": "The Divine Comedy"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is Crime and Punishment?",
+        "Who wrote Crime and Punishment?"
+      ],
+      "topic": "Crime and Punishment"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is Anna Karenina?",
+        "Who wrote Anna Karenina?"
+      ],
+      "topic": "Anna Karenina"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is Les Miserables?",
+        "Who wrote Les Miserables?"
+      ],
+      "topic": "Les Miserables"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is The Great Gatsby?",
+        "Who wrote The Great Gatsby?"
+      ],
+      "topic": "The Great Gatsby"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is Moby-Dick?",
+        "Who wrote Moby-Dick?"
+      ],
+      "topic": "Moby-Dick"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is Jane Eyre?",
+        "Who wrote Jane Eyre?"
+      ],
+      "topic": "Jane Eyre"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is Wuthering Heights?",
+        "Who wrote Wuthering Heights?"
+      ],
+      "topic": "Wuthering Heights"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is The Picture of Dorian Gray?",
+        "Who wrote The Picture of Dorian Gray?"
+      ],
+      "topic": "The Picture of Dorian Gray"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is One Hundred Years of Solitude?",
+        "Who wrote One Hundred Years of Solitude?"
+      ],
+      "topic": "One Hundred Years of Solitude"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is The Catcher in the Rye?",
+        "Who wrote The Catcher in the Rye?"
+      ],
+      "topic": "The Catcher in the Rye"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is To Kill a Mockingbird?",
+        "Who wrote To Kill a Mockingbird?"
+      ],
+      "topic": "To Kill a Mockingbird"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is Brave New World?",
+        "Who wrote Brave New World?"
+      ],
+      "topic": "Brave New World"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is Animal Farm?",
+        "Who wrote Animal Farm?"
+      ],
+      "topic": "Animal Farm"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is Lord of the Flies?",
+        "Who wrote Lord of the Flies?"
+      ],
+      "topic": "Lord of the Flies"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is The Hobbit?",
+        "Who wrote The Hobbit?"
+      ],
+      "topic": "The Hobbit"
+    },
+    {
+      "category": "literature",
+      "questions": [
+        "What is The Lord of the Rings?",
+        "Who wrote The Lord of the Rings?"
+      ],
+      "topic": "The Lord of the Rings"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Pythagorean theorem?",
+        "Tell me about Pythagorean theorem"
+      ],
+      "topic": "Pythagorean theorem"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Fractions?",
+        "Tell me about Fractions"
+      ],
+      "topic": "Fractions"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Decimals?",
+        "Tell me about Decimals"
+      ],
+      "topic": "Decimals"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Percentages?",
+        "Tell me about Percentages"
+      ],
+      "topic": "Percentages"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Square root?",
+        "Tell me about Square root"
+      ],
+      "topic": "Square root"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Trigonometry?",
+        "Tell me about Trigonometry"
+      ],
+      "topic": "Trigonometry"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Calculus?",
+        "Tell me about Calculus"
+      ],
+      "topic": "Calculus"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Probability?",
+        "Tell me about Probability"
+      ],
+      "topic": "Probability"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Statistics?",
+        "Tell me about Statistics"
+      ],
+      "topic": "Statistics"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Linear equation?",
+        "Tell me about Linear equation"
+      ],
+      "topic": "Linear equation"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Quadratic equation?",
+        "Tell me about Quadratic equation"
+      ],
+      "topic": "Quadratic equation"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Ratio?",
+        "Tell me about Ratio"
+      ],
+      "topic": "Ratio"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Area?",
+        "Tell me about Area"
+      ],
+      "topic": "Area"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Volume?",
+        "Tell me about Volume"
+      ],
+      "topic": "Volume"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Circle?",
+        "Tell me about Circle"
+      ],
+      "topic": "Circle"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Triangle?",
+        "Tell me about Triangle"
+      ],
+      "topic": "Triangle"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Fibonacci sequence?",
+        "Tell me about Fibonacci sequence"
+      ],
+      "topic": "Fibonacci sequence"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Zero?",
+        "Tell me about Zero"
+      ],
+      "topic": "Zero"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "What is Infinity?",
+        "Tell me about Infinity"
+      ],
+      "topic": "Infinity"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "Who was Pythagoras?",
+        "When was Pythagoras born?"
+      ],
+      "topic": "Pythagoras"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "Who was Euclid?",
+        "When was Euclid born?"
+      ],
+      "topic": "Euclid"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "Who was Archimedes?",
+        "When was Archimedes born?"
+      ],
+      "topic": "Archimedes"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "Who was Leonhard Euler?",
+        "When was Leonhard Euler born?"
+      ],
+      "topic": "Leonhard Euler"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "Who was Carl Friedrich Gauss?",
+        "When was Carl Friedrich Gauss born?"
+      ],
+      "topic": "Carl Friedrich Gauss"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "Who was Ramanujan?",
+        "When was Ramanujan born?"
+      ],
+      "topic": "Ramanujan"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "Who was Al-Khwarizmi?",
+        "When was Al-Khwarizmi born?"
+      ],
+      "topic": "Al-Khwarizmi"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "Who was Fibonacci?",
+        "When was Fibonacci born?"
+      ],
+      "topic": "Fibonacci"
+    },
+    {
+      "category": "maths",
+      "questions": [
+        "Who was Alan Turing?",
+        "When was Alan Turing born?"
+      ],
+      "topic": "Alan Turing"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Diabetes?",
+        "Tell me about Diabetes"
+      ],
+      "topic": "Diabetes"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Hypertension?",
+        "Tell me about Hypertension"
+      ],
+      "topic": "Hypertension"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Asthma?",
+        "Tell me about Asthma"
+      ],
+      "topic": "Asthma"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Malaria?",
+        "Tell me about Malaria"
+      ],
+      "topic": "Malaria"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Tuberculosis?",
+        "Tell me about Tuberculosis"
+      ],
+      "topic": "Tuberculosis"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Cancer?",
+        "Tell me about Cancer"
+      ],
+      "topic": "Cancer"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Heart disease?",
+        "Tell me about Heart disease"
+      ],
+      "topic": "Heart disease"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Stroke?",
+        "Tell me about Stroke"
+      ],
+      "topic": "Stroke"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Influenza?",
+        "Tell me about Influenza"
+      ],
+      "topic": "Influenza"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Common cold?",
+        "Tell me about Common cold"
+      ],
+      "topic": "Common cold"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Anemia?",
+        "Tell me about Anemia"
+      ],
+      "topic": "Anemia"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Obesity?",
+        "Tell me about Obesity"
+      ],
+      "topic": "Obesity"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Depression?",
+        "Tell me about Depression"
+      ],
+      "topic": "Depression"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Anxiety?",
+        "Tell me about Anxiety"
+      ],
+      "topic": "Anxiety"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Insomnia?",
+        "Tell me about Insomnia"
+      ],
+      "topic": "Insomnia"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Vitamin C?",
+        "Tell me about Vitamin C"
+      ],
+      "topic": "Vitamin C"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Vitamin D?",
+        "Tell me about Vitamin D"
+      ],
+      "topic": "Vitamin D"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Iron deficiency?",
+        "Tell me about Iron deficiency"
+      ],
+      "topic": "Iron deficiency"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Calcium?",
+        "Tell me about Calcium"
+      ],
+      "topic": "Calcium"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Protein?",
+        "Tell me about Protein"
+      ],
+      "topic": "Protein"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Carbohydrates?",
+        "Tell me about Carbohydrates"
+      ],
+      "topic": "Carbohydrates"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Fats?",
+        "Tell me about Fats"
+      ],
+      "topic": "Fats"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Fiber?",
+        "Tell me about Fiber"
+      ],
+      "topic": "Fiber"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Immune system?",
+        "Tell me about Immune system"
+      ],
+      "topic": "Immune system"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Blood pressure?",
+        "Tell me about Blood pressure"
+      ],
+      "topic": "Blood pressure"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Cholesterol?",
+        "Tell me about Cholesterol"
+      ],
+      "topic": "Cholesterol"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Vaccination?",
+        "Tell me about Vaccination"
+      ],
+      "topic": "Vaccination"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Antibiotics?",
+        "Tell me about Antibiotics"
+      ],
+      "topic": "Antibiotics"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is First aid?",
+        "Tell me about First aid"
+      ],
+      "topic": "First aid"
+    },
+    {
+      "category": "health",
+      "questions": [
+        "What is Mental health?",
+        "Tell me about Mental health"
+      ],
+      "topic": "Mental health"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Machine learning?",
+        "Tell me about Machine learning"
+      ],
+      "topic": "Machine learning"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Blockchain?",
+        "Tell me about Blockchain"
+      ],
+      "topic": "Blockchain"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Cryptocurrency?",
+        "Tell me about Cryptocurrency"
+      ],
+      "topic": "Cryptocurrency"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Bitcoin?",
+        "Tell me about Bitcoin"
+      ],
+      "topic": "Bitcoin"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Cloud computing?",
+        "Tell me about Cloud computing"
+      ],
+      "topic": "Cloud computing"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Cybersecurity?",
+        "Tell me about Cybersecurity"
+      ],
+      "topic": "Cybersecurity"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Virtual reality?",
+        "Tell me about Virtual reality"
+      ],
+      "topic": "Virtual reality"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Augmented reality?",
+        "Tell me about Augmented reality"
+      ],
+      "topic": "Augmented reality"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Quantum computing?",
+        "Tell me about Quantum computing"
+      ],
+      "topic": "Quantum computing"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is 5G?",
+        "Tell me about 5G"
+      ],
+      "topic": "5G"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Wi-Fi?",
+        "Tell me about Wi-Fi"
+      ],
+      "topic": "Wi-Fi"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is GPS?",
+        "Tell me about GPS"
+      ],
+      "topic": "GPS"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Email?",
+        "Tell me about Email"
+      ],
+      "topic": "Email"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Social media?",
+        "Tell me about Social media"
+      ],
+      "topic": "Social media"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Search engine?",
+        "Tell me about Search engine"
+      ],
+      "topic": "Search engine"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Operating system?",
+        "Tell me about Operating system"
+      ],
+      "topic": "Operating system"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Computer virus?",
+        "Tell me about Computer virus"
+      ],
+      "topic": "Computer virus"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Data science?",
+        "Tell me about Data science"
+      ],
+      "topic": "Data science"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Robotics?",
+        "Tell me about Robotics"
+      ],
+      "topic": "Robotics"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Drones?",
+        "Tell me about Drones"
+      ],
+      "topic": "Drones"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Electric vehicle?",
+        "Tell me about Electric vehicle"
+      ],
+      "topic": "Electric vehicle"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is Solar panel?",
+        "Tell me about Solar panel"
+      ],
+      "topic": "Solar panel"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "What is 3D printing?",
+        "Tell me about 3D printing"
+      ],
+      "topic": "3D printing"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "Who was Bill Gates?",
+        "When was Bill Gates born?"
+      ],
+      "topic": "Bill Gates"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "Who was Steve Jobs?",
+        "When was Steve Jobs born?"
+      ],
+      "topic": "Steve Jobs"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "Who was Elon Musk?",
+        "When was Elon Musk born?"
+      ],
+      "topic": "Elon Musk"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "Who was Jeff Bezos?",
+        "When was Jeff Bezos born?"
+      ],
+      "topic": "Jeff Bezos"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "Who was Mark Zuckerberg?",
+        "When was Mark Zuckerberg born?"
+      ],
+      "topic": "Mark Zuckerberg"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "Who was Tim Berners-Lee?",
+        "When was Tim Berners-Lee born?"
+      ],
+      "topic": "Tim Berners-Lee"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "Who was Ada Lovelace?",
+        "When was Ada Lovelace born?"
+      ],
+      "topic": "Ada Lovelace"
+    },
+    {
+      "category": "technology",
+      "questions": [
+        "Who was Linus Torvalds?",
+        "When was Linus Torvalds born?"
+      ],
+      "topic": "Linus Torvalds"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Mercury (planet)?",
+        "Where is Mercury (planet)?"
+      ],
+      "topic": "Mercury (planet)"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Venus?",
+        "Where is Venus?"
+      ],
+      "topic": "Venus"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Mars?",
+        "Where is Mars?"
+      ],
+      "topic": "Mars"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Jupiter?",
+        "Where is Jupiter?"
+      ],
+      "topic": "Jupiter"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Saturn?",
+        "Where is Saturn?"
+      ],
+      "topic": "Saturn"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Uranus?",
+        "Where is Uranus?"
+      ],
+      "topic": "Uranus"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Neptune?",
+        "Where is Neptune?"
+      ],
+      "topic": "Neptune"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Sun?",
+        "Where is Sun?"
+      ],
+      "topic": "Sun"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Milky Way?",
+        "Where is Milky Way?"
+      ],
+      "topic": "Milky Way"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Andromeda Galaxy?",
+        "Where is Andromeda Galaxy?"
+      ],
+      "topic": "Andromeda Galaxy"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Black hole?",
+        "Where is Black hole?"
+      ],
+      "topic": "Black hole"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Neutron star?",
+        "Where is Neutron star?"
+      ],
+      "topic": "Neutron star"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Supernova?",
+        "Where is Supernova?"
+      ],
+      "topic": "Supernova"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Comet?",
+        "Where is Comet?"
+      ],
+      "topic": "Comet"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Asteroid?",
+        "Where is Asteroid?"
+      ],
+      "topic": "Asteroid"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Meteor?",
+        "Where is Meteor?"
+      ],
+      "topic": "Meteor"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is International Space Station?",
+        "Where is International Space Station?"
+      ],
+      "topic": "International Space Station"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Hubble Space Telescope?",
+        "Where is Hubble Space Telescope?"
+      ],
+      "topic": "Hubble Space Telescope"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is James Webb Space Telescope?",
+        "Where is James Webb Space Telescope?"
+      ],
+      "topic": "James Webb Space Telescope"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Apollo 11?",
+        "Where is Apollo 11?"
+      ],
+      "topic": "Apollo 11"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Voyager 1?",
+        "Where is Voyager 1?"
+      ],
+      "topic": "Voyager 1"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Mars rover?",
+        "Where is Mars rover?"
+      ],
+      "topic": "Mars rover"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "Who was Neil Armstrong?",
+        "When was Neil Armstrong born?"
+      ],
+      "topic": "Neil Armstrong"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "Who was Buzz Aldrin?",
+        "When was Buzz Aldrin born?"
+      ],
+      "topic": "Buzz Aldrin"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "Who was Yuri Gagarin?",
+        "When was Yuri Gagarin born?"
+      ],
+      "topic": "Yuri Gagarin"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "Who was Valentina Tereshkova?",
+        "When was Valentina Tereshkova born?"
+      ],
+      "topic": "Valentina Tereshkova"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "Who was Kalpana Chawla?",
+        "When was Kalpana Chawla born?"
+      ],
+      "topic": "Kalpana Chawla"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "Who was Edwin Hubble?",
+        "When was Edwin Hubble born?"
+      ],
+      "topic": "Edwin Hubble"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "Who was Johannes Kepler?",
+        "When was Johannes Kepler born?"
+      ],
+      "topic": "Johannes Kepler"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "Who was Nicolaus Copernicus?",
+        "When was Nicolaus Copernicus born?"
+      ],
+      "topic": "Nicolaus Copernicus"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "Who was Tycho Brahe?",
+        "When was Tycho Brahe born?"
+      ],
+      "topic": "Tycho Brahe"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Big Bang?",
+        "Tell me about Big Bang"
+      ],
+      "topic": "Big Bang"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Solar wind?",
+        "Tell me about Solar wind"
+      ],
+      "topic": "Solar wind"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Light-year?",
+        "Tell me about Light-year"
+      ],
+      "topic": "Light-year"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Constellation?",
+        "Tell me about Constellation"
+      ],
+      "topic": "Constellation"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Galaxy?",
+        "Tell me about Galaxy"
+      ],
+      "topic": "Galaxy"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Nebula?",
+        "Tell me about Nebula"
+      ],
+      "topic": "Nebula"
+    },
+    {
+      "category": "space",
+      "questions": [
+        "What is Exoplanet?",
+        "Tell me about Exoplanet"
+      ],
+      "topic": "Exoplanet"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Cricket?",
+        "Tell me about Cricket"
+      ],
+      "topic": "Cricket"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Football?",
+        "Tell me about Football"
+      ],
+      "topic": "Football"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Hockey?",
+        "Tell me about Hockey"
+      ],
+      "topic": "Hockey"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Tennis?",
+        "Tell me about Tennis"
+      ],
+      "topic": "Tennis"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Badminton?",
+        "Tell me about Badminton"
+      ],
+      "topic": "Badminton"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Squash?",
+        "Tell me about Squash"
+      ],
+      "topic": "Squash"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Boxing?",
+        "Tell me about Boxing"
+      ],
+      "topic": "Boxing"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Wrestling?",
+        "Tell me about Wrestling"
+      ],
+      "topic": "Wrestling"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Swimming?",
+        "Tell me about Swimming"
+      ],
+      "topic": "Swimming"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Athletics?",
+        "Tell me about Athletics"
+      ],
+      "topic": "Athletics"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Olympic Games?",
+        "Tell me about Olympic Games"
+      ],
+      "topic": "Olympic Games"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is FIFA World Cup?",
+        "Tell me about FIFA World Cup"
+      ],
+      "topic": "FIFA World Cup"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "What is Cricket World Cup?",
+        "Tell me about Cricket World Cup"
+      ],
+      "topic": "Cricket World Cup"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Muhammad Ali?",
+        "When was Muhammad Ali born?"
+      ],
+      "topic": "Muhammad Ali"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Pele?",
+        "When was Pele born?"
+      ],
+      "topic": "Pele"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Diego Maradona?",
+        "When was Diego Maradona born?"
+      ],
+      "topic": "Diego Maradona"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Lionel Messi?",
+        "When was Lionel Messi born?"
+      ],
+      "topic": "Lionel Messi"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Cristiano Ronaldo?",
+        "When was Cristiano Ronaldo born?"
+      ],
+      "topic": "Cristiano Ronaldo"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Sachin Tendulkar?",
+        "When was Sachin Tendulkar born?"
+      ],
+      "topic": "Sachin Tendulkar"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Roger Federer?",
+        "When was Roger Federer born?"
+      ],
+      "topic": "Roger Federer"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Rafael Nadal?",
+        "When was Rafael Nadal born?"
+      ],
+      "topic": "Rafael Nadal"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Serena Williams?",
+        "When was Serena Williams born?"
+      ],
+      "topic": "Serena Williams"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Usain Bolt?",
+        "When was Usain Bolt born?"
+      ],
+      "topic": "Usain Bolt"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Michael Jordan?",
+        "When was Michael Jordan born?"
+      ],
+      "topic": "Michael Jordan"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Michael Phelps?",
+        "When was Michael Phelps born?"
+      ],
+      "topic": "Michael Phelps"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Mike Tyson?",
+        "When was Mike Tyson born?"
+      ],
+      "topic": "Mike Tyson"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Manny Pacquiao?",
+        "When was Manny Pacquiao born?"
+      ],
+      "topic": "Manny Pacquiao"
+    },
+    {
+      "category": "sports",
+      "questions": [
+        "Who was Jansher Khan?",
+        "When was Jansher Khan born?"
+      ],
+      "topic": "Jansher Khan"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Vincent van Gogh?",
+        "When was Vincent van Gogh born?"
+      ],
+      "topic": "Vincent van Gogh"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Pablo Picasso?",
+        "When was Pablo Picasso born?"
+      ],
+      "topic": "Pablo Picasso"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Claude Monet?",
+        "When was Claude Monet born?"
+      ],
+      "topic": "Claude Monet"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Rembrandt?",
+        "When was Rembrandt born?"
+      ],
+      "topic": "Rembrandt"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Frida Kahlo?",
+        "When was Frida Kahlo born?"
+      ],
+      "topic": "Frida Kahlo"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Salvador Dali?",
+        "When was Salvador Dali born?"
+      ],
+      "topic": "Salvador Dali"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Andy Warhol?",
+        "When was Andy Warhol born?"
+      ],
+      "topic": "Andy Warhol"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Ludwig van Beethoven?",
+        "When was Ludwig van Beethoven born?"
+      ],
+      "topic": "Ludwig van Beethoven"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Wolfgang Amadeus Mozart?",
+        "When was Wolfgang Amadeus Mozart born?"
+      ],
+      "topic": "Wolfgang Amadeus Mozart"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Johann Sebastian Bach?",
+        "When was Johann Sebastian Bach born?"
+      ],
+      "topic": "Johann Sebastian Bach"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Michael Jackson?",
+        "When was Michael Jackson born?"
+      ],
+      "topic": "Michael Jackson"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "Who was Elvis Presley?",
+        "When was Elvis Presley born?"
+      ],
+      "topic": "Elvis Presley"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Mona Lisa?",
+        "Tell me about Mona Lisa"
+      ],
+      "topic": "Mona Lisa"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is The Starry Night?",
+        "Tell me about The Starry Night"
+      ],
+      "topic": "The Starry Night"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is The Last Supper?",
+        "Tell me about The Last Supper"
+      ],
+      "topic": "The Last Supper"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Guernica?",
+        "Tell me about Guernica"
+      ],
+      "topic": "Guernica"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is The Scream?",
+        "Tell me about The Scream"
+      ],
+      "topic": "The Scream"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Calligraphy?",
+        "Tell me about Calligraphy"
+      ],
+      "topic": "Calligraphy"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Photography?",
+        "Tell me about Photography"
+      ],
+      "topic": "Photography"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Cinema?",
+        "Tell me about Cinema"
+      ],
+      "topic": "Cinema"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Theatre?",
+        "Tell me about Theatre"
+      ],
+      "topic": "Theatre"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Ballet?",
+        "Tell me about Ballet"
+      ],
+      "topic": "Ballet"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Opera?",
+        "Tell me about Opera"
+      ],
+      "topic": "Opera"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Jazz?",
+        "Tell me about Jazz"
+      ],
+      "topic": "Jazz"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Classical music?",
+        "Tell me about Classical music"
+      ],
+      "topic": "Classical music"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Rock music?",
+        "Tell me about Rock music"
+      ],
+      "topic": "Rock music"
+    },
+    {
+      "category": "arts",
+      "questions": [
+        "What is Qawwali?",
+        "Tell me about Qawwali"
+      ],
+      "topic": "Qawwali"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "Who was Mother Teresa?",
+        "When was Mother Teresa born?"
+      ],
+      "topic": "Mother Teresa"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "Who was Kofi Annan?",
+        "When was Kofi Annan born?"
+      ],
+      "topic": "Kofi Annan"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "Who was Ban Ki-moon?",
+        "When was Ban Ki-moon born?"
+      ],
+      "topic": "Ban Ki-moon"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "Who was Barack Obama?",
+        "When was Barack Obama born?"
+      ],
+      "topic": "Barack Obama"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "Who was Angela Merkel?",
+        "When was Angela Merkel born?"
+      ],
+      "topic": "Angela Merkel"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "Who was Jacinda Ardern?",
+        "When was Jacinda Ardern born?"
+      ],
+      "topic": "Jacinda Ardern"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "Who was Greta Thunberg?",
+        "When was Greta Thunberg born?"
+      ],
+      "topic": "Greta Thunberg"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is United Nations?",
+        "Tell me about United Nations"
+      ],
+      "topic": "United Nations"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is World Health Organization?",
+        "Tell me about World Health Organization"
+      ],
+      "topic": "World Health Organization"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is UNESCO?",
+        "Tell me about UNESCO"
+      ],
+      "topic": "UNESCO"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is UNICEF?",
+        "Tell me about UNICEF"
+      ],
+      "topic": "UNICEF"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is World Bank?",
+        "Tell me about World Bank"
+      ],
+      "topic": "World Bank"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is International Monetary Fund?",
+        "Tell me about International Monetary Fund"
+      ],
+      "topic": "International Monetary Fund"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Red Cross?",
+        "Tell me about Red Cross"
+      ],
+      "topic": "Red Cross"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is European Union?",
+        "Tell me about European Union"
+      ],
+      "topic": "European Union"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is NATO?",
+        "Tell me about NATO"
+      ],
+      "topic": "NATO"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is OPEC?",
+        "Tell me about OPEC"
+      ],
+      "topic": "OPEC"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Commonwealth of Nations?",
+        "Tell me about Commonwealth of Nations"
+      ],
+      "topic": "Commonwealth of Nations"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Democracy?",
+        "Tell me about Democracy"
+      ],
+      "topic": "Democracy"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Human rights?",
+        "Tell me about Human rights"
+      ],
+      "topic": "Human rights"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Globalization?",
+        "Tell me about Globalization"
+      ],
+      "topic": "Globalization"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Taj Mahal?",
+        "Where is Taj Mahal?"
+      ],
+      "topic": "Taj Mahal"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Colosseum?",
+        "Where is Colosseum?"
+      ],
+      "topic": "Colosseum"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Petra?",
+        "Where is Petra?"
+      ],
+      "topic": "Petra"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Machu Picchu?",
+        "Where is Machu Picchu?"
+      ],
+      "topic": "Machu Picchu"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Chichen Itza?",
+        "Where is Chichen Itza?"
+      ],
+      "topic": "Chichen Itza"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Christ the Redeemer?",
+        "Where is Christ the Redeemer?"
+      ],
+      "topic": "Christ the Redeemer"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Sydney Opera House?",
+        "Where is Sydney Opera House?"
+      ],
+      "topic": "Sydney Opera House"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Statue of Liberty?",
+        "Where is Statue of Liberty?"
+      ],
+      "topic": "Statue of Liberty"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Golden Gate Bridge?",
+        "Where is Golden Gate Bridge?"
+      ],
+      "topic": "Golden Gate Bridge"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is London Bridge?",
+        "Where is London Bridge?"
+      ],
+      "topic": "London Bridge"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Big Ben?",
+        "Where is Big Ben?"
+      ],
+      "topic": "Big Ben"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Kremlin?",
+        "Where is Kremlin?"
+      ],
+      "topic": "Kremlin"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Pyramids of Giza?",
+        "Where is Pyramids of Giza?"
+      ],
+      "topic": "Pyramids of Giza"
+    },
+    {
+      "category": "world",
+      "questions": [
+        "What is Sphinx?",
+        "Where is Sphinx?"
+      ],
+      "topic": "Sphinx"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Lion?",
+        "Tell me about Lion"
+      ],
+      "topic": "Lion"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Tiger?",
+        "Tell me about Tiger"
+      ],
+      "topic": "Tiger"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Elephant?",
+        "Tell me about Elephant"
+      ],
+      "topic": "Elephant"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Giraffe?",
+        "Tell me about Giraffe"
+      ],
+      "topic": "Giraffe"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Zebra?",
+        "Tell me about Zebra"
+      ],
+      "topic": "Zebra"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Kangaroo?",
+        "Tell me about Kangaroo"
+      ],
+      "topic": "Kangaroo"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Panda?",
+        "Tell me about Panda"
+      ],
+      "topic": "Panda"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Polar bear?",
+        "Tell me about Polar bear"
+      ],
+      "topic": "Polar bear"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Penguin?",
+        "Tell me about Penguin"
+      ],
+      "topic": "Penguin"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Eagle?",
+        "Tell me about Eagle"
+      ],
+      "topic": "Eagle"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Owl?",
+        "Tell me about Owl"
+      ],
+      "topic": "Owl"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Peacock?",
+        "Tell me about Peacock"
+      ],
+      "topic": "Peacock"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Falcon?",
+        "Tell me about Falcon"
+      ],
+      "topic": "Falcon"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Dolphin?",
+        "Tell me about Dolphin"
+      ],
+      "topic": "Dolphin"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Whale?",
+        "Tell me about Whale"
+      ],
+      "topic": "Whale"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Shark?",
+        "Tell me about Shark"
+      ],
+      "topic": "Shark"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Octopus?",
+        "Tell me about Octopus"
+      ],
+      "topic": "Octopus"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Crocodile?",
+        "Tell me about Crocodile"
+      ],
+      "topic": "Crocodile"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Snake?",
+        "Tell me about Snake"
+      ],
+      "topic": "Snake"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Frog?",
+        "Tell me about Frog"
+      ],
+      "topic": "Frog"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Butterfly?",
+        "Tell me about Butterfly"
+      ],
+      "topic": "Butterfly"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Bee?",
+        "Tell me about Bee"
+      ],
+      "topic": "Bee"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Ant?",
+        "Tell me about Ant"
+      ],
+      "topic": "Ant"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Spider?",
+        "Tell me about Spider"
+      ],
+      "topic": "Spider"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Wolf?",
+        "Tell me about Wolf"
+      ],
+      "topic": "Wolf"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Fox?",
+        "Tell me about Fox"
+      ],
+      "topic": "Fox"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Deer?",
+        "Tell me about Deer"
+      ],
+      "topic": "Deer"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Horse?",
+        "Tell me about Horse"
+      ],
+      "topic": "Horse"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Camel?",
+        "Tell me about Camel"
+      ],
+      "topic": "Camel"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Donkey?",
+        "Tell me about Donkey"
+      ],
+      "topic": "Donkey"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Goat?",
+        "Tell me about Goat"
+      ],
+      "topic": "Goat"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Sheep?",
+        "Tell me about Sheep"
+      ],
+      "topic": "Sheep"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Cow?",
+        "Tell me about Cow"
+      ],
+      "topic": "Cow"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Chicken?",
+        "Tell me about Chicken"
+      ],
+      "topic": "Chicken"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Dog?",
+        "Tell me about Dog"
+      ],
+      "topic": "Dog"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Cat?",
+        "Tell me about Cat"
+      ],
+      "topic": "Cat"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Parrot?",
+        "Tell me about Parrot"
+      ],
+      "topic": "Parrot"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Sparrow?",
+        "Tell me about Sparrow"
+      ],
+      "topic": "Sparrow"
+    },
+    {
+      "category": "animals",
+      "questions": [
+        "What is Pigeon?",
+        "Tell me about Pigeon"
+      ],
+      "topic": "Pigeon"
+    }
+  ],
+  "version": 1
+}

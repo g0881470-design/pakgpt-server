@@ -324,6 +324,7 @@ def _wikipedia_hit(query: str, client=None):
         "results": [],
         "sources": wiki["sources"],
         "evidence": wiki["evidence"],
+        "evidence_full": wiki.get("evidence_full") or "",
         "title": wiki["title"],
         "medicine_class": wiki["medicine_class"],
         # Round 2: carry the curated-table detail + the 2-sentence
@@ -447,15 +448,23 @@ def web_search(query: str, client=None, deadline: float | None = None,
     return hit
 
 
-def _source_list(query: str, client=None):
+def _source_list(query: str, client=None, free_only: bool = False):
     """The configured sources in the owner's chain order, as
     (priority, origin, fn) triples — shared by web_search (best hit
-    only) and collect_sources (every hit)."""
+    only) and collect_sources (every hit). With free_only=True the
+    paid/quota sources (Tavily, Serper) are skipped: Wikipedia +
+    DuckDuckGo + direct fetch only. The auto-learner researches
+    FREE-FIRST (selflearn4, 2026-12-20): its questions are
+    definitional, Wikipedia + Wikidata verify them on their own,
+    and every researched question would otherwise burn 1 of the
+    2,500 one-time Serper queries — at learner pace the whole
+    budget dies in hours. The LIVE answer path never uses
+    free_only — user questions keep the full mix."""
     sources = []
-    if tavily_configured():
+    if not free_only and tavily_configured():
         sources.append((0, "tavily",
                         lambda: tavily_search(query, client=client)))
-    if serper_configured():
+    if not free_only and serper_configured():
         sources.append((1, "serper",
                         lambda: serper_search(query, client=client)))
     sources.append((2, "ddg",
@@ -468,7 +477,8 @@ def _source_list(query: str, client=None):
 
 
 def collect_sources(query: str, client=None, deadline: float | None = None,
-                    parallel: bool | None = None):
+                    parallel: bool | None = None,
+                    free_only: bool = False):
     """Run EVERY configured source and return all hits.
 
     Unlike web_search (best-priority hit only), this returns
@@ -484,7 +494,7 @@ def collect_sources(query: str, client=None, deadline: float | None = None,
     """
     if deadline is None:
         deadline = time.monotonic() + config.RESEARCH_DEADLINE_S
-    sources = _source_list(query, client)
+    sources = _source_list(query, client, free_only=free_only)
     if parallel is None:
         parallel = client is None
     hits = []

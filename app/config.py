@@ -7,7 +7,7 @@ or logged anywhere in this service.
 """
 import os
 
-VERSION = "1.0.0-deploy-b4-selflearn3.2"
+VERSION = "1.0.0-deploy-b4-selflearn4"
 
 # Firestore project (state lives here; no new database).
 FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "pakgpt-63669")
@@ -74,10 +74,23 @@ RESEARCH_ENABLED = os.environ.get("RESEARCH_ENABLED", "1") == "1"
 # of the day; its only bounds are the free search quotas and the
 # research latency itself. Batch 5 per minute is the pace the free
 # search layer can sustain without burning quota in a burst.
+# (selflearn4, owner order 2026-12-20 ~15:17 PKT: 1,000-2,000 things
+# a day, each live the moment it is learned.) The learner now
+# researches FREE-FIRST (Wikipedia + Wikidata + direct fetch — no
+# Serper/Tavily spend on self-learn questions), so the pace is
+# bound by research latency, not by a 2,500-query Serper budget.
+# Interval 30s + batch 6 = up to 12 researched/minute; the daily
+# learn cap below is the FREE-TIER Firestore write guard (20k
+# writes/day; ~5 writes per learn + <= 3 attempts per failed
+# question), NOT a learning limit of the design — raise it by env
+# var when the tier is paid for. User questions are never capped.
 AUTO_LEARN_ENABLED = os.environ.get("AUTO_LEARN_ENABLED", "1") == "1"
 AUTO_LEARN_INTERVAL_S = float(os.environ.get("AUTO_LEARN_INTERVAL_S",
-                                            "60"))
-AUTO_LEARN_BATCH = int(os.environ.get("AUTO_LEARN_BATCH", "5"))
+                                            "30"))
+AUTO_LEARN_BATCH = int(os.environ.get("AUTO_LEARN_BATCH", "6"))
+LEARNER_WORKERS = int(os.environ.get("LEARNER_WORKERS", "3"))
+LEARNER_MAX_LEARNS_PER_DAY = int(os.environ.get(
+    "LEARNER_MAX_LEARNS_PER_DAY", "2000"))
 
 # Timeouts (seconds) — contract: server answers <10s p95 cached.
 SECOND_BRAIN_TIMEOUT = float(os.environ.get("SECOND_BRAIN_TIMEOUT", "10"))
