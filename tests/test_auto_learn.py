@@ -238,10 +238,11 @@ def test_auto_learn_runs_every_minute():
     server runs; the default cadence is 60 seconds."""
     from app import config as config_mod
     assert config_mod.AUTO_LEARN_ENABLED is True
-    # 30s cadence (selflearn4, 2026-12-20: was 60s) — the owner
-    # order is 1,000-2,000 learns/day, so the tick runs twice as
-    # often with a bigger batch.
-    assert config_mod.AUTO_LEARN_INTERVAL_S == 30
+    # 10s cadence (SPEEDUP #3, owner order 2026-12-20 ~17:53 PKT:
+    # 1,000+ learns per 30 min — was 30s in selflearn4, 60s before
+    # that). The 30s sleep was pure idle: measured live 18:02 PKT,
+    # tick cycle ~41s (30s sleep + ~11s work), ~380 researched/hour.
+    assert config_mod.AUTO_LEARN_INTERVAL_S == 10
 
 
 def test_single_domain_fails_and_stays_pending(
@@ -700,8 +701,9 @@ def test_worker_tick_heartbeat(tmp_queue, monkeypatch):
     before_ticks = main_mod._LEARN_STATS.get("ticks", 0)
     before_run = main_mod._LEARN_STATS.get("last_run")
     stats = main_mod._auto_learn_tick()
-    # Batch is 6 (selflearn4, 2026-12-20: was 5).
-    assert stats["processed"] == 6
+    # Batch is 12 (SPEEDUP #3, owner order 2026-12-20 ~17:53 PKT:
+    # was 6 in selflearn4, 5 before that).
+    assert stats["processed"] == 12
     assert main_mod._LEARN_STATS.get("ticks", 0) == before_ticks + 1
     assert main_mod._LEARN_STATS.get("last_run") is not None
     assert main_mod._LEARN_STATS["last_run"] != before_run

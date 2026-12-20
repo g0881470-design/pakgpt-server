@@ -7,7 +7,7 @@ or logged anywhere in this service.
 """
 import os
 
-VERSION = "1.0.0-deploy-b4-selflearn4"
+VERSION = "1.0.0-deploy-b4-selflearn4-rate"
 
 # Firestore project (state lives here; no new database).
 FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "pakgpt-63669")
@@ -84,13 +84,37 @@ RESEARCH_ENABLED = os.environ.get("RESEARCH_ENABLED", "1") == "1"
 # writes/day; ~5 writes per learn + <= 3 attempts per failed
 # question), NOT a learning limit of the design — raise it by env
 # var when the tier is paid for. User questions are never capped.
+# (SPEEDUP #3, owner order 2026-12-20 ~17:53 PKT: 1,000+ things
+# per 30 minutes — "jaan laga dena ... try lazmi karna hai". Measured
+# live 18:02 PKT: tick cycle ~41s (30s sleep + ~11s work), batch 6,
+# 3 workers -> ~380 researched/hour, ~55% approval -> ~200
+# learns/hour. The 30s sleep was pure idle: interval 10s + batch 12
+# + 6 workers -> tick work ~15-18s, cycle ~25-28s, ~1,550-1,700
+# researched/hour, ~850-950 learns/hour at 55% approval (~425-475
+# per 30 min). The 2,000/day cap is UNCHANGED — it now binds after
+# ~2h at full speed and is the ceiling until the Firestore tier is
+# paid for. No quality gate was touched: relevance, 2-domains,
+# verbatim-overlap, promotion and debris guards are identical.)
 AUTO_LEARN_ENABLED = os.environ.get("AUTO_LEARN_ENABLED", "1") == "1"
 AUTO_LEARN_INTERVAL_S = float(os.environ.get("AUTO_LEARN_INTERVAL_S",
-                                            "30"))
-AUTO_LEARN_BATCH = int(os.environ.get("AUTO_LEARN_BATCH", "6"))
-LEARNER_WORKERS = int(os.environ.get("LEARNER_WORKERS", "3"))
+                                            "10"))
+AUTO_LEARN_BATCH = int(os.environ.get("AUTO_LEARN_BATCH", "12"))
+LEARNER_WORKERS = int(os.environ.get("LEARNER_WORKERS", "6"))
 LEARNER_MAX_LEARNS_PER_DAY = int(os.environ.get(
     "LEARNER_MAX_LEARNS_PER_DAY", "2000"))
+
+# FAST LANE (owner order 2026-12-20 ~16:25 PKT): a question the
+# model cannot answer is learned + answered IN THE SAME TURN, in
+# ~10 seconds, instead of waiting for the next ask. The whole
+# /v1/answer (intent + retrieval + fast lane + render) must fit
+# inside the app's 15s timeout, so the fast lane gets whatever
+# time is left of FAST_LANE_TOTAL_S from the request start, at
+# most FAST_LANE_MAX_S and only when at least FAST_LANE_MIN_S
+# remain (a shorter window is not worth starting — a Wikipedia
+# direct fetch alone is ~1-2s). Env-overridable.
+FAST_LANE_TOTAL_S = float(os.environ.get("FAST_LANE_TOTAL_S", "12"))
+FAST_LANE_MAX_S = float(os.environ.get("FAST_LANE_MAX_S", "8"))
+FAST_LANE_MIN_S = float(os.environ.get("FAST_LANE_MIN_S", "2.5"))
 
 # Timeouts (seconds) — contract: server answers <10s p95 cached.
 SECOND_BRAIN_TIMEOUT = float(os.environ.get("SECOND_BRAIN_TIMEOUT", "10"))
