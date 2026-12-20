@@ -42,3 +42,19 @@ def _reset_rate_limiter():
     61 calls inside ONE test, so it still trips as designed."""
     yield
     _limiter.reset()
+
+
+@pytest.fixture(autouse=True)
+def _reset_learn_caches():
+    """Fresh-process semantics for the learn caches: the learn-queue
+    cache (app/learn.py) and the self-learn topic/stats caches
+    (app/self_learn.py) are in-process write-through caches, so a
+    test must never see another test's cached records. Reset before
+    and after each test."""
+    from app import learn as _learn_mod
+    from app import self_learn as _self_mod
+    _learn_mod.reset_queue_cache()
+    _self_mod.reset_state()
+    yield
+    _learn_mod.reset_queue_cache()
+    _self_mod.reset_state()
