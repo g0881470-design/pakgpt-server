@@ -118,6 +118,27 @@ def queue_mode() -> str:
 
 # In-process queue cache — see read_queue(). None = not loaded yet.
 _QUEUE_CACHE = None
+# True only when the cache holds a COMPLETE load from the store.
+# Writes during a read outage add records to a partial cache
+# without setting this — the next successful load replaces the
+# partial view (merging in any record whose durable write failed,
+# so it is never silently dropped).
+_QUEUE_CACHE_COMPLETE = False
+
+# Load-failure state (selflearn3.1): when the Firestore read quota
+# is spent, the first load returns [] — that empty result must NOT
+# be cached as "the queue is empty" (the 08:39 20 Dec restart did
+# exactly that and the worker re-learned from scratch). A failed
+# load retries at most once a minute, and health reports it.
+_QUEUE_LOAD_FAILED = False
+_QUEUE_LOAD_LAST_TRY = 0.0
+
+
+def queue_load_failed() -> bool:
+    """True when the last Firestore queue load failed (read quota
+    spent) — the live counts are a partial in-process view, not the
+    durable state."""
+    return bool(_QUEUE_LOAD_FAILED)
 
 
 def read_queue() -> list[dict]:
@@ -142,12 +163,36 @@ def read_queue() -> list[dict]:
     writer paths (_append_record / write_queue) — the cache cannot
     go stale. Callers get copies, so mutating a returned record
     never corrupts the cache.
+
+    LOAD FAILURE (selflearn3.1): when the Firestore read quota is
+    spent, the load fails — that empty result is NOT cached as
+    "the queue is empty". The load retries at most once a minute
+    until it succeeds, and the retry REPLACES the partial cache
+    (merging in records whose durable write failed, so they are
+    never silently dropped). The container self-heals when the
+    quota resets, with no restart.
     """
-    global _QUEUE_CACHE
-    if _QUEUE_CACHE is not None:
+    global _QUEUE_CACHE, _QUEUE_CACHE_COMPLETE
+    global _QUEUE_LOAD_FAILED, _QUEUE_LOAD_LAST_TRY
+    if _QUEUE_CACHE is not None and _QUEUE_CACHE_COMPLETE:
         return [dict(r) for r in _QUEUE_CACHE]
+    if _QUEUE_LOAD_FAILED:
+        # A failed load retries at most once a minute — a 429 storm
+        # must not turn every health check into another read.
+        if time.monotonic() - _QUEUE_LOAD_LAST_TRY < 60:
+            return [dict(r) for r in (_QUEUE_CACHE or [])]
+        _QUEUE_LOAD_LAST_TRY = time.monotonic()
+    else:
+        _QUEUE_LOAD_LAST_TRY = time.monotonic()
     if _use_firestore():
+        firestore_client.clear_read_error()
         records = firestore_client.fetch_learn_queue()
+        if firestore_client.read_error() is not None:
+            # Unreadable, not empty: keep whatever partial view the
+            # container wrote itself, and report it in health.
+            _QUEUE_LOAD_FAILED = True
+            return [dict(r) for r in (_QUEUE_CACHE or [])]
+        _QUEUE_LOAD_FAILED = False
     else:
         path = queue_path()
         records = []
@@ -163,15 +208,30 @@ def read_queue() -> list[dict]:
                         continue
         except FileNotFoundError:
             pass
-    _QUEUE_CACHE = [dict(r) for r in records]
+    # Successful load: replace the cache, keeping any record the
+    # container holds whose durable write failed (it is not in the
+    # store yet — its failure is counted in health, and it must
+    # stay visible until its write succeeds).
+    fresh_norms = {(r.get("question_norm") or "").strip()
+                   for r in records}
+    kept = [dict(r) for r in (_QUEUE_CACHE or [])
+            if (r.get("question_norm") or "").strip()
+            and (r.get("question_norm") or "").strip()
+            not in fresh_norms]
+    _QUEUE_CACHE = [dict(r) for r in records] + kept
+    _QUEUE_CACHE_COMPLETE = True
     return [dict(r) for r in _QUEUE_CACHE]
 
 
 def reset_queue_cache() -> None:
     """Test-only: drop the in-process queue cache so the next
     read_queue() reloads from the durable store."""
-    global _QUEUE_CACHE
+    global _QUEUE_CACHE, _QUEUE_CACHE_COMPLETE
+    global _QUEUE_LOAD_FAILED, _QUEUE_LOAD_LAST_TRY
     _QUEUE_CACHE = None
+    _QUEUE_CACHE_COMPLETE = False
+    _QUEUE_LOAD_FAILED = False
+    _QUEUE_LOAD_LAST_TRY = 0.0
 
 
 def write_queue(records: list[dict]) -> None:
@@ -201,11 +261,13 @@ def write_queue(records: list[dict]) -> None:
 def _cache_put(record: dict) -> None:
     """Merge one record into the in-process queue cache (see
     read_queue) — replace by question_norm, else append. Never
-    raises."""
+    raises. Does NOT mark the cache complete: a cache built only
+    from this container's writes is partial until a successful
+    store load replaces it."""
     global _QUEUE_CACHE
     try:
         if _QUEUE_CACHE is None:
-            read_queue()
+            _QUEUE_CACHE = []
         norm = (record.get("question_norm") or "").strip()
         for i, existing in enumerate(_QUEUE_CACHE):
             if norm and (existing.get("question_norm") or "") == norm:

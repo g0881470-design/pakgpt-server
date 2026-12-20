@@ -157,10 +157,30 @@ def _use_firestore() -> bool:
 
 # In-process topic cache — see _read_topics(). None = not loaded
 # yet; {} = loaded, empty. Populated once per process, kept correct
-# by write-through in _write_topic().
+# by write-through in _write_topic(). _TOPICS_CACHE_COMPLETE is
+# True only when the cache holds a full load from the store — writes
+# during a read outage add docs to a partial cache without setting
+# it, so the next successful load replaces the partial view.
 _TOPICS_CACHE = None
+_TOPICS_CACHE_COMPLETE = False
 # In-process lifetime-stats cache — see _read_stats(). Same pattern.
 _STATS_CACHE = None
+_STATS_CACHE_COMPLETE = False
+
+# Load-failure state (selflearn3.1 — same outage as the queue, see
+# app/learn.py): a failed Firestore load must never be cached as
+# "empty", and ensure_seeded() must never overwrite existing topic
+# docs when it cannot see them. Failed loads retry at most once a
+# minute; health reports the outage.
+_TOPICS_LOAD_FAILED = False
+_TOPICS_LOAD_LAST_TRY = 0.0
+_STATS_LOAD_FAILED = False
+_STATS_LOAD_LAST_TRY = 0.0
+
+
+def topics_load_failed() -> bool:
+    """True when the last Firestore topics/stats load failed."""
+    return bool(_TOPICS_LOAD_FAILED or _STATS_LOAD_FAILED)
 
 
 def _read_topics() -> dict:
@@ -181,14 +201,29 @@ def _read_topics() -> dict:
     reconciles the seed (idempotent upserts). Single process, single
     writer path (_write_topic) — the cache cannot go stale.
     """
-    global _TOPICS_CACHE
-    if _TOPICS_CACHE is not None:
+    global _TOPICS_CACHE, _TOPICS_CACHE_COMPLETE
+    global _TOPICS_LOAD_FAILED, _TOPICS_LOAD_LAST_TRY
+    if _TOPICS_CACHE is not None and _TOPICS_CACHE_COMPLETE:
         return dict(_TOPICS_CACHE)
+    if _TOPICS_LOAD_FAILED:
+        if time.monotonic() - _TOPICS_LOAD_LAST_TRY < 60:
+            return dict(_TOPICS_CACHE or {})
+        _TOPICS_LOAD_LAST_TRY = time.monotonic()
+    else:
+        _TOPICS_LOAD_LAST_TRY = time.monotonic()
     if _use_firestore():
         try:
+            firestore_client.clear_read_error()
             docs = firestore_client.collection_docs(_TOPICS_COLLECTION)
         except Exception:
             docs = []
+        if firestore_client.read_error() is not None:
+            # Unreadable, not empty: keep whatever partial view the
+            # container wrote itself, and never let ensure_seeded()
+            # treat this as "no topics exist".
+            _TOPICS_LOAD_FAILED = True
+            return dict(_TOPICS_CACHE or {})
+        _TOPICS_LOAD_FAILED = False
         out = {}
         for doc in docs:
             if not isinstance(doc, dict):
@@ -207,6 +242,7 @@ def _read_topics() -> dict:
             merged["topic_id"] = tid
             out[tid] = merged
         _TOPICS_CACHE = out
+        _TOPICS_CACHE_COMPLETE = True
         return dict(out)
     global _MEM_TOPICS
     if _MEM_TOPICS is None:
@@ -215,6 +251,7 @@ def _read_topics() -> dict:
         # explicitly), so its "added" count stays honest.
         _MEM_TOPICS = {}
     _TOPICS_CACHE = dict(_MEM_TOPICS)
+    _TOPICS_CACHE_COMPLETE = True
     return dict(_TOPICS_CACHE)
 
 
@@ -244,11 +281,20 @@ def _write_topic(doc: dict) -> bool:
 def ensure_seeded() -> dict:
     """Upsert seed topics missing from the store. New topics only —
     never resets progress on existing ones. Returns
-    {"total": n, "added": n}. Never raises."""
+    {"total": n, "added": n}. Never raises.
+
+    (selflearn3.1): when the topics load FAILED, the store is
+    unreadable, not empty — seeding then would OVERWRITE every
+    existing topic doc with a fresh pending one (the 08:39 20 Dec
+    restart reset 35 done topics to 0). So a failed load skips
+    seeding entirely until the load succeeds."""
     global _SEEDED
     try:
         seed = load_seed_topics()
         existing = _read_topics()
+        if _TOPICS_LOAD_FAILED:
+            return {"total": len(seed), "added": 0,
+                    "reason": "load_failed"}
         added = 0
         for item in seed:
             tid = _topic_doc_id(item["topic"])
@@ -278,14 +324,28 @@ def _read_stats() -> dict:
     Cached in-process (see _read_topics): the health endpoint reads
     these on every check, and a Firestore read outage must not zero
     them — the counters this container wrote stay visible."""
-    global _STATS_CACHE
-    if _STATS_CACHE is not None:
+    global _STATS_CACHE, _STATS_CACHE_COMPLETE
+    global _STATS_LOAD_FAILED, _STATS_LOAD_LAST_TRY
+    if _STATS_CACHE is not None and _STATS_CACHE_COMPLETE:
         return dict(_STATS_CACHE)
     base = {"questions_learned": 0, "topics_done": 0,
             "last_topic": None, "last_learned_at": None}
     try:
         if _use_firestore():
+            if _STATS_LOAD_FAILED:
+                if time.monotonic() - _STATS_LOAD_LAST_TRY < 60:
+                    return dict(_STATS_CACHE) if _STATS_CACHE else dict(base)
+                _STATS_LOAD_LAST_TRY = time.monotonic()
+            else:
+                _STATS_LOAD_LAST_TRY = time.monotonic()
+            firestore_client.clear_read_error()
             doc = firestore_client.doc_get(_STATS_COLLECTION, _STATS_DOC)
+            if firestore_client.read_error() is not None:
+                # Unreadable, not empty: keep the partial view this
+                # container wrote itself — never zero the counters.
+                _STATS_LOAD_FAILED = True
+                return dict(_STATS_CACHE) if _STATS_CACHE else dict(base)
+            _STATS_LOAD_FAILED = False
             if isinstance(doc, dict):
                 for key in base:
                     if doc.get(key) is not None:
@@ -295,6 +355,7 @@ def _read_stats() -> dict:
     except Exception:
         pass
     _STATS_CACHE = base
+    _STATS_CACHE_COMPLETE = True
     return dict(base)
 
 
@@ -548,6 +609,11 @@ _SENTENCE_START_STOP = frozenset({
     "in", "on", "at", "for", "with", "and", "but", "when", "where",
     "there", "here", "his", "her", "their", "its", "an", "a",
     "one", "two", "also", "after", "before", "during", "between",
+    # Question words (selflearn3.1): a sentence that IS a question
+    # ("What is electricity?") is not a definitional subject — the
+    # live learner made a junk topic "What" ("What is What?") from
+    # one. Same for who/when/where/which/why/how.
+    "what", "who", "when", "where", "which", "why", "how",
 })
 
 
@@ -693,6 +759,8 @@ def stats() -> dict:
                 "last_learned_at": lifetime.get("last_learned_at"),
                 "generated_total": generated_total,
                 "generated_pending": generated_pending,
+                "load_failed": bool(
+                    _TOPICS_LOAD_FAILED or _STATS_LOAD_FAILED),
                 "seed_version": 1,
                 "store": "firestore" if _use_firestore() else "memory"}
     except Exception:
@@ -700,15 +768,25 @@ def stats() -> dict:
                 "topics_done": 0, "questions_learned": 0,
                 "topics_done_total": 0, "last_topic": None,
                 "last_learned_at": None, "generated_total": 0,
-                "generated_pending": 0, "seed_version": 1}
+                "generated_pending": 0, "load_failed": False,
+                "seed_version": 1}
 
 
 def reset_state() -> None:
     """Test-only: drop the in-memory fallback state + both caches."""
     global _MEM_TOPICS, _MEM_STATS, _SEEDED, _TOPICS_CACHE, _STATS_CACHE
+    global _TOPICS_CACHE_COMPLETE, _STATS_CACHE_COMPLETE
+    global _TOPICS_LOAD_FAILED, _TOPICS_LOAD_LAST_TRY
+    global _STATS_LOAD_FAILED, _STATS_LOAD_LAST_TRY
     _MEM_TOPICS = None
     _MEM_STATS = {"questions_learned": 0, "topics_done": 0,
                   "last_topic": None, "last_learned_at": None}
     _SEEDED = False
     _TOPICS_CACHE = None
+    _TOPICS_CACHE_COMPLETE = False
     _STATS_CACHE = None
+    _STATS_CACHE_COMPLETE = False
+    _TOPICS_LOAD_FAILED = False
+    _TOPICS_LOAD_LAST_TRY = 0.0
+    _STATS_LOAD_FAILED = False
+    _STATS_LOAD_LAST_TRY = 0.0

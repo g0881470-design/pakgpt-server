@@ -24,6 +24,28 @@ from . import config
 _client = None
 _init_error = None
 
+# Last Firestore READ failure (selflearn3.1): the type name of the
+# exception (e.g. "ResourceExhausted" when the free 50k/day read
+# quota is spent), or None when the last read succeeded. Writes do
+# not touch this — only reads. Callers use it to tell "the store is
+# empty" apart from "the store is unreadable": a cold start into a
+# dead read quota must never be mistaken for an empty store (the
+# 08:39 20 Dec selflearn3 restart loaded empty caches, re-seeded
+# all 76 topics and reset the lifetime stats — the data was never
+# gone, only unreadable until the daily quota reset ~13:00 PKT).
+_LAST_READ_ERROR = None
+
+
+def read_error():
+    """Type name of the last Firestore READ failure, or None."""
+    return _LAST_READ_ERROR
+
+
+def clear_read_error() -> None:
+    """Clear the recorded read error before a load attempt."""
+    global _LAST_READ_ERROR
+    _LAST_READ_ERROR = None
+
 
 def available() -> bool:
     return _client is not None
@@ -61,26 +83,35 @@ def init():
 
 def fetch_kb_entries(limit: int = 500):
     """Read server KB entries from Firestore `kb`. Returns a list of
-    {"trigger", "answer"} dicts, or [] when Firestore is off."""
+    {"trigger", "answer"} dicts, or [] when Firestore is off. A read
+    failure also returns [] — and records the error (see
+    read_error) so the caller can tell it apart from an empty
+    collection."""
     if not available():
         return []
-    docs = _client.collection("kb").limit(limit).stream()
-    out = []
-    for doc in docs:
-        data = doc.to_dict() or {}
-        trigger = (data.get("trigger") or data.get("question") or "").strip()
-        answer = (data.get("answer") or "").strip()
-        if trigger and answer:
-            entry = {"trigger": trigger, "answer": answer}
-            # Learned entries (auto-learner) and Admin Panel entries
-            # may carry per-language variants — keep them, so a
-            # Roman Urdu / Urdu-script question gets its own answer
-            # instead of the English fallback.
-            for variant in ("answer_ur_latn", "answer_ur"):
-                if (data.get(variant) or "").strip():
-                    entry[variant] = data[variant]
-            out.append(entry)
-    return out
+    global _LAST_READ_ERROR
+    try:
+        docs = _client.collection("kb").limit(limit).stream()
+        out = []
+        for doc in docs:
+            data = doc.to_dict() or {}
+            trigger = (data.get("trigger") or data.get("question") or "").strip()
+            answer = (data.get("answer") or "").strip()
+            if trigger and answer:
+                entry = {"trigger": trigger, "answer": answer}
+                # Learned entries (auto-learner) and Admin Panel entries
+                # may carry per-language variants — keep them, so a
+                # Roman Urdu / Urdu-script question gets its own answer
+                # instead of the English fallback.
+                for variant in ("answer_ur_latn", "answer_ur"):
+                    if (data.get(variant) or "").strip():
+                        entry[variant] = data[variant]
+                out.append(entry)
+        _LAST_READ_ERROR = None
+        return out
+    except Exception as exc:  # noqa: BLE001 - caller owns the error.
+        _LAST_READ_ERROR = type(exc).__name__
+        return []
 
 
 def fetch_announcement():
@@ -111,15 +142,21 @@ def _learn_doc_id(question_norm: str) -> str:
 
 
 def fetch_learn_queue() -> list:
-    """All auto-learn queue records from Firestore, oldest first."""
+    """All auto-learn queue records from Firestore, oldest first.
+    A read failure returns [] and records the error (see
+    read_error) — the caller must not mistake it for an empty
+    queue."""
     if not available():
         return []
+    global _LAST_READ_ERROR
     try:
         docs = _client.collection(_LEARN_QUEUE_COLLECTION).stream()
         out = [doc.to_dict() or {} for doc in docs]
         out.sort(key=lambda r: str(r.get("queued_at") or ""))
+        _LAST_READ_ERROR = None
         return out
-    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+    except Exception as exc:  # noqa: BLE001 - disk fallback owns the error.
+        _LAST_READ_ERROR = type(exc).__name__
         return []
 
 
@@ -209,13 +246,17 @@ def delete_learn_record(question_norm: str) -> bool:
 # ---------------------------------------------------------------------------
 
 def doc_get(collection: str, doc_id: str):
-    """One document as a dict, or None when missing/off/error."""
+    """One document as a dict, or None when missing/off/error.
+    A read failure records the error (see read_error)."""
     if not available():
         return None
+    global _LAST_READ_ERROR
     try:
         doc = _client.collection(collection).document(doc_id).get()
+        _LAST_READ_ERROR = None
         return doc.to_dict() if doc.exists else None
-    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+    except Exception as exc:  # noqa: BLE001 - disk fallback owns the error.
+        _LAST_READ_ERROR = type(exc).__name__
         return None
 
 
@@ -243,11 +284,18 @@ def doc_delete(collection: str, doc_id: str) -> bool:
 
 
 def collection_docs(collection: str) -> list:
-    """All documents in a collection as dicts, or [] when off."""
+    """All documents in a collection as dicts, or [] when off.
+    A read failure returns [] and records the error (see
+    read_error) — the caller must not mistake it for an empty
+    collection."""
     if not available():
         return []
+    global _LAST_READ_ERROR
     try:
-        return [doc.to_dict() or {}
-                for doc in _client.collection(collection).stream()]
-    except Exception:  # noqa: BLE001 - disk fallback owns the error.
+        out = [doc.to_dict() or {}
+               for doc in _client.collection(collection).stream()]
+        _LAST_READ_ERROR = None
+        return out
+    except Exception as exc:  # noqa: BLE001 - disk fallback owns the error.
+        _LAST_READ_ERROR = type(exc).__name__
         return []

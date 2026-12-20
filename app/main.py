@@ -500,6 +500,14 @@ def health():
         # durable queue write failed after retry — the 08:14
         # Rushdie wipe, made visible (see learn.write_records).
         "learn_queue_write_failures": learn.queue_write_failures(),
+        # Read outage (selflearn3.1): when Firestore reads 429
+        # (free 50k/day quota spent), the durable state is
+        # unreadable — not empty. These flags say so: the counts
+        # above are then a partial in-process view, and the
+        # container retries the load (at most once a minute) and
+        # self-heals when the quota resets, with no restart.
+        "learn_queue_load_failed": learn.queue_load_failed(),
+        "firestore_read_error": firestore_client.read_error(),
         # Owner order 2026-12-16 ~08:02 PKT: a noted question must
         # be answered on re-ask. learn_learned counts records whose
         # verified answer is LIVE in the KB; learn_last_error says
