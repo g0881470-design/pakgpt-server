@@ -282,3 +282,78 @@ def test_learned_fact_is_live_in_app_immediately(
     assert res.status_code == 200, res.text
     body = res.json()
     assert "Einstein" in body.get("answer", ""), body
+
+
+# ---------------------------------------------------------------------------
+# READ-QUOTA OUTAGE (root cause found live 20 Dec 2026 ~08:05 PKT).
+# Firestore's free tier allows 50k reads/day; every topics/queue
+# read streamed a whole collection, so ticks + health checks burned
+# the quota and EVERY read 429-ed (RESOURCE_EXHAUSTED — verified via
+# the REST API, even a single-doc GET) while writes still succeeded.
+# The live proof: server log "self_learn_startup topics=76 added=76"
+# yet /v1/health showed topics_total 0. The write-through cache is
+# the fix: what the process wrote stays visible without re-reading.
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def firestore_read_outage(monkeypatch):
+    """Simulate the live failure exactly: Firestore reads return
+    nothing (helpers swallow the 429 and return []/None), writes
+    still succeed."""
+    monkeypatch.setattr(self_mod.firestore_client, "available",
+                        lambda: True)
+    monkeypatch.setattr(self_mod.firestore_client, "collection_docs",
+                        lambda *a, **k: [])
+    monkeypatch.setattr(self_mod.firestore_client, "doc_get",
+                        lambda *a, **k: None)
+    monkeypatch.setattr(self_mod.firestore_client, "doc_set",
+                        lambda *a, **k: True)
+    monkeypatch.setattr(self_mod.firestore_client, "fetch_learn_queue",
+                        lambda: [])
+    monkeypatch.setattr(self_mod.firestore_client, "upsert_learn_record",
+                        lambda *a, **k: True)
+    self_mod.reset_state()
+    learn_mod.reset_queue_cache()
+
+
+def test_topics_visible_during_read_outage(firestore_read_outage):
+    """Seeding writes 76 topics while every Firestore read returns
+    nothing — the curriculum must still be visible (cache), the
+    tick must still queue, and a manual topic added mid-outage
+    must appear at once."""
+    seeded = self_mod.ensure_seeded()
+    assert seeded["total"] >= 50
+    assert seeded["added"] == seeded["total"]
+    stats = self_mod.stats()
+    assert stats["topics_total"] >= 50
+    assert stats["topics_pending"] >= 50
+    assert stats["store"] == "firestore"
+    doc, question = self_mod.next_question()
+    assert doc is not None and question
+    res = self_mod.add_topic("Black holes", "science",
+                             ["What is a black hole?"])
+    assert res["ok"] is True
+    assert self_mod.stats()["topics_total"] >= 51
+    queued = self_mod.queue_next_questions(5)
+    assert len(queued) >= 1
+    assert learn_mod.queue_count() >= 1
+
+
+def test_tick_learns_during_read_outage(
+        firestore_read_outage, clean_kb, monkeypatch):
+    """End to end under the outage: the tick queues a self topic
+    from the cache, verifies it (stubbed research), promotes it
+    live into the KB — all without one successful Firestore read.
+    This is the exact live failure that used to leave the learner
+    at learned 0 forever."""
+    self_mod.ensure_seeded()
+    monkeypatch.setattr(
+        "app.research_engine.research_question",
+        _generic_fake)
+    stats = main_mod._auto_learn_tick()
+    assert stats.get("processed", 0) >= 1
+    assert stats.get("learned", 0) >= 1
+    assert learn_mod.learned_count() >= 1
+    found = kb_mod.search("Who was Albert Einstein?")
+    assert found is not None
+    assert "Einstein" in str(found)
