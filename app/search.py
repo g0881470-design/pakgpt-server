@@ -465,7 +465,8 @@ def _source_list(query: str, client=None, free_only: bool = False):
     (priority, origin, fn) triples — shared by web_search (best hit
     only) and collect_sources (every hit). With free_only=True the
     paid/quota sources (Tavily, Serper) are skipped: Wikipedia +
-    DuckDuckGo + direct fetch only. The auto-learner researches
+    DuckDuckGo + direct fetch + public social posts (Mastodon,
+    free) only. The auto-learner researches
     FREE-FIRST (selflearn4, 2026-12-20): its questions are
     definitional, Wikipedia + Wikidata verify them on their own,
     and every researched question would otherwise burn 1 of the
