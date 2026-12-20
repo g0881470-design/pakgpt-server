@@ -16,6 +16,7 @@ it cannot verify).
 import json
 import os
 import re
+import time
 
 from . import config, fuzzy
 
@@ -83,6 +84,15 @@ _STOPWORDS = {
 _KB = None
 _DICT = None  # single-word translation pairs, kept OUT of general QA
 _VOCAB_INDEX = None  # (first letter, length) -> trigger tokens, for fuzzy match
+
+# (selflearn3.1) True when the startup KB load could not read the
+# Firestore `kb` collection (free 50k/day read quota spent) — the
+# live KB is bundled-only until maybe_refresh_firestore_entries()
+# recovers it. The 08:39 20 Dec restart loaded exactly this way and
+# served the wrong Hamlet fallback for Midnight's Children until
+# the next restart; the refresh closes that gap with no restart.
+_KB_FIRESTORE_FAILED = False
+_KB_FIRESTORE_LAST_TRY = 0.0
 
 # Superlative adjectives and generic scope words — they describe HOW
 # big/first something is, not WHAT it is. "largest" matches every
@@ -261,6 +271,45 @@ def reload_kb() -> None:
     _VOCAB_INDEX = None
 
 
+def firestore_failed() -> bool:
+    """True when the last KB load could not read Firestore `kb`
+    (read quota spent) — the live KB is bundled-only. Health
+    reports it; the worker refreshes it (see below)."""
+    return bool(_KB_FIRESTORE_FAILED)
+
+
+def maybe_refresh_firestore_entries() -> int:
+    """Recover Firestore KB entries a failed load missed — at most
+    one retry a minute, only while the failure flag is set, no-op
+    otherwise. When the read quota resets, the entries the server
+    learned before this container started (Rushdie, Ammi, ...) merge
+    back into the live KB with NO restart, through the same
+    add_learned_entry dedup + poison-denylist as a fresh promote.
+    Returns the number of entries merged. Never raises."""
+    global _KB_FIRESTORE_FAILED, _KB_FIRESTORE_LAST_TRY
+    if not _KB_FIRESTORE_FAILED or _KB is None:
+        return 0
+    if time.monotonic() - _KB_FIRESTORE_LAST_TRY < 60:
+        return 0
+    _KB_FIRESTORE_LAST_TRY = time.monotonic()
+    try:
+        from . import firestore_client
+        if not firestore_client.available():
+            return 0
+        firestore_client.clear_read_error()
+        entries = firestore_client.fetch_kb_entries()
+        if firestore_client.read_error() is not None:
+            return 0
+        _KB_FIRESTORE_FAILED = False
+        added = 0
+        for entry in entries:
+            if add_learned_entry(entry):
+                added += 1
+        return added
+    except Exception:
+        return 0
+
+
 def _tokens(text: str) -> set:
     words = re.findall(r"[a-z0-9]+", text.lower())
     toks = {w for w in words if w not in _STOPWORDS and len(w) > 1}
@@ -282,7 +331,7 @@ def _tokens(text: str) -> set:
 
 
 def load_kb() -> list:
-    global _KB
+    global _KB, _KB_FIRESTORE_FAILED
     if _KB is None:
         with open(config.KB_PATH, encoding="utf-8") as f:
             _KB = json.load(f)
@@ -332,13 +381,21 @@ def load_kb() -> list:
         # entries the owner adds in the Admin Panel become answerable
         # by the server too. Firestore off => bundled KB only, and a
         # Firestore error must never break the bundled KB.
+        # (selflearn3.1): a read failure is RECORDED, not swallowed
+        # — maybe_refresh_firestore_entries() retries it.
         try:
             from . import firestore_client
             if firestore_client.available():
-                for entry in firestore_client.fetch_kb_entries():
-                    if entry["trigger"].lower() not in seen:
-                        seen.add(entry["trigger"].lower())
-                        _KB.append(entry)
+                firestore_client.clear_read_error()
+                entries = firestore_client.fetch_kb_entries()
+                if firestore_client.read_error() is not None:
+                    _KB_FIRESTORE_FAILED = True
+                else:
+                    _KB_FIRESTORE_FAILED = False
+                    for entry in entries:
+                        if entry["trigger"].lower() not in seen:
+                            seen.add(entry["trigger"].lower())
+                            _KB.append(entry)
         except Exception:  # noqa: BLE001 - bundled KB is the fallback.
             pass
         for entry in _KB:

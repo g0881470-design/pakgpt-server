@@ -132,6 +132,13 @@ def _auto_learn_tick() -> dict:
     stats = {"processed": 0, "approved": 0, "learned": 0,
              "failed": 0, "skipped": 0}
     try:
+        # (selflearn3.1) Recover Firestore KB entries a failed
+        # startup load missed — no-op unless the load failed, at
+        # most one retry a minute inside the refresh itself.
+        try:
+            stats["kb_refreshed"] = kb.maybe_refresh_firestore_entries()
+        except Exception:
+            pass
         try:
             queued = self_learn_mod.queue_next_questions(
                 config.AUTO_LEARN_BATCH)
@@ -508,6 +515,10 @@ def health():
         # self-heals when the quota resets, with no restart.
         "learn_queue_load_failed": learn.queue_load_failed(),
         "firestore_read_error": firestore_client.read_error(),
+        # (selflearn3.1) True while the live KB is bundled-only
+        # because its Firestore load failed — the worker refreshes
+        # it when reads recover (see kb.maybe_refresh_...).
+        "kb_firestore_failed": kb.firestore_failed(),
         # Owner order 2026-12-16 ~08:02 PKT: a noted question must
         # be answered on re-ask. learn_learned counts records whose
         # verified answer is LIVE in the KB; learn_last_error says

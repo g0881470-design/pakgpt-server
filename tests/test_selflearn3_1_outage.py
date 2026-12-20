@@ -303,3 +303,85 @@ def test_expand_rejects_single_letter_and_short_entities(monkeypatch):
         "A is a letter. It is the first letter of the alphabet.",
         "What is the letter A?")
     assert res["added"] == 0
+
+
+# ----------------------------------------------------------------
+# KB: a failed Firestore load is recorded, and the worker refresh
+# merges the missed entries back with no restart once reads return
+# ----------------------------------------------------------------
+
+from app import kb as _kb_mod  # noqa: E402
+
+
+@pytest.fixture()
+def kb_fake(monkeypatch):
+    """Fake the Firestore KB read side only; _KB is reloaded fresh
+    per test from the real bundled KB file."""
+    state = {"outage": False, "entries": []}
+    _kb_mod.reload_kb()
+    _kb_mod._KB_FIRESTORE_FAILED = False
+    _kb_mod._KB_FIRESTORE_LAST_TRY = 0.0
+
+    def fetch():
+        if state["outage"]:
+            firestore_client._LAST_READ_ERROR = "ResourceExhausted"
+            return []
+        firestore_client._LAST_READ_ERROR = None
+        return [dict(e) for e in state["entries"]]
+
+    monkeypatch.setattr(firestore_client, "available", lambda: True)
+    monkeypatch.setattr(firestore_client, "fetch_kb_entries", fetch)
+    yield state
+    _kb_mod.reload_kb()
+    _kb_mod._KB_FIRESTORE_FAILED = False
+    _kb_mod._KB_FIRESTORE_LAST_TRY = 0.0
+    firestore_client._LAST_READ_ERROR = None
+
+
+def test_load_kb_records_firestore_failure(kb_fake):
+    kb_fake["outage"] = True
+    _kb_mod.load_kb()
+    assert _kb_mod.firestore_failed() is True
+
+
+def test_kb_refresh_noop_when_not_failed(kb_fake, monkeypatch):
+    # Load succeeds with no entries; a LATER Firestore entry must
+    # NOT be pulled in by the refresh — the flag is clear, so the
+    # refresh never runs (entries arrive via promote, not polling).
+    _kb_mod.load_kb()
+    assert _kb_mod.firestore_failed() is False
+    kb_fake["entries"] = [{"trigger": "What is Quokka?",
+                           "answer": "Quokka is a small marsupial."}]
+    assert _kb_mod.maybe_refresh_firestore_entries() == 0
+    triggers = {e["trigger"].lower() for e in _kb_mod.load_kb()}
+    assert "what is quokka?" not in triggers
+
+
+def test_kb_refresh_outage_stays_failed(kb_fake):
+    kb_fake["outage"] = True
+    _kb_mod.load_kb()
+    assert _kb_mod.firestore_failed() is True
+    _kb_mod._KB_FIRESTORE_LAST_TRY = 0.0
+    assert _kb_mod.maybe_refresh_firestore_entries() == 0
+    assert _kb_mod.firestore_failed() is True
+
+
+def test_kb_refresh_recovery_merges_with_no_restart(kb_fake):
+    kb_fake["outage"] = True
+    _kb_mod.load_kb()
+    assert _kb_mod.firestore_failed() is True
+    # Quota resets; the worker tick's refresh merges the missed
+    # entries into the RUNNING container's live KB.
+    kb_fake["outage"] = False
+    kb_fake["entries"] = [{"trigger": "What is Quokka?",
+                           "answer": "Quokka is a small marsupial.",
+                           "learned_at": "2026-12-20T00:00:00Z"}]
+    _kb_mod._KB_FIRESTORE_LAST_TRY = 0.0
+    assert _kb_mod.maybe_refresh_firestore_entries() == 1
+    assert _kb_mod.firestore_failed() is False
+    triggers = {e["trigger"].lower() for e in _kb_mod.load_kb()}
+    assert "what is quokka?" in triggers
+    # Second refresh is a no-op (flag cleared) — no duplicate.
+    assert _kb_mod.maybe_refresh_firestore_entries() == 0
+    assert sum(1 for e in _kb_mod.load_kb()
+               if e["trigger"].lower() == "what is quokka?") == 1
