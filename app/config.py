@@ -7,7 +7,7 @@ or logged anywhere in this service.
 """
 import os
 
-VERSION = "1.0.0-deploy-b4-selflearn5"
+VERSION = "1.0.0-deploy-b4-selflearn6"
 
 # Firestore project (state lives here; no new database).
 FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "pakgpt-63669")
@@ -103,16 +103,21 @@ LEARNER_WORKERS = int(os.environ.get("LEARNER_WORKERS", "6"))
 LEARNER_MAX_LEARNS_PER_DAY = int(os.environ.get(
     "LEARNER_MAX_LEARNS_PER_DAY", "2000"))
 
-# FAST LANE (owner order 2026-12-20 ~16:25 PKT): a question the
+# FAST LANE (owner order 2026-12-20 ~16:25 PKT, tightened to a
+# HARD 10s by his order ~18:33 PKT the same day): a question the
 # model cannot answer is learned + answered IN THE SAME TURN, in
-# ~10 seconds, instead of waiting for the next ask. The whole
-# /v1/answer (intent + retrieval + fast lane + render) must fit
-# inside the app's 15s timeout, so the fast lane gets whatever
-# time is left of FAST_LANE_TOTAL_S from the request start, at
+# 10 seconds end to end, instead of waiting for the next ask.
+# The whole /v1/answer turn — intent + retrieval + fast lane +
+# render — must fit inside FAST_LANE_TOTAL_S from the request
+# start, so the fast lane gets whatever time is left of it, at
 # most FAST_LANE_MAX_S and only when at least FAST_LANE_MIN_S
 # remain (a shorter window is not worth starting — a Wikipedia
-# direct fetch alone is ~1-2s). Env-overridable.
-FAST_LANE_TOTAL_S = float(os.environ.get("FAST_LANE_TOTAL_S", "12"))
+# direct fetch alone is ~1-2s). The app waits 60s, so a 10s
+# server budget still leaves the user seeing the learned answer
+# inside one turn; a fast-lane miss inside 10s leaves the record
+# queued for the background worker and the answer arrives on the
+# next ask — never a faked 10s answer. Env-overridable.
+FAST_LANE_TOTAL_S = float(os.environ.get("FAST_LANE_TOTAL_S", "10"))
 FAST_LANE_MAX_S = float(os.environ.get("FAST_LANE_MAX_S", "8"))
 FAST_LANE_MIN_S = float(os.environ.get("FAST_LANE_MIN_S", "2.5"))
 

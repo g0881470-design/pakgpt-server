@@ -207,7 +207,12 @@ def research_question(subject: str, *, client=None,
     empty = {"status": "unverifiable", "reason": "no_sources",
              "hit": None, "sources": [], "evidence": "", "claim": None,
              "agreement": "single", "conflict": None,
-             "freshness": {"newest": None, "stale": False}}
+             "freshness": {"newest": None, "stale": False},
+             # SOCIAL (owner order 2026-12-20 ~18:33 PKT): what the
+             # public social posts say — corroboration only, never
+             # verification. "agrees" is True only when >= 2
+             # DISTINCT social posts carry the claim.
+             "social": {"sources": [], "agrees": False}}
     # HARD BAN — NO AI HACKER (owner's order 2026-12-13 ~21:43 PKT,
     # permanent): the engine door itself refuses a hacking subject,
     # so no direct caller can research one. (The pipeline refuses
@@ -274,12 +279,34 @@ def research_question(subject: str, *, client=None,
     sources = _merge_sources(hits)
     evidence = best.get("evidence") or ""
 
+    # SOCIAL (owner order 2026-12-20 ~18:33 PKT): the social
+    # posts behind this research. They NEVER verify a fact —
+    # the agreement count below skips origin "social" entirely —
+    # but they are reported so the learner/pipeline can use them
+    # for "what are people saying" questions (attributed only).
+    # "agrees" needs >= 2 DISTINCT social posts carrying the
+    # claim (different authors/URLs, not one post twice).
+    _social_sources = []
+    _social_agrees = False
+    for _p, _o, _hit in hits:
+        if _o != "social":
+            continue
+        _social_sources.extend(_hit.get("sources") or [])
+        _segs = (_hit.get("evidence") or "").split(" | ")
+        _n = 0
+        for _seg in _segs:
+            if claim and claim.lower() in _seg.lower():
+                _n += 1
+        if _n >= 2:
+            _social_agrees = True
+    _social = {"sources": _social_sources, "agrees": _social_agrees}
+
     # VERIFICATION 1 — the claim must appear in at least one
     # source's evidence. A hit whose own evidence does not carry
     # its claim is not an answer.
     if not claim:
         result = {**empty, "reason": "no_verifiable_claim",
-                  "sources": sources}
+                  "sources": sources, "social": _social}
         _COUNTERS["unverifiable"] += 1
         cache.RESEARCH_CACHE.set(cache_key, result, cache.RESEARCH_TTL_S)
         return dict(result)
@@ -290,7 +317,8 @@ def research_question(subject: str, *, client=None,
     dated = [s for s in sources if parse_date(s.get("published"))]
     if not dated:
         result = {**empty, "reason": "no_dated_source",
-                  "sources": sources, "claim": claim}
+                  "sources": sources, "claim": claim,
+                  "social": _social}
         _COUNTERS["unverifiable"] += 1
         cache.RESEARCH_CACHE.set(cache_key, result, cache.RESEARCH_TTL_S)
         return dict(result)
@@ -298,8 +326,13 @@ def research_question(subject: str, *, client=None,
     # AGREEMENT — how many INDEPENDENT origins carry the claim in
     # their evidence? Two or more agreeing origins is the
     # verification; one origin is a single-source answer (partial).
+    # SOCIAL NEVER COUNTS: a social post is hearsay, not a
+    # verifying origin — it can corroborate, never verify (owner
+    # order 2026-12-20 ~18:33 PKT; see app/social_research.py).
     agreeing = set()
     for _p, origin, hit in hits:
+        if origin == "social":
+            continue
         ev = (hit.get("evidence") or "").lower()
         if claim.lower() in ev:
             agreeing.add(origin)
@@ -309,9 +342,12 @@ def research_question(subject: str, *, client=None,
     # (a) Different article titles for the same subject (Wikipedia
     # vs direct fetch returning different articles).
     # (b) Different medicine classes for the same drug.
+    # Social titles are the raw subject string, not article
+    # titles — they never participate in conflict detection.
     conflict = None
     titles = [(origin, hit.get("title"))
-              for _p, origin, hit in hits if hit.get("title")]
+              for _p, origin, hit in hits
+              if hit.get("title") and origin != "social"]
     for i in range(len(titles)):
         for j in range(i + 1, len(titles)):
             if titles[i][0] == titles[j][0]:
@@ -340,7 +376,7 @@ def research_question(subject: str, *, client=None,
     if conflict:
         result = {**empty, "status": "conflict", "reason": "conflict",
                   "conflict": conflict, "sources": sources,
-                  "claim": claim,
+                  "claim": claim, "social": _social,
                   "freshness": {"newest": None, "stale": False}}
         _COUNTERS["conflict"] += 1
         cache.RESEARCH_CACHE.set(cache_key, result, cache.RESEARCH_TTL_S)
@@ -367,6 +403,7 @@ def research_question(subject: str, *, client=None,
     if stale:
         result = {**empty, "status": "stale", "reason": "stale_source",
                   "sources": sources, "claim": claim,
+                  "social": _social,
                   "freshness": {"newest": newest_str, "stale": True}}
         _COUNTERS["stale"] += 1
         cache.RESEARCH_CACHE.set(cache_key, result, cache.RESEARCH_TTL_S)
@@ -387,6 +424,7 @@ def research_question(subject: str, *, client=None,
               "evidence_full": best.get("evidence_full") or "",
               "claim": claim,
               "agreement": agreement, "conflict": None,
+              "social": _social,
               "freshness": {"newest": newest_str, "stale": False}}
     _COUNTERS["ok"] += 1
     cache.RESEARCH_CACHE.set(cache_key, result, cache.RESEARCH_TTL_S)

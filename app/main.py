@@ -4,6 +4,9 @@ Endpoints (contract):
   GET  /v1/health   -> status, version, kb_docs, firestore, second_brain
   POST /v1/answer   -> router category + answer + sources + confidence
   POST /v1/learn    -> queue an unknown question (admin approval later)
+  POST /v1/research -> OUR OWN research/learn API (owner order
+                       2026-12-20 ~18:33 PKT): research a question
+                       through our engine, same gates as the learner
   GET  /v1/news     -> fresh headlines (48h filter)
 
 Auth: per-install anonymous token (Bearer). No passwords, no accounts.
@@ -688,6 +691,11 @@ def answer(req: AnswerRequest, request: Request,
         # ("clear_session" | "delete_name" | "clear_all" |
         # "confirm_all_pending" | "cancel_all"); absent when none.
         "memory_action": out.get("memory_action"),
+        # FAST LANE (owner order 2026-12-20 ~18:33 PKT): True when
+        # this turn's answer was learned in-turn by the fast lane
+        # inside the 10s budget — the app shows the processing
+        # state until it arrives, then the learned answer.
+        "learned": bool(out.get("learned", False)),
     }
 
 
@@ -703,6 +711,58 @@ def learn_endpoint(req: LearnRequest, request: Request,
     # K-1: a question dropped after redaction (nothing answerable
     # left, or a scrub error) is NOT queued — say so honestly.
     return {"queued": rec.get("status") == "pending_review"}
+
+
+class ResearchRequest(BaseModel):
+    install_id: str
+    question: str = Field(min_length=1, max_length=config.MAX_MESSAGE_CHARS)
+    language: str | None = None
+
+    @field_validator("install_id")
+    @classmethod
+    def _install_id(cls, v):
+        if not is_valid_install_token(v):
+            raise ValueError("install_id must be a UUID (optionally anon- prefixed)")
+        return v
+
+
+@app.post("/v1/research",
+          summary="Research a question with our own engine",
+          description="Owner order 2026-12-20 ~18:33 PKT: Pak Nexus "
+          "AI's OWN research/learn API — the learning capability as "
+          "our own server endpoint. Runs the question through OUR "
+          "Live Research Engine (Wikipedia + Wikidata + direct "
+          "fetch + DuckDuckGo + public social posts) under the SAME "
+          "verification gates as the auto-learner (claim-in-"
+          "evidence, dated source, 2 independent origins — social "
+          "posts never count as a verifying origin). Third-party "
+          "sources are raw inputs only, never the engine. Same "
+          "auth (install token must match install_id) + rate limit "
+          "as /v1/answer. Respects the RESEARCH_ENABLED "
+          "kill-switch (503 when research is off). Does NOT learn "
+          "anything — it only reads; learning stays in /v1/answer "
+          "(fast lane) and the background worker.")
+def research_endpoint(req: ResearchRequest, request: Request,
+                      authorization: str | None = Header(default=None)):
+    token = _bearer(authorization)
+    if token != req.install_id and token.replace("anon-", "") != req.install_id.replace("anon-", ""):
+        raise HTTPException(status_code=401, detail="token does not match install_id")
+    _rate_limit(token, request)
+    if not config.RESEARCH_ENABLED:
+        raise HTTPException(status_code=503, detail="research_disabled")
+    result = research_engine_mod.research_question(req.question.strip())
+    return {
+        "status": result.get("status"),
+        "reason": result.get("reason"),
+        "claim": result.get("claim"),
+        "evidence": result.get("evidence"),
+        "sources": result.get("sources") or [],
+        "agreement": result.get("agreement"),
+        "freshness": result.get("freshness") or {},
+        "social": result.get("social") or {"sources": [], "agrees": False},
+        "engine": "pak-nexus-research",
+        "version": config.VERSION,
+    }
 
 
 class LearnProcessRequest(BaseModel):

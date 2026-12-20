@@ -1520,6 +1520,66 @@ def _distinct_domains(sources: list) -> set:
     return domains
 
 
+def _distinct_non_social_domains(sources: list) -> set:
+    """Distinct host domains EXCLUDING social sources. A social
+    post NEVER satisfies the learner's 2-domain factual gate —
+    the gate counts independent verifying stores, and hearsay is
+    not one (owner order 2026-12-20 ~18:33 PKT)."""
+    try:
+        from . import social_research as _sr
+        _social = set(_sr.SOCIAL_DOMAINS)
+    except Exception:
+        _social = {"mastodon.social"}
+    return {d for d in _distinct_domains(sources)
+            if d not in _social}
+
+
+# "What are people saying" questions (owner order 2026-12-20
+# ~18:33 PKT): the user asks for the social conversation, not a
+# textbook fact. Only these may ever learn from social evidence —
+# and only as an explicitly attributed answer (see
+# _SOCIAL_ATTRIBUTION below), never as a plain fact.
+_SOCIAL_QUESTION_RE = re.compile(
+    r"(log\s+kya\s+keh|logon\s+ka\s+kya\s+kehna|social\s+media\s+par|"
+    r"social\s+media\s+pe|trending|viral|what\s+are\s+people\s+saying|"
+    r"people\s+saying|kya\s+chal\s+raha|kya\s+keh\s+rahe)",
+    re.IGNORECASE)
+
+
+def _is_social_question(question: str) -> bool:
+    return bool(_SOCIAL_QUESTION_RE.search(question or ""))
+
+
+# Attribution lines for a social-sourced learn, per answer
+# language. A social answer is HEARSAY — the learned text must
+# say so, in the answer itself, so it is never served later as
+# a plain fact.
+_SOCIAL_ATTRIBUTION = {
+    "en": "People on social media are saying: ",
+    "ur-Latn": "Social media par log keh rahe hain: ",
+    "ur": "سوشل میڈیا پر لوگ کہہ رہے ہیں: ",
+}
+
+
+def _attribute_social_answer(composed: dict) -> dict:
+    """Prefix a composed answer with its social attribution, in
+    every language variant the composer produced. The English
+    answer always gets the English line; each Urdu variant gets
+    its own line."""
+    composed = dict(composed)
+    if composed.get("answer"):
+        composed["answer"] = (
+            _SOCIAL_ATTRIBUTION["en"] + composed["answer"])
+    if composed.get("answer_ur_latn"):
+        composed["answer_ur_latn"] = (
+            _SOCIAL_ATTRIBUTION["ur-Latn"]
+            + composed["answer_ur_latn"])
+    if composed.get("answer_ur"):
+        composed["answer_ur"] = (
+            _SOCIAL_ATTRIBUTION["ur"] + composed["answer_ur"])
+    return composed
+
+
 # Public alias: the live answer path (pipeline step 11b) applies the
 # same multi-source rule the background learner uses — at least 2
 # independent domains must stand behind a researched answer.
@@ -1971,8 +2031,16 @@ def _research_and_compose(rec: dict, engine, free_only=None,
                 for s in sources if s.get("url") or s.get("title")}
     if len(distinct) < 2:
         return {"outcome": "fewer_than_2_sources"}
-    if len(_distinct_domains(sources)) < 2:
-        return {"outcome": "agreement_single"}
+    # SOCIAL GATE (owner order 2026-12-20 ~18:33 PKT): the
+    # 2-domain bar counts NON-social domains only — a social post
+    # never verifies a fact. The ONE exception is a "what are
+    # people saying" question whose claim >= 2 DISTINCT social
+    # posts carry: that may learn, attributed only (below).
+    _social = result.get("social") or {}
+    _social_ok = bool(_social.get("agrees"))
+    if len(_distinct_non_social_domains(sources)) < 2:
+        if not (_is_social_question(question) and _social_ok):
+            return {"outcome": "agreement_single"}
     composed = compose_teacher_answer(
         result, question, rec.get("language") or "en")
     if not composed:
@@ -1985,6 +2053,17 @@ def _research_and_compose(rec: dict, engine, free_only=None,
     # answer to it.
     if not _answer_matches_question(composed["answer"], question):
         return {"outcome": "answer_not_about_question"}
+    # SOCIAL ATTRIBUTION (owner order 2026-12-20 ~18:33 PKT):
+    # when the best evidence IS social (every other source
+    # missed) and >= 2 distinct posts agree, the learned answer
+    # carries its attribution in every language — hearsay is
+    # never stored or served as a plain fact. Applied AFTER the
+    # relevance check, so the check runs on the unprefixed text;
+    # the phase-2 gates (verbatim, debris, promotion) then run
+    # on the attributed text, which they all still accept.
+    _hit = result.get("hit") or {}
+    if _hit.get("origin") == "social" and _social_ok:
+        composed = _attribute_social_answer(composed)
     return {"outcome": "ok", "result": result, "composed": composed}
 
 

@@ -348,6 +348,12 @@ class Retrieval:
     # was considered — set at step 11b and in _research_first.
     # The trace (run()) logs it; it is never sent to the client.
     research_decision: dict | None = None
+    # FAST LANE (owner order 2026-12-20 ~18:33 PKT): True when
+    # this turn's answer was learned in-turn by the fast lane
+    # (10s budget) — the app shows it as a freshly learned
+    # answer, and /v1/answer reports it as "learned". False on
+    # every other path (KB, research, honest limitation).
+    fast_lane_learned: bool = False
     # Batch 2 (2026-12-15): provenance tag (S4) — "kb:<id>",
     # "research:<origin>:<url>", "pool:<kind>", "computed:<kind>",
     # "user". The language render may only use text that carries
@@ -3737,6 +3743,7 @@ def stage_retrieval(message: str, effective: str, decision, lang: str,
                         effective)
                     if _fret is not None:
                         _fret.research_decision = _rdec_record
+                        _fret.fast_lane_learned = True
                         return _fret
             except Exception:
                 pass
@@ -4095,6 +4102,11 @@ def run(message: str, lang: str, history: list, category_hint=None,
             pass
     # Stage 6 — Response Generator (provisional; stage 7 may replace it).
     out = stage_response(text, retrieval, decision, "passed", gap)
+    # FAST LANE flag (owner order 2026-12-20 ~18:33 PKT): the
+    # client contract — /v1/answer reports "learned": true when
+    # this turn's answer was learned in-turn by the fast lane.
+    out["learned"] = bool(getattr(retrieval, "fast_lane_learned",
+                                  False))
     # Trace (Critical Intelligence Repair Batch 1+2): the Batch 1
     # keys stay for main.py; the full 14-field record (RC-6) rides
     # alongside. The "_trace" key is NOT part of the client

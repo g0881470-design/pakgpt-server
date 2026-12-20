@@ -313,6 +313,18 @@ def direct_page_fetch(subject: str, client=None):
             http.close()
 
 
+def _social_hit(query: str, client=None):
+    """Social media as a search-layer source (same shape as the
+    others, origin "social"). The hit's evidence is public-post
+    text; the engine treats it as corroboration only — never as
+    one of the two verifying origins for a factual claim."""
+    try:
+        from . import social_research as _sr
+    except Exception:
+        return None
+    return _sr.social_search(query, client=client)
+
+
 def _wikipedia_hit(query: str, client=None):
     """Wikipedia as a search-layer source (same shape as the others)."""
     wiki = research.research_general(query, client=client)
@@ -473,6 +485,17 @@ def _source_list(query: str, client=None, free_only: bool = False):
                     lambda: _wikipedia_hit(query, client=client)))
     sources.append((4, "direct_fetch",
                     lambda: direct_page_fetch(query, client=client)))
+    # SOCIAL (owner order 2026-12-20 ~18:33 PKT): public social
+    # posts (Mastodon hashtag timelines — the only unauthenticated
+    # social search that works from a server; Threads/Instagram/
+    # Facebook/X need a login, DDG/Reddit/Bluesky are bot-blocked
+    # from datacenter IPs). Lowest priority, free, so it rides the
+    # learner's free-first path too. It NEVER verifies a fact on
+    # its own — research_engine excludes origin "social" from the
+    # agreement count and the learner's 2-domain gate counts
+    # non-social domains only (see app/social_research.py).
+    sources.append((5, "social",
+                    lambda: _social_hit(query, client=client)))
     return sources
 
 
