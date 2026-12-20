@@ -2133,8 +2133,16 @@ def fast_learn(rec: dict, budget_s: float = 8.0) -> dict | None:
     # blocked.
     try:
         from . import research_guard as _guard_mod
+        # SOCIAL-QUESTION EXEMPTION (selflearn6, 2026-12-20):
+        # "log kya keh rahe hain" is about OTHER people on social
+        # media — but the assistant-chat guard matches "kya keh"
+        # ("kia bak rahe ho" pattern) and refuses it as chat about
+        # the assistant itself. A social question is exempt from
+        # the assistant-chat refusal ONLY; capability asks still
+        # refuse, and every verification gate still applies.
         if (_guard_mod.is_capability_ask(question)
-                or _guard_mod.is_assistant_chat(question)):
+                or (_guard_mod.is_assistant_chat(question)
+                    and not _is_social_question(question))):
             return None
     except Exception:
         pass

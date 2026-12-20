@@ -50,12 +50,22 @@ MASTODON_TAG_URL = MASTODON_BASE + "/api/v1/timelines/tag/{tag}?limit=5"
 SOCIAL_DOMAINS = {"mastodon.social"}
 
 # Stopwords dropped when turning a subject into hashtag
-# candidates ("pakistan cricket" -> "pakistancricket").
+# candidates ("pakistan cricket" -> "pakistancricket"). Includes
+# the Roman Urdu question/function words, so a social question
+# like "social media par log Pakistan cricket ke baare mein kya
+# keh rahe hain" yields pakistancricket — never a garbage join
+# ("socialmedialogpakistancricket...") or the generic "social" tag.
 _STOPWORDS = {
     "what", "which", "whose", "whom", "about", "latest", "news",
     "today", "current", "recent", "people", "saying", "says",
-    "social", "media", "trending", "viral", "kya", "hai", "hain",
-    "ka", "ki", "ke", "par", "log", "keh", "rahe",
+    "social", "media", "trending", "viral", "kya", "kia", "hai",
+    "hain", "ka", "ki", "ke", "ko", "se", "ne", "par", "pe",
+    "log", "keh", "rahe", "raha", "rahi", "kehte", "baare", "mein",
+    "main", "yeh", "woh", "aur", "bhi", "tha", "thi", "me",
+    "kuch", "kis", "kaun", "kab", "kahan", "kyun", "kaise", "jo",
+    "na", "toh", "batao", "bata", "mujhe", "mujhy", "mera", "meri",
+    "mere", "aap", "tum", "ye", "wo", "is", "us", "in", "un",
+    "bol", "bolo", "bolty", "bolt",
 }
 
 
@@ -65,22 +75,28 @@ def _tokens(subject: str) -> list:
 
 
 def _hashtag_candidates(subject: str) -> list:
-    """Hashtag spellings for a subject, most specific first."""
+    """Hashtag spellings for a subject, most specific first:
+    the full join of the topical tokens, then each adjacent
+    pair, then single tokens. The full join alone is not enough
+    — a Roman Urdu question leaves 4+ topical tokens and the
+    join matches nothing, and the old fallback (first token)
+    fetched a generic tag ("pakistan", "social") full of junk.
+    Pairs catch the real topic ("pakistancricket") while singles
+    stay as a last resort."""
     toks = _tokens(subject)
     cands = []
     if len(toks) >= 2:
         cands.append("".join(toks))
-    if toks:
-        cands.append(toks[0])
-    if len(toks) >= 2:
-        cands.append("".join(toks[:2]))
+    for i in range(len(toks) - 1):
+        cands.append("".join(toks[i:i + 2]))
+    cands.extend(toks)
     seen = set()
     out = []
     for c in cands:
         if c and c not in seen and len(c) >= 3:
             seen.add(c)
             out.append(c)
-    return out[:2]
+    return out[:3]
 
 
 def _strip_html(text: str) -> str:

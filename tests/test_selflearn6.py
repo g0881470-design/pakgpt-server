@@ -169,7 +169,19 @@ def test_social_search_past_deadline_returns_none():
 def test_social_hashtag_candidates():
     cands = social_mod._hashtag_candidates("Pakistan cricket team")
     assert cands[0] == "pakistancricketteam"
-    assert "pakistan" in cands
+    assert "pakistancricket" in cands
+
+
+def test_social_hashtag_candidates_roman_urdu():
+    """A Roman Urdu social question yields the TOPIC tag, never a
+    garbage join or the generic 'social' tag (live failure
+    2026-12-20: tag 'social'/'pakistan' returned junk posts)."""
+    cands = social_mod._hashtag_candidates(
+        "social media par log Pakistan cricket ke baare mein kya "
+        "keh rahe hain")
+    assert "pakistancricket" in cands
+    assert not any("social" in c or "log" in c for c in cands)
+    assert not any(len(c) > 20 for c in cands)
 
 
 # ------------------------------------------------------------------
@@ -319,6 +331,44 @@ def test_fast_learn_respects_budget(monkeypatch):
     dt = time.monotonic() - t0
     assert out is None
     assert dt < 1.5
+
+
+def test_fast_learn_social_question_not_assistant_chat(monkeypatch):
+    """'log kya keh rahe hain' is about OTHER people — the
+    assistant-chat guard ('kya keh' pattern) must not block a
+    social question from the fast lane (live failure 2026-12-20:
+    the lane never attempted it). The mock research refuses, so
+    the lane still returns None — but it must REACH research."""
+    monkeypatch.setattr(config_mod, "RESEARCH_ENABLED", True)
+    called = {}
+
+    def _refuse(rec, engine, free_only=None, deadline=None):
+        called["yes"] = True
+        return {"outcome": "research_unverifiable"}
+
+    monkeypatch.setattr(learn_mod, "_research_and_compose", _refuse)
+    rec = {"question": "social media par log Pakistan cricket ke "
+                       "baare mein kya keh rahe hain",
+           "status": "pending_review", "install_id": "user-1"}
+    assert learn_mod.fast_learn(rec, budget_s=5.0) is None
+    assert called.get("yes") is True
+
+
+def test_fast_learn_genuine_assistant_chat_still_blocked(monkeypatch):
+    """The exemption is narrow: genuine assistant chat ('kia bak
+    rahe ho') still never reaches research."""
+    monkeypatch.setattr(config_mod, "RESEARCH_ENABLED", True)
+    called = {}
+
+    def _refuse(rec, engine, free_only=None, deadline=None):
+        called["yes"] = True
+        return {"outcome": "research_unverifiable"}
+
+    monkeypatch.setattr(learn_mod, "_research_and_compose", _refuse)
+    rec = {"question": "kia bak rahe ho",
+           "status": "pending_review", "install_id": "user-1"}
+    assert learn_mod.fast_learn(rec, budget_s=5.0) is None
+    assert "yes" not in called
 
 
 # ------------------------------------------------------------------
