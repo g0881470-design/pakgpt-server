@@ -58,6 +58,13 @@ from . import study as study_mod
 from .language import detect_language, reply_language
 from .security import RateLimiter, is_valid_install_token, meta_log
 
+# Security guard v1 (owner order 2026-12-22): optional by design — the
+# app must boot even if guard.py is missing or broken.
+try:
+    from . import guard as guard_mod
+except Exception:  # pragma: no cover - guard is optional by design
+    guard_mod = None
+
 app = FastAPI(title="Pak Nexus AI Server", version=config.VERSION)
 # Public API (owner order 2026-12-14 ~08:32 PKT): /api/v1/* with
 # per-developer API keys — the same engine, a second auth door.
@@ -75,6 +82,34 @@ _limiter = RateLimiter(config.RATE_LIMIT_PER_TOKEN, config.RATE_LIMIT_PER_IP)
 # Server TTS (owner order 2026-12-16 ~06:57 PKT): its own
 # per-minute limiter — voice is a heavier resource by design.
 _tts_limiter = tts_mod.PerMinuteLimiter(config.TTS_RATE_PER_MINUTE)
+
+
+def _guard_auth(ip: str, kind: str, key: str, ok: bool) -> None:
+    """Security guard v1: IP-level login-attempt tracking (OTP +
+    password). A good login clears the IP's fail streak; 5 fails in
+    10 minutes block the IP for 30 minutes + raise an alert. No-op
+    when the guard is off. Never raises out of here."""
+    if guard_mod is None:
+        return
+    try:
+        if ok:
+            guard_mod.GUARD.record_auth_success(ip)
+        else:
+            guard_mod.GUARD.record_auth_fail(
+                ip, kind, guard_mod.hash_key(key or ""))
+    except Exception:
+        pass
+
+
+# Security guard v1 (owner order 2026-12-22): probe/attack detection
+# on URL path+query for every request. Bodies are never scanned, so
+# chat/answer text can never trip it. Fail-open: a missing guard
+# lets everything through, and the guard itself never raises.
+@app.middleware("http")
+async def _security_guard_middleware(request: Request, call_next):
+    if guard_mod is None:
+        return await call_next(request)
+    return await guard_mod.guard_middleware(request, call_next)
 
 # In-process latency tracker (metadata only — never message text).
 # Last 200 /v1/answer latencies; p50/p95 are reported on /v1/health.
@@ -627,6 +662,11 @@ def health():
         # importable; loaded = voice already in memory (lazy load
         # on first /v1/tts call). Booleans only — never a path.
         "tts": tts_mod.describe(),
+        # Security guard v1 (owner order 2026-12-22): counts only —
+        # never an IP or a Gmail in a public response. The monitor
+        # watches these counts and alerts on any rise.
+        "security": (guard_mod.GUARD.stats()
+                     if guard_mod is not None else {"guard": "off"}),
     }
 
 
@@ -972,6 +1012,8 @@ def otp_verify_endpoint(req: "OtpVerifyRequest", request: Request,
     res = accounts_mod.verify_otp(req.gmail, req.code,
                                   req.install_id or "",
                                   full_name=req.full_name)
+    _guard_auth(request.client.host if request.client else "unknown",
+                "otp", req.gmail or "", bool(res.get("ok")))
     if res.get("ok"):
         meta_log("otp_verify", "ok=1")
         return res
@@ -1089,6 +1131,8 @@ def password_login_endpoint(req: "PasswordLoginRequest",
                             detail="gmail must be a Gmail address")
     res = accounts_mod.password_login(req.gmail, req.password,
                                       req.install_id or "")
+    _guard_auth(request.client.host if request.client else "unknown",
+                "password", req.gmail or "", bool(res.get("ok")))
     if res.get("ok"):
         meta_log("password_login", "ok=1")
         return res
@@ -1679,6 +1723,19 @@ def news_endpoint(request: Request, topic: str = "", lang: str = "en",
     if err:
         raise HTTPException(status_code=502, detail=err)
     return {"items": items, "as_of": news_mod.as_of_now()}
+
+
+@app.get("/v1/security/events",
+         summary="Recent security events (admin only)")
+def security_events(authorization: str | None = Header(default=None)):
+    """Security guard v1: newest events + counts. Admin-gated with
+    the PAKGPT_ADMIN_TOKEN (unset on the server = disabled, 401).
+    The public /v1/health "security" block carries counts only."""
+    _require_admin(authorization)
+    if guard_mod is None:
+        return {"guard": "off", "events": []}
+    return {"guard": "v1", "stats": guard_mod.GUARD.stats(),
+            "events": guard_mod.GUARD.events(100)}
 
 
 @app.exception_handler(HTTPException)
